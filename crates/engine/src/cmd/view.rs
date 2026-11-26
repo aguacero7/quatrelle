@@ -212,6 +212,9 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .when(|s| if s.prefs.llm_url.trim().is_empty() { Some("set a language model in File › Options › Assistant first") } else { None }),
         CommandSpec::new("assistant.suggestFiling", "Suggest where it goes", "Reading pane", |s, _| s.suggest_filing())
             .when(|s| if s.prefs.llm_url.trim().is_empty() { Some("set a language model in File › Options › Assistant first") } else { None }),
+        CommandSpec::new("assistant.translate", "Translate", "Reading pane", |s, v| s.translate(p::str(v, "text").map(str::to_string)))
+            .when(|s| if s.prefs.llm_url.trim().is_empty() { Some("set a language model in File › Options › Assistant first") } else { None })
+            .params(r#"{"text"?: string (a selection of the message's text, translated alone; absent: the whole message)}"#),
         CommandSpec::new("assistant.replyWithSuggestion", "Reply with this text", "Reading pane", |s, _| s.reply_with_suggestion()),
         CommandSpec::new("assistant.close", "Close", "Reading pane", |s, _| s.close_assistant()),
         CommandSpec::new("assistant.rewrite", "Rewrite", "Message › Review", |s, v| {

@@ -2515,3 +2515,10 @@ presence	Offline	離線
 	No category	無類別
 	Flagged messages	已加上旗標的郵件
 	In folder	所在資料夾
+	Translate	翻譯
+	Translation	翻譯
+	Translate the message	翻譯郵件
+	Translate the selection	翻譯所選內容
+	Ask the language model set in Options to translate this message into the interface's language	讓選項中設定的語言模型把此郵件翻譯成介面語言
+	Ask the language model set in Options to translate this message	讓選項中的語言模型翻譯此郵件
+	Ask the language model set in Options to translate it into the interface's language	讓選項中的語言模型把它翻譯成介面語言

@@ -342,6 +342,14 @@ impl MailApp {
                                 }
                             }
                         });
+                        // Traduction, as Outlook's Find group has it: greyed out without a
+                        // language model in Options (the command's own `when`).
+                        if widgets::big_button(ui, Icon::Language, "Translate", &t, enabled("assistant.translate"))
+                            .on_hover_text(tl!("Ask the language model set in Options to translate this message"))
+                            .clicked()
+                        {
+                            acts.push(Action::Run("assistant.translate", json!({})));
+                        }
                         groups.last(ui, &t, "Find");
                     }
                     RibbonTab::SendReceive => {

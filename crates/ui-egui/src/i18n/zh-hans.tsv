@@ -2512,3 +2512,10 @@ presence	Offline	离线
 	No category	无类别
 	Flagged messages	已标记邮件
 	In folder	所在文件夹
+	Translate	翻译
+	Translation	翻译
+	Translate the message	翻译邮件
+	Translate the selection	翻译所选内容
+	Ask the language model set in Options to translate this message into the interface's language	让选项中设置的语言模型把此邮件翻译成界面语言
+	Ask the language model set in Options to translate this message	让选项中的语言模型翻译此邮件
+	Ask the language model set in Options to translate it into the interface's language	让选项中的语言模型把它翻译成界面语言

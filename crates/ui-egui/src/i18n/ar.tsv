@@ -2508,3 +2508,10 @@ presence	Offline	غير متصل
 	No category	بلا فئة
 	Flagged messages	الرسائل المعلّمة
 	In folder	في المجلد
+	Translate	ترجمة
+	Translation	الترجمة
+	Translate the message	ترجمة الرسالة
+	Translate the selection	ترجمة التحديد
+	Ask the language model set in Options to translate this message into the interface's language	اطلب من نموذج اللغة المحدد في الخيارات ترجمة هذه الرسالة إلى لغة الواجهة
+	Ask the language model set in Options to translate this message	اطلب من نموذج اللغة في الخيارات ترجمة هذه الرسالة
+	Ask the language model set in Options to translate it into the interface's language	اطلب من نموذج اللغة في الخيارات ترجمته إلى لغة الواجهة

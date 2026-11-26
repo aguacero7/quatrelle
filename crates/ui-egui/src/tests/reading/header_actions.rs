@@ -132,3 +132,87 @@ fn the_reply_group_goes_under_the_header_when_the_pane_is_narrower() {
     assert!(group.y > from.y + 30.0, "under the header: {group:?} {from:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A backend that keeps the jobs the app hands it, to see what a click asked for.
+type Handed = std::rc::Rc<std::cell::RefCell<Vec<quatrelle_engine::model::Job>>>;
+
+struct Recorder(Handed);
+
+impl crate::Backend for Recorder {
+    fn submit(&mut self, job: quatrelle_engine::model::Job) {
+        self.0.borrow_mut().push(job);
+    }
+
+    fn poll(&mut self) -> Vec<MailEvent> {
+        Vec::new()
+    }
+}
+
+/// Where a screen reader tells the control named `label` to be (the ⋯ pill draws no text).
+fn node_at(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) -> Option<egui::Pos2> {
+    for _ in 0..10 {
+        let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        if let Some(at) = out.platform_output.accesskit_update.and_then(|tree| {
+            tree.nodes
+                .iter()
+                .filter_map(|(_, n)| {
+                    let name = n.label().or(n.value())?.to_string();
+                    let at = n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));
+                    Some((name, at))
+                })
+                .filter(|(n, _)| n == label)
+                .find_map(|(_, at)| at)
+        }) {
+            return Some(at);
+        }
+    }
+    None
+}
+
+/// Outlook's translate, where Outlook puts it: the reading pane's ⋯ menu and the Assistant
+/// menu, and the Home ribbon's Find group's big button — greyed out without a language model in
+/// Options, asking the model for the message being read with one.
+#[test]
+fn translate_is_in_the_more_menu_the_assistant_menu_and_the_ribbons_find_group() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let asked = |handed: &Handed| handed.borrow().iter().any(|j| matches!(j, quatrelle_engine::model::Job::AskLlm { .. }));
+    // With a model set in Options: ⋯ › Translate the message asks the model.
+    let (mut a, dir, size, _) = opened("translate-more", 2000.0, true);
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    a.session.take_jobs();
+    handed.borrow_mut().clear();
+    let more = node_at(&ctx, &mut a, size, "More actions").expect("the ⋯ pill");
+    click_at(&ctx, &mut a, more, 1, size);
+    let item = node_at(&ctx, &mut a, size, "Translate the message").expect("⋯ › Translate the message");
+    click_at(&ctx, &mut a, item, 1, size);
+    assert!(asked(&handed), "the model is asked");
+    // The Home ribbon's Find group has the big button, and it asks the model as well.
+    handed.borrow_mut().clear();
+    let t = settled_text_at(&ctx, &mut a, "Translate", size).expect("the ribbon's Translate, in the Find group");
+    click_at(&ctx, &mut a, t, 1, size);
+    assert!(asked(&handed), "the ribbon's Translate asks");
+    // The Assistant menu has Translate too (greyed while the question above is still out).
+    let assistant = settled_text_at(&ctx, &mut a, "Assistant", size).expect("Assistant beside the group");
+    click_at(&ctx, &mut a, assistant, 1, size);
+    assert!(node_at(&ctx, &mut a, size, "Translate").is_some(), "the Assistant menu's Translate");
+    let _ = std::fs::remove_dir_all(dir);
+    // Without a model: ⋯ still offers it, greyed — clicking it asks nothing; the ribbon's too.
+    let (mut a, dir, size, _) = opened("translate-greyed", 2000.0, false);
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    a.session.take_jobs();
+    handed.borrow_mut().clear();
+    let more = node_at(&ctx, &mut a, size, "More actions").expect("the ⋯ pill");
+    click_at(&ctx, &mut a, more, 1, size);
+    let item = node_at(&ctx, &mut a, size, "Translate the message").expect("⋯ still offers it, greyed");
+    click_at(&ctx, &mut a, item, 1, size);
+    assert!(!asked(&handed), "greyed out: nothing is asked");
+    let t = settled_text_at(&ctx, &mut a, "Translate", size).expect("the ribbon still draws it, greyed");
+    click_at(&ctx, &mut a, t, 1, size);
+    assert!(!asked(&handed), "the ribbon's is greyed too");
+    let _ = std::fs::remove_dir_all(dir);
+}
