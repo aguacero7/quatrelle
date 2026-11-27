@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! UI tests: tables pasted into a message (issue #268) — cells copied in Excel pasted are a
+//! table in the message, drawn as it will be sent where its text stands; Backspace after it
+//! takes it out whole. In the signature editor a table pasted is its text, as before: only a
+//! message's own text keeps tables.
+
+use super::markdown::{CLIPBOARD_HTML, clipboard_html, compose, writing};
+use super::*;
+
+const SIZE: egui::Vec2 = egui::vec2(1280.0, 800.0);
+
+/// Cells copied in Excel, as its clipboard HTML has them (lines and alignment in a `<style>`).
+const EXCEL: &str = "<html><head><style>.xl65 {border:.5pt solid windowtext; text-align:right}</style></head><body><table>\
+    <tr><td class=xl65 style='text-align:left'>Paper</td><td class=xl65>12.50</td></tr>\
+    <tr><td class=xl65 style='text-align:left'>Ink</td><td class=xl65>8.00</td></tr></table></body></html>";
+
+/// Every text drawn this frame.
+fn drawn_texts(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2) -> Vec<String> {
+    frame_shapes(ctx, a, vec![], size)
+        .into_iter()
+        .filter_map(|s| match s {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn cells_pasted_from_excel_are_a_table_in_the_message() {
+    let (mut a, dir, ctx) = writing("paste-table");
+    crate::set_clipboard_html(clipboard_html);
+    CLIPBOARD_HTML.with(|c| *c.borrow_mut() = Some(EXCEL.into()));
+    frame(&ctx, &mut a, vec![Event::Paste("Paper\t12.50\nInk\t8.00".into())]);
+    CLIPBOARD_HTML.with(|c| *c.borrow_mut() = None);
+    let c = compose(&a);
+    assert_eq!(c.body, "Paper\t12.50\nInk\t8.00");
+    assert_eq!(c.table_places().len(), 1, "kept as a table");
+    assert!(c.bodies().1.is_some_and(|h| h.contains("<table") && h.contains("border-top:1px solid #000000")));
+
+    // Drawn as a table: each cell's text on its own (its text in the message unseen under it).
+    for _ in 0..2 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let drawn = drawn_texts(&ctx, &mut a, SIZE);
+    for cell in ["Paper", "12.50", "Ink", "8.00"] {
+        assert!(drawn.iter().any(|d| d.trim() == cell), "{cell} drawn in its cell: {drawn:?}");
+    }
+
+    // Backspace right after it takes it out whole.
+    frame(&ctx, &mut a, vec![key(Key::Backspace, Modifiers::NONE)]);
+    frame(&ctx, &mut a, vec![]);
+    let c = compose(&a);
+    assert_eq!(c.body, "");
+    assert!(c.table_places().is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// In the signature editor (a signature keeps its text, or code of its own) a table pasted is its
+/// text, as before: only a message's own text keeps tables.
+#[test]
+fn a_table_pasted_into_a_signature_is_its_text() {
+    let (mut a, dir, ctx) = writing("paste-table-signature");
+    crate::set_clipboard_html(clipboard_html);
+    a.act(crate::Action::Dialog(crate::Dialog::Signature(Box::new(crate::dialogs::SignatureForm::new(&a.session, "sample", false)))));
+    frame(&ctx, &mut a, vec![]);
+    let form = |a: &MailApp| match &a.ui.dialog {
+        Some(crate::Dialog::Signature(f)) => Some(f.compose.clone()),
+        _ => None,
+    };
+    let id = crate::rich_edit::body_id(&form(&a).expect("the signature editor"));
+    ctx.memory_mut(|m| m.request_focus(id));
+    frame(&ctx, &mut a, vec![]);
+    CLIPBOARD_HTML.with(|c| *c.borrow_mut() = Some(EXCEL.into()));
+    frame(&ctx, &mut a, vec![Event::Paste("Paper\t12.50\nInk\t8.00".into())]);
+    CLIPBOARD_HTML.with(|c| *c.borrow_mut() = None);
+    let c = form(&a).expect("the signature editor");
+    assert!(c.body.contains("Paper") && c.body.contains("8.00"), "{:?}", c.body);
+    assert!(c.tables.is_empty(), "no table kept");
+    let _ = std::fs::remove_dir_all(dir);
+}

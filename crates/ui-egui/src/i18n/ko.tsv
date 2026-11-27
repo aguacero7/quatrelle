@@ -2599,3 +2599,4 @@ presence	Offline	오프라인
 	Delete without sending	보내지 않고 삭제
 	Message to your guests	참석자에게 보낼 메시지
 	Your guests are sent a cancellation. Add a message to them, if you like.	참석자에게 취소 알림이 갑니다. 원하면 메시지를 덧붙이세요.
+	A table, as it will be sent. Backspace after it takes it out.	보내질 모습 그대로의 표입니다. 바로 뒤에서 Backspace를 누르면 없어집니다.

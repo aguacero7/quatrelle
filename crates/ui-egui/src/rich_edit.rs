@@ -121,6 +121,16 @@ pub(crate) struct Editor {
     resizing: Option<usize>,
     /// A signature written in HTML: its size as drawn, and where it goes.
     signature: signature::Placed,
+    /// Tables pasted into the message (issue #268), drawn where their text stands: which table
+    /// each is, its characters, and its size as last drawn (by its code's stamp, in
+    /// [`Editor::table_sizes`]). Only in a message's own text: not the signature editor's nor a
+    /// block of a reply's original, which paste their text.
+    pub(crate) tables: Vec<TableCard>,
+    /// Each table card's size as last drawn, by its code's stamp.
+    table_sizes: HashMap<u64, Vec2>,
+    /// Where each table card's room was in the text this frame (its index, its rect).
+    pub(crate) table_rects: Vec<(usize, Rect)>,
+
     /// Give the keyboard back to the text (after a ribbon button took the click), with this
     /// selection.
     pub(crate) refocus: Option<Range<usize>>,
@@ -176,6 +186,9 @@ impl Editor {
             placed: Vec::new(),
             resizing: None,
             signature: signature::Placed::default(),
+            tables: Vec::new(),
+            table_sizes: HashMap::new(),
+            table_rects: Vec::new(),
             refocus: None,
             menu_word: None,
             suggestions: Vec::new(),
@@ -201,6 +214,11 @@ impl Editor {
     pub(crate) fn paste_here(&mut self, sel: Range<usize>) {
         self.paste = true;
         self.refocus = Some(sel);
+    }
+
+    /// The table cards' sizes as last drawn, by their code's stamp (for drawing them).
+    pub(crate) fn table_sizes_mut(&mut self) -> &mut HashMap<u64, Vec2> {
+        &mut self.table_sizes
     }
 
     /// Paste › Keep text only: the next paste, at `sel`, goes in as text alone.
@@ -504,6 +522,28 @@ fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
         if at_start && (listed || para.indent > 0) && i.consume_key(Modifiers::NONE, Key::Backspace) {
             ops.push(if listed { if para.list == List::Bullet { Op::Bullets } else { Op::Numbers } } else { Op::Outdent });
         }
+        // A table pasted in is one thing: Backspace after it, or Delete before it, takes all of
+        // it (its unseen letters one at a time would leave the rest of them as text).
+        if !c.sending && ed.sel.is_empty() {
+            for card in ed.tables.clone() {
+                let key = if ed.sel.start == card.range.end {
+                    Some(Key::Backspace)
+                } else if ed.sel.start == card.range.start {
+                    Some(Key::Delete)
+                } else {
+                    None
+                };
+                if let Some(key) = key
+                    && i.consume_key(Modifiers::NONE, key)
+                {
+                    let style = typing_style(&c.body, &c.styles, card.range.start);
+                    replace(ed, c, card.range.clone(), "", style);
+                    set_selection(&ctx, id, card.range.start..card.range.start);
+                    ed.sel = card.range.start..card.range.start;
+                    return;
+                }
+            }
+        }
         if listed && i.consume_key(Modifiers::SHIFT, Key::Tab) {
             ops.push(Op::Outdent);
         }
@@ -583,9 +623,23 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
     };
     let sizes = signature::with_room(pictures::sizes_as_set(picture_sizes(ed, c), c), &ed.signature);
     let base = c.base_size();
+    // Tables pasted in (issue #268), drawn where their text stands; only in a message's own text.
+    ed.tables = if plain || c.id == SIGNATURE_ID || ed.in_quote {
+        Vec::new()
+    } else {
+        c.table_places()
+            .into_iter()
+            .filter_map(|(i, range)| {
+                let t = c.tables.get(i)?;
+                let stamp = TableCard::stamp(&t.code);
+                Some(TableCard { index: i, stamp, size: ed.table_sizes.get(&stamp).copied(), range })
+            })
+            .collect()
+    };
+    let table_cards = ed.tables.clone();
     let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
         let text = buf.as_str();
-        layout(ui, text, &following(&before, text, &styles, &typing, &sel), plain, &tokens, wrap, &check, &sizes, base)
+        layout(ui, text, &following(&before, text, &styles, &typing, &sel), plain, &tokens, wrap, &check, &sizes, base, &table_cards)
     };
     // As tall as the pane; above the original of a reply shown as it came, as its text (a few
     // lines at least); a block of that original, as its own.
@@ -667,6 +721,16 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         pictures::interact(ui, t, ed, c, out.galley.job.wrap.max_width);
     }
     signature::place(ui, ed, c, &out.galley, out.galley_pos);
+    // Where each table card's room landed this frame, for [`crate::reading::compose::tables::draw`].
+    ed.table_rects = ed
+        .tables
+        .iter()
+        .map(|card| {
+            let row = out.galley.pos_from_cursor(CCursor::new(card.last_line(&c.body)));
+            let size = card.size.unwrap_or(vec2(480.0, 120.0));
+            (card.index, Rect::from_min_size(egui::pos2(out.galley_pos.x, out.galley_pos.y + row.min.y), vec2(out.response.rect.width(), size.y)))
+        })
+        .collect();
     if !out.response.has_focus() && !ed.sel.is_empty() {
         let color = ui.visuals().selection.bg_fill.gamma_multiply(0.45);
         let shapes: Vec<egui::Shape> = selection_rects(&out.galley, ed.sel.clone())

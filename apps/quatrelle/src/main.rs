@@ -68,7 +68,7 @@ mod windows_manifest;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod xdnd;
 
-use desktop::{Desktop, drag_out, read_clipboard, system_fonts};
+use desktop::{Desktop, drag_out, system_fonts};
 use desktop::{appearance, keychain::Keychain, opening};
 
 struct PoolBackend(Pool);
@@ -325,7 +325,7 @@ fn main() -> eframe::Result {
     let cmd_args = args.clone();
     let sample = args.iter().any(|a| a == "--sample");
     // Text pasted from Outlook, Word or a web page keeps its look.
-    quatrelle_ui_egui::set_clipboard_html(|| read_clipboard(|c| c.get().html().ok()).filter(|h| !h.trim().is_empty()));
+    quatrelle_ui_egui::set_clipboard_html(desktop::clipboard_html);
     // And text copied from a message keeps its look for Outlook or Word to paste.
     quatrelle_ui_egui::set_clipboard_html_writer(|html, text| {
         if let Ok(mut c) = arboard::Clipboard::new() {

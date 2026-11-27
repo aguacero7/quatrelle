@@ -2597,3 +2597,4 @@ presence	Offline	オフライン
 	Delete without sending	送信せずに削除
 	Message to your guests	出席者へのメッセージ
 	Your guests are sent a cancellation. Add a message to them, if you like.	出席者にキャンセルの通知が送られます。必要ならメッセージを添えてください。
+	A table, as it will be sent. Backspace after it takes it out.	送信されるとおりの表です。直後で Backspace を押すと削除されます。

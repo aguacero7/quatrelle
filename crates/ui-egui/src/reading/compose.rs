@@ -13,6 +13,7 @@ use crate::dialogs::people_field::{COMPOSE_FIELDS, accepts_of};
 mod across;
 pub(crate) mod dragged;
 mod quote;
+mod tables;
 mod tips;
 pub(crate) use across::Across;
 #[cfg(test)]
@@ -680,6 +681,7 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     // Those of messages no longer being written go.
     quote_eds.retain(|(id, _), _| *id == taken.id || s.composes.iter().any(|c| c.id == *id));
     st.quote_editors = quote_eds;
+
     s.compose = Some(taken);
     // MailTips: what the server says about the recipients, asked again when this set hasn't
     // been asked about yet (the strip draws from the answer frame after frame); never while an
@@ -695,6 +697,12 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     // hand again).
     if let Some(c) = s.compose.as_ref()
         && let Err(payload) = catch_unwind(AssertUnwindSafe(|| rich_edit::draw_signature(s, st, ui, &mut ed, c)))
+    {
+        st.caught.keep(payload);
+    }
+    // Tables pasted in, drawn where their text stands (issue #268), as the signature is.
+    if let Some(c) = s.compose.as_ref()
+        && let Err(payload) = catch_unwind(AssertUnwindSafe(|| tables::draw(s, st, ui, &mut ed, c)))
     {
         st.caught.keep(payload);
     }

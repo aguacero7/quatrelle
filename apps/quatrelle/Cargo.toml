@@ -54,6 +54,9 @@ tikv-jemalloc-ctl = { version = "0.6", features = ["stats"] }
 winresource = "0.1"
 
 [target.'cfg(target_os = "windows")'.dependencies]
+# The clipboard's HTML as the program that copied wrote it (`desktop::clipboard_html`): arboard
+# reads its fragment alone. The version arboard uses, so it's built once.
+clipboard-win = "5.4"
 keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
 # Notifications under Quatrelle's name: its app id's name and icon, per user (`toast.rs`).
 # The version ipconfig (the network crate's DNS settings) uses, so it's built once.

@@ -2603,3 +2603,4 @@ presence	Offline	離線
 	Delete without sending	刪除但不傳送
 	Message to your guests	給與會者的訊息
 	Your guests are sent a cancellation. Add a message to them, if you like.	與會者會收到取消通知。如有需要，可以附上一則訊息給他們。
+	A table, as it will be sent. Backspace after it takes it out.	表格，依傳送時的樣子顯示。在它後面按 Backspace 可將其刪除。

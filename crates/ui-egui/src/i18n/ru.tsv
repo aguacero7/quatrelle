@@ -2601,3 +2601,4 @@ presence	Offline	Не в сети
 	Delete without sending	Удалить без отправки
 	Message to your guests	Сообщение участникам
 	Your guests are sent a cancellation. Add a message to them, if you like.	Участники получат уведомление об отмене. При желании добавьте для них сообщение.
+	A table, as it will be sent. Backspace after it takes it out.	Таблица в том виде, в каком она будет отправлена. Backspace сразу после неё удаляет её.

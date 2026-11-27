@@ -2596,3 +2596,4 @@ presence	Offline	غير متصل
 	Delete without sending	حذف دون إرسال
 	Message to your guests	رسالة إلى الحضور
 	Your guests are sent a cancellation. Add a message to them, if you like.	يتلقى الحضور إشعارًا بالإلغاء. أضف رسالة إليهم إن شئت.
+	A table, as it will be sent. Backspace after it takes it out.	جدول كما سيُرسَل. يحذفه مفتاح Backspace بعده.
