@@ -118,7 +118,7 @@ impl Session {
                 (None, before.start, before.end)
             }
         };
-        let told = self.tell_guests(&account, &real, was.0, send)?;
+        let told = self.tell_guests(&account, &real, was.0, send, true)?;
         if remember {
             self.remember(Undo::EventMove { uid: real.clone(), occurrence: was.0, start: was.1, end: was.2, send });
         }
@@ -194,7 +194,14 @@ impl Session {
     /// Tell the guests of a meeting the user organizes of a change to it (`occurrence`: to that
     /// instance alone), the way its account does it; nothing when `send` is off, or when it's
     /// nobody's meeting. Says who told them: `server`, `mail` or `none`.
-    pub(crate) fn tell_guests(&mut self, account: &str, uid: &str, occurrence: Option<i64>, send: bool) -> Result<&'static str, CmdError> {
+    pub(crate) fn tell_guests(
+        &mut self,
+        account: &str,
+        uid: &str,
+        occurrence: Option<i64>,
+        send: bool,
+        update: bool,
+    ) -> Result<&'static str, CmdError> {
         let Some(stored) =
             self.pim.get(account).and_then(|p| p.events.iter().find(|e| e.event.uid == uid && e.event.recurrence_id == occurrence)).cloned()
         else {
@@ -221,7 +228,8 @@ impl Session {
         if !send {
             return Ok("none");
         }
-        self.send_invitations(&stored.event, account, "REQUEST")?;
+        // A change is said as an update (issue #235: it went as "Invitation:" again).
+        self.send_invitations(&stored.event, account, if update { "UPDATE" } else { "REQUEST" })?;
         Ok("mail")
     }
 }

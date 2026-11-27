@@ -52,7 +52,7 @@ pub(super) fn appointment(s: &mut Session, location: &str, notes: &str) -> Strin
 /// The invitations gone to the guests so far.
 pub(super) fn invitations(s: &Session) -> usize {
     let folder = s.store.as_ref().unwrap().load_folder("sample", "Sent").unwrap();
-    folder.messages.iter().filter(|m| m.subject == "Invitation: Trailer review").count()
+    folder.messages.iter().filter(|m| ["Invitation: Trailer review", "Updated: Trailer review"].contains(&m.subject.as_str())).count()
 }
 
 #[test]

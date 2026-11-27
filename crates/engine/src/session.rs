@@ -432,6 +432,8 @@ pub struct Session {
     pub foreign_rules: Vec<quatrelle_model::organize::ForeignRule>,
     /// Snoozed messages and when they come back (`snoozes.json`).
     pub snoozes: Vec<quatrelle_model::organize::Snooze>,
+    /// What the meeting mail Quatrelle writes says, in the window's language (issue #235).
+    pub mail_words: invite::MailWords,
     /// The Other tab of a Focused/Other Inbox is showing.
     pub focus_other: bool,
     /// Pictures from the web, by address: downloaded only after the user asked.
@@ -653,6 +655,7 @@ impl Session {
             rules: Vec::new(),
             foreign_rules: Vec::new(),
             snoozes: Vec::new(),
+            mail_words: invite::MailWords::default(),
             focus_other: false,
             pictures: HashMap::new(),
             pictures_for: BTreeSet::new(),

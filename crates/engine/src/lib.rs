@@ -42,7 +42,7 @@ pub use session::{
     Session, SignedBy, Sizes, SmimeSettings, Source, SourceView, Suggestion, TEXT_SIZE_RANGE, TEXT_SIZES, UnfinishedImport, UpdateCheck,
     VacationState, View, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WebexRoom, WindowScope, Written,
     directory_people, fill_name, group_entry,
-    invite::{Invite, InviteProblem},
+    invite::{Invite, InviteProblem, MailWords},
     is_profile_dir,
     junk::{JunkList, junk_entry},
     mail_tips_recipients, newer_release, parse_key,
