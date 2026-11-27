@@ -242,7 +242,7 @@ fn group_beside(kids: &[Kid]) -> Option<Vec<Kid>> {
 /// or the cells after it slide under the wrong headings and its row stops lining up. A cell across
 /// several columns says nothing about any one of them.
 fn without_spacers(rows: Vec<Vec<Cell>>) -> Vec<Vec<Cell>> {
-    let blank = |c: &Cell| c.blocks.is_empty() && c.background.is_none() && c.background_image.is_none();
+    let blank = |c: &Cell| c.blocks.is_empty() && c.background.is_none() && c.background_image.is_none() && c.borders.is_none();
     let span = |c: &Cell| usize::from(c.span.max(1));
     let mut shown = std::collections::BTreeSet::new();
     for row in &rows {
@@ -345,7 +345,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                 // `cellpadding`: its cells' padding. Their own styles win over both.
                 let (table_border, cell_border) = n.border_attr();
                 let cellpadding = n.cellpadding();
-                let rows: Vec<Vec<Cell>> = inheriting(ctx, n, |ctx| {
+                let rows: Vec<Vec<(Cell, usize)>> = inheriting(ctx, n, |ctx| {
                     n.rows()
                         .into_iter()
                         .map(|(tr, row)| {
@@ -355,7 +355,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                 .map(|c| {
                                     ctx.cells += 1;
                                     let width = c.width();
-                                    Cell {
+                                    let cell = Cell {
                                         blocks: if ctx.cells > MAX_CELLS {
                                             Vec::new()
                                         } else {
@@ -377,12 +377,15 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                                         valign: c.valign(Some(tr)),
                                         nowrap: c.attr("nowrap").is_some()
                                             || c.style("white-space").is_some_and(|v| v.trim().eq_ignore_ascii_case("nowrap")),
-                                    }
+                                    };
+                                    (cell, row_spans::rows_spanned(c.attr("rowspan")))
                                 })
-                                .collect::<Vec<Cell>>()
+                                .collect::<Vec<(Cell, usize)>>()
                         })
                         .collect()
                 });
+                // A cell spanning rows beside them, as a browser lays it out.
+                let rows = row_spans::fold(rows, Some(n.cell_spacing()));
                 let rows = without_spacers(rows);
                 if rows.is_empty() {
                     continue;

@@ -739,3 +739,5 @@ fn measure_flatten() {
     println!("MEASURE flatten 1500 cells ({} KB): {} ms", text.len() / 1024, t.elapsed().as_millis());
     assert_eq!(styles.chars.len(), text.chars().count());
 }
+
+mod row_spans;

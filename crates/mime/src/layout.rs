@@ -33,6 +33,7 @@ mod clean;
 mod edges;
 mod flat;
 mod lengths;
+mod row_spans;
 mod styling;
 mod write;
 pub(crate) use blocks::{background_pictures, laid_out};
