@@ -437,6 +437,9 @@ impl MailApp {
             | Action::OpenAttachment(_)
             | Action::OpenAttachmentNow(_)
             | Action::OpenAttachedMessage(_)
+            | Action::OpenLooseAttachment { .. }
+            | Action::SaveLooseAttachment { .. }
+            | Action::SaveLoose(_)
             | Action::ShowAttachedPictures { .. }
             | Action::SaveAll
             | Action::SaveAttachments(_)) => self.attachment_act(a),

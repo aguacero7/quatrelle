@@ -30,7 +30,71 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("file.addToFolder", "Add message files to a folder", "Folder pane (files dropped on a folder)", add_to_folder)
             .params(r#"{"paths": [string] (.eml and Outlook .msg files), "folder"?: string (the folder open), "account"?: string}"#),
+        // Messages read apart from the folders: an email attached, a message file opened.
+        CommandSpec::new("message.openAttached", "Open an attached email", "Reading pane › an attached email (double-click)", |s, v| {
+            let index = index_param(v)?;
+            let from = if v.get("key").is_some() { Some(loose_key(v)?) } else { None };
+            s.open_attached(from.as_ref(), index)
+        })
+        .params(r#"{"index": number, "key"?: string (an email open apart, whose attachment it is; else the message read)}"#),
+        CommandSpec::new("loose.reply", "Reply", LOOSE, |s, v| s.answer_loose(&loose_key(v)?, quatrelle_mime::ReplyMode::Reply)).params(LOOSE_KEY),
+        CommandSpec::new("loose.replyAll", "Reply all", LOOSE, |s, v| s.answer_loose(&loose_key(v)?, quatrelle_mime::ReplyMode::ReplyAll))
+            .params(LOOSE_KEY),
+        CommandSpec::new("loose.forward", "Forward", LOOSE, |s, v| s.answer_loose(&loose_key(v)?, quatrelle_mime::ReplyMode::Forward))
+            .params(LOOSE_KEY),
+        CommandSpec::new("loose.save", "Save as email (.eml)", LOOSE, save_loose).params(r#"{"key": string, "path": string}"#),
+        CommandSpec::new("loose.saveAttachment", "Save attachment", LOOSE, save_loose_attachment).params(
+            r#"{"key": string, "index": number, "path": string, "open"?: bool (saved to be opened by another app: never a file that runs code)}"#,
+        ),
+        CommandSpec::new("loose.showPictures", "Show pictures", LOOSE, |s, v| {
+            let n = s.show_loose_pictures(&loose_key(v)?)?;
+            Ok(json!({"pictures": n}))
+        })
+        .params(LOOSE_KEY),
+        CommandSpec::new("loose.close", "Close", LOOSE, |s, v| {
+            s.close_loose(&loose_key(v)?);
+            Ok(json!({}))
+        })
+        .params(LOOSE_KEY),
     ]
+}
+
+/// Where the commands on a message read apart are.
+const LOOSE: &str = "An email attached, or a message file, in its window";
+const LOOSE_KEY: &str = r#"{"key": string (the message open apart, as `message.openAttached` or `file.open` answered)}"#;
+
+/// The `key` of a message read apart.
+fn loose_key(v: &Value) -> Result<quatrelle_model::MessageKey, CmdError> {
+    parse_key(v).ok_or_else(|| CmdError::Params("`key` is required (a message open apart)".into()))
+}
+
+/// The `index` of an attachment.
+fn index_param(v: &Value) -> Result<usize, CmdError> {
+    p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` is required".into()))
+}
+
+/// Save a message read apart as an `.eml`, as it came.
+fn save_loose(s: &mut Session, v: &Value) -> CmdResult {
+    let key = loose_key(v)?;
+    let path = p::req_str(v, "path")?;
+    let raw = s.loose(&key).map(|l| l.raw.clone()).ok_or_else(|| CmdError::Params("that message isn't open".into()))?;
+    std::fs::write(path, &raw).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    super::compose::mark_from_internet(std::path::Path::new(path));
+    Ok(json!({"saved": path, "bytes": raw.len()}))
+}
+
+/// Save a file of a message read apart (to be opened: never one that runs code).
+fn save_loose_attachment(s: &mut Session, v: &Value) -> CmdResult {
+    let key = loose_key(v)?;
+    let index = index_param(v)?;
+    let path = p::req_str(v, "path")?;
+    if p::bool(v, "open").unwrap_or(false) {
+        super::compose::refuse_runnable(path)?;
+    }
+    let data = s.loose_attachment(&key, index)?;
+    std::fs::write(path, &data).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    super::compose::mark_from_internet(std::path::Path::new(path));
+    Ok(json!({"saved": path, "bytes": data.len()}))
 }
 
 /// Whether a file is a message file by its name: what a folder takes when it's dropped there.
@@ -231,9 +295,11 @@ pub(crate) fn message_preview(s: &mut Session, name: &str, bytes: &[u8]) -> CmdR
     let m = quatrelle_mime::parse(bytes).ok_or_else(|| CmdError::Failed(format!("{name} can't be read as a message")))?;
     let attachments: Vec<&str> = m.attachments.iter().map(|a| a.name.as_str()).collect();
     let warning = s.sender_warning(&m.from);
+    // Read apart, in a window of its own, as Outlook opens a message file.
+    let key = s.open_message_file(bytes, m.clone());
     Ok(json!({
         "kind": "message", "name": name, "subject": m.subject, "from": m.from.to_string(),
         "to": quatrelle_model::addr::format_list(&m.to), "cc": quatrelle_model::addr::format_list(&m.cc),
-        "date": m.date, "text": m.text, "attachments": attachments, "warning": warning,
+        "date": m.date, "text": m.text, "attachments": attachments, "warning": warning, "key": key.to_id(),
     }))
 }

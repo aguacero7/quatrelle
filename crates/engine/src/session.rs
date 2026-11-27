@@ -58,7 +58,10 @@ pub use opening::SenderMarks;
 pub use opening::WindowScope;
 #[cfg(test)]
 pub(crate) use opening::source_lines;
-pub use opening::{BodyWork, HELD_SOURCE_MAX, HeldSource, NOT_DOWNLOADED, PreparedBody, SOURCE_SHOWN, STILL_DOWNLOADING, SourceView, Toward};
+pub use opening::{
+    BodyWork, HELD_SOURCE_MAX, HeldSource, Loose, MAX_LOOSE, NOT_DOWNLOADED, PreparedBody, SOURCE_SHOWN, STILL_DOWNLOADING, SourceView, Toward,
+    attached_key,
+};
 pub use organize::{RulesScope, junk, quick_steps, search_folders};
 pub use prefs::{
     CtrlEnter, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane, ReadingPane, SenderAddresses,
@@ -70,6 +73,7 @@ pub use security::{
     AccountPgp, CardSearch, DEFAULT_CAP, KnownCert, Learn, Learnt, Lock, NO_KEY_TO_ENCRYPT, OwnKey, PEOPLE_DOC, PEOPLE_MAX, PGP_DOC, PeopleKeys,
     PersonKey, PgpCard, Reach, RevocationCheck, SMIME_DOC, ScamMiss, ScamTest, ScamToday, Scheme, Seal, Security, SignedBy, SmimeSettings,
 };
+pub(crate) use writing::Answered;
 use writing::NameCheck;
 pub use writing::{
     AssistKind, Assistant, Compose, Filing, ItemChoice, ItemKind, LlmModels, MailTipsState, NAMES_NOT_FOUND, NameChoice, Outcome, Quote, QuotePoint,
@@ -262,6 +266,11 @@ pub struct Session {
     pub(crate) own_windows: opening::OwnWindows,
     /// Messages' sources, each shown in a window of its own (issue #27), oldest first.
     pub sources: Vec<SourceView>,
+    /// Messages read apart from the folders (an email attached, a message file), each in a window
+    /// of its own, oldest first.
+    pub loose: Vec<opening::Loose>,
+    /// Message files opened so far: each one's key is numbered.
+    loose_files: u32,
     /// The message being written that commands act on (`compose.*`).
     /// Run by a window, which reads the mail into the address book a slice a frame: nothing run
     /// between its frames reads a mailbox whole. A command run with no window (the CLI's) does.
@@ -574,6 +583,8 @@ impl Session {
             windows: Vec::new(),
             own_windows: Default::default(),
             sources: Vec::new(),
+            loose: Vec::new(),
+            loose_files: 0,
             compose: None,
             composes: Vec::new(),
             sent_away: Vec::new(),

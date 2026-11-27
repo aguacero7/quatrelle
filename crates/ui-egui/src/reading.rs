@@ -31,9 +31,9 @@ mod security;
 mod sender;
 mod videos;
 mod warnings;
+pub(crate) use attachments::attached_window;
 pub(crate) use attachments::decode;
 use attachments::*;
-pub(crate) use attachments::{AttachedMessage, MAX_ATTACHED_WINDOWS, attached_key, attached_window, keep_attached_source};
 #[cfg(test)]
 pub(crate) use attachments::{previewed_formatted, previewed_text};
 pub(crate) use bodies::Bodies;

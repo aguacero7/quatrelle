@@ -1,46 +1,30 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! An email attached to another, as Outlook shows one: formatted as a message reads, previewed
-//! in the reading pane (a click) or in a window of its own (a double-click). The pictures sent
-//! with it show; those on the web only once asked for, for it alone, and never when the message
-//! it came in was encrypted.
+//! in the reading pane (a click) or read apart in a window of its own (a double-click; a message
+//! file opened too: [`quatrelle_engine::Loose`]). The pictures sent with it show; those on the
+//! web only once asked for, for it alone, and never when the message it came in was encrypted.
 use super::*;
 
-/// The most emails attached open in windows of their own at once: the oldest closes for another.
-pub(crate) const MAX_ATTACHED_WINDOWS: usize = 8;
+pub(crate) use quatrelle_engine::attached_key;
 
-/// An email attached to the message read, in a window of its own.
-pub(crate) struct AttachedMessage {
-    /// The key it's shown under, made from the message it came in and its place there: never
-    /// one a sender chooses ([`attached_key`]).
-    pub(crate) key: MessageKey,
-    pub(crate) parsed: std::sync::Arc<mime::Parsed>,
-    /// The message it came in was encrypted: nothing of it loads from the web (EFAIL).
-    pub(crate) encrypted: bool,
-    /// Brought to the front at its next frame (opened, or opened again).
-    pub(crate) raise: bool,
-}
+/// Previews kept with their source at most: past it, those are let go.
+const SOURCES_KEPT: usize = 8;
 
-/// The key the email attached to message `outer` as its file `index` is shown under: its own,
-/// so what it draws (its pictures, its find) isn't taken for that message's.
-pub(crate) fn attached_key(outer: &MessageKey, index: usize) -> MessageKey {
-    MessageKey { folder: format!("{}\u{1f}attached-{index}", outer.folder), ..outer.clone() }
-}
-
-/// Keep the source of the email attached shown under `key`, which its pictures are taken out of:
-/// past a few, only those of the windows open stay with it.
+/// Keep the source of the email attached previewed under `key`, which its pictures are taken out
+/// of (one read apart has its own in the session).
 pub(crate) fn keep_attached_source(st: &mut UiState, key: MessageKey, raw: std::sync::Arc<[u8]>) {
-    if st.attached_sources.len() > MAX_ATTACHED_WINDOWS {
-        let open: std::collections::HashSet<&MessageKey> = st.attached_windows.iter().map(|w| &w.key).collect();
-        st.attached_sources.retain(|k, _| open.contains(k));
+    if st.attached_sources.len() >= SOURCES_KEPT {
+        st.attached_sources.clear();
     }
     st.attached_sources.insert(key, raw);
 }
 
-/// An email attached in its window: its subject, who wrote it to whom and when, then its body.
-pub(crate) fn attached_window(s: &Session, st: &mut UiState, ui: &mut Ui, w: &AttachedMessage, acts: &mut Vec<Action>) {
+/// A message read apart, in its window: its subject, who wrote it to whom and when, its files,
+/// then its body.
+pub(crate) fn attached_window(s: &Session, st: &mut UiState, ui: &mut Ui, l: &quatrelle_engine::Loose, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    let p = &w.parsed;
+    let p = &l.parsed;
     let subject = if p.subject.trim().is_empty() { tl!("(no subject)").to_string() } else { p.subject.trim().to_string() };
     ui.label(RichText::new(subject).size(20.0).color(t.text));
     ui.add_space(8.0);
@@ -54,17 +38,43 @@ pub(crate) fn attached_window(s: &Session, st: &mut UiState, ui: &mut Ui, w: &At
     if p.date > 0 {
         rows.push((tl!("Date"), crate::i18n::date(&quatrelle_engine::model::dates::full_time(p.date, &s.clock))));
     }
-    egui::Grid::new(("attached-header", w.key.to_id())).num_columns(2).spacing(vec2(10.0, 4.0)).show(ui, |ui| {
+    egui::Grid::new(("attached-header", l.key.to_id())).num_columns(2).spacing(vec2(10.0, 4.0)).show(ui, |ui| {
         for (k, v) in rows {
             ui.label(RichText::new(k).color(t.dim));
             ui.label(RichText::new(v).color(t.text));
             ui.end_row();
         }
     });
+    // Its files: a click opens one (an email attached in a window of its own too), its menu
+    // saves it.
+    let files: Vec<&mime::AttachmentInfo> = p.attachments.iter().filter(|a| !a.inline).collect();
+    if !files.is_empty() {
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(|ui| {
+            for a in files {
+                let chip = egui::Button::new((widgets::menu_icon(Some(kind_icon(a.kind()))), format!("{}  {}", a.name, widgets::human_size(a.size))));
+                let resp = ui.add(chip);
+                let open = || Action::OpenLooseAttachment { key: l.key.clone(), index: a.index };
+                if resp.clicked() {
+                    acts.push(open());
+                }
+                resp.context_menu(|ui| {
+                    if ui.button(tl!("Open")).clicked() {
+                        acts.push(open());
+                        ui.close();
+                    }
+                    if ui.button(tl!("Save as…")).clicked() {
+                        acts.push(Action::SaveLooseAttachment { key: l.key.clone(), index: a.index });
+                        ui.close();
+                    }
+                });
+            }
+        });
+    }
     ui.add_space(6.0);
     ui.separator();
     ui.add_space(6.0);
-    attached_message(s, st, ui, &w.key, p, w.encrypted, acts);
+    attached_message(s, st, ui, &l.key, p, l.encrypted, acts);
 }
 
 /// An email attached's body, formatted, under the bar that says its pictures on the web are

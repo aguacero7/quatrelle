@@ -37,13 +37,13 @@ pub struct UiState {
     pub(crate) mail_checked: f64,
     /// The unread mail in every Inbox as last told to the desktop (a dock's count), if it was.
     pub(crate) unread_told: Option<u32>,
-    /// Emails attached to a message, each in a window of its own (a double-click on it).
-    pub(crate) attached_windows: Vec<crate::reading::AttachedMessage>,
+    /// The message read apart whose window comes to the front at its next frame (just opened).
+    pub(crate) loose_raise: Option<quatrelle_engine::model::MessageKey>,
     /// Emails attached whose pictures on the web were asked for (Show pictures), by the key
     /// they're shown under: for this session only.
     pub(crate) attached_pictures: std::collections::HashSet<quatrelle_engine::model::MessageKey>,
-    /// The sources of the emails attached shown (previewed or in a window), by that key: their
-    /// pictures are taken out of them.
+    /// The sources of the emails attached previewed, by that key: their pictures are taken out
+    /// of them (those read apart have theirs in the session).
     pub(crate) attached_sources: std::collections::HashMap<quatrelle_engine::model::MessageKey, std::sync::Arc<[u8]>>,
     /// When the close was last decided (the input's time): [`MailApp::logic`] decides it, and
     /// `ui` in the same pass doesn't again.

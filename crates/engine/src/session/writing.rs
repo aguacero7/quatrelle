@@ -258,39 +258,60 @@ impl Session {
         // Answered the way it came (S/MIME or OpenPGP): encrypted too when it was and the account
         // can.
         let came_as = r.security.as_ref().filter(|s| s.lock.is_some() || s.signed.is_some()).map(|s| if s.pgp { Scheme::Pgp } else { Scheme::Smime });
-        let can = match came_as {
-            Some(Scheme::Pgp) => self.pgp_active(&r.key.account),
-            _ => self.identity(&r.key.account).is_some(),
-        };
-        let encrypted = r.security.as_ref().is_some_and(|s| matches!(s.lock, Some(Lock::Open { .. }))) && can;
-        // The reply's own copy (the quote's pictures are put in it), the one shown left as it is.
-        let shown = r.parsed.clone();
-        let mut parsed = Arc::unwrap_or_clone(r.parsed.ok_or_else(|| CmdError::Disabled(crate::STILL_DOWNLOADING.into()))?);
+        let encrypted = r.security.as_ref().is_some_and(|s| matches!(s.lock, Some(Lock::Open { .. })));
+        let parsed = r.parsed.ok_or_else(|| CmdError::Disabled(crate::STILL_DOWNLOADING.into()))?;
         if r.text_first && !answerable_from_text(&parsed, mode) {
             self.whole_here()?;
         }
+        let raw = self.readable_raw(&r.key);
+        let answered = Answered {
+            key: r.key.clone(),
+            parsed,
+            raw,
+            came_as,
+            encrypted,
+            account: r.key.account.clone(),
+            folder: Some(r.key.clone()),
+            source: Some(r.key),
+            text_first: r.text_first,
+            // From a message's own window, in a window of its own, as Outlook answers it.
+            window: self.prefs.reply_window || self.own_windows.acting.is_some(),
+        };
+        self.answer(answered, mode)
+    }
+
+    /// The answer to (or forward of) the message `a` says, as Outlook writes it.
+    pub(crate) fn answer(&mut self, a: Answered, mode: ReplyMode) -> CmdResult {
+        let can = match a.came_as {
+            Some(Scheme::Pgp) => self.pgp_active(&a.account),
+            _ => self.identity(&a.account).is_some(),
+        };
+        let encrypted = a.encrypted && can;
+        // The reply's own copy (the quote's pictures are put in it), the one shown left as it is.
+        let shown = Some(a.parsed.clone());
+        let mut parsed = Arc::unwrap_or_clone(a.parsed);
         // Answered from an account that can send (not the data file it's in).
-        let account = self.sending_account(r.key.account.clone());
+        let account = self.sending_account(a.account.clone());
         let sig = self.signature_in_message(&self.signature_when(&account, true));
         // In another mailbox's folder (a shared one): from that mailbox, which isn't written to.
-        let from = self.reply_from(&r.key, &parsed);
+        let from = a.folder.as_ref().map(|k| self.reply_from(k, &parsed)).unwrap_or_default();
         let mut me = self.me(&account);
         me.extend(addr::parse_list(&from).unwrap_or_default().into_iter().map(|a| a.email));
-        let raw = self.readable_raw(&r.key);
+        let raw = a.raw;
         // The pictures in the quoted message go with it (they showed as "[picture]", issue #10).
         let (inline, quoted, given) = raw.as_deref().map(|raw| mime::quoted_pictures_given(&mut parsed, raw)).unwrap_or_default();
         // Written in HTML, the original goes as it came, its columns and all (the editor's text
         // has no tables), after who sent it to whom and when, which stay the text's: as Outlook
         // quotes it, changed where it stands.
         let html = raw.as_deref().filter(|_| parsed.had_html).and_then(mime::html_body).unwrap_or_default();
-        let quote = shown.and_then(|shown| Quote::of(r.key.clone(), shown, &parsed, &given, &html)).map(Arc::new);
+        let quote = shown.and_then(|shown| Quote::of(a.key.clone(), shown, &parsed, &given, &html)).map(Arc::new);
         let (d, styles) = match quote {
             Some(_) => mime::reply_head_doc(&parsed, mode, &me, &self.clock, &sig, &self.quote_words),
             None => mime::reply_doc(&parsed, mode, &me, &self.clock, &sig, &self.quote_words),
         };
         // Whoever it goes to, as worked out above (one's own message goes to its recipients):
         // a name alone can't be written to.
-        if r.text_first && d.to.iter().chain(&d.cc).any(|a| a.email.trim().is_empty()) {
+        if a.text_first && d.to.iter().chain(&d.cc).any(|a| a.email.trim().is_empty()) {
             self.whole_here()?;
         }
         let id = self.fresh_id();
@@ -321,13 +342,12 @@ impl Session {
             attachments,
             inline,
             mode: Some(mode),
-            source: Some(r.key),
+            source: a.source,
             // An answer to encrypted mail quotes it: encrypted too, and signed, when it can be.
             sign: encrypted,
             encrypt: encrypted,
-            came_as,
-            // From a message's own window, in a window of its own, as Outlook answers it.
-            window: self.prefs.reply_window || self.own_windows.acting.is_some(),
+            came_as: a.came_as,
+            window: a.window,
             quote,
             ..Default::default()
         });
@@ -337,7 +357,32 @@ impl Session {
         }
         Ok(serde_json::json!({ "compose": id }))
     }
+}
 
+/// What an answer is made from ([`Session::answer`]): a message as it's read.
+pub(crate) struct Answered {
+    /// The message: the quote's pictures are found by it.
+    pub(crate) key: MessageKey,
+    pub(crate) parsed: Arc<mime::Parsed>,
+    /// Its source as written (its signature and encryption taken off), if it's here.
+    pub(crate) raw: Option<Vec<u8>>,
+    /// How it came signed or encrypted (S/MIME or OpenPGP), and whether encrypted: the answer is
+    /// too, when the account can.
+    pub(crate) came_as: Option<Scheme>,
+    pub(crate) encrypted: bool,
+    /// The account it's answered from, and the folder that says from which mailbox (a shared
+    /// one's) when there's one.
+    pub(crate) account: String,
+    pub(crate) folder: Option<MessageKey>,
+    /// The message in a folder marked answered or forwarded once it goes; none for one apart.
+    pub(crate) source: Option<MessageKey>,
+    /// Only its text is here yet (the rest is fetched when the answer needs it).
+    pub(crate) text_first: bool,
+    /// Written in a window of its own.
+    pub(crate) window: bool,
+}
+
+impl Session {
     /// Forward the open message as an attachment, as Outlook's More › Forward as Attachment: the
     /// original goes along whole (an `.eml`), the new message holds only the signature.
     pub fn forward_as_attachment(&mut self) -> CmdResult {

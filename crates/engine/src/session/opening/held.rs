@@ -130,8 +130,9 @@ impl Session {
     }
 
     /// The source held with an open message not kept here, shared: what the window's work on
-    /// another thread (its pictures, a video's file) reads when the cache has nothing of it.
+    /// another thread (its pictures, a video's file) reads when the cache has nothing of it. A
+    /// message open apart (an email attached, a message file): its own.
     pub fn held_raw(&self, key: &MessageKey) -> Option<Arc<[u8]>> {
-        self.held_source(key).map(HeldSource::shared)
+        self.held_source(key).map(HeldSource::shared).or_else(|| self.loose_raw(key))
     }
 }

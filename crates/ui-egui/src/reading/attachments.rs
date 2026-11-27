@@ -7,7 +7,8 @@ use super::*;
 
 mod attached;
 use attached::attached_message;
-pub(crate) use attached::{AttachedMessage, MAX_ATTACHED_WINDOWS, attached_key, attached_window, keep_attached_source};
+pub(crate) use attached::attached_window;
+use attached::{attached_key, keep_attached_source};
 
 pub(super) fn kind_icon(k: AttachmentKind) -> Icon {
     match k {

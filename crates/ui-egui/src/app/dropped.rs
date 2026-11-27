@@ -87,7 +87,12 @@ impl MailApp {
         match self.session.opened_file.take() {
             Some(Ok(v)) => {
                 self.ui.backstage = None;
-                self.ui.dialog = Some(Dialog::preview(&v, &self.session.clock));
+                // A message: read apart, in a window of its own.
+                if v.get("key").is_some() {
+                    self.raise_loose(&v);
+                } else {
+                    self.ui.dialog = Some(Dialog::preview(&v, &self.session.clock));
+                }
             }
             Some(Err(e)) => self.session.notice(e.to_string(), true),
             None => {}

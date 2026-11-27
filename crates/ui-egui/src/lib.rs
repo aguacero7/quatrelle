@@ -214,7 +214,7 @@ impl MailApp {
                 mail_noted: Vec::new(),
                 mail_checked: 0.0,
                 unread_told: None,
-                attached_windows: Vec::new(),
+                loose_raise: None,
                 attached_pictures: Default::default(),
                 attached_sources: Default::default(),
                 close_checked: None,
@@ -493,6 +493,8 @@ impl MailApp {
                     Some("calendar" | "contacts") => self.ui.dialog = Some(Dialog::AddFromFile(Box::new(dialogs::FileHolds::from_answer(&v)))),
                     // An Outlook message file: shown once it's read (`pump`).
                     Some("reading") => {}
+                    // A message: read apart, in a window of its own, as Outlook opens one.
+                    Some("message") if v.get("key").is_some() => self.raise_loose(&v),
                     _ => self.ui.dialog = Some(Dialog::preview(&v, &self.session.clock)),
                 }
             }

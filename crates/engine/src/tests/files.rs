@@ -339,3 +339,81 @@ fn the_system_title_bar_option_toggles_and_is_saved() {
     let (old, unread) = crate::Prefs::from_saved(&json!({"conversations": true})).expect("an older file reads");
     assert!(!old.system_title_bar && old.conversations && unread.is_empty());
 }
+
+/// A forwarded message with an email attached (itself with a file), put in the sample's Inbox
+/// and opened.
+fn open_forwarded(s: &mut Session) -> quatrelle_model::MessageKey {
+    let raw = b"From: Sam <sam@studio.example>\r\nTo: riley@studio.example\r\nSubject: Fwd: the plan\r\nMessage-ID: <fwd@x>\r\n\
+        MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain\r\n\r\nSee below.\r\n\
+        --b1\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"plan.eml\"\r\n\r\n\
+        From: Zoe Park <zoe@studio.example>\r\nTo: Sam <sam@studio.example>\r\nCc: Lee <lee@greenhouse.example>\r\nSubject: The plan\r\n\
+        Message-ID: <plan@x>\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"b2\"\r\n\r\n\
+        --b2\r\nContent-Type: text/plain\r\n\r\nHere it is.\r\n--b2\r\nContent-Type: text/plain; name=\"notes.txt\"\r\n\
+        Content-Disposition: attachment; filename=\"notes.txt\"\r\n\r\nThe notes.\r\n--b2--\r\n--b1--\r\n";
+    let store = s.store.clone().unwrap();
+    let mut inbox = store.load_folder("sample", "INBOX").unwrap();
+    let key = quatrelle_model::MessageKey { account: "sample".into(), folder: "INBOX".into(), validity: inbox.validity, uid: 9301 };
+    inbox.messages.insert(0, quatrelle_mime::summary_from_full(raw, key.clone(), quatrelle_model::Flags::default(), 0, NOW));
+    store.save_folder("sample", "INBOX", &inbox).unwrap();
+    store.write_body(&key, raw).unwrap();
+    s.apply(Event::FolderChanged { account: "sample".into(), folder: "INBOX".into() });
+    s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
+    s.run("list.open", &json!({"key": key.to_id()})).unwrap();
+    key
+}
+
+/// An email attached opens apart from the folders, as Outlook opens one in a window of its own:
+/// answered from the account of the message it came in (which isn't marked answered), forwarded
+/// with its files, saved whole, its files saved, and let go once closed.
+#[test]
+fn an_attached_email_opens_apart_and_is_answered() {
+    let mut s = sample_session("loose-attached");
+    let outer = open_forwarded(&mut s);
+    let index = s.reading.as_ref().and_then(|r| r.parsed.as_ref()).and_then(|p| p.attachments.first()).map(|a| a.index).unwrap();
+    let r = s.run("message.openAttached", &json!({"index": index})).unwrap();
+    let key = r["key"].as_str().unwrap().to_string();
+    assert_eq!(s.run("message.openAttached", &json!({"index": index})).unwrap()["key"], key.as_str(), "opened again, the same");
+    assert_eq!(s.loose.len(), 1);
+    assert_eq!(s.loose[0].parsed.subject, "The plan");
+    s.run("loose.replyAll", &json!({"key": key})).unwrap();
+    let c = s.compose.clone().unwrap();
+    assert!(c.to.contains("zoe@studio.example"), "{}", c.to);
+    assert!(c.cc.contains("lee@greenhouse.example"), "{}", c.cc);
+    assert!(c.subject.ends_with("The plan"), "{}", c.subject);
+    assert_eq!(c.account, "sample");
+    assert_eq!(c.source, None, "the message it came in isn't the one answered");
+    assert!(c.window, "in a window of its own");
+    s.run("loose.forward", &json!({"key": key})).unwrap();
+    let c = s.compose.clone().unwrap();
+    assert!(c.to.is_empty());
+    assert_eq!(c.attachments.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["notes.txt"], "forwarded with its file");
+    let dir = TempFolder::new("loose-attached");
+    let eml = dir.0.join("plan.eml");
+    s.run("loose.save", &json!({"key": key, "path": eml.display().to_string()})).unwrap();
+    assert!(std::fs::read(&eml).unwrap().starts_with(b"From: Zoe Park"), "saved whole");
+    let file = s.loose[0].parsed.attachments.first().map(|a| a.index).unwrap();
+    let notes = dir.0.join("notes.txt");
+    s.run("loose.saveAttachment", &json!({"key": key, "index": file, "path": notes.display().to_string()})).unwrap();
+    assert_eq!(std::fs::read(&notes).unwrap().trim_ascii_end(), b"The notes.");
+    assert!(s.run("loose.reply", &json!({"key": "sample/1/1/INBOX"})).is_err(), "only a message open apart");
+    s.run("loose.close", &json!({"key": key})).unwrap();
+    assert!(s.loose.is_empty());
+    assert!(s.summary(&outer).is_some_and(|m| !m.flags.answered), "the message it came in is as it was");
+    done(s);
+}
+
+/// A message file opened with Quatrelle opens apart too, answered from the account on screen.
+#[test]
+fn a_message_file_opens_apart() {
+    let mut s = sample_session("loose-file");
+    let dir = TempFolder::new("loose-file");
+    let path = dir.put("hello.eml", b"From: Zoe Park <zoe@studio.example>\r\nTo: riley@studio.example\r\nSubject: Hello\r\n\r\nHi there.\r\n");
+    let r = open_path(&mut s, &path).unwrap();
+    let key = r["key"].as_str().expect("opened apart").to_string();
+    assert_eq!(s.loose.len(), 1);
+    s.run("loose.reply", &json!({"key": key})).unwrap();
+    let c = s.compose.clone().unwrap();
+    assert!(c.to.contains("zoe@studio.example"), "{}", c.to);
+    assert_eq!(c.account, "sample");
+    done(s);
+}

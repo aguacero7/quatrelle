@@ -87,7 +87,7 @@ impl Clocked {
         let body = egui::pos2(more.left() - 60.0, more.center().y);
         let press = |pressed| Event::PointerButton { pos: body, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
         let notices = a.session.notices.len();
-        let windows = a.ui.attached_windows.len();
+        let windows = a.session.loose.len();
         self.frame(ctx, a, vec![Event::PointerMoved(body)], 0.05);
         self.frame(ctx, a, vec![press(true)], 0.05);
         self.frame(ctx, a, vec![press(false)], 0.05);
@@ -100,11 +100,11 @@ impl Clocked {
         assert!(a.ui.attachment_view.is_none(), "{what}: a double-click left a preview");
         let asked = matches!(a.ui.dialog, Some(Dialog::RiskyAttachment { .. }));
         // An attached email opens in a window of its own, as Outlook's does.
-        let window = a.ui.attached_windows.len() > windows;
+        let window = a.session.loose.len() > windows;
         assert!(asked || window || a.session.notices.len() > notices, "{what}: a double-click opens the file");
         if window {
             // Closed (drawn in the test's own window, it lies over the chips).
-            self.1.extend(a.ui.attached_windows.drain(..).map(|w| w.parsed.subject.clone()));
+            self.1.extend(a.session.loose.drain(..).map(|w| w.parsed.subject.clone()));
             self.frame(ctx, a, vec![], 0.4);
         }
         if asked {
@@ -370,8 +370,8 @@ fn an_attached_email_opens_in_a_window_of_its_own() {
     let index = a.session.reading.as_ref().and_then(|r| r.parsed.as_ref()).and_then(|p| p.attachments.first()).map(|x| x.index).unwrap();
     a.act(crate::Action::OpenAttachedMessage(index));
     a.act(crate::Action::OpenAttachedMessage(index));
-    assert_eq!(a.ui.attached_windows.len(), 1, "opened again, the same window");
-    let w = &a.ui.attached_windows[0];
+    assert_eq!(a.session.loose.len(), 1, "opened again, the same window");
+    let w = &a.session.loose[0];
     assert_eq!(w.parsed.subject, "The news");
     assert!(w.parsed.had_html);
     let (key, parsed) = (w.key.clone(), w.parsed.clone());
@@ -383,5 +383,16 @@ fn an_attached_email_opens_in_a_window_of_its_own() {
     a.act(crate::Action::ShowAttachedPictures { key: key.clone(), parsed, encrypted: false });
     assert!(fetched(&mut a), "asked for, they load");
     assert!(a.ui.attached_pictures.contains(&key));
+    // A message file opened with Quatrelle: read apart too, in its window, not as text.
+    let file = dir.join("hello.eml");
+    std::fs::write(&file, b"From: Zoe <zoe@studio.example>\r\nSubject: Hello\r\n\r\nHi.\r\n").unwrap();
+    a.open_handed(&file.to_string_lossy());
+    assert!(a.ui.dialog.is_none(), "no text dialog");
+    assert_eq!(a.session.loose.len(), 2);
+    assert_eq!(a.ui.loose_raise.as_ref(), Some(&a.session.loose[1].key), "its window comes to the front");
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(a.ui.loose_raise.is_none(), "it came");
     let _ = std::fs::remove_dir_all(dir);
 }

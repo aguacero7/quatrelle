@@ -82,6 +82,22 @@ impl MailApp {
                 self.open_attachment(i, &name);
             }
             Action::OpenAttachedMessage(i) => self.open_attached_message(i),
+            Action::OpenLooseAttachment { key, index } => self.open_loose_attachment(&key, index),
+            Action::SaveLooseAttachment { key, index } => {
+                let name = self.session.loose(&key).and_then(|l| l.parsed.attachments.iter().find(|a| a.index == index)).map(|a| a.name.clone());
+                let name = name.unwrap_or_else(|| "attachment".into());
+                if let Some(path) = self.file_answer_one(FileAsk::Save(name), Action::SaveLooseAttachment { key: key.clone(), index }) {
+                    self.run("loose.saveAttachment", json!({"key": key.to_id(), "index": index, "path": path.to_string_lossy()}));
+                }
+            }
+            Action::SaveLoose(key) => {
+                let subject = self.session.loose(&key).map(|l| l.parsed.subject.trim().to_string()).unwrap_or_default();
+                let stem: String =
+                    quatrelle_engine::mime::sanitize_filename(if subject.is_empty() { "message" } else { &subject }).chars().take(80).collect();
+                if let Some(path) = self.file_answer_one(FileAsk::Save(format!("{stem}.eml")), Action::SaveLoose(key.clone())) {
+                    self.run("loose.save", json!({"key": key.to_id(), "path": path.to_string_lossy()}));
+                }
+            }
             Action::ShowAttachedPictures { key, parsed, encrypted } => {
                 // Kept for the session, so many at most.
                 if self.ui.attached_pictures.len() >= 1_000 {
@@ -98,25 +114,44 @@ impl MailApp {
     /// Outlook opens one: brought to the front when it's open already. One that can't be read as
     /// an email goes to its program, as any other file.
     fn open_attached_message(&mut self, i: usize) {
-        let Some(outer) = self.session.reading.as_ref().map(|r| r.key.clone()) else { return };
-        let key = crate::reading::attached_key(&outer, i);
-        if let Some(w) = self.ui.attached_windows.iter_mut().find(|w| w.key == key) {
-            w.raise = true;
+        match self.session.run("message.openAttached", &json!({"index": i})) {
+            Ok(v) => self.raise_loose(&v),
+            Err(_) => {
+                let name = quatrelle_engine::mime::sanitize_filename(&self.attachment_name(i));
+                self.open_attachment(i, &name);
+            }
+        }
+    }
+
+    /// Open file `index` of the message read apart under `key`: an email in a window of its own;
+    /// another file in its program, written to a temporary folder first (never one that runs
+    /// code: the engine refuses), or saved where the user says when it could act by itself (a
+    /// page's scripts, a document's macros).
+    fn open_loose_attachment(&mut self, key: &MessageKey, index: usize) {
+        let Some(a) = self.session.loose(key).and_then(|l| l.parsed.attachments.iter().find(|a| a.index == index)).cloned() else { return };
+        if quatrelle_engine::mime::text_preview_kind(&a.mime, &a.name) == Some("message") {
+            match self.session.run("message.openAttached", &json!({"key": key.to_id(), "index": index})) {
+                Ok(v) => self.raise_loose(&v),
+                Err(e) => self.session.notice(e.to_string(), true),
+            }
             return;
         }
-        let raw = self.session.kept_or_held(&outer).and_then(|raw| quatrelle_engine::mime::attachment_data(&raw, i));
-        let Some((raw, parsed)) = raw.and_then(|raw| quatrelle_engine::mime::parse(&raw).map(|p| (raw, p))) else {
-            let name = quatrelle_engine::mime::sanitize_filename(&self.attachment_name(i));
-            self.open_attachment(i, &name);
+        let name = quatrelle_engine::mime::sanitize_filename(&a.name);
+        if quatrelle_engine::mime::open_risk(&name, &a.mime).is_some() || !self.ui.has_files {
+            self.attachment_act(Action::SaveLooseAttachment { key: key.clone(), index });
+            return;
+        }
+        let Some(dir) = quatrelle_engine::store::scratch_dir("open") else {
+            self.session.notice(tl!("There's no folder to put the attachment in for another app"), true);
             return;
         };
-        if self.ui.attached_windows.len() >= crate::reading::MAX_ATTACHED_WINDOWS {
-            let oldest = self.ui.attached_windows.remove(0);
-            self.ui.attached_sources.remove(&oldest.key);
+        let path = dir.join(&name);
+        let saved =
+            self.session.run("loose.saveAttachment", &json!({"key": key.to_id(), "index": index, "path": path.to_string_lossy(), "open": true}));
+        let opened = saved.map_err(|e| e.to_string()).and_then(|_| self.services.open_path(&path));
+        if let Err(e) = opened {
+            self.session.notice(tf!("{name} could not be opened: {error}", name = name, error = e), true);
         }
-        crate::reading::keep_attached_source(&mut self.ui, key.clone(), raw.into());
-        let encrypted = self.session.opened_encrypted(&outer);
-        self.ui.attached_windows.push(crate::reading::AttachedMessage { key, parsed: std::sync::Arc::new(parsed), encrypted, raise: true });
     }
 
     /// Write an attachment to a temporary file to hand to another app: dragged out (a copy, as

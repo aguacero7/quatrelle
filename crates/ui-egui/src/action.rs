@@ -48,6 +48,19 @@ pub enum Action {
     /// Open the email attached to the message read as its file `index` in a window of its own,
     /// as Outlook opens one.
     OpenAttachedMessage(usize),
+    /// Open file `index` of the message read apart under `key`: an email in a window of its own,
+    /// any other file in its program.
+    OpenLooseAttachment {
+        key: MessageKey,
+        index: usize,
+    },
+    /// Save file `index` of the message read apart under `key` (where the user says).
+    SaveLooseAttachment {
+        key: MessageKey,
+        index: usize,
+    },
+    /// Save the message read apart under `key` as an `.eml` (where the user says).
+    SaveLoose(MessageKey),
     /// Load the pictures on the web of an email attached, shown under `key` (Show pictures).
     ShowAttachedPictures {
         key: MessageKey,
