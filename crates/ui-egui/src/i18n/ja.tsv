@@ -2550,3 +2550,10 @@ presence	Offline	オフライン
 	a Sieve script	Sieve スクリプト
 	Run this rule on this computer's Inbox	このルールをこのコンピューターの受信トレイに適用する
 	Type the task's subject, then Enter: its dates, reminder and notes follow	タスクの件名を入力して Enter を押します。日付、アラーム、メモはその後で設定できます
+	Translate	翻訳
+	Translation	翻訳
+	Translate the message	メッセージを翻訳
+	Translate the selection	選択範囲を翻訳
+	Ask the language model set in Options to translate this message into the interface's language	オプションで設定した言語モデルに、このメッセージをインターフェースの言語に翻訳するよう依頼します
+	Ask the language model set in Options to translate this message	オプションの言語モデルにこのメッセージの翻訳を依頼します
+	Ask the language model set in Options to translate it into the interface's language	オプションの言語モデルに、それをインターフェースの言語に翻訳するよう依頼します

@@ -2553,3 +2553,10 @@ presence	Offline	离线
 	a Sieve script	一个 Sieve 脚本
 	Run this rule on this computer's Inbox	在此计算机的收件箱上运行此规则
 	Type the task's subject, then Enter: its dates, reminder and notes follow	输入任务的主题，然后按 Enter：日期、提醒和备注随后设置
+	Translate	翻译
+	Translation	翻译
+	Translate the message	翻译邮件
+	Translate the selection	翻译所选内容
+	Ask the language model set in Options to translate this message into the interface's language	让选项中设置的语言模型把此邮件翻译成界面语言
+	Ask the language model set in Options to translate this message	让选项中的语言模型翻译此邮件
+	Ask the language model set in Options to translate it into the interface's language	让选项中的语言模型把它翻译成界面语言

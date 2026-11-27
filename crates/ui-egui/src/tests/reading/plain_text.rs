@@ -203,3 +203,120 @@ fn right_click_in_the_message_copies_only_with_a_selection() {
     assert!(text.contains(body), "the selection is copied: {text:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A backend that keeps the jobs the app hands it, to see what a click asked for.
+type Handed = std::rc::Rc<std::cell::RefCell<Vec<quatrelle_engine::model::Job>>>;
+
+struct Recorder(Handed);
+
+impl crate::Backend for Recorder {
+    fn submit(&mut self, job: quatrelle_engine::model::Job) {
+        self.0.borrow_mut().push(job);
+    }
+
+    fn poll(&mut self) -> Vec<MailEvent> {
+        Vec::new()
+    }
+}
+
+/// Right-click in the message's text, as Outlook's: Translate the selection when text is
+/// selected, Translate the message otherwise — greyed out without a language model in Options,
+/// and sending the selection (or the whole message) to the model with one.
+#[test]
+fn right_click_in_the_message_translates_the_selection_or_the_message() {
+    let ask = |handed: &Handed| -> Option<Vec<(String, String)>> {
+        handed.borrow_mut().drain(..).find_map(|j| match j {
+            quatrelle_engine::model::Job::AskLlm { messages, .. } => Some(messages),
+            _ => None,
+        })
+    };
+    let body_at = |ctx: &egui::Context, a: &mut MailApp, body: &str| {
+        let mut at = None;
+        for _ in 0..30 {
+            let shapes = frame_shapes(ctx, a, vec![], SCREEN);
+            let found = shapes.iter().rev().find_map(|s| match s {
+                egui::Shape::Text(t) if t.galley.text().contains(body) => {
+                    Some(t.pos + egui::vec2(t.galley.rect.width() * 0.5, t.galley.rect.height() - 3.0))
+                }
+                _ => None,
+            });
+            if found.is_some() {
+                at = found;
+                break;
+            }
+        }
+        at.expect("the body is drawn")
+    };
+    let right_click = |ctx: &egui::Context, a: &mut MailApp, at: egui::Pos2| {
+        let b = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed, modifiers: Modifiers::NONE };
+        tall(ctx, a, vec![Event::PointerMoved(at)]);
+        tall(ctx, a, vec![b(true)]);
+        tall(ctx, a, vec![b(false)]);
+        tall(ctx, a, vec![]);
+    };
+    // With a model set in Options: nothing selected, the menu offers Translate the message, and
+    // it sends the whole message to the model.
+    let (mut a, dir) = app("reading-translate-menu");
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    a.run("assistant.settings", json!({"url": "http://localhost:11434/v1", "model": "llama3"}));
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    let key = a.session.list.iter().find(|m| m.subject == "Storyboard review on Thursday").map(|m| m.key.clone()).unwrap();
+    a.run("list.open", json!({"key": key.to_id()}));
+    let body = "The animatic is in good shape.";
+    let at = body_at(&ctx, &mut a, body);
+    a.session.take_jobs();
+    handed.borrow_mut().clear();
+    right_click(&ctx, &mut a, at);
+    assert!(shows(&ctx, &mut a, "Translate the message"), "the menu offers it");
+    assert!(!shows(&ctx, &mut a, "Translate the selection"), "nothing is selected");
+    click_named(&ctx, &mut a, "Translate the message");
+    let job = ask(&handed).expect("the model is asked");
+    assert!(job[1].1.contains("Subject: "), "the whole message goes: {:?}", job[1]);
+    // Its answer comes, so the entry isn't greyed any more.
+    let first = a.session.assistant.as_ref().map(|x| x.id).expect("the question is out");
+    a.session.apply(quatrelle_engine::model::Event::LlmAnswered { id: first, text: "Voici.".into(), error: None });
+    // Something selected (Ctrl+A): Translate the selection, and only the selection goes.
+    // (The assistant's panel above the body moved it: its place is taken again.)
+    let at = body_at(&ctx, &mut a, body);
+    press(&ctx, &mut a, at);
+    tall(&ctx, &mut a, vec![Event::Key { key: Key::A, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::COMMAND }]);
+    right_click(&ctx, &mut a, at);
+    assert!(shows(&ctx, &mut a, "Translate the selection"), "with a selection: the selection's entry");
+    click_named(&ctx, &mut a, "Translate the selection");
+    let job = ask(&handed).expect("the model is asked");
+    assert!(!job[1].1.contains("Subject: "), "only the selection goes: {:?}", job[1]);
+    assert!(job[1].1.contains(body), "the selection is sent: {:?}", job[1]);
+    // A selection of only spaces is no selection: the menu says Translate the message, and the
+    // whole message goes — not the blank selection. (That answer first, so nothing is greyed.)
+    let second = a.session.assistant.as_ref().map(|x| x.id).expect("the selection's question is out");
+    a.session.apply(quatrelle_engine::model::Event::LlmAnswered { id: second, text: "Hello.".into(), error: None });
+    a.ui.text_selection.select_chars(0, 2, 3); // the space in "Hi Riley,"
+    tall(&ctx, &mut a, vec![]);
+    let at = body_at(&ctx, &mut a, body);
+    right_click(&ctx, &mut a, at);
+    assert!(shows(&ctx, &mut a, "Translate the message"), "a blank selection is the message");
+    assert!(!shows(&ctx, &mut a, "Translate the selection"), "not the selection's entry");
+    click_named(&ctx, &mut a, "Translate the message");
+    let job = ask(&handed).expect("the model is asked");
+    assert!(job[1].1.contains("Subject: "), "the whole message goes, not the blank selection: {:?}", job[1]);
+    let _ = std::fs::remove_dir_all(dir);
+    // Without a model: the entry is there, greyed — clicking it asks nothing.
+    let (mut a, dir) = app("reading-translate-greyed");
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    a.run("list.open", json!({"key": key.to_id()}));
+    let at = body_at(&ctx, &mut a, body);
+    a.session.take_jobs();
+    handed.borrow_mut().clear();
+    right_click(&ctx, &mut a, at);
+    assert!(shows(&ctx, &mut a, "Translate the message"), "still offered, greyed");
+    click_named(&ctx, &mut a, "Translate the message");
+    assert!(ask(&handed).is_none(), "greyed out: nothing is asked");
+    let _ = std::fs::remove_dir_all(dir);
+}

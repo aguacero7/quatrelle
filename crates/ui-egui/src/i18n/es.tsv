@@ -2554,3 +2554,10 @@ presence	Offline	Desconectado
 	a Sieve script	un script de Sieve
 	Run this rule on this computer's Inbox	Ejecutar esta regla en la bandeja de entrada de este equipo
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Escriba el asunto de la tarea y pulse Intro: sus fechas, su aviso y sus notas vienen después
+	Translate	Traducir
+	Translation	Traducción
+	Translate the message	Traducir el mensaje
+	Translate the selection	Traducir la selección
+	Ask the language model set in Options to translate this message into the interface's language	Pedir al modelo de lenguaje definido en Opciones que traduzca este mensaje al idioma de la interfaz
+	Ask the language model set in Options to translate this message	Pedir al modelo de lenguaje de las Opciones que traduzca este mensaje
+	Ask the language model set in Options to translate it into the interface's language	Pedir al modelo de lenguaje de las Opciones que lo traduzca al idioma de la interfaz

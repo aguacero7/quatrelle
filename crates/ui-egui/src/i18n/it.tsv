@@ -2552,3 +2552,10 @@ presence	Offline	Offline
 	a Sieve script	uno script Sieve
 	Run this rule on this computer's Inbox	Esegui questa regola sulla Posta in arrivo di questo computer
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Digitate l'oggetto dell'attività, poi Invio: date, promemoria e note seguono
+	Translate	Traduci
+	Translation	Traduzione
+	Translate the message	Traduci il messaggio
+	Translate the selection	Traduci la selezione
+	Ask the language model set in Options to translate this message into the interface's language	Chiedi al modello linguistico impostato nelle Opzioni di tradurre questo messaggio nella lingua dell'interfaccia
+	Ask the language model set in Options to translate this message	Chiedi al modello linguistico delle Opzioni di tradurre questo messaggio
+	Ask the language model set in Options to translate it into the interface's language	Chiedi al modello linguistico delle Opzioni di tradurlo nella lingua dell'interfaccia

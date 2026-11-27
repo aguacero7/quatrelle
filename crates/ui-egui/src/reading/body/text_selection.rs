@@ -34,7 +34,10 @@ use egui::text_selection::CCursorRange;
 use egui::text_selection::text_cursor_state::{is_word_char, slice_char_range};
 use egui::{Color32, Key, Modifiers, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 
-use crate::UiState;
+use quatrelle_engine::Session;
+use serde_json::json;
+
+use crate::{Action, UiState};
 
 mod moves;
 use moves::keys;
@@ -165,6 +168,16 @@ impl TextSelection {
     #[cfg(test)]
     pub(crate) fn all(&self) -> bool {
         self.docs.values().any(Doc::all)
+    }
+
+    /// Selects chars `start..end` of run `run` of the text drawn, as a drag would (tests).
+    /// The runs aren't kept between frames, so the marks are built directly.
+    #[cfg(test)]
+    pub(crate) fn select_chars(&mut self, run: u32, start: usize, end: usize) {
+        let Some((_, doc)) = self.docs.iter_mut().next() else { panic!("no text drawn") };
+        let at = |i: usize| CCursor { index: CharIndex(i), prefer_next_row: false };
+        doc.anchor = Some(Mark { part: 0, run, at: at(start) });
+        doc.head = Some(Mark { part: 0, run, at: at(end) });
     }
 }
 
@@ -369,7 +382,7 @@ pub(crate) fn rtl_run(st: &mut UiState, ui: &mut Ui, mut job: LayoutJob) -> Resp
 
 /// The text started with [`begin`] ends here: the pointer and keys, the copy, and the runs drawn
 /// with what's selected. `whole` is what a copy of all of it takes, when not all of it is laid out.
-pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>) {
+pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>, s: &Session, acts: &mut Vec<Action>) {
     let Some((id, mut d)) = st.text_selection.cur.take() else { return };
     let ctx = ui.ctx().clone();
     let left = ui.max_rect().left();
@@ -475,12 +488,31 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>) {
     // and this one, asked last, would replace it.
     if !right_click_taken(&ctx) {
         menu.container_context_menu(|ui| {
+            // A selection of only spaces is no selection: the whole message is what's translated.
+            let selected = d.selection().is_some().then(|| d.text(whole)).filter(|t| !t.trim().is_empty());
             if ui
-                .add_enabled(d.selection().is_some(), egui::Button::new((crate::widgets::menu_icon(Some(crate::icons::Icon::Copy)), tl!("Copy"))))
+                .add_enabled(selected.is_some(), egui::Button::new((crate::widgets::menu_icon(Some(crate::icons::Icon::Copy)), tl!("Copy"))))
                 .on_hover_text("Ctrl+C")
                 .clicked()
             {
                 ui.ctx().copy_text(d.text(whole));
+                ui.close();
+            }
+            // Traduction, as Outlook's right-click has it: the selection when there is one, the whole
+            // message otherwise; greyed out without a language model in Options, and while an answer
+            // to a question is still waited for, as the Assistant menu's entries are.
+            let llm = !s.prefs.llm_url.trim().is_empty() && s.assistant.as_ref().is_none_or(|a| a.answer.is_some());
+            let label = if selected.is_some() { "Translate the selection" } else { "Translate the message" };
+            if ui
+                .add_enabled(llm, egui::Button::new((crate::widgets::menu_icon(Some(crate::icons::Icon::Language)), tl!(label))))
+                .on_hover_text(tl!("Ask the language model set in Options to translate it into the interface's language"))
+                .clicked()
+            {
+                let params = match &selected {
+                    Some(t) => json!({"text": t.trim()}),
+                    None => json!({}),
+                };
+                acts.push(Action::Run("assistant.translate", params));
                 ui.close();
             }
             if ui.button((crate::widgets::menu_icon(None), tl!("Copy the whole message"))).clicked() {

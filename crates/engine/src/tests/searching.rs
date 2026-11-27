@@ -290,6 +290,98 @@ fn the_assistant_summarizes_the_message_being_read() {
     assert!(s.assistant.is_none());
 }
 
+/// The language model set in Options translates the message being read into the interface's
+/// language — or only a selection of its text — and the answer is kept for that question; without
+/// a model, or without a message open, the command says so.
+#[test]
+fn the_assistant_translates_the_message_or_the_selection() {
+    let mut s = sample_session("translate");
+    assert!(s.run("assistant.translate", &json!({})).is_err(), "no model set");
+    s.run("assistant.settings", &json!({"url": "http://localhost:11434/v1", "model": "llama3"})).unwrap();
+    assert!(s.run("assistant.translate", &json!({})).is_err(), "no message open");
+    let key = s.list.first().map(|m| m.key.clone()).unwrap();
+    s.run("list.open", &json!({"key": key.to_id()})).unwrap();
+    s.take_jobs();
+    // The whole message: its subject and text go to the model, asked for English (no interface
+    // language set).
+    let id = s.run("assistant.translate", &json!({})).unwrap()["asked"].as_u64().unwrap();
+    let asked = s.take_jobs().into_iter().find_map(|j| match j {
+        Job::AskLlm { id, messages, .. } => Some((id, messages)),
+        _ => None,
+    });
+    let (job_id, messages) = asked.unwrap();
+    assert_eq!(job_id, id);
+    assert!(messages[0].1.contains("Translate it into English"), "{:?}", messages[0]);
+    assert!(messages[1].1.contains("Subject: "), "{:?}", messages[1]);
+    assert_eq!(s.assistant.as_ref().map(|a| (a.key.clone(), format!("{:?}", a.kind))), Some((key.clone(), "Translate".to_string())));
+    // The answer is kept for this question.
+    s.apply(Event::LlmAnswered { id, text: "Voici le message.".into(), error: None });
+    assert_eq!(s.assistant.as_ref().unwrap().answer, Some(Ok("Voici le message.".to_string())));
+    // A selection: it goes as it is, with the selection's prompt (not the message's).
+    let id = s.run("assistant.translate", &json!({"text": "Bonjour le monde"})).unwrap()["asked"].as_u64().unwrap();
+    let asked = s.take_jobs().into_iter().find_map(|j| match j {
+        Job::AskLlm { id, messages, .. } => Some((id, messages)),
+        _ => None,
+    });
+    let (job_id, messages) = asked.unwrap();
+    assert_eq!(job_id, id);
+    assert_eq!(messages[1].1, "Bonjour le monde");
+    assert!(messages[0].1.contains("Translate it into English"), "{:?}", messages[0]);
+    assert!(!messages[0].1.contains("an email"), "the selection's own prompt: {:?}", messages[0]);
+    // A blank selection translates the whole message (once the selection's answer has come).
+    s.apply(Event::LlmAnswered { id, text: "Hello world".into(), error: None });
+    let _ = s.run("assistant.translate", &json!({"text": "   "})).unwrap();
+    let asked = s.take_jobs().into_iter().find_map(|j| match j {
+        Job::AskLlm { messages, .. } => Some(messages),
+        _ => None,
+    });
+    assert!(asked.unwrap()[1].1.contains("Subject: "), "a blank selection is the whole message");
+    // No model any more: refused, and nothing shown.
+    s.run("assistant.settings", &json!({"url": ""})).unwrap();
+    assert!(s.run("assistant.translate", &json!({})).is_err());
+    assert!(s.assistant.is_none());
+    done(s);
+}
+
+/// A question the model hasn't answered yet isn't replaced by a new one: the command refuses
+/// while the answer is out (so the CLI can't lose it either), and the command's `when` says why,
+/// greying the ribbon's button — and the button is greyed without a message open too.
+#[test]
+fn a_question_still_out_is_not_replaced() {
+    let mut s = sample_session("translate-busy");
+    let when = |s: &Session| s.registry().get("assistant.translate").map(|c| (c.enabled)(s));
+    s.run("assistant.settings", &json!({"url": "http://localhost:11434/v1", "model": "llama3"})).unwrap();
+    assert_eq!(when(&s), Some(Some("open a message first")), "model set, no message open: greyed");
+    let key = s.list.first().map(|m| m.key.clone()).unwrap();
+    s.run("list.open", &json!({"key": key.to_id()})).unwrap();
+    s.take_jobs();
+    assert_eq!(when(&s), Some(None), "model set, message open: enabled");
+    let first = s.run("assistant.summarize", &json!({})).unwrap()["asked"].as_u64().unwrap();
+    assert!(s.take_jobs().iter().any(|j| match j {
+        Job::AskLlm { id, .. } => *id == first,
+        _ => false,
+    }));
+    // While the answer is out: a new question is refused, and nothing replaces the first one.
+    assert!(s.run("assistant.translate", &json!({})).is_err(), "a question is still out");
+    assert!(s.run("assistant.summarize", &json!({})).is_err());
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::AskLlm { .. })), "no second question");
+    assert_eq!(when(&s), Some(Some("an answer is still being waited for")), "greyed while waiting");
+    assert_eq!(s.assistant.as_ref().map(|a| a.id), Some(first), "the first question is kept");
+    // Its answer arrives: kept, and a new question is allowed again.
+    s.apply(Event::LlmAnswered { id: first, text: "gist".into(), error: None });
+    assert!(s.assistant.as_ref().unwrap().answer.is_some());
+    assert_eq!(when(&s), Some(None));
+    let second = s.run("assistant.translate", &json!({})).unwrap()["asked"].as_u64().unwrap();
+    assert!(s.take_jobs().iter().any(|j| match j {
+        Job::AskLlm { id, .. } => *id == second,
+        _ => false,
+    }));
+    // An error answer frees the assistant too.
+    s.apply(Event::LlmAnswered { id: second, text: "".into(), error: Some("down".into()) });
+    assert!(s.run("assistant.summarize", &json!({})).is_ok());
+    done(s);
+}
+
 /// The server's models are asked for once its address or key is set, and kept for that
 /// server only; a list that couldn't be had keeps the one before.
 #[test]

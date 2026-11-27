@@ -232,3 +232,154 @@ fn a_click_shows_the_contact_card() {
     assert!(shown.iter().any(|t| t == "Send email"), "the card: {shown:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A backend that keeps the jobs the app hands it, to see what a click asked for.
+type Handed = std::rc::Rc<std::cell::RefCell<Vec<quatrelle_engine::model::Job>>>;
+
+struct Recorder(Handed);
+
+impl crate::Backend for Recorder {
+    fn submit(&mut self, job: quatrelle_engine::model::Job) {
+        self.0.borrow_mut().push(job);
+    }
+
+    fn poll(&mut self) -> Vec<MailEvent> {
+        Vec::new()
+    }
+}
+
+/// Where a screen reader tells the control named `label` to be (the ⋯ pill draws no text).
+fn node_at(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) -> Option<egui::Pos2> {
+    for _ in 0..10 {
+        let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        if let Some(at) = out.platform_output.accesskit_update.and_then(|tree| {
+            tree.nodes
+                .iter()
+                .filter_map(|(_, n)| {
+                    let name = n.label().or(n.value())?.to_string();
+                    let at = n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));
+                    Some((name, at))
+                })
+                .filter(|(n, _)| n == label)
+                .filter_map(|(_, at)| at)
+                .next_back()
+        }) {
+            return Some(at);
+        }
+    }
+    None
+}
+
+/// Every place a screen reader tells the control named `label` to be (the last is the one on
+/// top: a popup's entry over the ribbon's button).
+fn nodes_all(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) -> Vec<egui::Pos2> {
+    for _ in 0..10 {
+        let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        if let Some(tree) = out.platform_output.accesskit_update {
+            let all: Vec<egui::Pos2> = tree
+                .nodes
+                .iter()
+                .filter_map(|(_, n)| {
+                    let name = n.label().or(n.value())?.to_string();
+                    let at = n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));
+                    Some((name, at))
+                })
+                .filter(|(n, _)| n == label)
+                .filter_map(|(_, at)| at)
+                .collect();
+            if !all.is_empty() {
+                return all;
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// Outlook's translate, where Outlook puts it: the reading pane's ⋯ menu and the Assistant
+/// menu, and the Home ribbon's Find group's big button — greyed out without a language model in
+/// Options (the Assistant menu itself doesn't exist then), and while an answer to a question
+/// is still waited for; with a model and a message open, each asks the model for the message
+/// being read.
+#[test]
+fn translate_is_in_the_more_menu_the_assistant_menu_and_the_ribbons_find_group() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let asked = |handed: &Handed| handed.borrow().iter().any(|j| matches!(j, quatrelle_engine::model::Job::AskLlm { .. }));
+    let asked_id = |handed: &Handed| {
+        handed.borrow().iter().find_map(|j| match j {
+            quatrelle_engine::model::Job::AskLlm { id, .. } => Some(*id),
+            _ => None,
+        })
+    };
+    // With a model set in Options: ⋯ › Translate the message asks the model.
+    let (mut a, dir, size, _) = opened("translate-more", 2000.0, true);
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    a.session.take_jobs();
+    handed.borrow_mut().clear();
+    let more = node_at(&ctx, &mut a, size, "More actions").expect("the ⋯ pill");
+    click_at(&ctx, &mut a, more, 1, size);
+    let item = node_at(&ctx, &mut a, size, "Translate the message").expect("⋯ › Translate the message");
+    click_at(&ctx, &mut a, item, 1, size);
+    let first = asked_id(&handed).expect("the model is asked");
+    // While the answer is still out, the ribbon's button is greyed: clicking it asks nothing and
+    // doesn't replace the question.
+    handed.borrow_mut().clear();
+    let t = settled_text_at(&ctx, &mut a, "Translate", size).expect("the ribbon's Translate, in the Find group");
+    click_at(&ctx, &mut a, t, 1, size);
+    assert!(!asked(&handed), "greyed while an answer is waited for: nothing is asked");
+    assert_eq!(a.session.assistant.as_ref().map(|x| x.id), Some(first), "the question is kept");
+    // The answer comes: the ribbon's button asks again.
+    a.session.apply(quatrelle_engine::model::Event::LlmAnswered { id: first, text: "Voici le message.".into(), error: None });
+    click_at(&ctx, &mut a, t, 1, size);
+    let second = asked_id(&handed).expect("the ribbon's Translate asks once the answer came");
+    // The Assistant menu's own entry (the popup's node, on top of the ribbon's button) — not
+    // greyed once that question's answer has come: it asks.
+    a.session.apply(quatrelle_engine::model::Event::LlmAnswered { id: second, text: "Hello.".into(), error: None });
+    handed.borrow_mut().clear();
+    let assistant = settled_text_at(&ctx, &mut a, "Assistant", size).expect("Assistant beside the group");
+    click_at(&ctx, &mut a, assistant, 1, size);
+    // The menu's own Translate: a second node of that name, on top of the ribbon's button.
+    let entries = nodes_all(&ctx, &mut a, size, "Translate");
+    assert!(entries.len() >= 2, "the Assistant menu's Translate besides the ribbon's: {entries:?}");
+    click_at(&ctx, &mut a, *entries.last().unwrap(), 1, size);
+    assert!(asked(&handed), "the Assistant menu's Translate asks");
+    let _ = std::fs::remove_dir_all(dir);
+    // Without a model: ⋯ still offers it, greyed — clicking it asks nothing; the ribbon's too.
+    // (The Assistant menu doesn't exist without a model.)
+    let (mut a, dir, size, _) = opened("translate-greyed", 2000.0, false);
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    a.session.take_jobs();
+    handed.borrow_mut().clear();
+    let more = node_at(&ctx, &mut a, size, "More actions").expect("the ⋯ pill");
+    click_at(&ctx, &mut a, more, 1, size);
+    let item = node_at(&ctx, &mut a, size, "Translate the message").expect("⋯ still offers it, greyed");
+    click_at(&ctx, &mut a, item, 1, size);
+    assert!(!asked(&handed), "greyed out: nothing is asked");
+    let t = settled_text_at(&ctx, &mut a, "Translate", size).expect("the ribbon still draws it, greyed");
+    click_at(&ctx, &mut a, t, 1, size);
+    assert!(!asked(&handed), "the ribbon's is greyed too");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The ribbon's Translate is greyed out without a message open (a model set in Options alone
+/// doesn't enable it): clicking it asks nothing.
+#[test]
+fn the_ribbons_translate_is_greyed_without_a_message_open() {
+    let (mut a, dir) = app("translate-no-message");
+    let handed = Handed::default();
+    a.backend = Box::new(Recorder(handed.clone()));
+    a.run("assistant.settings", json!({"url": "http://localhost:11434/v1", "model": "llama3"}));
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let size = egui::vec2(2000.0, 800.0);
+    let t = settled_text_at(&ctx, &mut a, "Translate", size).expect("the ribbon's Translate is drawn");
+    click_at(&ctx, &mut a, t, 1, size);
+    assert!(handed.borrow().iter().all(|j| !matches!(j, quatrelle_engine::model::Job::AskLlm { .. })), "greyed: nothing is asked");
+    let _ = std::fs::remove_dir_all(dir);
+}

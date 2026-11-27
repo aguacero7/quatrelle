@@ -25,6 +25,12 @@ pub(super) fn button(s: &Session, t: &Tokens, ui: &mut Ui, compact: bool, acts: 
                 "File it",
                 "Ask the language model set in Options which of your folders and categories this message belongs in",
             ),
+            (
+                "assistant.translate",
+                Icon::Language,
+                "Translate",
+                "Ask the language model set in Options to translate this message into the interface's language",
+            ),
         ];
         for (id, icon, label, tip) in asks {
             if ui.add_enabled(!busy, egui::Button::new((widgets::menu_icon(Some(icon)), tl!(label)))).on_hover_text(tl!(tip)).clicked() {
@@ -50,6 +56,7 @@ pub(super) fn panel(s: &Session, t: &Tokens, ui: &mut Ui, key: &MessageKey, acts
             AssistKind::Summary => "Summary",
             AssistKind::Reply => "Suggested reply",
             AssistKind::Filing => "Where it goes",
+            AssistKind::Translate => "Translation",
         };
         // Its name, and a cross to put it away unused (a question still out with it).
         ui.horizontal(|ui| {

@@ -50,6 +50,14 @@ Write in the language the email is written in, in the same register (formal or i
 Begin with a greeting and end with a closing formula, but write no signature: it is added after. \
 Where you don't know a fact or a decision, put a placeholder in [square brackets]. Write only the reply's text.";
 
+/// How the model is asked to translate a message; `{lang}` is the interface's language.
+const TRANSLATE_PROMPT: &str = "You translate an email for the person who received it. Translate it into {lang}, whatever language it is written in. \
+Keep its structure and line breaks. No preamble, no notes: only the translation.";
+
+/// How the model is asked to translate a selection of a message's text; `{lang}` as above.
+const TRANSLATE_TEXT_PROMPT: &str = "You translate a text for the person reading it. Translate it into {lang}, whatever language it is written in. \
+No preamble, no notes: only the translation.";
+
 /// How the model is asked to rewrite the text written, by the choice offered.
 fn rewrite_prompt(how: &str) -> Option<&'static str> {
     Some(match how {
@@ -199,6 +207,8 @@ pub enum AssistKind {
     Reply,
     /// Where it belongs: a folder and a category of the account's.
     Filing,
+    /// The message, or a selection of its text, translated into the interface's language.
+    Translate,
 }
 
 /// Where the model says a message belongs, among the account's own: a folder (its path, and
@@ -383,7 +393,23 @@ impl Session {
             }
             AssistKind::Summary if thread => THREAD_PROMPT.replace("{lang}", &self.answer_language()),
             AssistKind::Summary => SUMMARY_PROMPT.replace("{lang}", &self.answer_language()),
+            // `translate` builds its own prompt and calls `ask` directly.
+            AssistKind::Translate => TRANSLATE_PROMPT.replace("{lang}", &self.answer_language()),
         };
+        self.ask(kind, key, prompt, mail)
+    }
+
+    /// Push the question to the language model set in Options: `prompt` as the system message,
+    /// `mail` as the user's. The answer comes in as [`Event::LlmAnswered`], kept for this question.
+    fn ask(&mut self, kind: AssistKind, key: MessageKey, prompt: String, mail: String) -> CmdResult {
+        let url = self.prefs.llm_url.trim().to_string();
+        if url.is_empty() {
+            return Err(CmdError::Disabled("set a language model in File › Options › Assistant first".into()));
+        }
+        // A question whose answer hasn't come yet isn't replaced: its answer would be dropped.
+        if self.assistant.as_ref().is_some_and(|a| a.answer.is_none()) {
+            return Err(CmdError::Disabled("an answer is still being waited for".into()));
+        }
         let id = self.fresh_id();
         self.assistant = Some(Assistant { id, key, kind, filing: None, answer: None });
         self.jobs.push(Job::AskLlm {
@@ -393,6 +419,28 @@ impl Session {
             messages: vec![("system".into(), prompt), ("user".into(), mail)],
         });
         Ok(serde_json::json!({ "asked": id }))
+    }
+
+    /// Translate the message being read into the interface's language with the language model
+    /// set in Options — or only the `selection` of its text, when the reading pane has one.
+    /// The answer comes in as [`Session::assistant`].
+    pub fn translate(&mut self, selection: Option<String>) -> CmdResult {
+        let url = self.prefs.llm_url.trim().to_string();
+        if url.is_empty() {
+            return Err(CmdError::Disabled("set a language model in File › Options › Assistant first".into()));
+        }
+        let r = self.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
+        let key = r.key.clone();
+        let lang = self.answer_language();
+        let (prompt, mail) = match selection {
+            Some(sel) if !sel.trim().is_empty() => (TRANSLATE_TEXT_PROMPT.replace("{lang}", &lang), sel.chars().take(MAX_TEXT).collect::<String>()),
+            _ => {
+                let p = r.parsed.as_ref().ok_or_else(|| CmdError::Disabled("the message isn't downloaded yet".into()))?;
+                let text: String = p.text.chars().take(MAX_TEXT).collect();
+                (TRANSLATE_PROMPT.replace("{lang}", &lang), format!("Subject: {}\n\n{text}", p.subject))
+            }
+        };
+        self.ask(AssistKind::Translate, key, prompt, mail)
     }
 
     /// The other messages of a message's conversation in the list, oldest first, whether the

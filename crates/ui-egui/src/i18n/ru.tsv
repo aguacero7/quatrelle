@@ -2554,3 +2554,10 @@ presence	Offline	Не в сети
 	a Sieve script	скрипт Sieve
 	Run this rule on this computer's Inbox	Выполнить это правило для папки «Входящие» на этом компьютере
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Введите тему задачи и нажмите Enter: даты, напоминание и заметки — следом
+	Translate	Перевести
+	Translation	Перевод
+	Translate the message	Перевести сообщение
+	Translate the selection	Перевести выделенное
+	Ask the language model set in Options to translate this message into the interface's language	Попросить языковую модель из настроек перевести это сообщение на язык интерфейса
+	Ask the language model set in Options to translate this message	Попросить языковую модель из настроек перевести это сообщение
+	Ask the language model set in Options to translate it into the interface's language	Попросить языковую modèle из настроек перевести его на язык интерфейса

@@ -2549,3 +2549,10 @@ presence	Offline	לא מחובר
 	a Sieve script	סקריפט Sieve
 	Run this rule on this computer's Inbox	להפעיל את הכלל הזה בתיבת הדואר הנכנס של מחשב זה
 	Type the task's subject, then Enter: its dates, reminder and notes follow	הקלידו את נושא המשימה ואז Enter: התאריכים, התזכורת וההערות יבואו אחר כך
+	Translate	תרגם
+	Translation	תרגום
+	Translate the message	תרגם את ההודעה
+	Translate the selection	תרגם את הבחירה
+	Ask the language model set in Options to translate this message into the interface's language	בקש ממודל השפה שהוגדר באפשרויות לתרגם הודעה זו לשפת הממשק
+	Ask the language model set in Options to translate this message	בקש ממודל השפה באפשרויות לתרגם הודעה זו
+	Ask the language model set in Options to translate it into the interface's language	בקש ממודל השפה באפשרויות לתרגם אותו לשפת הממשק

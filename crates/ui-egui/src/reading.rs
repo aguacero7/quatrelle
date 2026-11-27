@@ -442,7 +442,7 @@ fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action
             // Laid out by what's in view, a long text's copy of all of it is its text.
             let shown = markdown.as_deref().unwrap_or(p.text.as_str());
             let long = if formatted { long_text::many_lines(p) } else { shown.len() > long_text::LONG };
-            text_selection::finish(st, ui, long.then_some(shown));
+            text_selection::finish(st, ui, long.then_some(shown), s, acts);
         });
     });
     if can {
