@@ -372,3 +372,65 @@ fn a_meeting_deleted_on_microsoft_365_is_cancelled_by_the_server() {
 fn a_meeting_deleted_on_caldav_is_cancelled_by_mail() {
     deleted_on_the_server_its_guests_are_told_by_it(Server::CalDav, "cancel-caldav");
 }
+
+/// A series and one of its occurrences moved, as the server keeps them (adapted from upstream
+/// 2c4e820a): deleting that occurrence deletes its own item there; deleting the series deletes
+/// an item the two share once.
+#[test]
+fn a_moved_occurrence_and_its_series_are_deleted_on_the_server_once_each() {
+    let series = |href_master: &str, href_moved: &str| {
+        let master = CalEvent {
+            uid: "S1".into(),
+            summary: "Stand-up".into(),
+            start: NOW + 3600,
+            end: NOW + 5400,
+            rrule: Some("FREQ=DAILY".into()),
+            dtstamp: NOW,
+            ..Default::default()
+        };
+        let at = NOW + 3600 + 86_400;
+        let moved = CalEvent {
+            uid: "S1".into(),
+            summary: "Stand-up".into(),
+            start: at + 1800,
+            end: at + 3600,
+            recurrence_id: Some(at),
+            dtstamp: NOW,
+            ..Default::default()
+        };
+        (
+            vec![
+                StoredEvent {
+                    calendar: Server::Ews.calendar().into(),
+                    href: href_master.into(),
+                    etag: "e1".into(),
+                    event: master,
+                    ..Default::default()
+                },
+                StoredEvent {
+                    calendar: Server::Ews.calendar().into(),
+                    href: href_moved.into(),
+                    etag: "e2".into(),
+                    event: moved,
+                    ..Default::default()
+                },
+            ],
+            at,
+        )
+    };
+    // Its own item: deleted there.
+    let (mut s, id) = session("deleting-moved-own-item", Server::Ews);
+    let (events, at) = series("AAMkSeries=", "AAMkMoved=");
+    s.pim_mut(&id).events = events;
+    s.delete_event("S1", Some(at)).unwrap();
+    let hrefs: Vec<String> = s.pim[&id].deleted.iter().map(|t| t.href.clone()).collect();
+    assert_eq!(hrefs, ["AAMkMoved="], "the moved occurrence's own item goes");
+    // One item for both (as CalDAV keeps a series): deleted once with the series.
+    let (mut s, id) = session("deleting-series-one-item", Server::Ews);
+    let (events, _) = series("AAMkSeries=", "AAMkSeries=");
+    s.pim_mut(&id).events = events;
+    s.delete_event("S1", None).unwrap();
+    let hrefs: Vec<String> = s.pim[&id].deleted.iter().map(|t| t.href.clone()).collect();
+    assert_eq!(hrefs, ["AAMkSeries="], "once");
+    done(s);
+}

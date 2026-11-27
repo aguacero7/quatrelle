@@ -33,7 +33,22 @@ impl Session {
         let mut remote = false;
         match occurrence {
             Some(at) if p.events.iter().any(|e| here(e) && e.event.rrule.is_some()) => {
-                // One occurrence: an exception on the rule, and any changed instance goes.
+                // One occurrence: an exception on the rule, and any changed instance goes. One
+                // that is an item of its own on the server (not the series') is deleted there
+                // too, once (adapted from upstream 2c4e820a).
+                let master_href = p.events.iter().find(|e| here(e) && e.event.recurrence_id.is_none()).map(|e| e.href.clone()).unwrap_or_default();
+                let own: Vec<StoredEvent> = p
+                    .events
+                    .iter()
+                    .filter(|e| here(e) && e.event.recurrence_id == Some(at) && !e.href.is_empty() && e.href != master_href)
+                    .cloned()
+                    .collect();
+                for g in &own {
+                    if !p.deleted.iter().any(|t| t.href == g.href) {
+                        p.deleted.push(Tombstone { href: g.href.clone(), etag: g.etag.clone(), calendar: g.calendar.clone(), notify: tell });
+                    }
+                    remote = true;
+                }
                 p.events.retain(|e| !(here(e) && e.event.recurrence_id == Some(at)));
                 if let Some(m) = p.events.iter_mut().find(|e| here(e) && e.event.recurrence_id.is_none()) {
                     if !m.event.exdates.contains(&at) {
@@ -51,7 +66,10 @@ impl Session {
                 for g in &gone {
                     if !g.href.is_empty() {
                         remote = true;
-                        p.deleted.push(Tombstone { href: g.href.clone(), etag: g.etag.clone(), calendar: g.calendar.clone(), notify: tell });
+                        // An item the series and a moved occurrence share goes once.
+                        if !p.deleted.iter().any(|t| t.href == g.href) {
+                            p.deleted.push(Tombstone { href: g.href.clone(), etag: g.etag.clone(), calendar: g.calendar.clone(), notify: tell });
+                        }
                     } else if synced {
                         // Not on the server as far as this computer knows, but a sync may be
                         // making it there now (made, then deleted at once), and its result would
