@@ -169,6 +169,16 @@ impl TextSelection {
     pub(crate) fn all(&self) -> bool {
         self.docs.values().any(Doc::all)
     }
+
+    /// Selects chars `start..end` of run `run` of the text drawn, as a drag would (tests).
+    /// The runs aren't kept between frames, so the marks are built directly.
+    #[cfg(test)]
+    pub(crate) fn select_chars(&mut self, run: u32, start: usize, end: usize) {
+        let Some((_, doc)) = self.docs.iter_mut().next() else { panic!("no text drawn") };
+        let at = |i: usize| CCursor { index: CharIndex(i), prefer_next_row: false };
+        doc.anchor = Some(Mark { part: 0, run, at: at(start) });
+        doc.head = Some(Mark { part: 0, run, at: at(end) });
+    }
 }
 
 impl Doc {
@@ -475,7 +485,8 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>, s: &Ses
     // is selected — and the whole message as it is written.
     let menu = ui.interact(rect.intersect(clip), id.with("text-menu"), Sense::hover());
     menu.container_context_menu(|ui| {
-        let selected = d.selection().is_some().then(|| d.text(whole));
+        // A selection of only spaces is no selection: the whole message is what's translated.
+        let selected = d.selection().is_some().then(|| d.text(whole)).filter(|t| !t.trim().is_empty());
         if ui
             .add_enabled(selected.is_some(), egui::Button::new((crate::widgets::menu_icon(Some(crate::icons::Icon::Copy)), tl!("Copy"))))
             .on_hover_text("Ctrl+C")
@@ -495,8 +506,8 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>, s: &Ses
             .clicked()
         {
             let params = match &selected {
-                Some(t) if !t.trim().is_empty() => json!({"text": t.trim()}),
-                _ => json!({}),
+                Some(t) => json!({"text": t.trim()}),
+                None => json!({}),
             };
             acts.push(Action::Run("assistant.translate", params));
             ui.close();

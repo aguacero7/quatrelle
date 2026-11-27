@@ -289,6 +289,19 @@ fn right_click_in_the_message_translates_the_selection_or_the_message() {
     let job = ask(&handed).expect("the model is asked");
     assert!(!job[1].1.contains("Subject: "), "only the selection goes: {:?}", job[1]);
     assert!(job[1].1.contains(body), "the selection is sent: {:?}", job[1]);
+    // A selection of only spaces is no selection: the menu says Translate the message, and the
+    // whole message goes — not the blank selection. (That answer first, so nothing is greyed.)
+    let second = a.session.assistant.as_ref().map(|x| x.id).expect("the selection's question is out");
+    a.session.apply(quatrelle_engine::model::Event::LlmAnswered { id: second, text: "Hello.".into(), error: None });
+    a.ui.text_selection.select_chars(0, 2, 3); // the space in "Hi Riley,"
+    tall(&ctx, &mut a, vec![]);
+    let at = body_at(&ctx, &mut a, body);
+    right_click(&ctx, &mut a, at);
+    assert!(shows(&ctx, &mut a, "Translate the message"), "a blank selection is the message");
+    assert!(!shows(&ctx, &mut a, "Translate the selection"), "not the selection's entry");
+    click_named(&ctx, &mut a, "Translate the message");
+    let job = ask(&handed).expect("the model is asked");
+    assert!(job[1].1.contains("Subject: "), "the whole message goes, not the blank selection: {:?}", job[1]);
     let _ = std::fs::remove_dir_all(dir);
     // Without a model: the entry is there, greyed — clicking it asks nothing.
     let (mut a, dir) = app("reading-translate-greyed");

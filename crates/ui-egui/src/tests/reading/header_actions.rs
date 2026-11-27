@@ -172,6 +172,33 @@ fn node_at(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) 
     None
 }
 
+/// Every place a screen reader tells the control named `label` to be (the last is the one on
+/// top: a popup's entry over the ribbon's button).
+fn nodes_all(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) -> Vec<egui::Pos2> {
+    for _ in 0..10 {
+        let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        if let Some(tree) = out.platform_output.accesskit_update {
+            let all: Vec<egui::Pos2> = tree
+                .nodes
+                .iter()
+                .filter_map(|(_, n)| {
+                    let name = n.label().or(n.value())?.to_string();
+                    let at = n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));
+                    Some((name, at))
+                })
+                .filter(|(n, _)| n == label)
+                .filter_map(|(_, at)| at)
+                .collect();
+            if !all.is_empty() {
+                return all;
+            }
+        }
+    }
+    Vec::new()
+}
+
 /// Outlook's translate, where Outlook puts it: the reading pane's ⋯ menu and the Assistant
 /// menu, and the Home ribbon's Find group's big button — greyed out without a language model in
 /// Options (the Assistant menu itself doesn't exist then), and while an answer to a question
@@ -216,8 +243,10 @@ fn translate_is_in_the_more_menu_the_assistant_menu_and_the_ribbons_find_group()
     handed.borrow_mut().clear();
     let assistant = settled_text_at(&ctx, &mut a, "Assistant", size).expect("Assistant beside the group");
     click_at(&ctx, &mut a, assistant, 1, size);
-    let entry = node_at(&ctx, &mut a, size, "Translate").expect("the Assistant menu's Translate");
-    click_at(&ctx, &mut a, entry, 1, size);
+    // The menu's own Translate: a second node of that name, on top of the ribbon's button.
+    let entries = nodes_all(&ctx, &mut a, size, "Translate");
+    assert!(entries.len() >= 2, "the Assistant menu's Translate besides the ribbon's: {entries:?}");
+    click_at(&ctx, &mut a, *entries.last().unwrap(), 1, size);
     assert!(asked(&handed), "the Assistant menu's Translate asks");
     let _ = std::fs::remove_dir_all(dir);
     // Without a model: ⋯ still offers it, greyed — clicking it asks nothing; the ribbon's too.
