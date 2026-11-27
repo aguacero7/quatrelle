@@ -386,7 +386,11 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                 });
                 // A cell spanning rows beside them, as a browser lays it out.
                 let rows = row_spans::fold(rows, Some(n.cell_spacing()));
-                let rows = without_spacers(rows);
+                let mut rows = without_spacers(rows);
+                // Borders collapsed: one line where two cells meet, as a browser draws them.
+                if n.collapses() {
+                    super::collapse::share_lines(&mut rows);
+                }
                 if rows.is_empty() {
                     continue;
                 }

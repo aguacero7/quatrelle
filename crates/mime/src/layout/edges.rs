@@ -325,10 +325,16 @@ impl Node {
         Some(capped(px, MAX_PADDING))
     }
 
+    /// Whether a table's borders collapse (`border-collapse: collapse`): its cells side by side
+    /// with no room between, sharing the lines between them.
+    pub(super) fn collapses(&self) -> bool {
+        self.style("border-collapse").is_some_and(|c| c.trim() == "collapse")
+    }
+
     /// A table's room between and around its cells, in pixels: `border-spacing`, else
     /// `cellspacing`, else HTML's 2; none when its borders collapse.
     pub(super) fn cell_spacing(&self) -> u8 {
-        if self.style("border-collapse").is_some_and(|c| c.trim() == "collapse") {
+        if self.collapses() {
             return 0;
         }
         let css = self.style("border-spacing").and_then(|v| v.split_whitespace().next().and_then(length_px));

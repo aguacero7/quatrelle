@@ -740,4 +740,5 @@ fn measure_flatten() {
     assert_eq!(styles.chars.len(), text.chars().count());
 }
 
+mod lines;
 mod row_spans;
