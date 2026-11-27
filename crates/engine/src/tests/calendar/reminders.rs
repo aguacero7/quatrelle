@@ -10,6 +10,8 @@ use quatrelle_model::pim::{CalendarInfo, DavSync, ReminderAnswer, StoredEvent};
 
 use super::*;
 
+mod kept;
+
 const ME: &str = "zoe@contoso.example";
 
 fn person(email: &str) -> Attendee {

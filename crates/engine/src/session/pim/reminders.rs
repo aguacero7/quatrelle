@@ -246,7 +246,9 @@ impl Session {
     pub fn snooze_reminder(&mut self, key: &str, until: i64) {
         self.prefs.reminders.insert(key.to_string(), until.max(1));
         self.tell_server_reminder(key, Some(until.max(1)), self.clock.now);
-        self.forget_old_reminders(now_or(until));
+        // Now is the clock's, not the snooze's end: that forgot the answers of every occurrence
+        // begun before it (adapted from upstream 80af6305).
+        self.forget_old_reminders(self.clock.now);
     }
 
     /// Tell the event's server a reminder answered here that it can't learn from the event
@@ -333,17 +335,60 @@ impl Session {
 
     /// Answers for occurrences long past go, except a snooze still running (a task's reminder
     /// long overdue, snoozed); and the list is kept small.
+    /// Answers whose reminder can't be listed any more go ([`Session::reminder_may_be_listed`]),
+    /// and the list is kept small. They went by the occurrence's start, a month on: a dismissed
+    /// reminder of an event that went on longer, or of a task due later than it reminded, came
+    /// back (adapted from upstream 80af6305). A flagged message's go as before, a month after
+    /// the time they were for, unless snoozed past now.
     fn forget_old_reminders(&mut self, now: i64) {
         let cutoff = now - 30 * 86_400;
-        self.prefs.reminders.retain(|k, until| *until > now || k.rsplit('|').next().and_then(|t| t.parse::<i64>().ok()).is_none_or(|t| t >= cutoff));
+        let gone: Vec<String> = self
+            .prefs
+            .reminders
+            .iter()
+            .filter(|(k, until)| {
+                if k.contains("|mail|") {
+                    **until <= now && k.rsplit('|').next().and_then(|t| t.parse::<i64>().ok()).is_some_and(|t| t < cutoff)
+                } else {
+                    !self.reminder_may_be_listed(k, now)
+                }
+            })
+            .map(|(k, _)| k.clone())
+            .collect();
+        for k in gone {
+            self.prefs.reminders.remove(&k);
+        }
         while self.prefs.reminders.len() > 5000 {
             let Some(first) = self.prefs.reminders.keys().next().cloned() else { break };
             self.prefs.reminders.remove(&first);
         }
     }
-}
 
-/// The time to judge old answers by: `t` when it's a real time.
-fn now_or(t: i64) -> i64 {
-    t.max(0)
+    /// Whether the reminder `key` names (`account|uid|time`: an occurrence's start, or a task's
+    /// reminder time) may still be listed at `now` or later: its event or task is there, the
+    /// occurrence hasn't ended more than [`REMINDER_KEPT_AFTER_END`] ago (and a day to spare),
+    /// the task isn't done and still reminds at that time.
+    fn reminder_may_be_listed(&self, key: &str, now: i64) -> bool {
+        let mut parts = key.rsplitn(3, '|');
+        let (Some(at), Some(uid), Some(account)) = (parts.next().and_then(|t| t.parse::<i64>().ok()), parts.next(), parts.next()) else {
+            return false;
+        };
+        let Some(p) = self.pim.get(account) else { return false };
+        let since = now.saturating_sub(REMINDER_KEPT_AFTER_END).saturating_sub(86_400);
+        if let Some(t) = p.tasks.iter().map(|t| &t.task).find(|t| t.uid == uid) {
+            // Its due day is a day number here, as `due_reminders` reads it.
+            let end = t.due.map_or(at, |d| self.clock.utc(d.saturating_mul(86_400)).saturating_add(86_400));
+            return !t.is_complete() && t.reminder == Some(at) && end >= since;
+        }
+        let events: Vec<&CalEvent> = p.events.iter().map(|e| &e.event).filter(|e| e.uid == uid).collect();
+        // The occurrence's own copy, else the series' length from that start.
+        let (end, all_day) = match events.iter().find(|e| e.recurrence_id == Some(at)) {
+            Some(e) => (e.end, e.all_day),
+            None => match events.iter().find(|e| e.recurrence_id.is_none()) {
+                Some(m) => (at.saturating_add(m.end.saturating_sub(m.start).max(0)), m.all_day),
+                None => return false,
+            },
+        };
+        (if all_day { self.clock.utc(end) } else { end }) >= since
+    }
 }
