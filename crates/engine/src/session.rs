@@ -46,14 +46,16 @@ mod writing;
 pub use accounts::{ACCOUNTS_UNREAD, AccountState, ImportState, UnfinishedImport, UpdateCheck, VacationState, newer_release};
 use changing::UNDO_DEPTH;
 pub use changing::{MarkWork, Undo};
-pub use listing::{ARRANGE_HEADINGS, Arrange, FolderRef, ListFilter, OUTBOX, PreviewWork, PreviewsRead, Row, View, arrange_list};
-use listing::{Preview, arranged, flag_rank, person, size_group};
+#[cfg(test)]
+pub(crate) use listing::arrange_list;
+pub use listing::{ARRANGE_HEADINGS, Arrange, FolderRef, ListFilter, OUTBOX, PreviewWork, PreviewsRead, Row, View};
+use listing::{ArrangeKeys, Preview, arrange_list_with, arranged, flag_rank, importance_group, person, size_group, type_rank};
 pub(crate) use mailboxes::none_offered;
 pub use mailboxes::{
     ARCHIVE_READ_ONLY, CompactPhase, Compacted, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, FolderSizes, INDEX_MAX, MAX_SHOWN_MEMBERS,
     MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, RecoverBlock, Recovered, Recovering, Sizes, Source, Suggestion, directory_people, fill_name,
 };
-use mailboxes::{Contacts, bare_name, directory_key};
+use mailboxes::{Contacts, Folded, bare_name, directory_key};
 pub use opening::SenderMarks;
 pub use opening::WindowScope;
 #[cfg(test)]
@@ -64,8 +66,8 @@ pub use opening::{
 };
 pub use organize::{RulesScope, junk, quick_steps, search_folders};
 pub use prefs::{
-    CtrlEnter, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane, ReadingPane, SenderAddresses,
-    TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WebexRoom, is_profile_dir,
+    CtrlEnter, LIST_COLUMNS, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane, ReadingPane,
+    SenderAddresses, TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WebexRoom, is_profile_dir,
 };
 use searching::SearchIndex;
 pub use searching::{IndexWork, SearchClock, SearchScope, ServerSearch};
@@ -192,6 +194,8 @@ pub struct Session {
     /// the filter or folder changes, as in Outlook — marked read as it opened, it used to vanish
     /// from under the pointer, the reading pane emptied with it.
     pub(crate) filter_keep: Option<MessageKey>,
+    /// The message list's headings collapsed (View › Expand/Collapse), their mail hidden.
+    pub(crate) folded: Folded,
     /// The active search (query text and scope).
     pub search: Option<(String, SearchScope)>,
     /// The search's index is still being built: the results so far are shown while it goes on, a
@@ -553,6 +557,7 @@ impl Session {
             view: View::Empty,
             filter: ListFilter::All,
             filter_keep: None,
+            folded: Folded::default(),
             search: None,
             search_pending: false,
             search_pace: searching::Pace::default(),

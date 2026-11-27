@@ -249,6 +249,8 @@ pub struct UiState {
     /// The day and week views have been scrolled to the working day once (each has its own scroll).
     pub(crate) cal_scrolled: [bool; 2],
     pub(crate) people_query: String,
+    /// What's typed in Mail's Home › Search contacts.
+    pub(crate) contact_search: String,
     /// The address book People shows (account, book id); `None`: all of them.
     pub(crate) people_book: Option<(String, String)>,
     /// The message list's rows and where each starts, kept while the list stays the same.

@@ -2572,3 +2572,24 @@ presence	Offline	Offline
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Fechar as janelas das mensagens, de seus códigos-fonte e das mensagens lidas à parte; uma mensagem sendo escrita pergunta antes
 	Window	Janela
 	Task list	Lista de tarefas
+	Meetings	Reuniões
+	Delivery reports	Relatórios de entrega
+	Read receipts	Confirmações de leitura
+	Recalls	Recolhimentos de mensagens
+	Normal importance	Prioridade normal
+	Stop ignoring	Parar de ignorar
+	Everyone you've written to or heard from, your contacts and your organisation's directory	As pessoas para quem você escreveu ou de quem recebeu mensagens, seus contatos e o diretório da sua organização
+	Conversation settings	Configurações de conversas
+	Always list a conversation's messages	Sempre listar as mensagens de uma conversa
+	Above the message read, the list of its conversation's messages stays unfolded	Acima da mensagem lida, a lista de mensagens da conversa fica aberta
+	Add columns	Adicionar colunas
+	The columns are those of the message list as a table	Estas colunas são as da lista de mensagens em forma de tabela
+	Message icon	Ícone da mensagem
+	Expand/Collapse	Expandir/Recolher
+	A line of each message's text under its subject	Uma linha do texto de cada mensagem abaixo do assunto
+	Collapse the selected message's group	Recolher o grupo da mensagem selecionada
+	Expand the selected message's group	Expandir o grupo da mensagem selecionada
+	Collapse every group	Recolher todos os grupos
+	Expand every group	Expandir todos os grupos
+	Show the mail under this heading	Mostrar os e-mails sob este título
+	Hide the mail under this heading	Ocultar os e-mails sob este título

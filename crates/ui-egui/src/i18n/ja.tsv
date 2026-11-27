@@ -2569,3 +2569,24 @@ presence	Offline	オフライン
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	メッセージ、そのソース、別に開いたメッセージのウィンドウを閉じます。作成中のメッセージは先に確認します
 	Window	ウィンドウ
 	Task list	タスク リスト
+	Meetings	会議
+	Delivery reports	配信レポート
+	Read receipts	開封確認
+	Recalls	メッセージの取り消し
+	Normal importance	重要度 - 標準
+	Stop ignoring	無視をやめる
+	Everyone you've written to or heard from, your contacts and your organisation's directory	メールをやり取りしたことのある人、連絡先、組織のディレクトリ
+	Conversation settings	スレッドの設定
+	Always list a conversation's messages	スレッドのメッセージを常に一覧表示
+	Above the message read, the list of its conversation's messages stays unfolded	読んでいるメッセージの上に、そのスレッドのメッセージの一覧を展開したまま表示します
+	Add columns	列の追加
+	The columns are those of the message list as a table	これらはメッセージ一覧を表形式で表示したときの列です
+	Message icon	メッセージのアイコン
+	Expand/Collapse	展開/折りたたみ
+	A line of each message's text under its subject	件名の下に各メッセージの本文を 1 行表示
+	Collapse the selected message's group	選択したメッセージのグループを折りたたむ
+	Expand the selected message's group	選択したメッセージのグループを展開
+	Collapse every group	すべてのグループを折りたたむ
+	Expand every group	すべてのグループを展開
+	Show the mail under this heading	この見出しの下のメールを表示
+	Hide the mail under this heading	この見出しの下のメールを隠す

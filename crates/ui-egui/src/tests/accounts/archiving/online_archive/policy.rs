@@ -165,10 +165,14 @@ fn the_submenu_is_absent_without_tags_and_in_the_archive() {
     open_projects(&mut a);
     settle(&ctx, &mut a);
     let at = settled_text_at(&ctx, &mut a, "Old plans", SIZE).expect("the message");
+    // Home's Policy button is there (the account offers tags), greyed for the archive's mail:
+    // the menu adds none.
+    let policies = |all: &[String]| all.iter().filter(|t| *t == "Policy").count();
+    let before = policies(&texts(&settle(&ctx, &mut a)));
     right_click(&ctx, &mut a, at);
     let all = texts(&settle(&ctx, &mut a));
     assert!(all.iter().any(|t| t == "Reply"), "the menu is open: {all:?}");
-    assert!(!all.iter().any(|t| t == "Policy"), "{all:?}");
+    assert_eq!(policies(&all), before, "{all:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
 

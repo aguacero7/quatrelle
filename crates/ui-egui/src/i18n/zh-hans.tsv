@@ -2572,3 +2572,24 @@ presence	Offline	离线
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	关闭邮件、邮件源文件和单独阅读的邮件的窗口；正在撰写的邮件会先询问
 	Window	窗口
 	Task list	任务列表
+	Meetings	会议
+	Delivery reports	送达报告
+	Read receipts	已读回执
+	Recalls	召回
+	Normal importance	重要性 - 普通
+	Stop ignoring	停止忽略
+	Everyone you've written to or heard from, your contacts and your organisation's directory	与你通过邮件的人、你的联系人以及你所在组织的目录
+	Conversation settings	对话设置
+	Always list a conversation's messages	始终列出对话中的邮件
+	Above the message read, the list of its conversation's messages stays unfolded	在所读邮件上方，其对话中的邮件列表保持展开
+	Add columns	添加列
+	The columns are those of the message list as a table	这些列属于以表格显示的邮件列表
+	Message icon	邮件图标
+	Expand/Collapse	展开/折叠
+	A line of each message's text under its subject	在每封邮件的主题下显示一行正文
+	Collapse the selected message's group	折叠所选邮件所在的组
+	Expand the selected message's group	展开所选邮件所在的组
+	Collapse every group	折叠所有组
+	Expand every group	展开所有组
+	Show the mail under this heading	显示此标题下的邮件
+	Hide the mail under this heading	隐藏此标题下的邮件

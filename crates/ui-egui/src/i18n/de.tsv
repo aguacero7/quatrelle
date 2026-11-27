@@ -2573,3 +2573,24 @@ presence	Offline	Offline
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Die Fenster der Nachrichten, ihrer Quellen und der getrennt gelesenen Nachrichten schließen; eine Nachricht, die gerade geschrieben wird, fragt zuerst nach
 	Window	Fenster
 	Task list	Aufgabenliste
+	Meetings	Besprechungen
+	Delivery reports	Zustellberichte
+	Read receipts	Lesebestätigungen
+	Recalls	Rückrufe
+	Normal importance	Wichtigkeit: normal
+	Stop ignoring	Nicht mehr ignorieren
+	Everyone you've written to or heard from, your contacts and your organisation's directory	Alle, denen Sie geschrieben oder von denen Sie gehört haben, Ihre Kontakte und das Verzeichnis Ihrer Organisation
+	Conversation settings	Unterhaltungseinstellungen
+	Always list a conversation's messages	Nachrichten einer Unterhaltung immer auflisten
+	Above the message read, the list of its conversation's messages stays unfolded	Über der gelesenen Nachricht bleibt die Liste der Nachrichten ihrer Unterhaltung aufgeklappt
+	Add columns	Spalten hinzufügen
+	The columns are those of the message list as a table	Diese Spalten gehören zur Nachrichtenliste in Tabellenform
+	Message icon	Nachrichtensymbol
+	Expand/Collapse	Erweitern/Reduzieren
+	A line of each message's text under its subject	Eine Zeile Text jeder Nachricht unter ihrem Betreff
+	Collapse the selected message's group	Gruppe der ausgewählten Nachricht reduzieren
+	Expand the selected message's group	Gruppe der ausgewählten Nachricht erweitern
+	Collapse every group	Alle Gruppen reduzieren
+	Expand every group	Alle Gruppen erweitern
+	Show the mail under this heading	E-Mails unter dieser Überschrift anzeigen
+	Hide the mail under this heading	E-Mails unter dieser Überschrift ausblenden

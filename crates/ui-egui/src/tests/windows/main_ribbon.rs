@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! UI tests: the main window's ribbon, module by module: each module's tabs drawn, each with its
-//! own buttons; Mail's Folder tab acting on the folder open as its right-click menu does; View's
-//! Close all items closing what's open apart, a message being written asked about, never lost.
+//! own buttons; Mail's Home (Ignore, Clean up, Rules, Policy, Search people, the address book),
+//! Folder tab acting on the folder open as its right-click menu does, and View (the arrangements'
+//! gallery, the headings collapsed, the columns, the preview line); View's Close all items
+//! closing what's open apart, a message being written asked about, never lost.
 
 use quatrelle_engine::Module;
 
@@ -294,5 +296,155 @@ fn close_all_items_asks_about_a_message_written_and_drops_nothing() {
     a.ui.dialog_for = Some(written);
     a.act(crate::Action::Dialog(Dialog::EmptySubject));
     assert_eq!(a.ui.dialog_for, None);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Mail's Home: Ignore and Clean up, small beside Delete, run their commands; Rules makes a rule
+/// from the sender or opens them all; Policy isn't there without Exchange; the address book opens
+/// on its own.
+#[test]
+fn mail_home_tab_buttons_run_their_commands() {
+    let (mut a, dir) = app("ribbon-home-tab");
+    let ctx = egui::Context::default();
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    let k = a.session.list[0].key.clone();
+    a.run("list.open", json!({"key": k.to_id()}));
+    a.ui.tab = RibbonTab::Home;
+    let drawn = texts(&ctx, &mut a);
+    for shown in ["Ignore", "Clean up", "Rules", "Address book", "Filter", "Search people"] {
+        assert!(drawn.iter().any(|t| t == shown), "{shown} is on Home: {drawn:?}");
+    }
+    assert!(!drawn.iter().any(|t| t == "Policy"), "no Exchange in the sample, no policy to set");
+    click(&ctx, &mut a, "Rules");
+    click(&ctx, &mut a, "Create rule…");
+    assert!(matches!(a.ui.dialog.take(), Some(Dialog::EditRule(_))), "a rule from the sender");
+    click(&ctx, &mut a, "Rules");
+    click(&ctx, &mut a, "Manage rules");
+    assert!(matches!(a.ui.dialog.take(), Some(Dialog::Rules)));
+    click(&ctx, &mut a, "Address book");
+    assert!(matches!(a.ui.dialog.take(), Some(Dialog::AddressBook(_))));
+    // Clean up: its menu, the conversation's done without an error.
+    click(&ctx, &mut a, "Clean up");
+    let errors = a.session.notices.iter().filter(|n| n.error).count();
+    click(&ctx, &mut a, "Clean up conversation");
+    assert_eq!(a.session.notices.iter().filter(|n| n.error).count(), errors);
+    // Ignore: the conversation is ignored (its mail goes to Deleted Items).
+    let m = a.session.summary(&k).cloned().expect("still in the Inbox");
+    assert!(!a.session.is_ignored(&m));
+    click(&ctx, &mut a, "Ignore");
+    assert!(a.session.is_ignored(&m), "ignored from the small button");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Search people: the contacts matching what's typed are listed under the box, and one clicked
+/// opens their card in People.
+#[test]
+fn search_people_opens_the_contacts_card() {
+    let (mut a, dir) = app("ribbon-search-people");
+    let ctx = egui::Context::default();
+    a.ui.tab = RibbonTab::Home;
+    let uid = a.session.people("zoe").first().map(|p| p.card.uid.clone()).expect("the sample's Zoe");
+    a.ui.contact_search = "zoe".into();
+    click(&ctx, &mut a, "zoe");
+    click(&ctx, &mut a, "Zoe Park <zoe@studio.example>");
+    assert_eq!(a.session.module, Module::People);
+    assert_eq!(a.ui.person.as_deref(), Some(uid.as_str()), "their card");
+    assert!(a.ui.contact_search.is_empty(), "the box emptied");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The address book on its own: the person picked written to, or their contact opened in People.
+#[test]
+fn the_address_book_writes_to_or_opens_the_one_picked() {
+    let (mut a, dir) = app("ribbon-address-book");
+    let ctx = egui::Context::default();
+    let open = |a: &mut MailApp| {
+        let mut f = crate::dialogs::AddressSearch::new();
+        f.query = "zoe".into();
+        a.ui.dialog = Some(Dialog::AddressBook(Box::new(f)));
+    };
+    open(&mut a);
+    texts(&ctx, &mut a);
+    let Some(Dialog::AddressBook(f)) = a.ui.dialog.as_mut() else { panic!("the address book") };
+    let at = f.list.iter().position(|p| p.email == "zoe@studio.example").expect("Zoe found");
+    f.selected = Some(at);
+    click(&ctx, &mut a, "Open contact");
+    assert!(a.ui.dialog.is_none(), "closed");
+    assert_eq!(a.session.module, Module::People);
+    assert!(a.ui.person.is_some(), "her card");
+    a.session.module = Module::Mail;
+    open(&mut a);
+    texts(&ctx, &mut a);
+    if let Some(Dialog::AddressBook(f)) = a.ui.dialog.as_mut() {
+        f.selected = f.list.iter().position(|p| p.email == "zoe@studio.example");
+    }
+    click(&ctx, &mut a, "New message");
+    assert!(a.session.all_composes().any(|c| c.to.contains("zoe@studio.example")), "a message to her");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Mail's View: the gallery arranges the list each way, the order reverses, a heading collapses
+/// from the list or every one from Expand/Collapse, the preview line and the conversation's
+/// setting switch, and the table's columns are left out from Add columns.
+#[test]
+fn mail_view_tab_arranges_collapses_and_switches() {
+    let (mut a, dir) = app("ribbon-view-tab");
+    let ctx = egui::Context::default();
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    a.ui.tab = RibbonTab::View;
+    use quatrelle_engine::Arrange;
+    for (label, arrange) in [("Importance", Arrange::Importance), ("Type", Arrange::Type), ("Account", Arrange::Account)] {
+        click(&ctx, &mut a, label);
+        assert_eq!(a.session.prefs.arrange, arrange, "{label}");
+    }
+    click(&ctx, &mut a, "Importance");
+    // A heading of the list, clicked: its mail hidden; Expand/Collapse shows every one again.
+    click(&ctx, &mut a, "Normal importance");
+    assert!(a.session.heading_collapsed("Normal importance"), "collapsed from the list");
+    click(&ctx, &mut a, "Expand/Collapse");
+    click(&ctx, &mut a, "Expand every group");
+    assert!(!a.session.any_heading_collapsed());
+    click(&ctx, &mut a, "Expand/Collapse");
+    click(&ctx, &mut a, "Collapse every group");
+    assert!(a.session.heading_collapsed("Normal importance"));
+    let reverse = a.session.prefs.reverse_sort;
+    click(&ctx, &mut a, "Reverse sort");
+    assert_eq!(a.session.prefs.reverse_sort, !reverse);
+    let preview = a.session.prefs.show_preview;
+    click(&ctx, &mut a, "Message preview");
+    assert_eq!(a.session.prefs.show_preview, !preview);
+    click(&ctx, &mut a, "Conversation settings");
+    click(&ctx, &mut a, "Always list a conversation's messages");
+    assert!(a.session.prefs.expand_conversation);
+    // Add columns: for the list as a table.
+    a.run("view.listLayout", json!({"value": "table"}));
+    click(&ctx, &mut a, "Add columns");
+    click(&ctx, &mut a, "Message icon");
+    assert!(a.session.prefs.hidden_columns.contains("icon"), "the icon column left out");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// View › Conversation settings › Always list a conversation's messages: the list above a
+/// message of a conversation starts unfolded, where it starts folded otherwise.
+#[test]
+fn a_conversations_list_starts_unfolded_when_set_to() {
+    let (mut a, dir) = app("ribbon-conversation-list");
+    let ctx = egui::Context::default();
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    a.run("view.conversations", json!({"on": true}));
+    let k = a
+        .session
+        .threads
+        .iter()
+        .find(|t| t.messages.len() > 1)
+        .and_then(|t| t.messages.first())
+        .and_then(|&i| a.session.list.get(i))
+        .map(|m| m.key.clone())
+        .expect("a conversation in the sample");
+    a.run("list.open", json!({"key": k.to_id()}));
+    let heading = |drawn: &[String], arrow: &str| drawn.iter().any(|t| t.starts_with(arrow) && t.ends_with("in this conversation"));
+    assert!(heading(&texts(&ctx, &mut a), "▸"), "folded");
+    a.run("view.expandConversation", json!({"on": true}));
+    assert!(heading(&texts(&ctx, &mut a), "▾"), "unfolded");
     let _ = std::fs::remove_dir_all(dir);
 }

@@ -2575,3 +2575,24 @@ presence	Offline	離線
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	關閉郵件、郵件原始檔和單獨閱讀的郵件的視窗；正在撰寫的郵件會先詢問
 	Window	視窗
 	Task list	工作清單
+	Meetings	會議
+	Delivery reports	傳遞報告
+	Read receipts	讀取回條
+	Recalls	收回
+	Normal importance	重要性 - 一般
+	Stop ignoring	停止忽略
+	Everyone you've written to or heard from, your contacts and your organisation's directory	與您通過郵件的人、您的連絡人以及您組織的目錄
+	Conversation settings	交談設定
+	Always list a conversation's messages	一律列出交談中的郵件
+	Above the message read, the list of its conversation's messages stays unfolded	在所讀郵件上方，其交談中的郵件清單保持展開
+	Add columns	新增欄
+	The columns are those of the message list as a table	這些欄屬於以表格顯示的郵件清單
+	Message icon	郵件圖示
+	Expand/Collapse	展開/摺疊
+	A line of each message's text under its subject	在每封郵件的主旨下顯示一行內文
+	Collapse the selected message's group	摺疊所選郵件所在的群組
+	Expand the selected message's group	展開所選郵件所在的群組
+	Collapse every group	摺疊所有群組
+	Expand every group	展開所有群組
+	Show the mail under this heading	顯示此標題下的郵件
+	Hide the mail under this heading	隱藏此標題下的郵件

@@ -2573,3 +2573,24 @@ presence	Offline	Hors ligne
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Fermer les fenêtres des messages, de leurs sources et des messages lus à part ; un message en cours d'écriture demande d'abord
 	Window	Fenêtre
 	Task list	Liste de tâches
+	Meetings	Réunions
+	Delivery reports	Rapports de remise
+	Read receipts	Accusés de lecture
+	Recalls	Rappels de messages
+	Normal importance	Importance normale
+	Stop ignoring	Ne plus ignorer
+	Everyone you've written to or heard from, your contacts and your organisation's directory	Les personnes à qui vous avez écrit ou qui vous ont écrit, vos contacts et l'annuaire de votre organisation
+	Conversation settings	Paramètres des conversations
+	Always list a conversation's messages	Toujours lister les messages d'une conversation
+	Above the message read, the list of its conversation's messages stays unfolded	Au-dessus du message lu, la liste des messages de sa conversation reste dépliée
+	Add columns	Ajouter des colonnes
+	The columns are those of the message list as a table	Ces colonnes sont celles de la liste des messages affichée en tableau
+	Message icon	Icône du message
+	Expand/Collapse	Développer/Réduire
+	A line of each message's text under its subject	Une ligne du texte de chaque message sous son objet
+	Collapse the selected message's group	Réduire le groupe du message sélectionné
+	Expand the selected message's group	Développer le groupe du message sélectionné
+	Collapse every group	Réduire tous les groupes
+	Expand every group	Développer tous les groupes
+	Show the mail under this heading	Afficher le courrier sous cet en-tête
+	Hide the mail under this heading	Masquer le courrier sous cet en-tête

@@ -2568,3 +2568,24 @@ presence	Offline	לא מחובר
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	סגירת החלונות של ההודעות, של המקור שלהן ושל הודעות שנקראות בנפרד; הודעה שנכתבת שואלת קודם
 	Window	חלון
 	Task list	רשימת משימות
+	Meetings	ישיבות
+	Delivery reports	דוחות מסירה
+	Read receipts	אישורי קריאה
+	Recalls	אחזורי הודעות
+	Normal importance	חשיבות רגילה
+	Stop ignoring	הפסק להתעלם
+	Everyone you've written to or heard from, your contacts and your organisation's directory	כל מי שכתבת לו או קיבלת ממנו דואר, אנשי הקשר שלך והמדריך של הארגון שלך
+	Conversation settings	הגדרות שיחה
+	Always list a conversation's messages	תמיד להציג את רשימת הודעות השיחה
+	Above the message read, the list of its conversation's messages stays unfolded	מעל ההודעה הנקראת, רשימת הודעות השיחה שלה נשארת פתוחה
+	Add columns	הוספת עמודות
+	The columns are those of the message list as a table	אלה העמודות של רשימת ההודעות כטבלה
+	Message icon	סמל ההודעה
+	Expand/Collapse	הרחבה/כיווץ
+	A line of each message's text under its subject	שורה מטקסט כל הודעה מתחת לנושא שלה
+	Collapse the selected message's group	כיווץ הקבוצה של ההודעה שנבחרה
+	Expand the selected message's group	הרחבת הקבוצה של ההודעה שנבחרה
+	Collapse every group	כיווץ כל הקבוצות
+	Expand every group	הרחבת כל הקבוצות
+	Show the mail under this heading	הצגת הדואר תחת כותרת זו
+	Hide the mail under this heading	הסתרת הדואר תחת כותרת זו

@@ -2,10 +2,62 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The session: the rows the message list shows (date headings or groups, conversations,
-//! pinned mail first), built with the list and kept ([`Session::rows`]).
+//! pinned mail first), built with the list and kept ([`Session::rows`]); the headings collapsed,
+//! their mail hidden under them.
 
 use super::nav::NO_ROW;
 use super::*;
+
+/// Most headings collapsed or expanded one by one that are remembered: a run of commands can't
+/// fill the memory. The oldest goes when the list is full.
+const MAX_FOLDED: usize = 2_000;
+
+/// The message list's headings collapsed (View › Expand/Collapse, or a click on one), by the
+/// heading's text: their mail is hidden under them. Every heading, but those in `except`; or
+/// none, but those. Kept while Quatrelle runs; another arrangement starts with all expanded.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Folded {
+    all: bool,
+    except: BTreeSet<String>,
+}
+
+impl Folded {
+    /// Whether the heading shown as `heading` is collapsed.
+    pub(crate) fn has(&self, heading: &str) -> bool {
+        self.all != self.except.contains(heading)
+    }
+
+    /// Collapse (`on`) or expand the heading shown as `heading`.
+    pub(crate) fn set(&mut self, heading: &str, on: bool) {
+        if self.has(heading) == on {
+            return;
+        }
+        if self.except.contains(heading) {
+            self.except.remove(heading);
+        } else {
+            while self.except.len() >= MAX_FOLDED {
+                let Some(first) = self.except.iter().next().cloned() else { break };
+                self.except.remove(&first);
+            }
+            self.except.insert(heading.to_string());
+        }
+    }
+
+    /// Collapse (`on`) or expand every heading.
+    pub(crate) fn set_all(&mut self, on: bool) {
+        self.all = on;
+        self.except.clear();
+    }
+}
+
+/// The text a heading row is known by (what it shows, before translation).
+pub(crate) fn heading_text(row: &Row) -> Option<&str> {
+    match row {
+        Row::Header(h) => Some(h),
+        Row::Group(g) => Some(g),
+        Row::Message { .. } => None,
+    }
+}
 
 /// What a message row stands for: one message of the list, or a conversation (an index into
 /// [`Session::threads`]).
@@ -15,6 +67,81 @@ enum Stands {
 }
 
 impl Session {
+    /// The heading a message goes under, as the list is arranged (`date`: its row's, a
+    /// conversation's newest message's).
+    fn heading_for(&self, m: Option<&Summary>, date: i64) -> Row {
+        let arrange = self.prefs.arrange;
+        let heading = match arrange {
+            Arrange::Date => Row::Header(DateGroup::of(date, &self.clock).label()),
+            Arrange::From => Row::Group(m.map(|m| person(Some(&m.from))).unwrap_or_default()),
+            Arrange::To => Row::Group(m.map(|m| person(m.to.first())).unwrap_or_default()),
+            Arrange::Subject => Row::Group(m.map(|m| m.base_subject()).unwrap_or_default()),
+            Arrange::Size => Row::Header(size_group(m.map_or(0, |m| m.size))),
+            Arrange::Flag => Row::Header(match m.map(flag_rank) {
+                Some(2) => "Flagged",
+                Some(1) => "Completed",
+                _ => "Not flagged",
+            }),
+            Arrange::Attachments => Row::Header(if m.is_some_and(|m| m.has_attachments) { "With attachments" } else { "Without attachments" }),
+            Arrange::Categories => Row::Group(m.map(|m| self.category_names(m)).unwrap_or_default()),
+            Arrange::Account => Row::Group(m.map(|m| self.account_name(m)).unwrap_or_default()),
+            Arrange::Type => Row::Header(type_rank(m.map_or(quatrelle_model::MessageKind::Plain, |m| self.kind_of(m))).1),
+            Arrange::Importance => Row::Header(importance_group(m.map_or(0, |m| m.importance))),
+        };
+        match heading {
+            Row::Group(g) if g.trim().is_empty() => Row::Header(match arrange {
+                Arrange::Subject => "(no subject)",
+                Arrange::Categories => "No category",
+                _ => "(nobody)",
+            }),
+            h => h,
+        }
+    }
+
+    /// The heading the message `key` is shown under (Pinned for mail pinned), its row hidden or
+    /// not: what Collapse this group and Expand this group act on.
+    pub fn heading_of(&self, key: &MessageKey) -> Option<String> {
+        let i = self.index_of(key)?;
+        let m = self.list.get(i)?;
+        if self.search.is_none() && m.flags.pinned() {
+            return Some("Pinned".into());
+        }
+        let shown = self.prefs.conversations && !self.threads.is_empty();
+        let date = if shown { self.thread_at(i).map_or(m.received_at(), |t| t.latest) } else { m.received_at() };
+        heading_text(&self.heading_for(Some(m), date)).map(str::to_string)
+    }
+
+    /// Whether the heading shown as `heading` is collapsed, its mail hidden under it.
+    pub fn heading_collapsed(&self, heading: &str) -> bool {
+        self.folded.has(heading)
+    }
+
+    /// Whether any heading of the list is collapsed.
+    pub fn any_heading_collapsed(&self) -> bool {
+        self.nav.rows.iter().filter_map(heading_text).any(|h| self.folded.has(h))
+    }
+
+    /// Collapse (`on`; None: the other way) or expand the heading shown as `heading`, or, with
+    /// none, every heading (None: collapse them): the rows are laid out again. Whether it's (or
+    /// they're) collapsed now.
+    pub fn collapse_headings(&mut self, heading: Option<&str>, on: Option<bool>) -> bool {
+        let now = match heading {
+            Some(h) => {
+                let on = on.unwrap_or(!self.folded.has(h));
+                self.folded.set(h, on);
+                on
+            }
+            None => {
+                let on = on.unwrap_or(true);
+                self.folded.set_all(on);
+                on
+            }
+        };
+        self.rebuild_rows();
+        self.revision = self.revision.wrapping_add(1);
+        now
+    }
+
     /// The list as rows with date headings (and conversations, when on); where each message row
     /// is among them; and each message's row, by its place in the list (its place among the
     /// message rows, [`NO_ROW`] for none).
@@ -22,32 +149,19 @@ impl Session {
         let mut out = Vec::with_capacity(self.list.len() + 8);
         let mut out_of = Vec::with_capacity(self.list.len());
         let mut last: Option<Row> = None;
-        let arrange = self.prefs.arrange;
-        let mut push = |out: &mut Vec<Row>, index: usize, count: usize, unread: usize, date: i64| {
-            // The heading this message goes under, as the list is arranged.
-            let m = self.list.get(index);
-            let heading = match arrange {
-                Arrange::Date => Row::Header(DateGroup::of(date, &self.clock).label()),
-                Arrange::From => Row::Group(m.map(|m| person(Some(&m.from))).unwrap_or_default()),
-                Arrange::To => Row::Group(m.map(|m| person(m.to.first())).unwrap_or_default()),
-                Arrange::Subject => Row::Group(m.map(|m| m.base_subject()).unwrap_or_default()),
-                Arrange::Size => Row::Header(size_group(m.map_or(0, |m| m.size))),
-                Arrange::Flag => Row::Header(match m.map(|m| flag_rank(m)) {
-                    Some(2) => "Flagged",
-                    Some(1) => "Completed",
-                    _ => "Not flagged",
-                }),
-                Arrange::Attachments => Row::Header(if m.is_some_and(|m| m.has_attachments) { "With attachments" } else { "Without attachments" }),
-            };
-            let heading = match heading {
-                Row::Group(g) if g.trim().is_empty() => Row::Header(if arrange == Arrange::Subject { "(no subject)" } else { "(nobody)" }),
-                h => h,
-            };
+        let mut hidden = false;
+        // Whether the message was given a row: none under a heading collapsed.
+        let mut push = |out: &mut Vec<Row>, index: usize, count: usize, unread: usize, date: i64| -> bool {
+            let heading = self.heading_for(self.list.get(index).map(|m| &**m), date);
             if last.as_ref() != Some(&heading) {
+                hidden = heading_text(&heading).is_some_and(|h| self.folded.has(h));
                 out.push(heading.clone());
                 last = Some(heading);
             }
-            out.push(Row::Message { index, count, unread });
+            if !hidden {
+                out.push(Row::Message { index, count, unread });
+            }
+            !hidden
         };
         // Pinned mail first, under its own heading (searches keep plain date order).
         let pins = self.search.is_none();
@@ -60,8 +174,7 @@ impl Session {
                 if t.messages.iter().any(|&i| pinned(i)) {
                     pinned_rows.push(Row::Message { index: newest, count: t.messages.len(), unread });
                     pinned_of.push(Stands::Thread(ti));
-                } else {
-                    push(&mut out, newest, t.messages.len(), unread, t.latest);
+                } else if push(&mut out, newest, t.messages.len(), unread, t.latest) {
                     out_of.push(Stands::Thread(ti));
                 }
             }
@@ -70,11 +183,16 @@ impl Session {
                 if pinned(i) {
                     pinned_rows.push(Row::Message { index: i, count: 1, unread: usize::from(!m.flags.seen) });
                     pinned_of.push(Stands::One(i));
-                } else {
-                    push(&mut out, i, 1, usize::from(!m.flags.seen), m.received_at());
+                } else if push(&mut out, i, 1, usize::from(!m.flags.seen), m.received_at()) {
                     out_of.push(Stands::One(i));
                 }
             }
+        }
+        // Pinned mail collapsed: its heading alone.
+        if !pinned_rows.is_empty() && self.folded.has("Pinned") {
+            pinned_rows.clear();
+            pinned_of.clear();
+            out.insert(0, Row::Header("Pinned"));
         }
         let rows = if pinned_rows.is_empty() {
             out

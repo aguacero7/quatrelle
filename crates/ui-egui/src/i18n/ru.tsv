@@ -2573,3 +2573,24 @@ presence	Offline	Не в сети
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Закрыть окна писем, их исходного текста и писем, открытых отдельно; письмо, которое пишется, сначала спросит
 	Window	Окно
 	Task list	Список задач
+	Meetings	Собрания
+	Delivery reports	Отчеты о доставке
+	Read receipts	Уведомления о прочтении
+	Recalls	Отзывы сообщений
+	Normal importance	Обычная важность
+	Stop ignoring	Больше не пропускать
+	Everyone you've written to or heard from, your contacts and your organisation's directory	Все, кому вы писали или от кого получали почту, ваши контакты и каталог вашей организации
+	Conversation settings	Параметры бесед
+	Always list a conversation's messages	Всегда показывать список сообщений беседы
+	Above the message read, the list of its conversation's messages stays unfolded	Над прочитанным сообщением список сообщений его беседы остается развернутым
+	Add columns	Добавить столбцы
+	The columns are those of the message list as a table	Это столбцы списка сообщений в виде таблицы
+	Message icon	Значок сообщения
+	Expand/Collapse	Развернуть/свернуть
+	A line of each message's text under its subject	Строка текста каждого сообщения под его темой
+	Collapse the selected message's group	Свернуть группу выбранного сообщения
+	Expand the selected message's group	Развернуть группу выбранного сообщения
+	Collapse every group	Свернуть все группы
+	Expand every group	Развернуть все группы
+	Show the mail under this heading	Показать почту под этим заголовком
+	Hide the mail under this heading	Скрыть почту под этим заголовком

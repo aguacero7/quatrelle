@@ -85,6 +85,11 @@ impl<'de> Deserialize<'de> for TodoBar {
     }
 }
 
+/// The columns of the message list's table that can be left out (View › Add columns): the
+/// importance mark, the message's icon, the paperclip, its size, its categories and its flag.
+/// The sender, subject and date are always there.
+pub const LIST_COLUMNS: [&str; 6] = ["importance", "icon", "attachments", "size", "categories", "flag"];
+
 /// Settings the user changes from the View tab (saved by the app).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -218,6 +223,12 @@ pub struct Prefs {
     /// How the message list is arranged (View › Arrange by), and turned the other way round.
     pub arrange: Arrange,
     pub reverse_sort: bool,
+    /// The message list's table leaves these columns out (View › Add columns), by their names
+    /// in [`LIST_COLUMNS`].
+    pub hidden_columns: BTreeSet<String>,
+    /// The reading pane always shows the list of a conversation's messages above the one read
+    /// (View › Conversation settings), rather than folded to one line.
+    pub expand_conversation: bool,
     /// Work offline (Send / Receive › Work Offline): no account connects; kept across starts.
     pub work_offline: bool,
     /// Ignored conversations (Delete › Ignore): their messages' Message-IDs; replies to any of
@@ -431,6 +442,8 @@ impl Default for Prefs {
             show_favorites: true,
             arrange: Arrange::Date,
             reverse_sort: false,
+            hidden_columns: BTreeSet::new(),
+            expand_conversation: false,
             work_offline: false,
             ignored: BTreeSet::new(),
             follow_up: BTreeMap::new(),

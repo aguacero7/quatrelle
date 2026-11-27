@@ -9,9 +9,10 @@ use proptest::prelude::*;
 use std::sync::Arc;
 
 use super::*;
-use crate::model::{EmailAddress, MessageKey, Summary};
+use crate::model::{EmailAddress, MessageKey, MessageKind, Summary};
 use crate::session::{Arrange, arrange_list};
 
+mod arranging;
 mod patch;
 
 /// A session over nothing, its list `list` indexed as `refresh_list` indexes it.
@@ -345,10 +346,28 @@ fn arranged_before(list: &mut [Summary], arrange: Arrange, reverse: bool) {
             Arrange::Size => b.size.cmp(&a.size),
             Arrange::Flag => b.flags.flagged.cmp(&a.flags.flagged),
             Arrange::Attachments => b.has_attachments.cmp(&a.has_attachments),
+            // The message alone names no category.
+            Arrange::Categories => std::cmp::Ordering::Equal,
+            Arrange::Account => text(a.key.account.clone()).cmp(&text(b.key.account.clone())),
+            Arrange::Type => type_order(a.kind).cmp(&type_order(b.kind)),
+            Arrange::Importance => b.importance.signum().cmp(&a.importance.signum()),
         };
         let primary = if reverse { primary.reverse() } else { primary };
         primary.then_with(|| b.date.cmp(&a.date)).then_with(|| b.key.cmp(&a.key))
     });
+}
+
+/// Mail first, then meetings, automatic replies, delivery reports, read receipts, recalls.
+fn type_order(kind: MessageKind) -> u8 {
+    use MessageKind as K;
+    match kind {
+        K::Unknown | K::Plain => 0,
+        K::MeetingRequest | K::MeetingCanceled | K::MeetingAccepted | K::MeetingTentative | K::MeetingDeclined => 1,
+        K::AutoReply => 2,
+        K::NotDelivered | K::Delayed | K::Delivered => 3,
+        K::ReadReceipt | K::NotRead => 4,
+        K::Recall | K::RecallDone | K::RecallFailed => 5,
+    }
 }
 
 fn address() -> impl Strategy<Value = EmailAddress> {
@@ -364,12 +383,26 @@ fn arrangeable() -> impl Strategy<Value = Vec<Summary>> {
         0i64..4,
         prop::sample::select(vec![0u32, 9_000, 30_000, 2_000_000]),
         any::<(bool, bool)>(),
+        (
+            -2i8..=2,
+            prop::sample::select(vec![
+                MessageKind::Unknown,
+                MessageKind::Plain,
+                MessageKind::MeetingRequest,
+                MessageKind::NotDelivered,
+                MessageKind::Recall,
+            ]),
+            prop::sample::select(vec!["a", "B", "c"]),
+        ),
     );
     prop::collection::vec(one, 0..40).prop_map(|v| {
         v.into_iter()
             .enumerate()
-            .map(|(i, (from, to, subject, date, size, (flagged, files)))| {
+            .map(|(i, (from, to, subject, date, size, (flagged, files), (importance, kind, account)))| {
                 let mut m = message(u32::try_from(i).unwrap_or(0));
+                m.importance = importance;
+                m.kind = kind;
+                m.key.account = account.to_string();
                 m.from = from;
                 m.to = to;
                 m.subject = subject.to_string();

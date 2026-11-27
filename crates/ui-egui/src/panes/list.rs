@@ -29,9 +29,11 @@ pub(crate) struct ListRows {
 pub struct DragKeys(pub Vec<MessageKey>);
 
 mod age_bar;
+mod arranging;
 pub(crate) mod icon_column;
 mod spoken;
 mod table;
+use arranging::{arrange_menu, heading_row};
 use spoken::row_spoken;
 pub use table::ColumnWidths;
 use table::*;
@@ -146,7 +148,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     // A table where the list is wide (see `Session::list_as_table`): its headings stay put above
     // the rows, sized as the rows are (the scroll bar's width aside).
     let table = s.list_as_table();
-    let cols = columns(ui.available_width() - ui.spacing().scroll.bar_width - 2.0, &st.list_columns);
+    let cols = columns(ui.available_width() - ui.spacing().scroll.bar_width - 2.0, &st.list_columns, &s.prefs.hidden_columns);
     if table {
         table_header(s, &t, ui, &cols, sent_view, &mut st.list_columns, acts);
     }
@@ -226,12 +228,12 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             match row {
                 Row::Header(label) => {
                     let r = Rect::from_min_size(origin + vec2(0.0, top), vec2(width, hh));
-                    heading(ui, &t, r, tl!(label), table);
+                    heading_row(ui, s, &t, r, label, tl!(label), table, acts);
                 }
                 Row::Group(name) => {
                     let r = Rect::from_min_size(origin + vec2(0.0, top), vec2(width, hh));
-                    let (name, _) = crate::bidi::shown(name);
-                    heading(ui, &t, r, name.as_ref(), table);
+                    let (shown, _) = crate::bidi::shown(name);
+                    heading_row(ui, s, &t, r, name, shown.as_ref(), table, acts);
                 }
                 Row::Message { index, count, unread } => {
                     let Some(m) = s.list.get(*index) else { continue };
@@ -333,34 +335,9 @@ pub(super) fn row_line(p: &egui::Painter, t: &theme::Tokens, r: Rect, inset: f32
     bottom_line(p, r, inset, t.border.gamma_multiply(0.7));
 }
 
-/// A date (or other) heading between the rows.
-fn heading(ui: &Ui, t: &theme::Tokens, r: Rect, text: &str, table: bool) {
-    if table {
-        ui.painter().text(r.left_center() + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, text, theme::bold(12.0), t.dim);
-        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], egui::Stroke::new(1.0, t.border.gamma_multiply(0.6)));
-    } else {
-        ui.painter().text(r.left_bottom() + vec2(14.0, -8.0), egui::Align2::LEFT_BOTTOM, text, theme::bold(12.5), t.dim);
-    }
-}
-
 /// `[Draft]` in red, as Outlook marks a message a reply waits for (in Drafts, or set aside).
 fn draft_galley(p: &egui::Painter, t: &theme::Tokens, size: f32) -> std::sync::Arc<egui::Galley> {
     p.layout_no_wrap(tl!("[Draft]").to_string(), theme::regular(size), t.danger)
-}
-
-/// Arrange the list by…, as a menu (the list's own and the View tab's).
-pub(crate) fn arrange_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
-    for a in quatrelle_engine::Arrange::ALL {
-        if ui.selectable_label(s.prefs.arrange == a, tl!(a.label())).clicked() {
-            acts.push(Action::Run("view.arrange", json!({"by": a.code()})));
-            ui.close();
-        }
-    }
-    ui.separator();
-    if ui.selectable_label(s.prefs.reverse_sort, tl!("Reverse sort")).clicked() {
-        acts.push(Action::Run("view.reverseSort", json!({})));
-        ui.close();
-    }
 }
 
 /// The External tag in a row, its right edge at `right` on the line from `top`: framed, small

@@ -71,30 +71,52 @@ impl ColumnWidths {
     }
 }
 
+impl Col {
+    /// The name a column that can be left out goes by (View › Add columns,
+    /// `quatrelle_engine::LIST_COLUMNS`); the sender, subject and date are always there.
+    fn name(self) -> Option<&'static str> {
+        match self {
+            Col::Importance => Some("importance"),
+            Col::Icon => Some("icon"),
+            Col::Attach => Some("attachments"),
+            Col::Size => Some("size"),
+            Col::Categories => Some("categories"),
+            Col::Flag => Some("flag"),
+            Col::Who | Col::Subject | Col::Received => None,
+        }
+    }
+}
+
 /// Each column's span from the row's left edge: the narrow and dated ones fixed (or as wide as
 /// they were dragged), the sender and subject sharing the rest; size and categories go first
-/// when the list is narrow.
-pub(super) fn columns(width: f32, w: &ColumnWidths) -> Vec<(Col, f32, f32)> {
+/// when the list is narrow. Those named in `hidden` are left out.
+pub(super) fn columns(width: f32, w: &ColumnWidths, hidden: &std::collections::BTreeSet<String>) -> Vec<(Col, f32, f32)> {
+    let shown = |c: Col| c.name().is_none_or(|n| !hidden.contains(n));
     let mut fixed_right = vec![(Col::Received, w.received.unwrap_or(156.0))];
-    if width >= 620.0 {
+    if width >= 620.0 && shown(Col::Size) {
         fixed_right.push((Col::Size, w.size.unwrap_or(64.0)));
     }
-    if width >= 760.0 {
+    if width >= 760.0 && shown(Col::Categories) {
         fixed_right.push((Col::Categories, w.categories.unwrap_or(110.0)));
     }
-    fixed_right.push((Col::Flag, 26.0));
-    let left = 8.0 + 18.0 + 20.0 + 20.0;
+    if shown(Col::Flag) {
+        fixed_right.push((Col::Flag, 26.0));
+    }
+    // The narrow ones at the left, after a margin.
+    let mut out = Vec::new();
+    let mut left = 8.0;
+    for (c, cw) in [(Col::Importance, 18.0), (Col::Icon, 20.0), (Col::Attach, 20.0)] {
+        if shown(c) {
+            out.push((c, left, left + cw));
+            left += cw;
+        }
+    }
     let right: f32 = fixed_right.iter().map(|(_, w)| w).sum();
     let rest = (width - left - right - 6.0).max(120.0);
     // The subject keeps 80 points whatever the sender's width.
     let who = w.who.unwrap_or((rest * 0.34).clamp(90.0, 260.0)).min((rest - 80.0).max(60.0));
-    let mut out = vec![
-        (Col::Importance, 8.0, 26.0),
-        (Col::Icon, 26.0, 46.0),
-        (Col::Attach, 46.0, 66.0),
-        (Col::Who, left, left + who),
-        (Col::Subject, left + who, left + rest),
-    ];
+    out.push((Col::Who, left, left + who));
+    out.push((Col::Subject, left + who, left + rest));
     let mut x = left + rest;
     for (c, w) in fixed_right {
         out.push((c, x, x + w));
@@ -113,7 +135,9 @@ pub(super) fn column_arrange(c: Col, sent_view: bool) -> Option<quatrelle_engine
         Col::Received => Some(A::Date),
         Col::Size => Some(A::Size),
         Col::Flag => Some(A::Flag),
-        Col::Importance | Col::Icon | Col::Categories => None,
+        Col::Importance => Some(A::Importance),
+        Col::Categories => Some(A::Categories),
+        Col::Icon => None,
     }
 }
 
@@ -398,15 +422,15 @@ mod column_tests {
     #[test]
     fn dragged_columns_keep_their_width() {
         let width = |cols: &[(Col, f32, f32)], c: Col| cols.iter().find(|x| x.0 == c).map(|x| x.2 - x.1).unwrap_or(0.0);
-        let plain = columns(900.0, &ColumnWidths::default());
+        let plain = columns(900.0, &ColumnWidths::default(), &Default::default());
         assert_eq!(width(&plain, Col::Received), 156.0);
         let dragged = ColumnWidths { who: Some(300.0), received: Some(100.0), ..Default::default() };
-        let cols = columns(900.0, &dragged);
+        let cols = columns(900.0, &dragged, &Default::default());
         assert_eq!(width(&cols, Col::Who), 300.0);
         assert_eq!(width(&cols, Col::Received), 100.0);
         assert!(width(&cols, Col::Subject) > width(&plain, Col::Subject) - 300.0);
         // Too wide a sender for the list: the subject keeps 80 points.
-        let cols = columns(500.0, &ColumnWidths { who: Some(600.0), ..Default::default() });
+        let cols = columns(500.0, &ColumnWidths { who: Some(600.0), ..Default::default() }, &Default::default());
         assert!(width(&cols, Col::Subject) >= 80.0);
         let bad = ColumnWidths { who: Some(-5.0), received: Some(f32::NAN), size: Some(1e9), categories: None }.clamped();
         assert_eq!((bad.who, bad.received, bad.size), (Some(60.0), None, Some(160.0)));
@@ -416,11 +440,26 @@ mod column_tests {
     /// that arranges the list.
     #[test]
     fn the_icon_column_sits_between_importance_and_the_paperclip() {
-        let cols = columns(900.0, &ColumnWidths::default());
+        let cols = columns(900.0, &ColumnWidths::default(), &Default::default());
         assert_eq!(cols[..4].iter().map(|c| c.0).collect::<Vec<_>>(), [Col::Importance, Col::Icon, Col::Attach, Col::Who]);
         assert_eq!((cols[1].1, cols[1].2, cols[2].1, cols[2].2, cols[3].1), (26.0, 46.0, 46.0, 66.0, 66.0));
         assert_eq!(column_arrange(Col::Icon, false), None);
-        let narrow = columns(500.0, &ColumnWidths { who: Some(600.0), ..Default::default() });
+        let narrow = columns(500.0, &ColumnWidths { who: Some(600.0), ..Default::default() }, &Default::default());
         assert!(narrow.iter().find(|c| c.0 == Col::Subject).is_some_and(|c| c.2 - c.1 >= 80.0));
+    }
+
+    /// Columns left out (View › Add columns) aren't laid out, the sender taking their room at
+    /// the left; the importance and categories headings arrange the list by them.
+    #[test]
+    fn columns_left_out_give_their_room() {
+        let hidden = std::collections::BTreeSet::from(["importance", "icon", "size", "flag"].map(String::from));
+        let cols = columns(900.0, &ColumnWidths::default(), &hidden);
+        let has = |c: Col| cols.iter().any(|x| x.0 == c);
+        assert!(!has(Col::Importance) && !has(Col::Icon) && !has(Col::Size) && !has(Col::Flag));
+        assert!(has(Col::Attach) && has(Col::Categories) && has(Col::Who) && has(Col::Subject) && has(Col::Received));
+        assert_eq!(cols[0], (Col::Attach, 8.0, 28.0));
+        assert_eq!(cols[1].1, 28.0, "the sender starts after the paperclip");
+        assert_eq!(column_arrange(Col::Importance, false), Some(quatrelle_engine::Arrange::Importance));
+        assert_eq!(column_arrange(Col::Categories, false), Some(quatrelle_engine::Arrange::Categories));
     }
 }

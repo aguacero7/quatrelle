@@ -40,7 +40,9 @@ impl Session {
             Op::SetKeyword { keys, keyword, .. } => (
                 keys,
                 filter == ListFilter::Categorized,
-                keyword.eq_ignore_ascii_case(FOLLOW_UP_COMPLETE) && self.prefs.arrange == Arrange::Flag,
+                // A category's keyword moves mail in a list arranged by its categories.
+                (keyword.eq_ignore_ascii_case(FOLLOW_UP_COMPLETE) && self.prefs.arrange == Arrange::Flag)
+                    || self.prefs.arrange == Arrange::Categories,
                 keyword.eq_ignore_ascii_case(PINNED),
                 false,
             ),
@@ -96,7 +98,7 @@ impl Session {
                 });
             }
             if rearranged {
-                arrange_list(&mut list, self.prefs.arrange, self.prefs.reverse_sort);
+                arrange_list_with(&mut list, self.prefs.arrange, self.prefs.reverse_sort, self);
             }
             self.take_list(list);
             return true;
@@ -118,7 +120,7 @@ impl Session {
     /// ([`Event::Filled`]). The folder in memory takes it, with the flags it has here (a mark made
     /// since is newer), and the list its entry, where nothing it shows depends on what changed;
     /// built again where something does (its conversation, a list filtered or arranged by files,
-    /// size or importance, the Focused split). It read all of the folder from disk again and built
+    /// size, importance or kind, the Focused split). It read all of the folder from disk again and built
     /// the list: 196 ms on a folder of 50,000 messages, every Down that landed on mail not
     /// downloaded yet. A folder not in memory is read with it when it's wanted.
     pub(crate) fn filled(&mut self, mut now: Summary) {
@@ -129,6 +131,7 @@ impl Session {
         let threads = m.in_reply_to != now.in_reply_to || m.references != now.references;
         let files = m.has_attachments != now.has_attachments;
         let (size, importance, bulk) = (m.size != now.size, m.importance != now.importance, m.bulk != now.bulk);
+        let kind = m.kind != now.kind;
         let now = Arc::new(now);
         *m = now.clone();
         // The search indexes look again at its words (its preview); a reply filled in Drafts
@@ -149,7 +152,8 @@ impl Session {
         let shown_by = (threads && self.prefs.conversations)
             || (files && (filter == ListFilter::Attachments || arrange == Arrange::Attachments))
             || (size && arrange == Arrange::Size)
-            || (importance && filter == ListFilter::Important)
+            || (importance && (filter == ListFilter::Important || arrange == Arrange::Importance))
+            || (kind && arrange == Arrange::Type)
             || bulk;
         if shown_by || !self.nav_fresh() {
             self.refresh_list();

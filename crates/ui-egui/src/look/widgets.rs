@@ -10,7 +10,9 @@ use crate::theme::{self, Tokens};
 use crate::{Action, Dialog};
 
 mod pills;
+mod small;
 pub use pills::*;
+pub use small::{small_button, small_stack, small_toggle};
 
 /// A ribbon button: icon over nothing, label to the right.
 /// The ribbon's buttons as it's drawn: those from `icons_from` on are icons alone, their labels
@@ -322,6 +324,9 @@ pub struct GroupFit {
     /// compact; `true` for a menu arrow, which joins the item before it when compact).
     group: usize,
     items: Vec<(f32, f32, bool)>,
+    /// What the group's stacks of small buttons take ([`small_stack`]): the same drawn large or
+    /// compact, as they stay where they are.
+    fixed: f32,
     /// When it's drawn compact: its rect and column widths.
     compact: Option<(egui::Rect, Vec<f32>)>,
 }
@@ -346,12 +351,13 @@ impl GroupFit {
         stacked.chunks(ROWS).map(|c| c.iter().copied().fold(0.0, f32::max)).collect()
     }
 
-    /// A group's width drawn large and drawn compact (its name under it can widen either).
-    fn widths(items: &[(f32, f32, bool)], name_w: f32) -> (f32, f32, Vec<f32>) {
+    /// A group's width drawn large and drawn compact (its name under it can widen either; its
+    /// stacks of small buttons, `fixed`, take the same either way).
+    fn widths(items: &[(f32, f32, bool)], fixed: f32, name_w: f32) -> (f32, f32, Vec<f32>) {
         let spacing = 2.0;
-        let large: f32 = items.iter().map(|i| i.0 + spacing).sum();
+        let large: f32 = items.iter().map(|i| i.0 + spacing).sum::<f32>() + fixed;
         let columns = Self::columns_of(items);
-        let compact = columns.iter().sum::<f32>() + COLUMN_GAP * columns.len().saturating_sub(1) as f32 + spacing;
+        let compact = columns.iter().sum::<f32>() + COLUMN_GAP * columns.len().saturating_sub(1) as f32 + spacing + fixed;
         (large.max(name_w + 8.0), compact.max(name_w + 8.0), columns)
     }
 
@@ -552,6 +558,7 @@ impl Groups {
             let f = d.get_temp_mut_or_default::<GroupFit>(group_fit_id());
             f.group = self.index;
             f.items.clear();
+            f.fixed = 0.0;
             f.compact = None;
             (f.active && self.index >= f.compact_from.max(1)).then(|| f.columns.get(self.index).cloned()).flatten().filter(|c| !c.is_empty())
         });
@@ -579,7 +586,7 @@ impl Groups {
         ui.ctx().data_mut(|d| {
             let f = d.get_temp_mut_or_default::<GroupFit>(group_fit_id());
             if f.active {
-                let (large, compact, columns) = GroupFit::widths(&f.items, name_w);
+                let (large, compact, columns) = GroupFit::widths(&f.items, f.fixed, name_w);
                 f.groups.push((large, compact, columns));
                 f.right = f.right.max(right);
             }

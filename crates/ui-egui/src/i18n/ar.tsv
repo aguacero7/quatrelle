@@ -2568,3 +2568,24 @@ presence	Offline	غير متصل
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	إغلاق نوافذ الرسائل ومصادرها والرسائل المقروءة على حدة؛ الرسالة قيد الكتابة تسأل أولاً
 	Window	نافذة
 	Task list	قائمة مهام
+	Meetings	الاجتماعات
+	Delivery reports	تقارير التسليم
+	Read receipts	إيصالات القراءة
+	Recalls	عمليات الاستدعاء
+	Normal importance	أهمية عادية
+	Stop ignoring	إيقاف التجاهل
+	Everyone you've written to or heard from, your contacts and your organisation's directory	كل من راسلته أو راسلك، وجهات اتصالك ودليل مؤسستك
+	Conversation settings	إعدادات المحادثات
+	Always list a conversation's messages	إدراج رسائل المحادثة دائمًا
+	Above the message read, the list of its conversation's messages stays unfolded	فوق الرسالة المقروءة، تبقى قائمة رسائل محادثتها مفتوحة
+	Add columns	إضافة أعمدة
+	The columns are those of the message list as a table	هذه الأعمدة هي أعمدة قائمة الرسائل المعروضة كجدول
+	Message icon	أيقونة الرسالة
+	Expand/Collapse	توسيع/طي
+	A line of each message's text under its subject	سطر من نص كل رسالة تحت موضوعها
+	Collapse the selected message's group	طي مجموعة الرسالة المحددة
+	Expand the selected message's group	توسيع مجموعة الرسالة المحددة
+	Collapse every group	طي كل المجموعات
+	Expand every group	توسيع كل المجموعات
+	Show the mail under this heading	إظهار البريد تحت هذا العنوان
+	Hide the mail under this heading	إخفاء البريد تحت هذا العنوان

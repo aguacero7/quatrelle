@@ -51,6 +51,9 @@ pub enum Dialog {
     AddAccount(Box<AccountForm>),
     /// Outlook's Select Names: the address book, to add people to To, Cc and Bcc.
     SelectNames(Box<NamesForm>),
+    /// The address book on its own (Home › Address book): someone found, written to, or their
+    /// contact shown.
+    AddressBook(Box<AddressSearch>),
     /// Outlook's Attach Item: a message, a contact or an appointment, to go along as a file.
     AttachItem(Box<ItemForm>),
     /// Closing a message window with something written in it.
@@ -528,6 +531,7 @@ fn body(
         | Dialog::SearchFolder(..)
         | Dialog::QuickStep(..)
         | Dialog::FollowUp(..) => organize::draw(ui, d, s, people, t, acts),
+        Dialog::AddressBook(f) => names::address_book(ui, f, s, t, acts),
         Dialog::SelectNames(..)
         | Dialog::AttachItem(..)
         | Dialog::SaveChanges

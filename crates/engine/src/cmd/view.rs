@@ -34,6 +34,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"on": s.prefs.conversations}))
         })
         .params(r#"{"on"?: bool}"#),
+        CommandSpec::new("view.expandConversation", "Always show a conversation's messages", "View › Messages", |s, v| {
+            s.prefs.expand_conversation = p::bool(v, "on").unwrap_or(!s.prefs.expand_conversation);
+            Ok(json!({"on": s.prefs.expand_conversation}))
+        })
+        .params(r#"{"on"?: bool (the reading pane lists them above the message read, unfolded; default: the other way)}"#),
         CommandSpec::new("view.preview", "Message preview", "View › Messages", |s, v| {
             s.prefs.show_preview = p::bool(v, "on").unwrap_or(!s.prefs.show_preview);
             Ok(json!({"on": s.prefs.show_preview}))
@@ -112,14 +117,50 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         .params(r#"{"value": "auto" (a table when the reading pane is at the bottom or off)|"cards"|"table"}"#),
         CommandSpec::new("view.arrange", "Arrange by", "View › Arrangement", |s, v| {
             let by = p::req_str(v, "by")?;
-            s.prefs.arrange =
-                crate::session::Arrange::from_code(by).ok_or_else(|| CmdError::Params(format!("`{by}` isn't date, from, to, subject, size, flag or attachments")))?;
+            let codes = || crate::session::Arrange::ALL.map(|a| a.code()).join(", ");
+            let arrange = crate::session::Arrange::from_code(by).ok_or_else(|| CmdError::Params(format!("`{by}` isn't one of {}", codes())))?;
+            // Another arrangement has other headings: it starts with all of them expanded.
+            if arrange != s.prefs.arrange {
+                s.folded = Default::default();
+            }
+            s.prefs.arrange = arrange;
             // A new arrangement starts in its natural order.
             s.prefs.reverse_sort = p::bool(v, "reverse").unwrap_or(false);
             s.refresh_list();
             Ok(json!({"by": s.prefs.arrange.code(), "reverse": s.prefs.reverse_sort}))
         })
-        .params(r#"{"by": "date"|"from"|"to"|"subject"|"size"|"flag"|"attachments", "reverse"?: bool}"#),
+        .params(
+            r#"{"by": "date"|"from"|"to"|"categories"|"flag"|"size"|"subject"|"type"|"attachments"|"account"|"importance", "reverse"?: bool}"#,
+        ),
+        CommandSpec::new("list.collapse", "Expand or collapse the list's headings", "View › Arrangement", |s, v| {
+            let heading = match v.get("heading") {
+                None | Some(Value::Null) => None,
+                Some(_) => {
+                    let h = p::req_str(v, "heading")?;
+                    if h.trim().is_empty() || h.chars().count() > 500 {
+                        return Err(CmdError::Params("`heading` is the text of one of the list's headings".into()));
+                    }
+                    Some(h.to_string())
+                }
+            };
+            let collapsed = s.collapse_headings(heading.as_deref(), p::bool(v, "collapsed"));
+            Ok(json!({"heading": heading, "collapsed": collapsed}))
+        })
+        .params(r#"{"heading"?: string (one heading, as the list names it before translation: Today, a sender's name…; none: every heading), "collapsed"?: bool (default: that heading the other way; every heading collapsed)}"#),
+        CommandSpec::new("view.column", "Show or hide a column of the list's table", "View › Arrangement", |s, v| {
+            let name = p::req_str(v, "name")?;
+            let Some(name) = crate::session::LIST_COLUMNS.into_iter().find(|c| *c == name) else {
+                return Err(CmdError::Params(format!("`{name}` isn't one of {}", crate::session::LIST_COLUMNS.join(", "))));
+            };
+            let on = p::bool(v, "on").unwrap_or(s.prefs.hidden_columns.contains(name));
+            if on {
+                s.prefs.hidden_columns.remove(name);
+            } else {
+                s.prefs.hidden_columns.insert(name.to_string());
+            }
+            Ok(json!({"name": name, "on": on}))
+        })
+        .params(r#"{"name": "importance"|"icon"|"attachments"|"size"|"categories"|"flag", "on"?: bool (shown; default: the other way)}"#),
         CommandSpec::new("view.reverseSort", "Reverse sort", "View › Arrangement", |s, v| {
             s.prefs.reverse_sort = p::bool(v, "on").unwrap_or(!s.prefs.reverse_sort);
             s.refresh_list();

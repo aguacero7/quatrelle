@@ -315,6 +315,7 @@ impl MailApp {
                 todo_bar_drag: None,
                 cal_scrolled: [false; 2],
                 people_query: String::new(),
+                contact_search: String::new(),
                 people_book: None,
                 list_rows: None,
                 want_previews: Vec::new(),

@@ -107,6 +107,16 @@ impl Session {
         for key in &read.given {
             self.previews_pending.remove(key);
         }
+        // A list arranged by type puts mail by its kind: a kind its source tells now, of mail that
+        // said none, can move it to another heading.
+        let moved = self.prefs.arrange == Arrange::Type
+            && read.read.iter().any(|(k, p)| {
+                matches!(p, Preview::Read { kind, .. } if type_rank(*kind).0 != 0)
+                    && self.index_of(k).and_then(|i| self.list.get(i)).is_some_and(|m| m.kind.is_unknown())
+            });
         self.previews.extend(read.read);
+        if moved {
+            self.refresh_list();
+        }
     }
 }

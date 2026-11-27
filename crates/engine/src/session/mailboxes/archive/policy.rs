@@ -122,6 +122,12 @@ impl Session {
             && self.account(account).is_some_and(|a| a.config.ews.is_some() && !a.is_local())
     }
 
+    /// Whether an Exchange account offers archive or retention policies at all (Home's Policy
+    /// button is there for them).
+    pub fn offers_policies(&self) -> bool {
+        self.accounts.iter().any(|a| a.config.ews.is_some() && !a.is_local() && self.policy.tags.get(&a.config.id).is_some_and(|t| !t.is_empty()))
+    }
+
     /// Whether a policy of this kind can be set there: [`Session::offers_policy`], with tags of
     /// that kind.
     pub fn offers_policy_of(&self, account: &str, folder: &str, kind: PolicyKind) -> bool {

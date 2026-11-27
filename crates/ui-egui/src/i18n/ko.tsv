@@ -2571,3 +2571,24 @@ presence	Offline	오프라인
 	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	메시지, 그 원본, 따로 연 메시지의 창을 닫습니다. 작성 중인 메시지는 먼저 묻습니다
 	Window	창
 	Task list	작업 목록
+	Meetings	모임
+	Delivery reports	배달 보고서
+	Read receipts	읽음 확인
+	Recalls	회수
+	Normal importance	보통 중요도
+	Stop ignoring	무시 중지
+	Everyone you've written to or heard from, your contacts and your organisation's directory	메일을 주고받은 사람, 연락처 및 조직의 디렉터리
+	Conversation settings	대화 설정
+	Always list a conversation's messages	대화의 메시지 항상 나열
+	Above the message read, the list of its conversation's messages stays unfolded	읽고 있는 메시지 위에 해당 대화의 메시지 목록이 펼쳐진 상태로 유지됩니다
+	Add columns	열 추가
+	The columns are those of the message list as a table	이 열은 표 형식 메시지 목록의 열입니다
+	Message icon	메시지 아이콘
+	Expand/Collapse	확장/축소
+	A line of each message's text under its subject	각 메시지의 제목 아래에 본문 한 줄 표시
+	Collapse the selected message's group	선택한 메시지의 그룹 축소
+	Expand the selected message's group	선택한 메시지의 그룹 확장
+	Collapse every group	모든 그룹 축소
+	Expand every group	모든 그룹 확장
+	Show the mail under this heading	이 제목 아래의 메일 표시
+	Hide the mail under this heading	이 제목 아래의 메일 숨기기

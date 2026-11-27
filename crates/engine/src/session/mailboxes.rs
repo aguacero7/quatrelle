@@ -28,6 +28,7 @@ mod patch;
 pub(super) mod people;
 mod rows;
 pub use mailbox_settings::{CompactPhase, Compacted, FolderSizes, Sizes};
+pub(crate) use rows::Folded;
 mod recovering;
 pub(crate) use people::People;
 pub use people::{Expansion, FIELD_NAMES, FieldId, INDEX_MAX, MAX_SHOWN_MEMBERS, MAX_SUGGESTIONS, MAX_TOTAL, Source, Suggestion};
@@ -424,7 +425,7 @@ impl Session {
             let other = self.focus_other;
             list.retain(|m| self.is_focused(m) != other);
         }
-        arrange_list(&mut list, self.prefs.arrange, self.prefs.reverse_sort);
+        arrange_list_with(&mut list, self.prefs.arrange, self.prefs.reverse_sort, self);
         self.take_list(list);
     }
 

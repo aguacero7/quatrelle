@@ -96,28 +96,56 @@ pub enum Arrange {
     From,
     /// By the first recipient, A to Z.
     To,
-    /// By subject (without Re:, Fwd:…), A to Z.
-    Subject,
-    /// Largest first, under size ranges.
-    Size,
+    /// By the categories it carries (their names, in the order the user keeps them), A to Z;
+    /// those without one first.
+    Categories,
     /// Flagged first.
     Flag,
+    /// Largest first, under size ranges.
+    Size,
+    /// By subject (without Re:, Fwd:…), A to Z.
+    Subject,
+    /// By what it is: mail first, then meetings, automatic replies, delivery reports, read
+    /// receipts and recalls ([`type_rank`]).
+    Type,
     /// With attachments first.
     Attachments,
+    /// By the account it's in (its address), A to Z: a list of several accounts' mail (All
+    /// Inboxes, a search of every account).
+    Account,
+    /// High importance first, then normal, then low.
+    Importance,
 }
 
 impl Arrange {
-    pub const ALL: [Arrange; 7] = [Arrange::Date, Arrange::From, Arrange::To, Arrange::Subject, Arrange::Size, Arrange::Flag, Arrange::Attachments];
+    /// In the order the View tab's gallery shows them.
+    pub const ALL: [Arrange; 11] = [
+        Arrange::Date,
+        Arrange::From,
+        Arrange::To,
+        Arrange::Categories,
+        Arrange::Flag,
+        Arrange::Size,
+        Arrange::Subject,
+        Arrange::Type,
+        Arrange::Attachments,
+        Arrange::Account,
+        Arrange::Importance,
+    ];
 
     pub fn code(self) -> &'static str {
         match self {
             Arrange::Date => "date",
             Arrange::From => "from",
             Arrange::To => "to",
-            Arrange::Subject => "subject",
-            Arrange::Size => "size",
+            Arrange::Categories => "categories",
             Arrange::Flag => "flag",
+            Arrange::Size => "size",
+            Arrange::Subject => "subject",
+            Arrange::Type => "type",
             Arrange::Attachments => "attachments",
+            Arrange::Account => "account",
+            Arrange::Importance => "importance",
         }
     }
 
@@ -131,11 +159,65 @@ impl Arrange {
             Arrange::Date => "Date",
             Arrange::From => "From",
             Arrange::To => "To",
-            Arrange::Subject => "Subject",
-            Arrange::Size => "Size",
+            Arrange::Categories => "Categories",
             Arrange::Flag => "Flag status",
+            Arrange::Size => "Size",
+            Arrange::Subject => "Subject",
+            Arrange::Type => "Type",
             Arrange::Attachments => "Attachments",
+            Arrange::Account => "Account",
+            Arrange::Importance => "Importance",
         }
+    }
+}
+
+/// What arranging reads of a message beyond the message itself: the names of the categories it
+/// carries, its account's name and what kind of message it is, as the session knows them
+/// ([`Session`]'s), or, in the tests, as the message alone says (`Plain`).
+pub(crate) trait ArrangeKeys {
+    /// Its categories' names, in the order the user keeps them, with ", " between (empty: none).
+    fn category_names(&self, m: &Summary) -> String;
+    /// Its account's name.
+    fn account_name(&self, m: &Summary) -> String;
+    /// What kind of message it is.
+    fn kind_known(&self, m: &Summary) -> MessageKind;
+}
+
+/// Arranging by what a message says of itself alone: no categories known, its account by its id,
+/// its kind as kept.
+#[cfg(test)]
+pub(crate) struct Plain;
+
+#[cfg(test)]
+impl ArrangeKeys for Plain {
+    fn category_names(&self, _: &Summary) -> String {
+        String::new()
+    }
+
+    fn account_name(&self, m: &Summary) -> String {
+        m.key.account.clone()
+    }
+
+    fn kind_known(&self, m: &Summary) -> MessageKind {
+        m.kind
+    }
+}
+
+impl ArrangeKeys for Session {
+    fn category_names(&self, m: &Summary) -> String {
+        // Most messages carry no keyword at all: nothing to look for.
+        if m.flags.keywords.is_empty() {
+            return String::new();
+        }
+        self.categories_of(m).iter().map(|c| c.name.trim()).collect::<Vec<_>>().join(", ")
+    }
+
+    fn account_name(&self, m: &Summary) -> String {
+        self.account(&m.key.account).map(|a| a.config.email.trim()).filter(|e| !e.is_empty()).unwrap_or(&m.key.account).to_string()
+    }
+
+    fn kind_known(&self, m: &Summary) -> MessageKind {
+        self.kind_of(m)
     }
 }
 
@@ -145,7 +227,7 @@ pub(super) fn person(a: Option<&quatrelle_model::EmailAddress>) -> String {
 }
 
 /// The fixed headings an arranged list shows (for translations).
-pub const ARRANGE_HEADINGS: [&str; 14] = [
+pub const ARRANGE_HEADINGS: [&str; 24] = [
     "Under 10 KB",
     "10 to 25 KB",
     "25 to 100 KB",
@@ -160,6 +242,16 @@ pub const ARRANGE_HEADINGS: [&str; 14] = [
     "Without attachments",
     "(no subject)",
     "(nobody)",
+    "No category",
+    "Mail",
+    "Meetings",
+    "Automatic replies",
+    "Delivery reports",
+    "Read receipts",
+    "Recalls",
+    "High importance",
+    "Normal importance",
+    "Low importance",
 ];
 
 /// Where a list arranged by the flag puts a message: flagged first, then those marked complete.
@@ -180,22 +272,72 @@ pub(super) fn size_group(size: u32) -> &'static str {
     }
 }
 
+/// Where a list arranged by type puts a kind of message (smallest first), and the heading it's
+/// shown under: mail, meetings, automatic replies, delivery reports, read receipts, recalls.
+pub(super) fn type_rank(kind: MessageKind) -> (u8, &'static str) {
+    use MessageKind as K;
+    match kind {
+        K::Unknown | K::Plain => (0, "Mail"),
+        K::MeetingRequest | K::MeetingCanceled | K::MeetingAccepted | K::MeetingTentative | K::MeetingDeclined => (1, "Meetings"),
+        K::AutoReply => (2, "Automatic replies"),
+        K::NotDelivered | K::Delayed | K::Delivered => (3, "Delivery reports"),
+        K::ReadReceipt | K::NotRead => (4, "Read receipts"),
+        K::Recall | K::RecallDone | K::RecallFailed => (5, "Recalls"),
+    }
+}
+
+/// The heading a list arranged by importance shows a message under.
+pub(super) fn importance_group(importance: i8) -> &'static str {
+    match importance.signum() {
+        1 => "High importance",
+        -1 => "Low importance",
+        _ => "Normal importance",
+    }
+}
+
+/// A message's name in a list arranged by a name (sender, recipient, subject, categories,
+/// account), lower-cased: what it's sorted by. None for the other arrangements.
+fn name_key<'a>(arrange: Arrange, keys: &'a dyn ArrangeKeys) -> Option<Box<dyn Fn(&Summary) -> String + 'a>> {
+    match arrange {
+        Arrange::From => Some(Box::new(|m: &Summary| person(Some(&m.from)).to_lowercase())),
+        Arrange::To => Some(Box::new(|m: &Summary| person(m.to.first()).to_lowercase())),
+        Arrange::Subject => Some(Box::new(|m: &Summary| m.base_subject().to_lowercase())),
+        Arrange::Categories => Some(Box::new(move |m: &Summary| keys.category_names(m).to_lowercase())),
+        Arrange::Account => Some(Box::new(move |m: &Summary| keys.account_name(m).to_lowercase())),
+        _ => None,
+    }
+}
+
+/// The order of two messages in a list arranged by other than a name, before newest first.
+fn by_rank(arrange: Arrange, keys: &dyn ArrangeKeys, a: &Summary, b: &Summary) -> std::cmp::Ordering {
+    match arrange {
+        Arrange::Size => b.size.cmp(&a.size),
+        Arrange::Flag => flag_rank(b).cmp(&flag_rank(a)),
+        Arrange::Attachments => b.has_attachments.cmp(&a.has_attachments),
+        Arrange::Importance => b.importance.signum().cmp(&a.importance.signum()),
+        Arrange::Type => type_rank(keys.kind_known(a)).0.cmp(&type_rank(keys.kind_known(b)).0),
+        Arrange::Date | Arrange::From | Arrange::To | Arrange::Subject | Arrange::Categories | Arrange::Account => {
+            b.received_at().cmp(&a.received_at())
+        }
+    }
+}
+
 /// Sort a list as `arrange` says (each one's natural order; `reverse` the other way), newest
-/// first among equals.
-pub fn arrange_list<M: std::borrow::Borrow<Summary>>(list: &mut [M], arrange: Arrange, reverse: bool) {
+/// first among equals, by what the messages say of themselves (`Plain`).
+#[cfg(test)]
+pub(crate) fn arrange_list<M: std::borrow::Borrow<Summary>>(list: &mut [M], arrange: Arrange, reverse: bool) {
+    arrange_list_with(list, arrange, reverse, &Plain);
+}
+
+/// [`arrange_list`], with what `keys` knows of the messages' categories, accounts and kinds.
+pub(crate) fn arrange_list_with<M: std::borrow::Borrow<Summary>>(list: &mut [M], arrange: Arrange, reverse: bool, keys: &dyn ArrangeKeys) {
     let newest = |a: &M, b: &M| {
         let (a, b) = (a.borrow(), b.borrow());
         b.received_at().cmp(&a.received_at()).then_with(|| b.key.cmp(&a.key))
     };
     // By a name: each one's name lower-cased once (it was in every comparison, twice), over
     // the list already newest first, which the sort keeps among equal names.
-    let text: Option<fn(&Summary) -> String> = match arrange {
-        Arrange::From => Some(|m| person(Some(&m.from)).to_lowercase()),
-        Arrange::To => Some(|m| person(m.to.first()).to_lowercase()),
-        Arrange::Subject => Some(|m| m.base_subject().to_lowercase()),
-        _ => None,
-    };
-    if let Some(text) = text {
+    if let Some(text) = name_key(arrange, keys) {
         list.sort_by(newest);
         if reverse {
             list.sort_by_cached_key(|m| std::cmp::Reverse(text(m.borrow())));
@@ -205,42 +347,24 @@ pub fn arrange_list<M: std::borrow::Borrow<Summary>>(list: &mut [M], arrange: Ar
         return;
     }
     list.sort_by(|a, b| {
-        let primary = {
-            let (a, b) = (a.borrow(), b.borrow());
-            match arrange {
-                Arrange::Size => b.size.cmp(&a.size),
-                Arrange::Flag => flag_rank(b).cmp(&flag_rank(a)),
-                Arrange::Attachments => b.has_attachments.cmp(&a.has_attachments),
-                Arrange::Date | Arrange::From | Arrange::To | Arrange::Subject => b.received_at().cmp(&a.received_at()),
-            }
-        };
+        let primary = by_rank(arrange, keys, a.borrow(), b.borrow());
         let primary = if reverse { primary.reverse() } else { primary };
         primary.then_with(|| newest(a, b))
     });
 }
 
-/// The order [`arrange_list`] puts a list in, one pair at a time (where a message goes in a list
-/// already arranged): by the arrangement's own key (a name lower-cased, reversed or not), then
-/// newest first; the same for every pair, so it's the sort's order.
-pub(super) fn arranged(arrange: Arrange, reverse: bool) -> impl Fn(&Summary, &Summary) -> std::cmp::Ordering {
+/// The order [`arrange_list_with`] puts a list in, one pair at a time (where a message goes in a
+/// list already arranged): by the arrangement's own key (a name lower-cased, reversed or not),
+/// then newest first; the same for every pair, so it's the sort's order.
+pub(super) fn arranged<'a>(arrange: Arrange, reverse: bool, keys: &'a dyn ArrangeKeys) -> impl Fn(&Summary, &Summary) -> std::cmp::Ordering + 'a {
+    let text = name_key(arrange, keys);
     move |a: &Summary, b: &Summary| {
         let newest = || b.received_at().cmp(&a.received_at()).then_with(|| b.key.cmp(&a.key));
-        let text: Option<fn(&Summary) -> String> = match arrange {
-            Arrange::From => Some(|m| person(Some(&m.from)).to_lowercase()),
-            Arrange::To => Some(|m| person(m.to.first()).to_lowercase()),
-            Arrange::Subject => Some(|m| m.base_subject().to_lowercase()),
-            _ => None,
-        };
-        let primary = match (text, arrange) {
-            (Some(text), _) => {
-                let o = text(a).cmp(&text(b));
-                return if reverse { o.reverse() } else { o }.then_with(newest);
-            }
-            (None, Arrange::Size) => b.size.cmp(&a.size),
-            (None, Arrange::Flag) => flag_rank(b).cmp(&flag_rank(a)),
-            (None, Arrange::Attachments) => b.has_attachments.cmp(&a.has_attachments),
-            (None, _) => b.received_at().cmp(&a.received_at()),
-        };
+        if let Some(text) = &text {
+            let o = text(a).cmp(&text(b));
+            return if reverse { o.reverse() } else { o }.then_with(newest);
+        }
+        let primary = by_rank(arrange, keys, a, b);
         if reverse { primary.reverse() } else { primary }.then_with(newest)
     }
 }

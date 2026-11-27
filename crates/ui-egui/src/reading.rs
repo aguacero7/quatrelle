@@ -645,9 +645,12 @@ fn thread_list(s: &Session, t: &Tokens, ui: &mut Ui, thread: &[MessageKey], open
         ui,
         |ui| {
             // Folded to one line (a long conversation's list would push the message down), with
-            // the previous and next message at hand; unfolded on a click, and kept so.
-            let id = egui::Id::unique("conversation-open");
-            let mut unfolded = ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+            // the previous and next message at hand; unfolded on a click, and kept so. Set to be
+            // always listed (View › Conversation settings), each message opened starts unfolded,
+            // a click folding it for that one.
+            let always = s.prefs.expand_conversation;
+            let id = if always { egui::Id::unique(("conversation-open", open)) } else { egui::Id::unique("conversation-open") };
+            let mut unfolded = ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(always);
             let at = thread.iter().position(|k| k == open);
             ui.horizontal(|ui| {
                 let label = match at {

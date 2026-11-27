@@ -229,6 +229,40 @@ pub(crate) fn search(ui: &mut Ui, id: egui::Id, f: &mut AddressSearch, t: &Token
     chosen
 }
 
+/// The address book on its own (Home › Address book): the person picked written to, their
+/// contact opened in People, or a contact made for them. A double-click opens their contact, or
+/// makes one. Whether it stays open.
+pub(super) fn address_book(ui: &mut Ui, f: &mut AddressSearch, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
+    ui.set_width(620.0);
+    title(ui, t, "Address book");
+    let chosen = search(ui, egui::Id::unique("address-book"), f, t, acts);
+    ui.add_space(10.0);
+    let picked = f.picked().cloned();
+    let contact = picked.as_ref().and_then(|a| s.person_by_email(&a.email)).map(|p| p.card.uid);
+    let mut stays = true;
+    button_row(ui, |ui| {
+        if ui.button(tl!("Close")).clicked() {
+            stays = false;
+        }
+        if widgets::primary_button(ui, "New message", t, picked.is_some()).clicked()
+            && let Some(a) = &picked
+        {
+            acts.push(Action::Run("mail.new", json!({"to": a.to_string()})));
+            stays = false;
+        }
+        let label = if contact.is_some() || picked.is_none() { "Open contact" } else { "Add to contacts" };
+        if ui.add_enabled(picked.is_some(), egui::Button::new(tl!(label))).clicked() || (chosen && picked.is_some()) {
+            match (&contact, &picked) {
+                (Some(uid), _) => acts.push(Action::OpenPerson { uid: uid.clone(), cards: false }),
+                (None, Some(a)) => acts.push(Action::Dialog(Dialog::contact_from(a))),
+                (None, None) => {}
+            }
+            stays = false;
+        }
+    });
+    stays
+}
+
 pub(super) fn select_names(ui: &mut Ui, f: &mut NamesForm, s: &Session, people: &mut PeopleFields, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     ui.set_width(620.0);
     title(ui, t, "Select Names");

@@ -608,6 +608,9 @@ impl MailApp {
         // The address book reads the session's people: what is known now, listed again as the
         // book fills in (built a slice per frame, below); its rows are contacts fields, made
         // ready (chips from their text, the names settled, suggestions for what's typed).
+        if let Some(Dialog::AddressBook(f)) = self.ui.dialog.as_mut() {
+            f.refresh(&mut self.session);
+        }
         if let Some(Dialog::SelectNames(f)) = self.ui.dialog.as_mut() {
             f.search.refresh(&mut self.session);
             for (name, text) in [("book-to", &f.to), ("book-cc", &f.cc), ("book-bcc", &f.bcc)] {
