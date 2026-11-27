@@ -211,6 +211,8 @@ impl MailApp {
                 close_after_compact: false,
                 quitting: false,
                 put_away: false,
+                mail_noted: Vec::new(),
+                mail_checked: 0.0,
                 close_checked: None,
                 update: UpdateState::None,
                 update_later: None,

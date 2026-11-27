@@ -53,6 +53,20 @@ impl Session {
         self.envelope.keys.len()
     }
 
+    /// Whether any of `keys` (the mail a desktop notification announced) is still unread, as
+    /// [`Session::new_unread`] tells it whether the envelope is shown or not: read (here or
+    /// elsewhere), deleted or moved away is done with; one whose folder isn't in memory, or whose
+    /// account is there, still counts. Its notification is taken back once none is.
+    pub fn still_unread(&self, keys: &[MessageKey]) -> bool {
+        keys.iter().any(|k| {
+            self.account(&k.account).is_some()
+                && match self.cache.get(&(k.account.clone(), k.folder.clone())) {
+                    Some(st) => st.messages.iter().find(|m| &m.key == k).is_some_and(|m| !m.flags.seen),
+                    None => true,
+                }
+        })
+    }
+
     /// The new mail the envelope stands for, for the app to keep as Quatrelle closes.
     pub fn envelope_keys(&self) -> &[MessageKey] {
         &self.envelope.keys

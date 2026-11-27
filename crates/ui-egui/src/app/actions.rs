@@ -69,7 +69,22 @@ impl MailApp {
             };
             // Only the system notification and the title's unread count announce mail. No
             // RequestUserAttention: Windows keeps that highlight on the taskbar until focus returns.
-            self.services.notify(&title, &body);
+            self.services.notify_mail(&title, &body);
+            self.ui.mail_noted.extend(news.iter().map(|m| m.key.clone()));
+            let excess = self.ui.mail_noted.len().saturating_sub(200);
+            self.ui.mail_noted.drain(..excess);
+        }
+        // The new-mail notifications go once the mail they announced is read (here or
+        // elsewhere), deleted or moved away: a dock counts the notifications left up.
+        if !self.ui.mail_noted.is_empty() {
+            let now = ctx.input(|i| i.time);
+            if now - self.ui.mail_checked >= 1.0 {
+                self.ui.mail_checked = now;
+                if !self.session.still_unread(&self.ui.mail_noted) {
+                    self.ui.mail_noted.clear();
+                    self.services.withdraw_mail();
+                }
+            }
         }
         // Teams' new messages, as the engine decides. A window that gains the focus isn't put away
         // any more (a second launch shows it again too), unless the same pass put it away (its

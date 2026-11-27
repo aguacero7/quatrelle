@@ -569,8 +569,13 @@ fn the_envelope_shows_while_new_mail_is_unread() {
     assert_eq!(s.new_unread(), 0, "the first sync's backlog isn't new");
     synced(&mut s, vec![m(4, false), m(3, true), m(2, false), m(1, false)]);
     assert_eq!(s.new_unread(), 1);
+    // The mail a notification announced is still unread, whether the envelope is shown or not:
+    // its notification stays up until then.
+    let announced = vec![m(4, false).key];
+    assert!(s.still_unread(&announced), "announced and unread");
     // Read in Outlook: the next sync says so.
     synced(&mut s, vec![m(4, true), m(3, true), m(2, false), m(1, false)]);
+    assert!(!s.still_unread(&announced), "read: its notification can go");
     assert_eq!(s.new_unread(), 0);
 
     // Clicking it opens that Inbox, from wherever Quatrelle was.

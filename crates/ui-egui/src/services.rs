@@ -223,6 +223,14 @@ pub trait Services {
     /// Show a desktop notification (new mail, Teams' new messages): `body` is plain text. The
     /// default does nothing.
     fn notify(&mut self, _title: &str, _body: &str) {}
+    /// A new-mail notification: as [`Services::notify`], kept so [`Services::withdraw_mail`] can
+    /// take it back once the mail it announced is read (a dock counts the notifications left up).
+    fn notify_mail(&mut self, title: &str, body: &str) {
+        self.notify(title, body);
+    }
+    /// Take back the new-mail notifications still up: the mail they announced is read. The
+    /// default does nothing.
+    fn withdraw_mail(&mut self) {}
     /// Tell of a calendar reminder (`key`: the reminder's, for answering it): a notification
     /// that stays until answered, with `snooze` and `dismiss` buttons where the desktop has
     /// them; what was pressed comes back through [`Services::take_reminder_actions`]. The

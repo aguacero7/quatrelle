@@ -64,6 +64,10 @@ pub(crate) struct Desktop {
     /// elsewhere or its time passes, and as Quatrelle closes (nothing would answer them then).
     #[cfg(all(unix, not(target_os = "macos")))]
     pub(crate) reminder_notes: ReminderNotes,
+    /// The new-mail notifications up: taken back once the mail they announced is read, so a
+    /// dock's count of them (Ubuntu's) goes down with it.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    pub(crate) mail_notes: Arc<std::sync::Mutex<Vec<notify_rust::NotificationHandle>>>,
     /// The folder of the last file picked or saved: the next file dialog opens there (attaching
     /// several files from one folder, saving attachments beside each other), as figcraft's do.
     pub(crate) last_dir: Option<PathBuf>,
@@ -497,6 +501,41 @@ impl Services for Desktop {
     }
     fn open_app_window(&mut self, program: &str, profile: Option<&str>, url: &str) -> Result<(), String> {
         browsers::launch(Path::new(program), profile, url)
+    }
+    fn notify_mail(&mut self, title: &str, body: &str) {
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            let (title, body) = (title.to_string(), shown_as_text(body));
+            let notes = self.mail_notes.clone();
+            off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
+                let mut n = notify_rust::Notification::new();
+                n.summary(&title).body(&body).appname("Quatrelle");
+                match n.show() {
+                    Ok(handle) => {
+                        let mut up = notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                        up.push(handle);
+                        let excess = up.len().saturating_sub(50);
+                        up.drain(..excess);
+                    }
+                    Err(e) => log::warn!("notification: {e}"),
+                }
+            });
+        }
+        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        self.notify(title, body);
+    }
+    fn withdraw_mail(&mut self) {
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            let up: Vec<_> = std::mem::take(&mut *self.mail_notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
+            if !up.is_empty() {
+                off_thread(std::thread::Builder::new().name("notify-close".into()), "notification", move || {
+                    for note in up {
+                        note.close();
+                    }
+                });
+            }
+        }
     }
     fn notify(&mut self, title: &str, body: &str) {
         let (title, body) = (title.to_string(), shown_as_text(body));

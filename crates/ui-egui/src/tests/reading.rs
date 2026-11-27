@@ -293,6 +293,33 @@ fn new_mail_is_announced_and_counted_in_the_title() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// The new-mail notifications go once the mail they announced is read (here or elsewhere): a
+/// dock (Ubuntu's) counts the notifications left up.
+#[test]
+fn new_mail_notifications_go_once_the_mail_is_read() {
+    let (mut a, dir) = app("announce-withdrawn");
+    let shown = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    a.services = Box::new(Recorder(shown.clone()));
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let m = a.session.list.iter().find(|m| !m.flags.seen).map(|m| (**m).clone()).expect("an unread message");
+    a.session.new_mail = vec![m.clone()];
+    // A second and more of frames: the mail is looked at, still unread.
+    for _ in 0..70 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let withdrawn = |shown: &std::sync::Mutex<Vec<(String, String)>>| shown.lock().unwrap().iter().any(|(t, _)| t == "(withdrawn)");
+    assert_eq!(shown.lock().unwrap().len(), 1, "announced once");
+    assert!(!withdrawn(&shown), "kept while the mail is unread");
+    a.run("list.select", json!({"key": m.key.to_id()}));
+    a.run("mail.markRead", json!({}));
+    for _ in 0..70 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert!(withdrawn(&shown), "taken back once it's read");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Minimized or hidden, the window draws nothing (eframe calls only `logic`): new mail is told on
 /// the desktop all the same, not when the window comes back.
 #[test]

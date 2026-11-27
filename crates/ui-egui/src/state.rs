@@ -31,6 +31,10 @@ pub struct UiState {
     /// The main window was put away in the notification area (its close button): it comes back
     /// for a question as Quatrelle quits.
     pub(crate) put_away: bool,
+    /// The mail the new-mail notifications still up announced, and when it was last looked at
+    /// (once a second at most): they're taken back once none of it is unread.
+    pub(crate) mail_noted: Vec<quatrelle_engine::model::MessageKey>,
+    pub(crate) mail_checked: f64,
     /// When the close was last decided (the input's time): [`MailApp::logic`] decides it, and
     /// `ui` in the same pass doesn't again.
     pub(crate) close_checked: Option<f64>,

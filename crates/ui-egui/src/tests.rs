@@ -621,6 +621,9 @@ impl crate::Services for Recorder {
     fn notify(&mut self, title: &str, body: &str) {
         self.0.lock().unwrap().push((title.into(), body.into()));
     }
+    fn withdraw_mail(&mut self) {
+        self.0.lock().unwrap().push(("(withdrawn)".into(), String::new()));
+    }
     fn clipboard_picture(&mut self) -> Option<Vec<u8>> {
         Some(quatrelle_engine::sample::sample_png())
     }
