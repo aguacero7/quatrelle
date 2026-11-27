@@ -2,7 +2,7 @@
 <!--
   Quatrelle MSI (WiX Toolset v5: `dotnet tool install -g wix`). Built by package.ps1:
 
-    wix build quatrelle.wxs -arch x64 -d Version=1.2.3 -d BinDir=... -d IconPath=... -o out.msi
+    wix build quatrelle.wxs setup-ui.wxs -arch x64 -d Version=1.2.3 -d DisplayVersion=1.2.3-rc.1 -d BinDir=... -d IconPath=... -o out.msi
 
   Per-machine install into Program Files, a Start Menu shortcut, and quatrelle.exe on the App
   Paths list (so Win+R `quatrelle` starts it), and Quatrelle offered as the mail app and for
@@ -53,6 +53,11 @@
     <Feature Id="Main" Title="Quatrelle" Level="1">
       <ComponentGroupRef Id="QuatrelleFiles" />
     </Feature>
+
+    <!-- The setup window (setup-ui.wxs), naming the version in full: Version above is numeric,
+         so it drops a pre-release's tag. -->
+    <UIRef Id="QuatrelleSetup" />
+    <Property Id="QuatrelleVersion" Value="$(var.DisplayVersion)" />
   </Package>
 
   <Fragment>

@@ -103,8 +103,8 @@ Copy-Item -LiteralPath (Join-Path $Bin 'quatrelle.exe'), (Join-Path $Bin 'quatre
 # ---- MSI ---------------------------------------------------------------------------------------
 $Msi = Join-Path $Dist "quatrelle-$Version-windows-$Arch.msi"
 Invoke-Native 'wix build' {
-  wix build (Join-Path $PSScriptRoot 'quatrelle.wxs') -arch $Arch `
-    -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\quatrelle.ico')" `
+  wix build (Join-Path $PSScriptRoot 'quatrelle.wxs') (Join-Path $PSScriptRoot 'setup-ui.wxs') -arch $Arch `
+    -d "Version=$MsiVersion" -d "DisplayVersion=$Version" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\quatrelle.ico')" `
     -o $Msi
 }
 # wix writes its debug symbols (.wixpdb) next to the MSI; keep them out of the release assets.
