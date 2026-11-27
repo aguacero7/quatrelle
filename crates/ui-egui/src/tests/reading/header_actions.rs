@@ -232,3 +232,61 @@ fn a_click_shows_the_contact_card() {
     assert!(shown.iter().any(|t| t == "Send email"), "the card: {shown:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Where a screen reader tells the control named `label` to be (the ⋯ pill draws no text); the
+/// last of them, when a popup is open on top.
+fn node_at(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) -> Option<egui::Pos2> {
+    for _ in 0..10 {
+        let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        if let Some(at) = out.platform_output.accesskit_update.and_then(|tree| {
+            tree.nodes
+                .iter()
+                .filter_map(|(_, n)| {
+                    let name = n.label().or(n.value())?.to_string();
+                    let at = n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32));
+                    Some((name, at))
+                })
+                .filter(|(n, _)| n == label)
+                .filter_map(|(_, at)| at)
+                .next_back()
+        }) {
+            return Some(at);
+        }
+    }
+    None
+}
+
+/// A message made into an event or a task of the user's own from the reading pane's ⋯ menu:
+/// its subject and text go in, the task due on the day its follow-up flag is.
+#[test]
+fn a_message_makes_an_event_or_a_task_from_the_more_menu() {
+    let (mut a, dir, size, _) = opened("more-event-task", 1600.0, false);
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let k = a.session.list.iter().find(|m| m.subject.contains("winter group show")).map(|m| m.key.clone()).unwrap();
+    a.run("list.open", json!({ "key": k.to_id() }));
+    let due = quatrelle_engine::model::dates::today(&a.session.clock) + 3;
+    a.session.follow_up_selection(Some(due), false).unwrap();
+    // ⋯ has Create task and Create event.
+    let more = node_at(&ctx, &mut a, size, "More actions").expect("the ⋯ pill");
+    click_at(&ctx, &mut a, more, 1, size);
+    let task_item = node_at(&ctx, &mut a, size, "Create task").expect("⋯ › Create task");
+    assert!(node_at(&ctx, &mut a, size, "Create event").is_some(), "⋯ › Create event");
+    // Create task: the message's subject the title, its text the notes, the flag's day the due.
+    click_at(&ctx, &mut a, task_item, 1, size);
+    let uid = a.ui.tasks.selected.clone().expect("the task made is shown in Tasks");
+    let made = a.session.find_task(&uid).expect("the task").task;
+    assert_eq!(made.subject, "Open call: winter group show");
+    assert!(made.notes.contains("Dear artists"), "{}", made.notes);
+    assert_eq!(made.due, Some(due), "the follow-up flag's day");
+    // Create event: its subject the event's, its text the description, no one invited. (The
+    // menu's item shares the task item's click wiring, proven above; the form it opens:)
+    let parsed = a.session.reading.as_ref().and_then(|r| r.parsed.clone()).expect("read");
+    a.act(crate::Action::Dialog(crate::Dialog::event_from(&a.session, &parsed)));
+    let Some(crate::Dialog::Event(f)) = &a.ui.dialog else { panic!("an event's form: {:?}", a.ui.dialog.is_some()) };
+    assert_eq!((f.summary.as_str(), f.guests.as_str()), ("Open call: winter group show", ""), "no one invited");
+    assert!(f.description.contains("Dear artists"), "{}", f.description);
+    let _ = std::fs::remove_dir_all(dir);
+}

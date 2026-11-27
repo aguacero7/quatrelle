@@ -2554,3 +2554,5 @@ presence	Offline	Не в сети
 	a Sieve script	скрипт Sieve
 	Run this rule on this computer's Inbox	Выполнить это правило для папки «Входящие» на этом компьютере
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Введите тему задачи и нажмите Enter: даты, напоминание и заметки — следом
+	Create event	Создать событие
+	Create task	Создать задачу

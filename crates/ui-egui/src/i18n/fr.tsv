@@ -2554,3 +2554,5 @@ presence	Offline	Hors ligne
 	a Sieve script	un script Sieve
 	Run this rule on this computer's Inbox	Exécuter cette règle sur la boîte de réception de cet ordinateur
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Tapez l'objet de la tâche, puis Entrée : ses dates, son rappel et ses notes suivent
+	Create event	Créer un événement
+	Create task	Créer une tâche

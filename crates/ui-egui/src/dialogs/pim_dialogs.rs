@@ -302,6 +302,15 @@ impl Dialog {
         Dialog::Event(Box::new(f))
     }
 
+    /// An event from a message, inviting no one (Reply with meeting invites the people on it):
+    /// its subject the event's, its text the notes, as Outlook's message made into an appointment.
+    pub fn event_from(s: &Session, p: &quatrelle_engine::mime::Parsed) -> Dialog {
+        let mut f = EventForm::new(s, None);
+        f.summary = p.subject.clone();
+        f.description = p.text.chars().take(4000).collect();
+        Dialog::Event(Box::new(f))
+    }
+
     /// An event, opened at one of its occurrences.
     pub fn open_event(s: &Session, uid: &str, occurrence: i64) -> Option<Dialog> {
         EventForm::open(s, uid, occurrence).map(|f| Dialog::Event(Box::new(f)))

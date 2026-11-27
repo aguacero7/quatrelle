@@ -223,6 +223,16 @@ impl MailApp {
                 Ok(v) => self.ui.raise_source = v.get("key").and_then(Value::as_str).and_then(MessageKey::from_id),
                 Err(e) => self.session.notice(e.to_string(), true),
             },
+            // A task made from a message (⋯ › Create task): made, then shown in Tasks.
+            Action::Run("task.create", p) => match self.session.run("task.create", &p) {
+                Ok(v) => {
+                    if let Some(uid) = v.get("uid").and_then(Value::as_str) {
+                        self.session.module = quatrelle_engine::Module::Tasks;
+                        self.ui.tasks.selected = Some(uid.to_string());
+                    }
+                }
+                Err(e) => self.session.notice(e.to_string(), true),
+            },
             // An appointment dragged somewhere: said where, with the way back.
             Action::Run("event.move", p) => match self.session.run("event.move", &p) {
                 Ok(v) => self.moved_event(&v),

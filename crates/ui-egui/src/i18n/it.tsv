@@ -2552,3 +2552,5 @@ presence	Offline	Offline
 	a Sieve script	uno script Sieve
 	Run this rule on this computer's Inbox	Esegui questa regola sulla Posta in arrivo di questo computer
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Digitate l'oggetto dell'attività, poi Invio: date, promemoria e note seguono
+	Create event	Crea evento
+	Create task	Crea attività

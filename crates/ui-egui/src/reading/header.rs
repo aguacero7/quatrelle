@@ -292,6 +292,20 @@ fn action_row(
             acts.push(if r.text_first { Action::Refuse(still_coming(r)) } else { Action::Dialog(crate::Dialog::meeting_from(s, p)) });
             ui.close();
         }
+        // The message made into an event or a task of the user's own: its subject and text go in,
+        // and the task is due on the day its follow-up flag is, when it has one.
+        if item(ui, Icon::Calendar, "Create event") {
+            acts.push(Action::Dialog(crate::Dialog::event_from(s, p)));
+            ui.close();
+        }
+        if item(ui, Icon::Tasks, "Create task") {
+            let mut params = json!({ "subject": p.subject, "notes": p.text.chars().take(4000).collect::<String>() });
+            if let Some(day) = s.summary(&r.key).and_then(|m| s.follow_up_due(m)) {
+                params["due"] = json!(quatrelle_engine::model::dates::day_string(day));
+            }
+            acts.push(Action::Run("task.create", params));
+            ui.close();
+        }
         if item(ui, Icon::Forward, "Forward as attachment") {
             acts.push(Action::Run("mail.forwardAsAttachment", json!({})));
             ui.close();

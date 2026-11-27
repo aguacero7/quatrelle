@@ -2553,3 +2553,5 @@ presence	Offline	离线
 	a Sieve script	一个 Sieve 脚本
 	Run this rule on this computer's Inbox	在此计算机的收件箱上运行此规则
 	Type the task's subject, then Enter: its dates, reminder and notes follow	输入任务的主题，然后按 Enter：日期、提醒和备注随后设置
+	Create event	创建事件
+	Create task	创建任务
