@@ -2554,3 +2554,6 @@ presence	Offline	오프라인
 	Type the task's subject, then Enter: its dates, reminder and notes follow	작업 제목을 입력하고 Enter를 누르세요. 날짜, 미리 알림, 메모는 그다음에 이어집니다
 	Create event	일정 만들기
 	Create task	작업 만들기
+	Attach messages	메시지 첨부
+	Attach 1 message	메시지 1개 첨부
+	Attach {n} messages	메시지 {n}개 첨부

@@ -2552,3 +2552,6 @@ presence	Offline	オフライン
 	Type the task's subject, then Enter: its dates, reminder and notes follow	タスクの件名を入力して Enter を押します。日付、アラーム、メモはその後で設定できます
 	Create event	予定を作成
 	Create task	タスクを作成
+	Attach messages	メッセージを添付
+	Attach 1 message	1 件のメッセージを添付
+	Attach {n} messages	{n} 件のメッセージを添付

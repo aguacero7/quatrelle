@@ -2554,3 +2554,6 @@ presence	Offline	Offline
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Digitate l'oggetto dell'attività, poi Invio: date, promemoria e note seguono
 	Create event	Crea evento
 	Create task	Crea attività
+	Attach messages	Allega messaggi
+	Attach 1 message	Allega 1 messaggio
+	Attach {n} messages	Allega {n} messaggi

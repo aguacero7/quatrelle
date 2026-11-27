@@ -694,8 +694,18 @@ fn row_input(
     }
     if resp.dragged() {
         let n = if selected { s.selection.len() } else { 1 };
+        // Over a message being written, the drag attaches them to it instead (issue #270).
+        let attach = crate::reading::dragged::over_message(ui.ctx());
         egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), id.with("drag"), egui::PopupAnchor::Pointer).show(|ui| {
-            ui.label(if n == 1 { tl!("Move 1 message").to_string() } else { tf!("Move {n} messages", n = n) });
+            ui.label(if attach && n == 1 {
+                tl!("Attach 1 message").to_string()
+            } else if attach {
+                tf!("Attach {n} messages", n = n)
+            } else if n == 1 {
+                tl!("Move 1 message").to_string()
+            } else {
+                tf!("Move {n} messages", n = n)
+            });
         });
     }
     let key = m.key.clone();

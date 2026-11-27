@@ -348,6 +348,7 @@ impl MailApp {
         self.shortcuts(&ctx);
 
         let mut acts: Vec<Action> = Vec::new();
+        self.messages_onto_windows(&ctx, &mut acts);
         let t = self.ui.tokens;
         if self.ui.page_message.is_none() {
             self.files_dropped_on_window(&ctx, &mut acts);

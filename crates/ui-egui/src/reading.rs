@@ -43,6 +43,7 @@ pub(crate) use compose::AcrossState;
 #[cfg(test)]
 pub(crate) use compose::cell_box;
 pub use compose::compose_window;
+pub(crate) use compose::dragged;
 #[cfg(test)]
 pub(crate) use compose::picture_alone;
 #[cfg(test)]

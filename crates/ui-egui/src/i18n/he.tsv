@@ -2551,3 +2551,6 @@ presence	Offline	לא מחובר
 	Type the task's subject, then Enter: its dates, reminder and notes follow	הקלידו את נושא המשימה ואז Enter: התאריכים, התזכורת וההערות יבואו אחר כך
 	Create event	יצירת אירוע
 	Create task	יצירת משימה
+	Attach messages	צירוף הודעות
+	Attach 1 message	צרף הודעה אחת
+	Attach {n} messages	צרף {n} הודעות

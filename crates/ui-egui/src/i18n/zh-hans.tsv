@@ -2555,3 +2555,6 @@ presence	Offline	离线
 	Type the task's subject, then Enter: its dates, reminder and notes follow	输入任务的主题，然后按 Enter：日期、提醒和备注随后设置
 	Create event	创建事件
 	Create task	创建任务
+	Attach messages	附加邮件
+	Attach 1 message	附加 1 封邮件
+	Attach {n} messages	附加 {n} 封邮件

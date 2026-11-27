@@ -2556,3 +2556,6 @@ presence	Offline	Desconectado
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Escriba el asunto de la tarea y pulse Intro: sus fechas, su aviso y sus notas vienen después
 	Create event	Crear evento
 	Create task	Crear tarea
+	Attach messages	Adjuntar mensajes
+	Attach 1 message	Adjuntar 1 mensaje
+	Attach {n} messages	Adjuntar {n} mensajes

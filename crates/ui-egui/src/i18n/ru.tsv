@@ -2556,3 +2556,6 @@ presence	Offline	Не в сети
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Введите тему задачи и нажмите Enter: даты, напоминание и заметки — следом
 	Create event	Создать событие
 	Create task	Создать задачу
+	Attach messages	Вложить письма
+	Attach 1 message	Вложить 1 письмо
+	Attach {n} messages	Вложить письма: {n}

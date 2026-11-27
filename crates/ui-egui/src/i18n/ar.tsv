@@ -2551,3 +2551,6 @@ presence	Offline	غير متصل
 	Type the task's subject, then Enter: its dates, reminder and notes follow	اكتب موضوع المهمة ثم اضغط Enter: تليه تواريخها وتذكيرها وملاحظاتها
 	Create event	إنشاء حدث
 	Create task	إنشاء مهمة
+	Attach messages	إرفاق رسائل
+	Attach 1 message	إرفاق رسالة واحدة
+	Attach {n} messages	إرفاق {n} رسائل

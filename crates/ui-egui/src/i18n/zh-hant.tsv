@@ -2558,3 +2558,6 @@ presence	Offline	離線
 	Type the task's subject, then Enter: its dates, reminder and notes follow	輸入工作的主旨，然後按 Enter：日期、提醒和備註隨後設定
 	Create event	建立活動
 	Create task	建立任務
+	Attach messages	附加郵件
+	Attach 1 message	附加 1 封郵件
+	Attach {n} messages	附加 {n} 封郵件

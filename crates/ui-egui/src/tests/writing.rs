@@ -527,6 +527,50 @@ fn files_dropped_on_a_message_are_attached() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// A message dragged from the list onto the message being written (issue #270) is attached to
+/// it, whole, an `.eml`: here a reply written in the reading pane, its own message dragged onto
+/// it; the drag says it attaches. Let go anywhere else in the message's room, nothing is.
+#[test]
+fn a_message_dragged_onto_the_message_is_attached() {
+    let (mut a, dir) = app("drag-attach");
+    a.session.prefs.reply_window = false;
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let m = a.session.list.first().cloned().expect("a message");
+    a.run("list.open", json!({"key": m.key.to_id()}));
+    a.run("mail.reply", json!({}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let size = egui::vec2(1280.0, 800.0);
+    let shapes = frame_shapes(&ctx, &mut a, vec![], size);
+    // Its row in the list: the leftmost place its subject is drawn.
+    let from = shapes
+        .iter()
+        .filter_map(|s| match s {
+            egui::Shape::Text(t) if t.galley.text() == m.subject => Some(t.pos + t.galley.rect.center().to_vec2()),
+            _ => None,
+        })
+        .min_by(|x, y| x.x.total_cmp(&y.x))
+        .expect("its row in the list");
+    let (_, area) = a.ui.compose_area.expect("the reply in the reading pane");
+    let to = area.center();
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    frame(&ctx, &mut a, vec![Event::PointerMoved(from)]);
+    frame(&ctx, &mut a, vec![press(from, true)]);
+    for k in 1..=4 {
+        frame(&ctx, &mut a, vec![Event::PointerMoved(from + (to - from) * (k as f32 / 4.0))]);
+    }
+    assert!(crate::reading::dragged::over_message(&ctx), "the drag says it attaches");
+    frame(&ctx, &mut a, vec![press(to, false)]);
+    frame(&ctx, &mut a, vec![]);
+    let c = a.session.compose.clone().expect("the reply");
+    assert_eq!(c.attachments.len(), 1, "{:?}", c.attachments.iter().map(|x| &x.name).collect::<Vec<_>>());
+    assert_eq!(c.attachments[0].mime, "message/rfc822");
+    assert!(!egui::DragAndDrop::has_any_payload(&ctx), "the drag is over");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// From offers the account's own address and the mailboxes it opens (a shared one); another
 /// address is typed under the menu's list, marked by the field when it isn't one, and taken with
 /// Enter.
