@@ -5,6 +5,10 @@
 
 use super::*;
 
+mod attached;
+use attached::attached_message;
+pub(crate) use attached::{AttachedMessage, MAX_ATTACHED_WINDOWS, attached_key, attached_window, keep_attached_source};
+
 pub(super) fn kind_icon(k: AttachmentKind) -> Icon {
     match k {
         AttachmentKind::Image => Icon::Image,
@@ -182,7 +186,7 @@ pub(super) fn attachment_card(
             ui.close();
         }
         if ui.button(tl!("Open")).clicked() {
-            acts.push(Action::OpenAttachment(a.index));
+            acts.push(open_action(a, coming.as_ref()));
             ui.close();
         }
         if let Some((cmd, name)) = craft
@@ -303,7 +307,7 @@ pub(super) fn attachment_card(
     }
     egui::Popup::menu(&more).id(more.id.with("menu")).show(|ui| menu(ui, acts));
     if resp.double_clicked() && !on_more {
-        acts.push(Action::OpenAttachment(a.index));
+        acts.push(open_action(a, coming.as_ref()));
     }
     resp.context_menu(|ui| menu(ui, acts));
     // Drag it onto the desktop or another app to copy the file there.
@@ -312,6 +316,16 @@ pub(super) fn attachment_card(
     }
     if !on_more {
         resp.on_hover_text(a.name.clone());
+    }
+}
+
+/// What opening an attachment does: an email attached opens in a window of its own, as Outlook
+/// opens one (once its file is here: `coming` says why not yet); any other file in its program.
+fn open_action(a: &mime::AttachmentInfo, coming: Option<&String>) -> Action {
+    match (mime::text_preview_kind(&a.mime, &a.name), coming) {
+        (Some("message"), Some(why)) => Action::Refuse(why.clone()),
+        (Some("message"), None) => Action::OpenAttachedMessage(a.index),
+        _ => Action::OpenAttachment(a.index),
     }
 }
 
@@ -385,7 +399,7 @@ pub(super) fn shown_data(raw: &[u8], a: &mime::AttachmentInfo) -> Option<Vec<u8>
 pub(crate) fn previewed_text(raw: &[u8], a: &mime::AttachmentInfo) -> Option<String> {
     match read_shown(a, shown_data(raw, a).as_deref()) {
         Shown::Text { text, .. } => Some(text),
-        Shown::Message { parsed, .. } => Some(parsed.text),
+        Shown::Message { parsed, .. } => Some(parsed.text.clone()),
         _ => None,
     }
 }
@@ -407,7 +421,7 @@ pub(super) enum Shown {
     /// An email attached in HTML, formatted as a message reads.
     Message {
         header: Vec<(String, String)>,
-        parsed: Box<mime::Parsed>,
+        parsed: std::sync::Arc<mime::Parsed>,
     },
     Office(mime::office::Preview),
     Pdf,
@@ -430,6 +444,10 @@ pub(super) fn attachment_preview(s: &Session, st: &mut UiState, ui: &mut Ui, key
                 _ => s.kept_or_held(key).and_then(|raw| shown_data(&raw, a)),
             };
             let x = std::sync::Arc::new(read_shown(a, data.as_deref()));
+            // An email attached: its pictures are taken out of its own source.
+            if let (Shown::Message { .. }, Some(data)) = (x.as_ref(), data) {
+                keep_attached_source(st, attached_key(key, a.index), data.into());
+            }
             ui.ctx().data_mut(|d| d.insert_temp(id, x.clone()));
             x
         }
@@ -458,9 +476,7 @@ pub(super) fn attachment_preview(s: &Session, st: &mut UiState, ui: &mut Ui, key
                 }
             });
             ui.add_space(10.0);
-            // A key of its own, so what it draws isn't taken for the message's own body.
-            let inner = MessageKey { folder: format!("{}\u{1f}attached-{}", key.folder, a.index), ..key.clone() };
-            super::body::attached_body(s, st, ui, &inner, parsed, acts);
+            attached_message(s, st, ui, &attached_key(key, a.index), parsed, s.opened_encrypted(key), acts);
         }
         Shown::Text { header, text } => {
             if !header.is_empty() {
@@ -511,7 +527,7 @@ pub(super) fn read_shown(a: &mime::AttachmentInfo, data: Option<&[u8]>) -> Shown
                 // In HTML: formatted, as Outlook opens an attached email, not its plain-text part
                 // with every link's address spelled out.
                 if m.had_html {
-                    Shown::Message { header, parsed: Box::new(m) }
+                    Shown::Message { header, parsed: std::sync::Arc::new(m) }
                 } else {
                     Shown::Text { header, text: m.text.chars().take(300_000).collect() }
                 }

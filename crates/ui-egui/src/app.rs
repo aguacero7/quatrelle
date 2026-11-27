@@ -5,6 +5,7 @@
 
 mod actions;
 mod alt_code;
+mod attached;
 mod chrome;
 mod costs;
 mod dropped;

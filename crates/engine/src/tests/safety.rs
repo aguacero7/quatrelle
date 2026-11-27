@@ -579,3 +579,23 @@ fn a_signatures_picture_that_failed_is_asked_for_again() {
     assert_eq!(s.pictures.get(&sig), Some(&ready));
     done(s);
 }
+
+/// An email attached to another, or a message file, shows apart from the folders: its web pictures
+/// load once asked for, its own and no others, never its tracking ones, and none when the message
+/// it came in was encrypted (EFAIL).
+#[test]
+fn an_attached_emails_web_pictures_load_once_asked_for() {
+    let mut s = sample_session("attached-pictures");
+    let raw = b"From: News <news@shop.example>\r\nSubject: The news\r\nMIME-Version: 1.0\r\n\
+        Content-Type: text/html; charset=utf-8\r\n\r\n<p>Hi</p><img src=\"https://shop.example/banner.png\" width=\"300\">\
+        <img src=\"https://shop.example/o.gif?u=riley\" width=\"1\" height=\"1\"><img src=\"cid:logo\">\r\n";
+    let p = crate::mime::parse(raw).unwrap();
+    s.take_jobs();
+    assert_eq!(s.show_pictures_of(&p, false), 1);
+    let asked: Vec<String> = s.take_jobs().into_iter().filter_map(|j| if let Job::FetchUrl { url } = j { Some(url) } else { None }).collect();
+    assert_eq!(asked, ["https://shop.example/banner.png"], "the web picture alone, not the tracking one");
+    s.pictures.clear();
+    assert_eq!(s.show_pictures_of(&p, true), 0, "nothing from an encrypted message's attachment");
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::FetchUrl { .. })));
+    done(s);
+}

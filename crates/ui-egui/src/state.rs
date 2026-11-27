@@ -35,6 +35,14 @@ pub struct UiState {
     /// (once a second at most): they're taken back once none of it is unread.
     pub(crate) mail_noted: Vec<quatrelle_engine::model::MessageKey>,
     pub(crate) mail_checked: f64,
+    /// Emails attached to a message, each in a window of its own (a double-click on it).
+    pub(crate) attached_windows: Vec<crate::reading::AttachedMessage>,
+    /// Emails attached whose pictures on the web were asked for (Show pictures), by the key
+    /// they're shown under: for this session only.
+    pub(crate) attached_pictures: std::collections::HashSet<quatrelle_engine::model::MessageKey>,
+    /// The sources of the emails attached shown (previewed or in a window), by that key: their
+    /// pictures are taken out of them.
+    pub(crate) attached_sources: std::collections::HashMap<quatrelle_engine::model::MessageKey, std::sync::Arc<[u8]>>,
     /// When the close was last decided (the input's time): [`MailApp::logic`] decides it, and
     /// `ui` in the same pass doesn't again.
     pub(crate) close_checked: Option<f64>,

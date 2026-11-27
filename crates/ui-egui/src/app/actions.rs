@@ -431,6 +431,8 @@ impl MailApp {
             | Action::SaveAttachment(_)
             | Action::OpenAttachment(_)
             | Action::OpenAttachmentNow(_)
+            | Action::OpenAttachedMessage(_)
+            | Action::ShowAttachedPictures { .. }
             | Action::SaveAll
             | Action::SaveAttachments(_)) => self.attachment_act(a),
             Action::ForEvent(w, id, p) => self.for_event(w, id, p),

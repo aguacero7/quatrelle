@@ -52,7 +52,8 @@ fn leaving_an_attachment_preview_lets_go_of_its_chip() {
 
 /// Frames at a time of the test's own, so a double-click's two clicks can come closer together
 /// than the double-click time, and the time can run out.
-struct Clocked(f64);
+/// (And the subjects of the emails attached its double-clicks opened, in windows of their own.)
+struct Clocked(f64, Vec<String>);
 
 impl Clocked {
     /// A frame `step` seconds after the last; each chip's ▾ (the chip's body is to its left), in
@@ -86,6 +87,7 @@ impl Clocked {
         let body = egui::pos2(more.left() - 60.0, more.center().y);
         let press = |pressed| Event::PointerButton { pos: body, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
         let notices = a.session.notices.len();
+        let windows = a.ui.attached_windows.len();
         self.frame(ctx, a, vec![Event::PointerMoved(body)], 0.05);
         self.frame(ctx, a, vec![press(true)], 0.05);
         self.frame(ctx, a, vec![press(false)], 0.05);
@@ -97,7 +99,14 @@ impl Clocked {
         }
         assert!(a.ui.attachment_view.is_none(), "{what}: a double-click left a preview");
         let asked = matches!(a.ui.dialog, Some(Dialog::RiskyAttachment { .. }));
-        assert!(asked || a.session.notices.len() > notices, "{what}: a double-click opens the file");
+        // An attached email opens in a window of its own, as Outlook's does.
+        let window = a.ui.attached_windows.len() > windows;
+        assert!(asked || window || a.session.notices.len() > notices, "{what}: a double-click opens the file");
+        if window {
+            // Closed (drawn in the test's own window, it lies over the chips).
+            self.1.extend(a.ui.attached_windows.drain(..).map(|w| w.parsed.subject.clone()));
+            self.frame(ctx, a, vec![], 0.4);
+        }
         if asked {
             // Cancel, and a frame for the question to be gone before the next click.
             a.ui.dialog = None;
@@ -285,7 +294,7 @@ fn a_double_clicked_attachment_only_opens() {
     store.write_body(&own, raw).unwrap();
     a.session.apply(MailEvent::FolderChanged { account: "sample".into(), folder: "INBOX".into() });
     a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
-    let mut clock = Clocked(1.0);
+    let mut clock = Clocked(1.0, Vec::new());
     for subject in ["Your proof", "festival poster", "Forwarded with a file"] {
         let k = a.session.list.iter().find(|m| m.subject.contains(subject)).map(|m| m.key.clone()).unwrap();
         a.run("list.open", json!({"key": k.to_id()}));
@@ -303,6 +312,9 @@ fn a_double_clicked_attachment_only_opens() {
             assert_eq!(chips.len(), indices.len(), "{subject}");
             let shown = clock.double_then_single(&ctx, &mut a, chips[i], &format!("{subject} #{i}"));
             assert_eq!(shown, Some((k.clone(), *index)), "{subject} #{i}: a click previews it");
+            if subject == "Forwarded with a file" && i == 0 {
+                assert_eq!(clock.1, ["Earlier"], "the attached email in a window of its own");
+            }
             clock.frame(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)], 0.5);
             assert!(a.ui.attachment_view.is_none());
         }
@@ -316,7 +328,7 @@ fn a_double_clicked_attachment_only_opens_in_a_message_window() {
     let (mut a, dir) = app("attach-double-window");
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let mut clock = Clocked(1.0);
+    let mut clock = Clocked(1.0, Vec::new());
     clock.frame(&ctx, &mut a, vec![], 0.5);
     // The reading pane shows a message without attachments: every chip is the window's.
     let plain = a.session.list.iter().find(|m| !m.has_attachments).map(|m| m.key.clone()).unwrap();
@@ -332,5 +344,44 @@ fn a_double_clicked_attachment_only_opens_in_a_message_window() {
     let index = w.parsed.as_ref().and_then(|p| p.attachments.get(1)).map(|x| x.index).unwrap();
     let shown = clock.double_then_single(&ctx, &mut a, chips[1], "the window's PDF");
     assert_eq!(shown, Some((with, index)), "a click previews it in the window");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// An email attached opens in a window of its own, as Outlook opens one: formatted, its pictures
+/// on the web loading only once asked for, for it alone; opened again, the same window.
+#[test]
+fn an_attached_email_opens_in_a_window_of_its_own() {
+    let (mut a, dir) = app("attach-email-window");
+    let ctx = egui::Context::default();
+    let raw = b"From: Sam <sam@studio.example>\r\nSubject: Fwd: the news\r\nMIME-Version: 1.0\r\n\
+        Content-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain\r\n\r\nSee attached.\r\n\
+        --b1\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"news.eml\"\r\n\r\n\
+        From: News <news@shop.example>\r\nTo: Sam <sam@studio.example>\r\nSubject: The news\r\nMIME-Version: 1.0\r\n\
+        Content-Type: text/html; charset=utf-8\r\n\r\n<h2>The news</h2><img src=\"https://shop.example/banner.png\" width=\"300\">\r\n--b1--\r\n";
+    let store = a.session.store.clone().unwrap();
+    let mut inbox = store.load_folder("sample", "INBOX").unwrap();
+    let own = MessageKey { account: "sample".into(), folder: "INBOX".into(), validity: inbox.validity, uid: 9903 };
+    inbox.messages.insert(0, quatrelle_engine::mime::summary_from_full(raw, own.clone(), Default::default(), 0, NOW));
+    store.save_folder("sample", "INBOX", &inbox).unwrap();
+    store.write_body(&own, raw).unwrap();
+    a.session.apply(MailEvent::FolderChanged { account: "sample".into(), folder: "INBOX".into() });
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    a.run("list.open", json!({"key": own.to_id()}));
+    let index = a.session.reading.as_ref().and_then(|r| r.parsed.as_ref()).and_then(|p| p.attachments.first()).map(|x| x.index).unwrap();
+    a.act(crate::Action::OpenAttachedMessage(index));
+    a.act(crate::Action::OpenAttachedMessage(index));
+    assert_eq!(a.ui.attached_windows.len(), 1, "opened again, the same window");
+    let w = &a.ui.attached_windows[0];
+    assert_eq!(w.parsed.subject, "The news");
+    assert!(w.parsed.had_html);
+    let (key, parsed) = (w.key.clone(), w.parsed.clone());
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let fetched = |a: &mut MailApp| a.session.take_jobs().into_iter().any(|j| matches!(j, quatrelle_engine::model::Job::FetchUrl { .. }));
+    assert!(!fetched(&mut a), "its web pictures wait to be asked for");
+    a.act(crate::Action::ShowAttachedPictures { key: key.clone(), parsed, encrypted: false });
+    assert!(fetched(&mut a), "asked for, they load");
+    assert!(a.ui.attached_pictures.contains(&key));
     let _ = std::fs::remove_dir_all(dir);
 }

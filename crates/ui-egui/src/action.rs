@@ -45,6 +45,15 @@ pub enum Action {
     OpenAttachment(usize),
     /// Open an attachment whose page or macros `Action::OpenAttachment` asked about first.
     OpenAttachmentNow(usize),
+    /// Open the email attached to the message read as its file `index` in a window of its own,
+    /// as Outlook opens one.
+    OpenAttachedMessage(usize),
+    /// Load the pictures on the web of an email attached, shown under `key` (Show pictures).
+    ShowAttachedPictures {
+        key: MessageKey,
+        parsed: std::sync::Arc<quatrelle_engine::mime::Parsed>,
+        encrypted: bool,
+    },
     SaveAttachment(usize),
     /// Open or save one of an appointment's or a contact's files.
     OpenItemFile(pim_dialogs::ItemFile),

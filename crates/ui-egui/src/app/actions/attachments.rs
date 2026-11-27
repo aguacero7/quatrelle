@@ -81,8 +81,42 @@ impl MailApp {
                 let name = quatrelle_engine::mime::sanitize_filename(&self.attachment_name(i));
                 self.open_attachment(i, &name);
             }
+            Action::OpenAttachedMessage(i) => self.open_attached_message(i),
+            Action::ShowAttachedPictures { key, parsed, encrypted } => {
+                // Kept for the session, so many at most.
+                if self.ui.attached_pictures.len() >= 1_000 {
+                    self.ui.attached_pictures.clear();
+                }
+                self.ui.attached_pictures.insert(key);
+                self.session.show_pictures_of(&parsed, encrypted);
+            }
             _ => {}
         }
+    }
+
+    /// Open the email attached to the message read as its file `i` in a window of its own, as
+    /// Outlook opens one: brought to the front when it's open already. One that can't be read as
+    /// an email goes to its program, as any other file.
+    fn open_attached_message(&mut self, i: usize) {
+        let Some(outer) = self.session.reading.as_ref().map(|r| r.key.clone()) else { return };
+        let key = crate::reading::attached_key(&outer, i);
+        if let Some(w) = self.ui.attached_windows.iter_mut().find(|w| w.key == key) {
+            w.raise = true;
+            return;
+        }
+        let raw = self.session.kept_or_held(&outer).and_then(|raw| quatrelle_engine::mime::attachment_data(&raw, i));
+        let Some((raw, parsed)) = raw.and_then(|raw| quatrelle_engine::mime::parse(&raw).map(|p| (raw, p))) else {
+            let name = quatrelle_engine::mime::sanitize_filename(&self.attachment_name(i));
+            self.open_attachment(i, &name);
+            return;
+        };
+        if self.ui.attached_windows.len() >= crate::reading::MAX_ATTACHED_WINDOWS {
+            let oldest = self.ui.attached_windows.remove(0);
+            self.ui.attached_sources.remove(&oldest.key);
+        }
+        crate::reading::keep_attached_source(&mut self.ui, key.clone(), raw.into());
+        let encrypted = self.session.opened_encrypted(&outer);
+        self.ui.attached_windows.push(crate::reading::AttachedMessage { key, parsed: std::sync::Arc::new(parsed), encrypted, raise: true });
     }
 
     /// Write an attachment to a temporary file to hand to another app: dragged out (a copy, as

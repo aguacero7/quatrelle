@@ -746,4 +746,10 @@ impl Session {
     pub(super) fn reading_encrypted(&self) -> bool {
         self.reading.as_ref().and_then(|r| r.security.as_ref()).is_some_and(|s| s.lock.is_some())
     }
+
+    /// Whether the open message `key` (read, or in a window of its own) was encrypted: nothing
+    /// of it, or of what came attached to it, loads from the web.
+    pub fn opened_encrypted(&self, key: &MessageKey) -> bool {
+        self.reading.iter().chain(&self.windows).find(|r| &r.key == key).and_then(|r| r.security.as_ref()).is_some_and(|s| s.lock.is_some())
+    }
 }

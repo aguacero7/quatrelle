@@ -91,6 +91,19 @@ impl Session {
         }
     }
 
+    /// Load the web pictures of a message shown apart from the folders (an email attached to
+    /// another, a message file), the user having asked for them: its own, never its tracking
+    /// ones, and none when the message it came in was `encrypted` (EFAIL). How many were asked
+    /// for.
+    pub fn show_pictures_of(&mut self, p: &Parsed, encrypted: bool) -> usize {
+        if encrypted {
+            return 0;
+        }
+        let urls: Vec<String> = web_pictures_of(p).cloned().collect();
+        self.request_urls(&urls);
+        urls.len()
+    }
+
     /// Show the open message's pictures (`always`: and everything from its sender from now on).
     pub fn show_pictures(&mut self, always: bool) -> CmdResult {
         let r = self.reading.clone().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;

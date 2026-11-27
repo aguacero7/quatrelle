@@ -209,9 +209,10 @@ pub(super) fn rich_body(
 }
 
 /// An email attached to the message shown, formatted as a message reads: its pictures on the web
-/// never load (the message shown's allowing them is no allowing for another sender's).
-pub(super) fn attached_body(s: &Session, st: &mut UiState, ui: &mut Ui, key: &MessageKey, p: &mime::Parsed, acts: &mut Vec<Action>) {
-    rich_body_as(s, st, ui, key, p, None, false, acts);
+/// load only once asked for it (`allowed`; the message shown's allowing them is no allowing for
+/// another sender's).
+pub(super) fn attached_body(s: &Session, st: &mut UiState, ui: &mut Ui, key: &MessageKey, p: &mime::Parsed, allowed: bool, acts: &mut Vec<Action>) {
+    rich_body_as(s, st, ui, key, p, None, allowed, acts);
 }
 
 /// [`rich_body`], the pictures on the web shown or not as `allowed` says.
