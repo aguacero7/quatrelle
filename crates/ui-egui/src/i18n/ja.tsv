@@ -2558,3 +2558,5 @@ presence	Offline	オフライン
 	Text size	文字のサイズ
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	ウィンドウ内のすべてを大きく、または小さくします。Ctrl と + または − でも変わり、Ctrl+0 で元に戻ります。
 	Text size: {percent}%	文字のサイズ: {percent}%
+	Font size for new messages	新しいメッセージのフォント サイズ
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	新しいメッセージ、返信、転送はこのサイズで書かれます。サイズを指定した文字はそのサイズのままです。

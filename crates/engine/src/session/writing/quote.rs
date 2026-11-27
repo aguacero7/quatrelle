@@ -156,7 +156,7 @@ impl Compose {
         let mut out = html.unwrap_or_else(|| {
             let mut styles = self.styles.clone();
             styles.fit(&self.body);
-            rich::to_html(&self.body, &styles)
+            rich::to_html_in(&self.body, &styles, self.size)
         });
         let quoted = q.html();
         // Marked, so a draft opened again (or a message taken back out of the Outbox) has it as

@@ -2557,3 +2557,5 @@ presence	Offline	לא מחובר
 	Text size	גודל הטקסט
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	כל מה שבחלון, גדול או קטן יותר. גם Ctrl עם + או − משנים אותו, ו-Ctrl+0 מחזיר אותו.
 	Text size: {percent}%	גודל הטקסט: {percent}%
+	Font size for new messages	גודל גופן להודעות חדשות
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	הודעות חדשות, תשובות והעברות נכתבות בגודל זה. טקסט שקבעת לו גודל שומר על הגודל שלו.

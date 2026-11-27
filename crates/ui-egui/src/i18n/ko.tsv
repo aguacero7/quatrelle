@@ -2560,3 +2560,5 @@ presence	Offline	오프라인
 	Text size	텍스트 크기
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	창 안의 모든 것을 크게 또는 작게 합니다. Ctrl과 + 또는 −로도 바뀌고, Ctrl+0으로 되돌립니다.
 	Text size: {percent}%	텍스트 크기: {percent}%
+	Font size for new messages	새 메시지 글꼴 크기
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	새 메시지, 회신, 전달이 이 크기로 작성됩니다. 크기를 지정한 텍스트는 그 크기를 유지합니다.

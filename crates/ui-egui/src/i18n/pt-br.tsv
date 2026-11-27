@@ -2561,3 +2561,5 @@ presence	Offline	Offline
 	Text size	Tamanho do texto
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Tudo na janela, maior ou menor. Ctrl e + ou − também o mudam, e Ctrl+0 o restaura.
 	Text size: {percent}%	Tamanho do texto: {percent}%
+	Font size for new messages	Tamanho da fonte para novas mensagens
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Novas mensagens, respostas e encaminhamentos são escritos neste tamanho. O texto em que você define um tamanho mantém o dele.

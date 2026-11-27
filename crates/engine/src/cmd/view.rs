@@ -27,6 +27,18 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"percent": s.prefs.reading_zoom}))
         })
         .params(r#"{"percent": number (the message read, 50 to 400; 100 as written), "key"?: string (the message of a window of its own: that window's zoom alone)}"#),
+        CommandSpec::new("options.composeSize", "Font size for new messages", "File › Options › Mail", |s, v| {
+            s.prefs.compose_size = match v.get("size") {
+                Some(serde_json::Value::Null) | None => None,
+                Some(z) => {
+                    let z = z.as_u64().and_then(|z| u8::try_from(z).ok());
+                    let ok = quatrelle_mime::rich::font_size(z).ok_or_else(|| CmdError::Params(format!("`size` is one of {:?} or null", quatrelle_mime::rich::SIZES)))?;
+                    (ok != quatrelle_mime::rich::DEFAULT_SIZE).then_some(ok)
+                }
+            };
+            Ok(json!({ "size": s.prefs.compose_size }))
+        })
+        .params(r#"{"size"?: number (points: 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28 or 36; new messages, replies and forwards are written in it) | null (Quatrelle's own, 11)}"#),
         CommandSpec::new("view.textSize", "Text size", "File › Options › General", |s, v| {
             s.prefs.text_size = match v.get("percent") {
                 Some(serde_json::Value::Null) | None => crate::NORMAL_TEXT,

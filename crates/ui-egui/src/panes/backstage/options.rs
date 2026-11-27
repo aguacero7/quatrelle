@@ -207,6 +207,31 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             });
             ui.add_space(8.0);
         }
+        // The size new messages are written in (issue #267): one the message's size box offers,
+        // Quatrelle's own 11 points unless chosen.
+        setting(
+            ui,
+            false,
+            tl!("Font size for new messages"),
+            Some(tl!("New messages, replies and forwards are written in it. Text you set a size on keeps its own.")),
+            &mut |ui| {
+                use quatrelle_engine::mime::rich::{DEFAULT_SIZE, SIZES};
+                let now = s.prefs.compose_size.unwrap_or(DEFAULT_SIZE);
+                egui::ComboBox::from_id_salt("compose-size")
+                    .width(60.0)
+                    .selected_text(now.to_string())
+                    .show_ui(ui, |ui| {
+                        for z in SIZES {
+                            if ui.selectable_label(now == z, z.to_string()).clicked() {
+                                acts.push(Action::Run("options.composeSize", json!({"size": z})));
+                            }
+                        }
+                    })
+                    .response
+                    // The setting's name is beside it in the row, which doesn't hand it on.
+                    .accessible_name(tl!("Font size for new messages"));
+            },
+        );
         setting(ui, false, tl!("Write new messages in a window of their own"), None, &mut |ui| {
             switch(ui, s.prefs.new_mail_window, tl!("Write new messages in a window of their own"), "view.newMailWindow", acts);
         });

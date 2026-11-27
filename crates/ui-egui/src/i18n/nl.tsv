@@ -2558,3 +2558,5 @@ presence	Offline	Offline
 	Text size	Tekstgrootte
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Alles in het venster, groter of kleiner. Ctrl en + of − veranderen het ook, en Ctrl+0 zet het terug.
 	Text size: {percent}%	Tekstgrootte: {percent}%
+	Font size for new messages	Tekengrootte voor nieuwe berichten
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Nieuwe berichten, antwoorden en doorgestuurde berichten worden in deze grootte geschreven. Tekst waarvoor u een grootte instelt, houdt zijn eigen grootte.

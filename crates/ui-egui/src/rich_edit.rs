@@ -315,6 +315,7 @@ pub(crate) enum Op {
 
 /// Apply `op` to the selection (or to what's typed next, when nothing is selected).
 pub(crate) fn apply(ed: &mut Editor, c: &mut Compose, op: Op) {
+    let message_size = c.base_size();
     c.styles.fit(&c.body);
     let n = c.body.chars().count();
     let sel = ed.sel.start.min(n)..ed.sel.end.min(n);
@@ -356,12 +357,13 @@ pub(crate) fn apply(ed: &mut Editor, c: &mut Compose, op: Op) {
             let on = toggled(|s| s.strike);
             Some(Box::new(move |s| Style { strike: on, ..s.clone() }))
         }
-        Op::Size(z) => Some(Box::new(move |s| Style { size: (z != rich::DEFAULT_SIZE).then_some(z), ..s.clone() })),
+        // The message's own size (issue #267) is no size of the text's own.
+        Op::Size(z) => Some(Box::new(move |s| Style { size: (z != message_size).then_some(z), ..s.clone() })),
         Op::Grow | Op::Shrink => {
             let up = op == Op::Grow;
             Some(Box::new(move |s| {
-                let z = rich::step_size(s.size(), up);
-                Style { size: (z != rich::DEFAULT_SIZE).then_some(z), ..s.clone() }
+                let z = rich::step_size(s.size.unwrap_or(message_size), up);
+                Style { size: (z != message_size).then_some(z), ..s.clone() }
             }))
         }
         Op::Color(col) => Some(Box::new(move |s| Style { color: col, ..s.clone() })),
@@ -580,9 +582,10 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         check_for(c)
     };
     let sizes = signature::with_room(pictures::sizes_as_set(picture_sizes(ed, c), c), &ed.signature);
+    let base = c.base_size();
     let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
         let text = buf.as_str();
-        layout(ui, text, &following(&before, text, &styles, &typing, &sel), plain, &tokens, wrap, &check, &sizes)
+        layout(ui, text, &following(&before, text, &styles, &typing, &sel), plain, &tokens, wrap, &check, &sizes, base)
     };
     // As tall as the pane; above the original of a reply shown as it came, as its text (a few
     // lines at least); a block of that original, as its own.

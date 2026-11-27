@@ -12,8 +12,8 @@ const DARK_CODE_SHADE: [u8; 3] = [0x37, 0x3A, 0x40];
 
 /// A look as text formatting (the person's colours adjusted to stay readable on the page), in
 /// its typeface when that's loaded (`typefaces`), the usual font otherwise.
-pub(super) fn format(s: &Style, t: &Tokens, typefaces: &BTreeSet<String>) -> TextFormat {
-    let px = f32::from(s.size()) * PX;
+pub(super) fn format(s: &Style, base: u8, t: &Tokens, typefaces: &BTreeSet<String>) -> TextFormat {
+    let px = f32::from(s.size.unwrap_or(base)) * PX;
     let font = if s.mono {
         FontId::monospace(px * 0.92)
     } else if let Some(family) = s.font.as_deref().and_then(|name| crate::look::typefaces::family(typefaces, name, s.bold)) {
@@ -114,6 +114,7 @@ pub(super) fn job(
     check: &Check,
     typefaces: &BTreeSet<String>,
     rooms: &HashMap<String, Room>,
+    base: u8,
 ) -> LayoutJob {
     let unknown = rooms.get("").copied().unwrap_or(Room { height: PICTURE_PX, gap: PICTURE_PX });
     let mut job = LayoutJob::default();
@@ -125,7 +126,7 @@ pub(super) fn job(
     let mut i = 0usize;
     for (n, line) in text.split('\n').enumerate() {
         if n > 0 {
-            let f = if plain { plain_fmt.clone() } else { format(&st.style(i.saturating_sub(1)), t, typefaces) };
+            let f = if plain { plain_fmt.clone() } else { format(&st.style(i.saturating_sub(1)), base, t, typefaces) };
             job.append("\n", 0.0, f);
             i += 1;
         }
@@ -154,7 +155,7 @@ pub(super) fn job(
                 let f = match room {
                     Some(r) => picture_format(r.height),
                     None if plain => plain_fmt.clone(),
-                    None => format(&st.style(i + run_start), t, typefaces),
+                    None => format(&st.style(i + run_start), base, t, typefaces),
                 };
                 job.append(piece, lead, f);
                 lead = 0.0;
@@ -166,7 +167,7 @@ pub(super) fn job(
             }
         }
         if chars.is_empty() && lead > 0.0 {
-            let f = if plain { plain_fmt.clone() } else { format(&st.style(i), t, typefaces) };
+            let f = if plain { plain_fmt.clone() } else { format(&st.style(i), base, t, typefaces) };
             job.append("", lead, f);
         }
         i += chars.len();
@@ -219,8 +220,9 @@ pub(super) fn layout(
     wrap: f32,
     check: &Check,
     pictures: &HashMap<String, Vec2>,
+    base: u8,
 ) -> Arc<Galley> {
-    indent_empty_rows(layout_aligned(ui, text, st, plain, t, wrap, check, pictures), st, plain)
+    indent_empty_rows(layout_aligned(ui, text, st, plain, t, wrap, check, pictures, base), st, plain)
 }
 
 /// The text laid out, each row of a centred or right-aligned paragraph moved over by what's
@@ -234,10 +236,11 @@ pub(super) fn layout_aligned(
     wrap: f32,
     check: &Check,
     pictures: &HashMap<String, Vec2>,
+    base: u8,
 ) -> Arc<Galley> {
     let typefaces = crate::look::typefaces::loaded(ui.ctx());
     let rooms = rooms(ui, pictures, wrap);
-    let first = ui.painter().layout_job(job(text, st, plain, t, wrap, check, &typefaces, &rooms));
+    let first = ui.painter().layout_job(job(text, st, plain, t, wrap, check, &typefaces, &rooms, base));
     // A right-to-left paragraph left as it was sits against the right edge, in plain text too
     // (which has no alignment of its own).
     let lines: Vec<&str> = text.split('\n').collect();

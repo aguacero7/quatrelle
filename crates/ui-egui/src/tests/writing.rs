@@ -8,6 +8,7 @@ use super::*;
 mod across;
 mod clipboard;
 mod file_dialogs;
+mod fonts;
 mod lost_gpu;
 mod mail_tips;
 mod markdown;

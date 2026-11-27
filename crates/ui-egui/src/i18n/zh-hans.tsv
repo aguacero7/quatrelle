@@ -2561,3 +2561,5 @@ presence	Offline	离线
 	Text size	文字大小
 	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	窗口中的一切变大或变小。Ctrl 加 + 或 − 也可以更改，Ctrl+0 恢复原样。
 	Text size: {percent}%	文字大小：{percent}%
+	Font size for new messages	新邮件的字号
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	新邮件、回复和转发都使用此字号书写。你设置了字号的文字保留其自己的字号。

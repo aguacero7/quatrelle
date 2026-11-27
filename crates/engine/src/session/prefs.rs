@@ -215,6 +215,10 @@ pub struct Prefs {
     /// window drawn larger or smaller, as a browser zooms; 100 is Quatrelle's own.
     #[serde(default = "normal_text", skip_serializing_if = "is_normal_text", deserialize_with = "checked_text_size")]
     pub text_size: u16,
+    /// The size, in points, new messages, replies and forwards are written in (issue #267);
+    /// `None`: Quatrelle's own ([`quatrelle_mime::rich::DEFAULT_SIZE`]).
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_size")]
+    pub compose_size: Option<u8>,
     /// What Ctrl+Enter does in a message being written.
     pub ctrl_enter: CtrlEnter,
     /// The folder pane shows Favorites at its top (issue #11: it could only be collapsed).
@@ -432,6 +436,7 @@ impl Default for Prefs {
             new_mail_window: true,
             reply_window: false,
             text_size: NORMAL_TEXT,
+            compose_size: None,
             ctrl_enter: CtrlEnter::Ask,
             show_favorites: true,
             arrange: Arrange::Date,
@@ -647,6 +652,13 @@ fn normal_text() -> u16 {
 
 fn is_normal_text(percent: &u16) -> bool {
     *percent == NORMAL_TEXT
+}
+
+/// The size for new messages read from disk: only one the size box offers
+/// ([`quatrelle_mime::rich::SIZES`]).
+fn checked_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+    let read = <Option<serde_json::Value> as serde::Deserialize>::deserialize(d)?;
+    Ok(quatrelle_mime::rich::font_size(read.and_then(|v| v.as_u64()).and_then(|v| u8::try_from(v).ok())))
 }
 
 /// The text size read from disk: within [`TEXT_SIZE_RANGE`], else the interface's own.

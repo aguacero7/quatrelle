@@ -22,6 +22,9 @@ pub struct Compose {
     /// (its pictures among [`Compose::inline`]).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub signature_html: String,
+    /// Its text's size in points where none is set on it (issue #267).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u8>,
     pub to: String,
     pub cc: String,
     pub bcc: String,
@@ -156,6 +159,11 @@ impl Compose {
         text.saturating_add(inline).saturating_add(files).saturating_add(8 * 1024)
     }
 
+    /// The size its text is in where none is set on it, in points (issue #267).
+    pub fn base_size(&self) -> u8 {
+        mime::rich::font_size(self.size).unwrap_or(mime::rich::DEFAULT_SIZE)
+    }
+
     /// [`Compose::bodies`] of the text alone, without the original kept after it.
     pub(super) fn own_bodies(&self) -> (String, Option<String>, Vec<mime::InlinePicture>) {
         let mut styles = self.styles.clone();
@@ -170,10 +178,10 @@ impl Compose {
         if signed {
             text = text.replace(mime::rich::SIGNATURE, &signature_text(&self.signature_html));
         }
-        if self.plain || (styles.is_plain() && pictures.is_empty() && !signed) {
+        if self.plain || (styles.is_plain() && pictures.is_empty() && !signed && self.size.is_none()) {
             (text, None, Vec::new())
         } else {
-            let mut html = mime::rich::to_html(&self.body, &styles);
+            let mut html = mime::rich::to_html_in(&self.body, &styles, self.size);
             if signed {
                 // Marked, so a draft opened again has it back as it was written.
                 html = html.replace(mime::rich::SIGNATURE, &format!("<div class=\"{}\">{}</div>", mime::SIGNATURE_CLASS, self.signature_html));
