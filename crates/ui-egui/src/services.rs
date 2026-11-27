@@ -246,6 +246,9 @@ pub trait Services {
     /// another notification) or its time has passed, so its buttons have nothing left to do.
     /// The default does nothing.
     fn withdraw_reminder(&mut self, _key: &str) {}
+    /// The unread mail in every Inbox, for the count a dock puts on Quatrelle's icon (none at 0),
+    /// told as it changes. The default does nothing.
+    fn unread_count(&mut self, _n: u32) {}
     /// Show Quatrelle's icon in the notification area as `icon` says, or take it away. The
     /// default does nothing.
     fn show_tray(&mut self, _icon: &TrayIcon) {}

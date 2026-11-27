@@ -121,6 +121,11 @@ impl MailApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.ui.title_shown = title;
         }
+        // The same count on Quatrelle's icon in a dock, there from the start.
+        if self.ui.unread_told != Some(unread) {
+            self.services.unread_count(unread);
+            self.ui.unread_told = Some(unread);
+        }
         // Quatrelle's icon in the notification area: there while closing the window leaves
         // Quatrelle running, and the envelope (its red dot) while mail that arrived is unread.
         // Clicked, the window comes back, on the Inbox for new mail, as Outlook's envelope does.

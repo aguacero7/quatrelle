@@ -35,6 +35,8 @@ pub struct UiState {
     /// (once a second at most): they're taken back once none of it is unread.
     pub(crate) mail_noted: Vec<quatrelle_engine::model::MessageKey>,
     pub(crate) mail_checked: f64,
+    /// The unread mail in every Inbox as last told to the desktop (a dock's count), if it was.
+    pub(crate) unread_told: Option<u32>,
     /// Emails attached to a message, each in a window of its own (a double-click on it).
     pub(crate) attached_windows: Vec<crate::reading::AttachedMessage>,
     /// Emails attached whose pictures on the web were asked for (Show pictures), by the key

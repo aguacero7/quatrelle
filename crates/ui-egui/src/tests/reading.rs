@@ -320,6 +320,44 @@ fn new_mail_notifications_go_once_the_mail_is_read() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// A dock's count on Quatrelle's icon is the unread mail in every Inbox, as the window's title
+/// says it: there from the start (not only once new mail is announced), told again only as it
+/// changes, down as mail is read.
+#[test]
+fn the_docks_count_is_the_unread_mail_in_every_inbox() {
+    struct Counted(std::sync::Arc<std::sync::Mutex<Vec<u32>>>);
+    impl crate::Services for Counted {
+        fn clock(&self) -> (i64, i32) {
+            (NOW, 0)
+        }
+        fn open_path(&mut self, _: &std::path::Path) -> Result<(), String> {
+            Ok(())
+        }
+        fn unread_count(&mut self, n: u32) {
+            self.0.lock().unwrap().push(n);
+        }
+    }
+    let (mut a, dir) = app("dock-count");
+    let told = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    a.services = Box::new(Counted(told.clone()));
+    let ctx = egui::Context::default();
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let unread = a.session.inbox_unread();
+    assert!(unread > 0, "the sample has unread mail");
+    assert_eq!(*told.lock().unwrap(), [unread], "told once, from the start");
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    let m = a.session.list.iter().find(|m| !m.flags.seen).map(|m| m.key.clone()).expect("an unread message");
+    a.run("list.select", json!({"key": m.to_id()}));
+    a.run("mail.markRead", json!({}));
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    assert_eq!(*told.lock().unwrap(), [unread, unread - 1], "down as it's read");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Minimized or hidden, the window draws nothing (eframe calls only `logic`): new mail is told on
 /// the desktop all the same, not when the window comes back.
 #[test]

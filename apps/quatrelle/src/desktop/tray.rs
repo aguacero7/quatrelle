@@ -11,6 +11,10 @@
 //! - **Windows:** an icon in the notification area.
 //! - **macOS:** the count on the Dock's icon, where Mail and Outlook put it; the Dock's icon
 //!   already brings the window forward, and closing the window quits as it did.
+//!
+//! On Linux and the BSDs, a dock's count on Quatrelle's icon (Ubuntu's dock, Dash to Dock,
+//! KDE's task manager) is the unread mail in every Inbox, as Thunderbird puts its own there:
+//! the Unity launcher signal on the session bus ([`Tray::count`]).
 
 use std::sync::Arc;
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -57,6 +61,9 @@ pub(crate) struct Tray {
     /// while the screen is locked, and the item waits for it to come back.
     #[cfg(all(unix, not(target_os = "macos")))]
     hosted: Arc<AtomicBool>,
+    /// The thread telling the docks the count (see [`Tray::count`]).
+    #[cfg(all(unix, not(target_os = "macos")))]
+    badge: Option<std::sync::mpsc::Sender<u32>>,
     #[cfg(windows)]
     icon: Option<WindowsIcon>,
 }
@@ -124,6 +131,23 @@ impl Tray {
             self.item = None;
         }
     }
+
+    /// The unread mail in every Inbox, as a dock's count on Quatrelle's icon (hidden at 0): told
+    /// from a thread of its own, which tells it again now and then, for a dock started since.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    pub(crate) fn count(&mut self, n: u32) {
+        if self.badge.is_none() {
+            self.badge = tell_docks();
+        }
+        if let Some(badge) = &self.badge
+            && badge.send(n).is_err()
+        {
+            self.badge = None;
+        }
+    }
+
+    #[cfg(not(all(unix, not(target_os = "macos"))))]
+    pub(crate) fn count(&mut self, _n: u32) {}
 
     #[cfg(windows)]
     pub(crate) fn show(&mut self, shown: &TrayIcon) {
@@ -468,5 +492,59 @@ mod tests {
         let mut px = [255, 255, 255, 255];
         over(&mut px, [0, 0, 0], 1.0);
         assert_eq!(px, [0, 0, 0, 255]);
+    }
+}
+
+/// How often the count is told again: a dock started (or restarted) since hears it.
+#[cfg(all(unix, not(target_os = "macos")))]
+const TOLD_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The thread that tells the docks the count it's sent, the latest only, and again every
+/// [`TOLD_AGAIN`]; none without a session bus or a thread.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn tell_docks() -> Option<std::sync::mpsc::Sender<u32>> {
+    use std::sync::mpsc::RecvTimeoutError;
+    let (tx, rx) = std::sync::mpsc::channel::<u32>();
+    let spawned = std::thread::Builder::new().name("dock-count".into()).spawn(move || {
+        let bus = match zbus::blocking::Connection::session() {
+            Ok(bus) => bus,
+            Err(e) => {
+                log::warn!("dock count: {e}");
+                return;
+            }
+        };
+        let mut last = None;
+        loop {
+            match rx.recv_timeout(TOLD_AGAIN) {
+                Ok(n) => last = Some(n),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            while let Ok(n) = rx.try_recv() {
+                last = Some(n);
+            }
+            if let Some(n) = last {
+                tell_count(&bus, n);
+            }
+        }
+    });
+    match spawned {
+        Ok(_) => Some(tx),
+        Err(e) => {
+            log::warn!("dock count: {e}");
+            None
+        }
+    }
+}
+
+/// The Unity launcher signal: Quatrelle's launcher (by its desktop file) shows `n`, or no count.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn tell_count(bus: &zbus::blocking::Connection, n: u32) {
+    use zbus::zvariant::Value;
+    let uri = format!("application://{}.desktop", quatrelle_ui_egui::APP_ID);
+    let props: std::collections::HashMap<&str, Value<'_>> = [("count", Value::from(i64::from(n))), ("count-visible", Value::from(n > 0))].into();
+    if let Err(e) = bus.emit_signal(None::<&str>, "/ai/storyteller/quatrelle/launcher", "com.canonical.Unity.LauncherEntry", "Update", &(uri, props))
+    {
+        log::warn!("dock count: {e}");
     }
 }

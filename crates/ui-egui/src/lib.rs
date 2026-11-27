@@ -213,6 +213,7 @@ impl MailApp {
                 put_away: false,
                 mail_noted: Vec::new(),
                 mail_checked: 0.0,
+                unread_told: None,
                 attached_windows: Vec::new(),
                 attached_pictures: Default::default(),
                 attached_sources: Default::default(),

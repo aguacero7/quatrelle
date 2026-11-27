@@ -622,6 +622,9 @@ impl Services for Desktop {
             self.notify(title, body);
         }
     }
+    fn unread_count(&mut self, n: u32) {
+        self.tray.count(n);
+    }
     fn show_tray(&mut self, icon: &quatrelle_ui_egui::TrayIcon) {
         self.tray.show(icon);
     }
