@@ -2559,3 +2559,4 @@ presence	Offline	לא מחובר
 	Text size: {percent}%	גודל הטקסט: {percent}%
 	Font size for new messages	גודל גופן להודעות חדשות
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	הודעות חדשות, תשובות והעברות נכתבות בגודל זה. טקסט שקבעת לו גודל שומר על הגודל שלו.
+	Show the message in its folder	הצג את ההודעה בתיקייה שלה

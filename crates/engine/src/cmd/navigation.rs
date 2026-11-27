@@ -113,6 +113,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"value": "all"|"unread"|"flagged"|"attachments"|"categorized"|"important"|"toMe"}"#),
         CommandSpec::new("list.messages", "List messages", "Message list", list_messages).params(r#"{"limit"?: number}"#),
         CommandSpec::new("message.read", "Read message", "Reading pane", read_message).params(r#"{"key"?: string}"#),
+        // A new-mail notification clicked (issue #273): the message where it is.
+        CommandSpec::new("message.reveal", "Show the message in its folder", "A notification", |s, v| {
+            let k = parse_key(v).ok_or_else(|| CmdError::Params("`key` is required (account:validity:uid:folder)".into()))?;
+            s.reveal_message(&k)
+        })
+        .params(r#"{"key": "account:validity:uid:folder"} (its folder opened, the Focused or Other tab that has it, a filter hiding it lifted)"#),
+
         CommandSpec::new("message.popOut", "Open in new window", "Message list › Open", |s, v| {
             let k = match parse_key(v) {
                 Some(_) => key_param(s, v)?,

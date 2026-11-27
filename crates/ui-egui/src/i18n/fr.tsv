@@ -2564,3 +2564,4 @@ presence	Offline	Hors ligne
 	Text size: {percent}%	Taille du texte : {percent} %
 	Font size for new messages	Taille de police des nouveaux messages
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Les nouveaux messages, les réponses et les transferts sont écrits dans cette taille. Le texte auquel vous donnez une taille garde la sienne.
+	Show the message in its folder	Afficher le message dans son dossier

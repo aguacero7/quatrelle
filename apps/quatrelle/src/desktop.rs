@@ -23,6 +23,7 @@ pub(crate) mod file_dialogs;
 pub(crate) mod keychain;
 mod lanes;
 pub(crate) mod memory;
+pub(crate) mod notified;
 pub(crate) mod opening;
 mod printing;
 pub(crate) mod profiles;
@@ -58,6 +59,8 @@ pub(crate) struct Desktop {
     /// threads that wait on them for the window to take; and the window's waker, so it draws
     /// (and answers) as soon as one comes.
     pub(crate) reminder_answers: Arc<std::sync::Mutex<Vec<(String, ReminderAction)>>>,
+    /// A notification clicked, for the window's next frame (issue #273).
+    pub(crate) clicks: notified::Clicks,
     #[cfg(all(unix, not(target_os = "macos")))]
     pub(crate) waker: Option<Arc<dyn Fn() + Send + Sync>>,
     /// The reminder notifications up, by reminder: taken back when the reminder is answered
@@ -499,9 +502,16 @@ impl Services for Desktop {
         browsers::launch(Path::new(program), profile, url)
     }
     fn notify(&mut self, title: &str, body: &str) {
+        self.notify_about(title, body, None);
+    }
+    fn notify_about(&mut self, title: &str, body: &str, opens: Option<quatrelle_engine::model::MessageKey>) {
         let (title, body) = (title.to_string(), shown_as_text(body));
         #[cfg(windows)]
         let portable = self.portable;
+        #[cfg(windows)]
+        let clicks = self.clicks.clone();
+        #[cfg(not(windows))]
+        let _ = &opens;
         // Off the UI thread: the notification service can be slow, or missing.
         off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
             let mut n = notify_rust::Notification::new();
@@ -512,10 +522,28 @@ impl Services for Desktop {
             if (!portable && toast::registered()) || (portable && toast::installed()) {
                 n.app_id(toast::APP_ID);
             }
-            if let Err(e) = n.show() {
-                log::warn!("notification: {e}");
+            match n.show() {
+                // Clicked on Windows, Quatrelle comes forward at the message (issue #273): the
+                // toast tells this thread, which waits for that or the toast going away.
+                #[cfg(windows)]
+                Ok(shown) => {
+                    let _ = shown.wait_for_response(|r: &notify_rust::NotificationResponse| {
+                        if matches!(r, notify_rust::NotificationResponse::Default | notify_rust::NotificationResponse::Action(_)) {
+                            log::info!("notification clicked");
+                            clicks.clicked(opens);
+                        } else {
+                            log::info!("notification gone unclicked: {r:?}");
+                        }
+                    });
+                }
+                #[cfg(not(windows))]
+                Ok(_) => {}
+                Err(e) => log::warn!("notification: {e}"),
             }
         });
+    }
+    fn notification_clicked(&mut self) -> Option<Option<quatrelle_engine::model::MessageKey>> {
+        self.clicks.take()
     }
     /// A reminder on the desktop. On Linux (and the BSDs) it's one that stays until answered,
     /// sounding the alarm, with Snooze and Dismiss buttons and a click that brings the window

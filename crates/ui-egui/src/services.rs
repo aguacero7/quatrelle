@@ -223,6 +223,17 @@ pub trait Services {
     /// Show a desktop notification (new mail, Teams' new messages): `body` is plain text. The
     /// default does nothing.
     fn notify(&mut self, _title: &str, _body: &str) {}
+    /// Show a desktop notification for new mail, `key` the newest message it announced (issue
+    /// #273): clicked, the window comes forward at that message. The default is a plain
+    /// notification.
+    fn notify_about(&mut self, title: &str, body: &str, _key: Option<quatrelle_engine::model::MessageKey>) {
+        self.notify(title, body);
+    }
+    /// A desktop notification clicked since the last frame (issue #273): the message it named,
+    /// when it named one. `None`: nothing clicked.
+    fn notification_clicked(&mut self) -> Option<Option<quatrelle_engine::model::MessageKey>> {
+        None
+    }
     /// Tell of a calendar reminder (`key`: the reminder's, for answering it): a notification
     /// that stays until answered, with `snooze` and `dismiss` buttons where the desktop has
     /// them; what was pressed comes back through [`Services::take_reminder_actions`]. The

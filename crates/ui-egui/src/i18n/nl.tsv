@@ -2560,3 +2560,4 @@ presence	Offline	Offline
 	Text size: {percent}%	Tekstgrootte: {percent}%
 	Font size for new messages	Tekengrootte voor nieuwe berichten
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Nieuwe berichten, antwoorden en doorgestuurde berichten worden in deze grootte geschreven. Tekst waarvoor u een grootte instelt, houdt zijn eigen grootte.
+	Show the message in its folder	Bericht in de map tonen

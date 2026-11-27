@@ -2559,3 +2559,4 @@ presence	Offline	غير متصل
 	Text size: {percent}%	حجم النص: {percent}%
 	Font size for new messages	حجم خط الرسائل الجديدة
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	تُكتب به الرسائل الجديدة والردود وإعادة التوجيه. النص الذي تحدد له حجمًا يحتفظ بحجمه.
+	Show the message in its folder	عرض الرسالة في مجلدها

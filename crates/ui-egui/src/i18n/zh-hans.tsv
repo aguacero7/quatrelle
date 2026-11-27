@@ -2563,3 +2563,4 @@ presence	Offline	离线
 	Text size: {percent}%	文字大小：{percent}%
 	Font size for new messages	新邮件的字号
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	新邮件、回复和转发都使用此字号书写。你设置了字号的文字保留其自己的字号。
+	Show the message in its folder	在所在文件夹中显示邮件

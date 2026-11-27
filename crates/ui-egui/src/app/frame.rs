@@ -22,6 +22,14 @@ impl MailApp {
     /// announced nothing (and synced nothing new into view) until it was shown again.
     pub fn logic(&mut self, ctx: &egui::Context) {
         self.ui.logic_ran = true;
+        // A notification clicked (issue #273): Quatrelle comes forward, at the message it named,
+        // minimized or in the notification area too.
+        if let Some(opens) = self.services.notification_clicked() {
+            self.bring_forward(ctx);
+            if let Some(key) = opens {
+                self.run("message.reveal", json!({"key": key.to_id()}));
+            }
+        }
         #[cfg(test)]
         self.panic_at(PanicAt::Logic);
         // An update ready while the window is minimized or behind others: the system says so
