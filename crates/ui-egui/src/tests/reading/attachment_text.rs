@@ -22,3 +22,23 @@ fn a_text_attachment_previews_in_its_charset() {
     // Saved, the Windows-1252 file is still its own bytes.
     assert!(quatrelle_engine::mime::attachment_data(raw, 0).unwrap().starts_with(b"Caf\xe9"));
 }
+
+/// An email attached in HTML previews formatted, as a message reads (Outlook opens it so), not as
+/// its plain-text part with every link's address spelled out; one in plain text stays text.
+#[test]
+fn an_attached_html_email_previews_formatted() {
+    let raw = b"From: Sam <sam@studio.example>\r\nSubject: Fwd\r\nMIME-Version: 1.0\r\n\
+        Content-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSee attached.\r\n\
+        --b1\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"letter.eml\"\r\n\r\n\
+        From: News <news@shop.example>\r\nSubject: The news\r\nMIME-Version: 1.0\r\n\
+        Content-Type: multipart/alternative; boundary=\"b2\"\r\n\r\n--b2\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n\
+        Read it here <https://shop.example/a-long-tracking-address>\r\n--b2\r\nContent-Type: text/html; charset=utf-8\r\n\r\n\
+        <p><b>The news</b>: <a href=\"https://shop.example/a-long-tracking-address\">read it here</a></p>\r\n--b2--\r\n\
+        --b1\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=\"plain.eml\"\r\n\r\n\
+        From: Ann <ann@studio.example>\r\nSubject: Plain\r\n\r\nJust text.\r\n--b1--\r\n";
+    let p = quatrelle_engine::mime::parse(raw).unwrap();
+    assert_eq!(p.attachments.len(), 2);
+    assert!(crate::reading::previewed_formatted(raw, &p.attachments[0]), "the HTML one is formatted");
+    assert!(!crate::reading::previewed_formatted(raw, &p.attachments[1]), "the plain one stays text");
+    assert!(crate::reading::previewed_text(raw, &p.attachments[1]).is_some_and(|t| t.contains("Just text.")));
+}

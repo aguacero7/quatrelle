@@ -385,14 +385,30 @@ pub(super) fn shown_data(raw: &[u8], a: &mime::AttachmentInfo) -> Option<Vec<u8>
 pub(crate) fn previewed_text(raw: &[u8], a: &mime::AttachmentInfo) -> Option<String> {
     match read_shown(a, shown_data(raw, a).as_deref()) {
         Shown::Text { text, .. } => Some(text),
+        Shown::Message { parsed, .. } => Some(parsed.text),
         _ => None,
     }
+}
+
+/// Whether the reading pane previews an attachment of the message `raw` formatted (an email
+/// attached in HTML).
+#[cfg(test)]
+pub(crate) fn previewed_formatted(raw: &[u8], a: &mime::AttachmentInfo) -> bool {
+    matches!(read_shown(a, shown_data(raw, a).as_deref()), Shown::Message { .. })
 }
 
 /// What an attachment is read as, kept while it's shown.
 #[derive(Clone)]
 pub(super) enum Shown {
-    Text { header: Vec<(String, String)>, text: String },
+    Text {
+        header: Vec<(String, String)>,
+        text: String,
+    },
+    /// An email attached in HTML, formatted as a message reads.
+    Message {
+        header: Vec<(String, String)>,
+        parsed: Box<mime::Parsed>,
+    },
     Office(mime::office::Preview),
     Pdf,
     Picture,
@@ -433,6 +449,19 @@ pub(super) fn attachment_preview(s: &Session, st: &mut UiState, ui: &mut Ui, key
             Got::Failed => no_preview(&t, ui, a, acts),
         },
         Shown::Pdf => pdf_pages(st, ui, key, a, width, acts),
+        Shown::Message { header, parsed } => {
+            egui::Grid::new(("att-header", a.index)).num_columns(2).spacing(vec2(10.0, 4.0)).show(ui, |ui| {
+                for (k, v) in header {
+                    ui.label(RichText::new(k).color(t.dim));
+                    ui.label(RichText::new(v).color(t.text));
+                    ui.end_row();
+                }
+            });
+            ui.add_space(10.0);
+            // A key of its own, so what it draws isn't taken for the message's own body.
+            let inner = MessageKey { folder: format!("{}\u{1f}attached-{}", key.folder, a.index), ..key.clone() };
+            super::body::attached_body(s, st, ui, &inner, parsed, acts);
+        }
         Shown::Text { header, text } => {
             if !header.is_empty() {
                 egui::Grid::new(("att-header", a.index)).num_columns(2).spacing(vec2(10.0, 4.0)).show(ui, |ui| {
@@ -479,7 +508,13 @@ pub(super) fn read_shown(a: &mime::AttachmentInfo, data: Option<&[u8]>) -> Shown
                     header.push((tl!("To").to_string(), addr::format_list(&m.to)));
                 }
                 header.push((tl!("Subject").to_string(), m.subject.clone()));
-                Shown::Text { header, text: m.text.chars().take(300_000).collect() }
+                // In HTML: formatted, as Outlook opens an attached email, not its plain-text part
+                // with every link's address spelled out.
+                if m.had_html {
+                    Shown::Message { header, parsed: Box::new(m) }
+                } else {
+                    Shown::Text { header, text: m.text.chars().take(300_000).collect() }
+                }
             }
             None => Shown::Nothing,
         },

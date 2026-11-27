@@ -32,9 +32,9 @@ mod sender;
 mod videos;
 mod warnings;
 pub(crate) use attachments::decode;
-#[cfg(test)]
-pub(crate) use attachments::previewed_text;
 use attachments::*;
+#[cfg(test)]
+pub(crate) use attachments::{previewed_formatted, previewed_text};
 pub(crate) use bodies::Bodies;
 use body::*;
 pub(crate) use body::{CellHeights, ShownAs, TextSelection};

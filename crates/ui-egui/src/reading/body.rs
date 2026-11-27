@@ -205,8 +205,28 @@ pub(super) fn rich_body(
     lit: Option<find::Lit>,
     acts: &mut Vec<Action>,
 ) -> Option<Rect> {
+    rich_body_as(s, st, ui, key, p, lit, s.pictures_allowed(), acts)
+}
+
+/// An email attached to the message shown, formatted as a message reads: its pictures on the web
+/// never load (the message shown's allowing them is no allowing for another sender's).
+pub(super) fn attached_body(s: &Session, st: &mut UiState, ui: &mut Ui, key: &MessageKey, p: &mime::Parsed, acts: &mut Vec<Action>) {
+    rich_body_as(s, st, ui, key, p, None, false, acts);
+}
+
+/// [`rich_body`], the pictures on the web shown or not as `allowed` says.
+#[allow(clippy::too_many_arguments)]
+fn rich_body_as(
+    s: &Session,
+    st: &mut UiState,
+    ui: &mut Ui,
+    key: &MessageKey,
+    p: &mime::Parsed,
+    lit: Option<find::Lit>,
+    allowed: bool,
+    acts: &mut Vec<Action>,
+) -> Option<Rect> {
     let t = st.tokens;
-    let allowed = s.pictures_allowed();
     let mut shown: Vec<String> = Vec::new();
     let width = ui.available_width();
     // The message's typefaces, loaded once each (it reads in them from the next frame).
