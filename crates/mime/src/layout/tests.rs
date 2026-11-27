@@ -402,6 +402,30 @@ fn hostile_markup_is_survived() {
     assert_eq!(color("#12"), None);
 }
 
+/// The sixteen colours HTML names, and orange, by name in any case: Excel writes a fill of
+/// one of them so (`background:yellow`), and a heading's yellow was white (issue #268).
+#[test]
+fn colours_by_their_names() {
+    for (name, rgb) in [
+        ("yellow", [255, 255, 0]),
+        ("Lime", [0, 255, 0]),
+        ("aqua", [0, 255, 255]),
+        ("cyan", [0, 255, 255]),
+        ("fuchsia", [255, 0, 255]),
+        ("magenta", [255, 0, 255]),
+        ("maroon", [128, 0, 0]),
+        ("NAVY", [0, 0, 128]),
+        ("olive", [128, 128, 0]),
+        ("purple", [128, 0, 128]),
+        ("teal", [0, 128, 128]),
+        ("orange", [255, 165, 0]),
+        ("green", [0, 128, 0]),
+    ] {
+        assert_eq!(color(name), Some(rgb), "{name}");
+    }
+    assert_eq!(color("windowtext"), None);
+}
+
 /// A message in a centred column of a set width keeps it, one column or not: it was stretched
 /// across the window (upstream issue #10).
 #[test]
@@ -742,3 +766,29 @@ fn measure_flatten() {
 
 mod lines;
 mod row_spans;
+
+/// Italics set on the box around the words, as bold is: a total Excel puts in italics by its
+/// cell's class came out upright (issue #268). A box inside that sets it back is upright.
+#[test]
+fn a_boxs_slant_is_its_words() {
+    fn spans(b: &[Block], out: &mut Vec<crate::Span>) {
+        for x in b {
+            match x {
+                Block::Text(r) => out.extend(r.iter().flatten().cloned()),
+                Block::Table(t) => t.rows.iter().flatten().for_each(|c| spans(&c.blocks, out)),
+            }
+        }
+    }
+    let b = html_layout(
+        r#"<table width="100%" cellpadding="0" cellspacing="0" role="presentation"><tr><td>Total</td><td align="right" style="font-style:italic">$15.98</td></tr></table><div style="font-style:oblique"><span>Shipped</span> <span style="font-style:normal">today</span></div>"#,
+    );
+    let italic_of = |word: &str| {
+        let mut v = Vec::new();
+        spans(&b, &mut v);
+        v.into_iter().filter(|s| s.text.contains(word)).map(|s| s.italic).collect::<Vec<bool>>()
+    };
+    assert_eq!(italic_of("$15.98"), [true], "{b:?}");
+    assert_eq!(italic_of("Total"), [false]);
+    assert_eq!(italic_of("Shipped"), [true]);
+    assert_eq!(italic_of("today"), [false]);
+}

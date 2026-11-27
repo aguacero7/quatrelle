@@ -28,6 +28,12 @@ pub(crate) struct Font {
     pub bold: bool,
     pub italic: bool,
     pub underline: bool,
+    /// Whether its style says the weight outright (`font-weight: normal` inside a bold box
+    /// takes the bold off, as in CSS).
+    pub bold_set: bool,
+    /// Whether its style says the slant outright (`font-style: normal` inside an italic box
+    /// takes the italics off).
+    pub italic_set: bool,
 }
 
 /// An attribute of a start tag (`name="v"`, `name='v'`, `name=v`), case-insensitive, read as a
@@ -70,8 +76,14 @@ fn font_of(tag: &str, name: &str) -> Option<Font> {
             match k.trim().to_ascii_lowercase().as_str() {
                 "font-size" => f.size = crate::layout::font_px(v).and_then(points),
                 "font-family" => f.family = family(v),
-                "font-weight" => f.bold = heavy(v),
-                "font-style" => f.italic = matches!(v.to_ascii_lowercase().as_str(), "italic" | "oblique"),
+                "font-weight" => {
+                    f.bold = heavy(v);
+                    f.bold_set = true;
+                }
+                "font-style" => {
+                    f.italic = matches!(v.to_ascii_lowercase().as_str(), "italic" | "oblique");
+                    f.italic_set = true;
+                }
                 // (`none` inside an underlined element takes nothing away, as in CSS.)
                 "text-decoration" | "text-decoration-line" => {
                     decorated = true;
@@ -263,9 +275,12 @@ pub(crate) fn runs(text: &str, open: &mut Vec<usize>, fonts: &[Font]) -> Vec<(St
     let around = |open: &[usize]| Font {
         size: open.iter().rev().find_map(|k| fonts.get(*k).and_then(|f| f.size)),
         family: open.iter().rev().find_map(|k| fonts.get(*k).and_then(|f| f.family.clone())),
-        bold: open.iter().any(|k| fonts.get(*k).is_some_and(|f| f.bold)),
-        italic: open.iter().any(|k| fonts.get(*k).is_some_and(|f| f.italic)),
+        // The innermost box that says the weight or the slant wins (`font-style: normal` inside
+        // an italic one takes the italics off); for the rest, any box around sets it.
+        bold: open.iter().rev().find_map(|k| fonts.get(*k).filter(|f| f.bold_set).map(|f| f.bold)).unwrap_or(false),
+        italic: open.iter().rev().find_map(|k| fonts.get(*k).filter(|f| f.italic_set).map(|f| f.italic)).unwrap_or(false),
         underline: open.iter().any(|k| fonts.get(*k).is_some_and(|f| f.underline)),
+        ..Font::default()
     };
     let mut out: Vec<(String, Font)> = Vec::new();
     let mut piece = String::new();

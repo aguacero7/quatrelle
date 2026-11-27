@@ -537,7 +537,8 @@ impl Node {
     }
 }
 
-/// `#rgb`, `#rrggbb`, `rgb(r, g, b)` or a colour's name.
+/// `#rgb`, `#rrggbb`, `rgb(r, g, b)`, or a colour's name: HTML's sixteen (Excel writes a fill of
+/// one of them by its name) and a few more, in any case.
 fn color(v: &str) -> Option<[u8; 3]> {
     let v = v.trim().trim_end_matches(';');
     if let Some(hex) = v.strip_prefix('#') {
@@ -556,7 +557,7 @@ fn color(v: &str) -> Option<[u8; 3]> {
             args.trim_end_matches(')').split(',').take(3).filter_map(|p| p.trim().parse::<f32>().ok()).map(|f| f.clamp(0.0, 255.0) as u8).collect();
         return Some([*parts.first()?, *parts.get(1)?, *parts.get(2)?]);
     }
-    named_color(v)
+    named_color(&v.to_ascii_lowercase())
 }
 
 /// Elements whose content is text taken as it is, not markup.

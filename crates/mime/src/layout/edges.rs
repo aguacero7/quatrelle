@@ -200,7 +200,8 @@ impl Side {
     }
 
     /// The border it draws, if any: a drawn style, a width of at least half a pixel, not
-    /// transparent; without a colour of its own, grey.
+    /// transparent; without a colour of its own, black (Excel writes `windowtext`, which a
+    /// reader can't read, for its lines: they're the window's text, black).
     fn border(self) -> Option<Border> {
         if self.drawn != Some(true) || self.clear {
             return None;
@@ -210,7 +211,7 @@ impl Side {
             return None;
         }
         let width = u8::try_from(px.round().max(1.0).min(f32::from(MAX_BORDER)) as u32).unwrap_or(MAX_BORDER);
-        Some(Border { width, color: self.color.unwrap_or(PLAIN) })
+        Some(Border { width, color: self.color.unwrap_or([0, 0, 0]) })
     }
 }
 
@@ -392,7 +393,7 @@ mod tests {
         assert!(node("border: 0", &[]).borders(Some(grey)).is_none());
         assert!(node("border: hidden", &[]).borders(None).is_none());
         assert!(node("border: 1px solid transparent", &[]).borders(None).is_none());
-        assert_eq!(node("border: solid", &[]).borders(None).top, Some(Border { width: 3, color: PLAIN }));
+        assert_eq!(node("border: solid", &[]).borders(None).top, Some(Border { width: 3, color: [0, 0, 0] }), "a style alone: black");
         assert_eq!(node("border: 999px solid #000", &[]).borders(None).top.map(|b| b.width), Some(MAX_BORDER));
         assert_eq!(node("border: 0.2pt solid #000", &[]).borders(None).top, None, "too thin to draw");
         // The table attribute alone, and with a style that doesn't speak of borders.
