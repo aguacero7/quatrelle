@@ -12,6 +12,9 @@
 //! - **macOS:** the count on the Dock's icon, where Mail and Outlook put it; the Dock's icon
 //!   already brings the window forward, and closing the window quits as it did.
 
+use super::*;
+
+pub(crate) mod notified;
 use std::sync::Arc;
 #[cfg(all(unix, not(target_os = "macos")))]
 use std::sync::atomic::AtomicBool;

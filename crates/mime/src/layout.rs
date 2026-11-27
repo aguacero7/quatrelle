@@ -36,6 +36,7 @@ mod flat;
 mod lengths;
 mod row_spans;
 mod styling;
+mod tables;
 mod write;
 pub(crate) use blocks::{background_pictures, laid_out};
 pub use clean::{clean_html, quote_html};
@@ -46,6 +47,7 @@ pub(crate) use flat::each_span;
 pub use flat::{BlockAt, all_blocks, cell_text, flatten, text_blocks};
 pub use styling::inline_css;
 pub(crate) use styling::{font_attr_px, font_px};
+pub use tables::{Pasted, PastedTable, TABLE_CELLS_MAX, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
 pub use write::{to_html, to_html_without};
 
 /// Tables nested deeper than this are flattened into text.

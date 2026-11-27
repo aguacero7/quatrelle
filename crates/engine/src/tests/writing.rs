@@ -10,9 +10,9 @@ mod attendees;
 mod charsets;
 mod drafts;
 mod emoji;
-mod fonts;
 mod message_ids;
 mod names;
+mod outgoing;
 mod people_field;
 mod pictures;
 mod places;
@@ -21,75 +21,6 @@ mod quoted;
 mod returned;
 mod rewrite;
 mod senders;
-mod sending;
-mod tables;
-
-#[test]
-fn compose_reply_and_send_locally() {
-    let mut s = sample_session("compose");
-    let k = key_of(&s, "Your proof for the festival poster is ready");
-    s.run("list.open", &k).unwrap();
-    s.run("mail.reply", &json!({})).unwrap();
-    let c = s.compose.clone().unwrap();
-    assert_eq!(c.to, "Print Shop <orders@printshop.example>; ", "ready for another address");
-    assert_eq!(c.subject, "Re: Your proof for the festival poster is ready");
-    assert!(c.body.contains("\nFrom: Print Shop <orders@printshop.example>\nSent: "));
-    assert!(c.body.contains("The proof for order 4471"));
-    assert!(c.body.contains("Riley Moreno · Studio Lantern"));
-    assert!(!c.window, "replies start in the reading pane");
-    s.run("compose.popOut", &json!({})).unwrap();
-    assert!(s.compose.as_ref().unwrap().window);
-    s.run("compose.popIn", &json!({})).unwrap();
-    assert!(!s.compose.as_ref().unwrap().window);
-    s.run("compose.update", &json!({"body": "Approved, thank you!\n"})).unwrap();
-    s.run("compose.send", &json!({})).unwrap();
-    assert!(s.compose.is_none());
-    assert!(s.list.iter().find(|m| m.subject.starts_with("Your proof")).unwrap().flags.answered);
-    s.run("folder.open", &json!({"account": "sample", "folder": "Sent"})).unwrap();
-    assert!(s.list.iter().any(|m| m.subject == "Re: Your proof for the festival poster is ready"));
-
-    // Validation.
-    s.run("mail.new", &json!({})).unwrap();
-    assert!(matches!(s.run("compose.send", &json!({})), Err(CmdError::Params(_))));
-    s.run("compose.update", &json!({"to": "not an address"})).unwrap();
-    assert!(matches!(s.run("compose.send", &json!({})), Err(CmdError::Params(m)) if m.contains("not an address")));
-    s.run("compose.update", &json!({"to": "ana@soundlab.example"})).unwrap();
-    assert!(matches!(s.run("compose.send", &json!({})), Err(CmdError::Params(m)) if m.contains("subject")));
-    s.run("compose.attach", &json!({"name": "notes.txt", "data": [104, 105]})).unwrap();
-    s.run("compose.saveDraft", &json!({})).unwrap();
-    s.run("compose.saveDraft", &json!({})).unwrap();
-    s.run("folder.open", &json!({"account": "sample", "folder": "Drafts"})).unwrap();
-    assert_eq!(s.list.len(), 1, "saving again replaces the earlier draft");
-    s.run("compose.send", &json!({"allowEmptySubject": true})).unwrap();
-    assert!(s.list.is_empty(), "the draft goes once sent");
-
-    // Forward carries attachments.
-    s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
-    let k = key_of(&s, "Character turnarounds");
-    s.run("list.open", &k).unwrap();
-    s.run("mail.forward", &json!({})).unwrap();
-    assert_eq!(s.compose.as_ref().unwrap().attachments.len(), 1);
-    s.run("compose.discard", &json!({})).unwrap();
-    assert!(s.compose.is_none());
-
-    // Forward as attachment: the whole original as an .eml, sent as it is (not base64).
-    s.run("mail.forwardAsAttachment", &json!({})).unwrap();
-    let c = s.compose.clone().unwrap();
-    assert_eq!(c.subject, "Fwd: Character turnarounds");
-    assert!(!c.body.contains("Here are the first turnarounds"), "the original isn't quoted");
-    let a = &c.attachments[0];
-    assert_eq!((c.attachments.len(), a.name.as_str(), a.mime.as_str()), (1, "Character turnarounds.eml", "message/rfc822"));
-    assert!(String::from_utf8_lossy(&a.data).contains("Subject: Character turnarounds"));
-    s.run("compose.update", &json!({"to": "ana@soundlab.example"})).unwrap();
-    s.run("compose.send", &json!({})).unwrap();
-    s.run("folder.open", &json!({"account": "sample", "folder": "Sent"})).unwrap();
-    let k = s.list.iter().find(|m| m.subject == "Fwd: Character turnarounds").unwrap().key.clone();
-    let sent = s.store.as_ref().unwrap().read_body(&k).unwrap();
-    let sent = String::from_utf8_lossy(&sent);
-    let part = sent.split("Content-Type: message/rfc822").nth(1).unwrap();
-    assert!(part.contains("Subject: Character turnarounds") && !part[..300.min(part.len())].contains("base64"));
-    done(s);
-}
 
 #[test]
 fn messages_save_as_eml_and_pdf() {

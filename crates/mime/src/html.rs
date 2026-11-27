@@ -6,6 +6,7 @@
 use super::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 
+mod clipboard;
 mod deep;
 pub(crate) use deep::{attributes, tag_end, tags, void};
 mod entities;
@@ -14,6 +15,7 @@ mod footers;
 pub(crate) use footers::footers_last;
 pub(crate) mod links;
 mod markdown;
+pub use clipboard::windows_clipboard_html;
 pub use markdown::{MARKDOWN_HTML_MAX, MARKDOWN_MAX, code_block_markdown, looks_like_markdown, markdown_html, pasted_markdown, read_markdown};
 mod pairs;
 pub(crate) mod pictures;

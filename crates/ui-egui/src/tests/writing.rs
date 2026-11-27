@@ -8,11 +8,11 @@ use super::*;
 mod across;
 mod clipboard;
 mod file_dialogs;
-mod fonts;
 mod lost_gpu;
 mod mail_tips;
 mod markdown;
 mod menu;
+mod outgoing;
 mod people_field;
 mod pgp;
 mod quote;
@@ -20,7 +20,6 @@ mod recipients;
 mod reminder;
 mod rewrite;
 mod sending;
-mod tables;
 mod typing;
 
 /// A name typed into To over a big mailbox (16 folders of 4,000 messages, too many to count

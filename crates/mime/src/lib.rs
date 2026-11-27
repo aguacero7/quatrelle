@@ -15,12 +15,11 @@
 //! additionally fenced with `catch_unwind` and size caps, since mail is hostile input.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-mod clipboard;
-pub use clipboard::windows_clipboard_html;
 mod css;
 mod fonts;
 pub mod layout;
 use html::links;
+pub use layout::{Pasted, PastedTable, TABLE_CELLS_MAX, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
 pub use links::{find_links, link_written_addresses, share_link, share_parts, share_runs_code};
 pub mod markup;
 pub mod office;
@@ -43,8 +42,6 @@ mod photos;
 mod reply;
 pub mod smime;
 pub use smime::pgp;
-mod tables;
-pub use tables::{Pasted, PastedTable, TABLE_CELLS_MAX, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
 mod trackers;
 pub use attachments::{
     AttachmentInfo, AttachmentKind, HtmlRefs, IndexDoc, MAX_INDEX_CHARS, MAX_WANTED, MOST_PENDING_FILES, PendingFile, Tnef, TnefBody, TnefFile,
