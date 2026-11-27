@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
 use super::*;
 
 /// Cells copied in Excel, as its clipboard HTML has them: the lines, bold and colour in the

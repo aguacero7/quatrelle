@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
 use super::*;
 
 /// The clipboard's "HTML Format" as Windows programs write it: the header's offsets counted for

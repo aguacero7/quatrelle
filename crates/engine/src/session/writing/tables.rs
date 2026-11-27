@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
 //! Tables in a message being written (issue #268): pasted from another program (cells copied in
 //! Excel, a table on a web page), each kept as a table of Quatrelle's writing ([`mime::PastedTable`])
 //! while its text, a row a line and its cells apart by tabs, stands where it goes in the message's

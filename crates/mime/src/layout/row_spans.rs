@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Copyright (c) 2026 Zinadin Zidan
+// Copyright (c) 2026 Didier Gaudin
 //! Cells spanning rows (`rowspan`, discussion #275), laid out as a browser lays them out: a cell
 //! spanning the rows below it stays one cell beside them, and those rows' other cells stand in a
 //! table of their own in its place, one row under another. Read as one row each, a signature's
