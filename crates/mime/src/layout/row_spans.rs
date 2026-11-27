@@ -106,11 +106,7 @@ fn fold_group(first: Vec<(Cell, usize)>, rest: Vec<Vec<(Cell, usize)>>, spacing:
                     // Nothing below it: its cells, as they are.
                     1 => out.extend(rows.into_iter().flatten().map(|(c, _)| c)),
                     _ => out.push(Cell {
-                        blocks: vec![Block::Table(Table {
-                            rows: fold_at(rows, spacing, depth + 1),
-                            spacing,
-                            ..Default::default()
-                        })],
+                        blocks: vec![Block::Table(Table { rows: fold_at(rows, spacing, depth + 1), spacing, ..Default::default() })],
                         span: columns.max(1),
                         padding: Some([0; 4]),
                         valign: VAlign::Middle,
