@@ -405,6 +405,10 @@ impl Session {
         if url.is_empty() {
             return Err(CmdError::Disabled("set a language model in File › Options › Assistant first".into()));
         }
+        // A question whose answer hasn't come yet isn't replaced: its answer would be dropped.
+        if self.assistant.as_ref().is_some_and(|a| a.answer.is_none()) {
+            return Err(CmdError::Disabled("an answer is still being waited for".into()));
+        }
         let id = self.fresh_id();
         self.assistant = Some(Assistant { id, key, kind, filing: None, answer: None });
         self.jobs.push(Job::AskLlm {

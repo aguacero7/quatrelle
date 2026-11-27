@@ -275,6 +275,9 @@ fn right_click_in_the_message_translates_the_selection_or_the_message() {
     click_named(&ctx, &mut a, "Translate the message");
     let job = ask(&handed).expect("the model is asked");
     assert!(job[1].1.contains("Subject: "), "the whole message goes: {:?}", job[1]);
+    // Its answer comes, so the entry isn't greyed any more.
+    let first = a.session.assistant.as_ref().map(|x| x.id).expect("the question is out");
+    a.session.apply(quatrelle_engine::model::Event::LlmAnswered { id: first, text: "Voici.".into(), error: None });
     // Something selected (Ctrl+A): Translate the selection, and only the selection goes.
     // (The assistant's panel above the body moved it: its place is taken again.)
     let at = body_at(&ctx, &mut a, body);

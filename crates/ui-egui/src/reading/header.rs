@@ -300,8 +300,9 @@ fn action_row(
             acts.push(Action::FindInMessage);
             ui.close();
         }
-        // Traduction, as Outlook's ⋯ has it: greyed out without a language model in Options.
-        let llm = !s.prefs.llm_url.trim().is_empty();
+        // Traduction, as Outlook's ⋯ has it: greyed out without a language model in Options, and
+        // while an answer to a question is still waited for, as the Assistant menu's entries are.
+        let llm = !s.prefs.llm_url.trim().is_empty() && s.assistant.as_ref().is_none_or(|a| a.answer.is_some());
         if ui
             .add_enabled(llm, egui::Button::new((widgets::menu_icon(Some(Icon::Language)), tl!("Translate the message"))))
             .on_hover_text(tl!("Ask the language model set in Options to translate this message"))

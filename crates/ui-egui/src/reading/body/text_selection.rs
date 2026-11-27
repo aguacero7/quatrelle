@@ -485,8 +485,9 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>, s: &Ses
             ui.close();
         }
         // Traduction, as Outlook's right-click has it: the selection when there is one, the whole
-        // message otherwise; greyed out without a language model in Options.
-        let llm = !s.prefs.llm_url.trim().is_empty();
+        // message otherwise; greyed out without a language model in Options, and while an answer
+        // to a question is still waited for, as the Assistant menu's entries are.
+        let llm = !s.prefs.llm_url.trim().is_empty() && s.assistant.as_ref().is_none_or(|a| a.answer.is_some());
         let label = if selected.is_some() { "Translate the selection" } else { "Translate the message" };
         if ui
             .add_enabled(llm, egui::Button::new((crate::widgets::menu_icon(Some(crate::icons::Icon::Language)), tl!(label))))
