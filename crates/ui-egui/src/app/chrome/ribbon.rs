@@ -207,6 +207,7 @@ impl MailApp {
         // A narrow window scrolls the ribbon sideways rather than cutting buttons off; each tab
         // keeps its own place (one shared place opened View scrolled as far as Home was, which
         // gridcraft's ribbon found).
+        crate::widgets::floating_scroll_bars(ui);
         egui::ScrollArea::horizontal().id_salt(("ribbon", format!("{:?}", ust.tab))).show(ui, |ui| {
             ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;

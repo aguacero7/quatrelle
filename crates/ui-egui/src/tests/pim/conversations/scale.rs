@@ -438,6 +438,9 @@ fn only_the_messages_in_view_are_drawn() {
     let texts = settled_at(&ctx, &mut a, (1280, 800));
     let drawn = paragraphs_drawn(&texts);
     assert!(drawn <= 600, "{drawn} paragraphs drawn");
+    // The scroll bar takes its strip once the messages are in: what was measured at the width
+    // before is measured again, and the view goes back down to the newest.
+    let texts = settled_at(&ctx, &mut a, (1280, 800));
     // The messages in view (twice when the frame is laid out again) and 2,000 blocks' worth more,
     // the last message measured past them; a message costs its 300 blocks and a block a 8 runs.
     let (laid, each) = (a.ui.conversations.heights.laid_out, 300 + 300 / 8);

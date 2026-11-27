@@ -48,6 +48,13 @@ pub fn solid_scroll_bars(ui: &mut Ui) {
     ui.spacing_mut().scroll = egui::style::ScrollStyle { bar_outer_margin: margin, ..egui::style::ScrollStyle::solid() };
 }
 
+/// The scroll bar under `ui` floats over what it scrolls, thin until hovered: a ribbon's, which
+/// a strip of its own would push its buttons up for.
+pub fn floating_scroll_bars(ui: &mut Ui) {
+    let margin = ui.spacing().scroll.bar_outer_margin;
+    ui.spacing_mut().scroll = egui::style::ScrollStyle { bar_outer_margin: margin, ..egui::style::ScrollStyle::floating() };
+}
+
 pub fn ribbon_fit_id() -> egui::Id {
     egui::Id::unique("ribbon-fit")
 }

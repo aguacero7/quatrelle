@@ -29,6 +29,7 @@ pub(super) fn message_ribbon(ui: &mut Ui, s: &Session, st: &mut UiState, w: &qua
     let gid = widgets::group_fit_id();
     let room_right = ui.max_rect().right();
     ui.ctx().data_mut(|d| d.insert_temp(gid, widgets::GroupFit::start(fit.compact_from, fit.columns)));
+    crate::widgets::floating_scroll_bars(ui);
     egui::ScrollArea::horizontal().id_salt(("message-ribbon", w.key.to_id())).show(ui, |ui| {
         ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;

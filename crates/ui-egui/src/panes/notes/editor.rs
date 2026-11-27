@@ -351,7 +351,10 @@ pub(crate) fn show(ui: &mut Ui, ed: &mut Editor, id: egui::Id, acts: &mut Vec<Ac
         galley
     };
     let text = &mut ed.text;
-    // As small as the window lets it: the window's size is the note's, never the text's.
+    // As small as the window lets it: the window's size is the note's, never the text's. Its
+    // bar floats over the paper, as a sticky note's does: a strip of its own would take a note
+    // 160 points wide from its words, and push the window wider.
+    crate::widgets::floating_scroll_bars(ui);
     let out = egui::ScrollArea::vertical()
         .id_salt(id.with("scroll"))
         .auto_shrink(false)

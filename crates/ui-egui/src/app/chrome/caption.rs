@@ -266,10 +266,13 @@ fn zones(w: Rect) -> [(Rect, ResizeDirection, CursorIcon); 8] {
 
 /// Scroll bars kept clear of the window's resize edges: the reading pane's lay in the last 10 pt
 /// of the window, under the right edge's zone, so pressing it resized the window instead
-/// (MailCraft found it in review). Every scroll bar keeps the zone's width from its area's edge.
+/// (MailCraft found it in review). Every scroll bar keeps the zone's width from its area's edge,
+/// in a strip of its own, the same on every screen, never floating over what it scrolls (the
+/// ribbons' alone float: [`crate::widgets::floating_scroll_bars`]).
 fn clear_scroll_bars(ctx: &egui::Context) {
-    if ctx.global_style().spacing.scroll.bar_outer_margin != EDGE {
-        ctx.all_styles_mut(|s| s.spacing.scroll.bar_outer_margin = EDGE);
+    let scroll = ctx.global_style().spacing.scroll;
+    if scroll.bar_outer_margin != EDGE || scroll.floating {
+        ctx.all_styles_mut(|s| s.spacing.scroll = egui::style::ScrollStyle { bar_outer_margin: EDGE, ..egui::style::ScrollStyle::solid() });
     }
 }
 

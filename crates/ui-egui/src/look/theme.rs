@@ -243,6 +243,9 @@ pub fn apply(ctx: &egui::Context, t: &Tokens) {
         s.spacing.button_padding = egui::vec2(8.0, 4.0);
         s.spacing.interact_size.y = 26.0;
         s.spacing.menu_margin = egui::Margin::same(6);
+        // Scroll bars in a strip of their own, the same on every screen, never floating over
+        // what they scroll (the ribbons' alone float: `widgets::floating_scroll_bars`).
+        s.spacing.scroll = egui::style::ScrollStyle { bar_outer_margin: s.spacing.scroll.bar_outer_margin, ..egui::style::ScrollStyle::solid() };
         s.text_styles.insert(egui::TextStyle::Body, egui::FontId::proportional(14.0));
         s.text_styles.insert(egui::TextStyle::Button, egui::FontId::proportional(13.5));
         s.text_styles.insert(egui::TextStyle::Small, egui::FontId::proportional(12.0));

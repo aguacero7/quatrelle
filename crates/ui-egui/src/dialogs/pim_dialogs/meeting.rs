@@ -79,6 +79,7 @@ pub fn meeting(ui: &mut Ui, f: &mut EventForm, s: &Session, people: &mut PeopleF
     let checking = people.holding(MEETING_WINDOWS | f.window);
     let creating = f.webex_wait.is_some() || f.teams_wait.is_some();
     let send_off = checking || (creating && !super::teams_meeting::option_creating(f));
+    crate::widgets::floating_scroll_bars(ui);
     egui::ScrollArea::horizontal().id_salt("meeting-ribbon").show(ui, |ui| {
         ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
