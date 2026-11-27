@@ -170,6 +170,7 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                 {
                     acts.push(Action::Run("calendar.moveTo", json!({"account": d.account, "calendar": d.calendar, "group": title})));
                 }
+                group_drag(s, &t, ui, &header.response, title, acts);
             }
             if open {
                 ui.indent(("calendar-group", title), |ui| {
@@ -236,6 +237,50 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
             }
         }
     });
+}
+
+/// What a group's header dragged in the side pane carries.
+struct DragGroup {
+    account: String,
+    group: String,
+}
+
+/// A group's header dragged onto another's of the same account takes its place, as Outlook's
+/// pane moves a group: a line says where, and the move goes a step at a time, as Move up and
+/// Move down take it (Exchange keeps one place per group). A group the server can't order, or
+/// one Outlook keeps itself, isn't picked up.
+fn group_drag(s: &Session, t: &Tokens, ui: &mut Ui, header: &egui::Response, title: &str, acts: &mut Vec<Action>) {
+    let Some((account, order)) = s
+        .pim
+        .iter()
+        .find(|(_, p)| p.calendar_groups.iter().any(|g| g.eq_ignore_ascii_case(title)))
+        .map(|(a, p)| (a.clone(), p.calendar_groups.clone()))
+    else {
+        return;
+    };
+    let at = |g: &str| order.iter().position(|x| x.eq_ignore_ascii_case(g));
+    let resp = header.interact(Sense::drag());
+    if resp.drag_started() && s.calendar_group_order(&account, title).is_ok() {
+        resp.dnd_set_drag_payload(DragGroup { account: account.clone(), group: title.to_string() });
+    }
+    if let Some(d) = resp.dnd_hover_payload::<DragGroup>()
+        && d.account == account
+        && !d.group.eq_ignore_ascii_case(title)
+        && let (Some(from), Some(to)) = (at(&d.group), at(title))
+    {
+        // Moving down, it goes after this one; moving up, before it.
+        let y = if from < to { resp.rect.bottom() } else { resp.rect.top() };
+        ui.painter().line_segment([egui::pos2(resp.rect.left(), y), egui::pos2(resp.rect.right(), y)], egui::Stroke::new(2.0, t.accent));
+    }
+    if let Some(d) = dropped::<DragGroup>(&resp)
+        && d.account == account
+        && let (Some(from), Some(to)) = (at(&d.group), at(title))
+        && from != to
+    {
+        for _ in 0..from.abs_diff(to) {
+            acts.push(Action::Run("calendar.group.move", json!({"account": d.account, "group": d.group, "up": to < from})));
+        }
+    }
 }
 
 /// What a calendar dragged in the side pane carries.

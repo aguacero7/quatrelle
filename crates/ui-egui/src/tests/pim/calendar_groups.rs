@@ -170,6 +170,27 @@ fn a_group_moves_up_and_down_on_exchange_but_not_on_microsoft_365() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// A group's header dragged onto another's takes its place, as Outlook's pane moves a group: a
+/// step at a time, as Move up and Move down do.
+#[test]
+fn dragging_a_groups_header_onto_another_moves_the_group() {
+    let (mut a, dir, ctx) = with_ews_groups("calendar-groups-drag-group");
+    let from = settled_text_at(&ctx, &mut a, "Équipe", SIZE).expect("Équipe in the pane");
+    let to = settled_text_at(&ctx, &mut a, "Salles", SIZE).expect("Salles in the pane");
+    let press = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    frame_sized(&ctx, &mut a, vec![Event::PointerMoved(from)], SIZE);
+    frame_sized(&ctx, &mut a, vec![press(from, true)], SIZE);
+    frame_sized(&ctx, &mut a, vec![Event::PointerMoved(from + egui::vec2(12.0, 0.0))], SIZE);
+    frame_sized(&ctx, &mut a, vec![Event::PointerMoved(to)], SIZE);
+    frame_sized(&ctx, &mut a, vec![press(to, false)], SIZE);
+    for _ in 0..6 {
+        frame_sized(&ctx, &mut a, vec![], SIZE);
+    }
+    let order: Vec<String> = a.session.pim.values().find(|p| !p.calendar_groups.is_empty()).map(|p| p.calendar_groups.clone()).unwrap_or_default();
+    assert_eq!(order, ["Équipe", "Salles"], "moved above Salles");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn dragging_a_calendar_onto_a_groups_header_moves_it() {
     let (mut a, dir, ctx) = with_ews_groups("calendar-groups-drag");
