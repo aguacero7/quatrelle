@@ -216,6 +216,8 @@ fn vote_bar(ui: &mut Ui, t: &Tokens, key: &MessageKey, choices: &[String], voted
 }
 
 fn message(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>, in_window: bool) {
+    // Its scroll bars take their own strip, as the other panes' do (never over the text).
+    crate::widgets::solid_scroll_bars(ui);
     let t = st.tokens;
     let Some(r) = s.reading.clone() else { return };
     let summary = s.summary(&r.key).cloned();

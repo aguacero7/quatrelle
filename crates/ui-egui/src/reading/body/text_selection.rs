@@ -414,7 +414,10 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>, s: &Ses
     // goes on to there). On the scroll bar (in the margin beside the text, or over its edge) or a
     // picture in it, the selection stays as it is.
     let ours = d.runs.iter().map(|r| &r.response).chain(&d.under).any(Response::is_pointer_button_down_on);
-    let beside = |p: Pos2| clip.contains(p) && !rect.x_range().contains(p.x);
+    // The scroll bar's strip right of the view (the bar takes its own, never over the text).
+    let strip = egui::style::ScrollStyle::solid().allocated_width() + ctx.global_style().spacing.scroll.bar_outer_margin;
+    let on_bar = |p: Pos2| clip.y_range().contains(p.y) && p.x > clip.right() && p.x <= clip.right() + strip;
+    let beside = |p: Pos2| (clip.contains(p) && !rect.x_range().contains(p.x)) || on_bar(p);
     // Where it was pressed, not where the pointer went on to in the same frame (a quick drag).
     if pressed && let Some(p) = origin.or(d.pointer) {
         if over(p) && ours {

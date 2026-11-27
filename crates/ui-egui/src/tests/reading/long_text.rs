@@ -364,6 +364,11 @@ fn a_long_newsletter_with_tables_lays_out_what_is_in_view() {
     assert!(layout > 7, "laid out in blocks and tables: {layout}");
     let n = long_state(&a).heights().count();
     assert!(first < n / 4, "{first} of {n} parts laid out");
+    // The scroll bar takes its strip once the message is in: what was laid out at the width
+    // before is laid out again, a part at a time.
+    for _ in 0..40 {
+        frame(&ctx, &mut a, vec![]);
+    }
     let top = cell_heights(&a);
     assert_eq!(top.len(), 14, "the seven tables' cells measured: {top:?}");
     let at = long_state(&a).shown.first().map(|(_, r)| egui::pos2(r.left() + 20.0, 400.0)).unwrap();

@@ -390,8 +390,9 @@ fn the_scroll_bar_scrolls_and_leaves_the_selection() {
     click(&ctx, &mut a, first.left_top() + egui::vec2(0.5, 8.0), Modifiers::NONE);
     frame(&ctx, &mut a, vec![key(Key::ArrowDown, Modifiers::SHIFT), key(Key::End, Modifiers::SHIFT)]);
     let selected = copied(&ctx, &mut a, vec![Event::Copy]).expect("copied");
-    // Hovered first, the bar widens to where it can be grabbed.
-    let bar = egui::pos2(view.right() - 4.0, view.top() + 40.0);
+    // In a strip of its own right of the text, as the other panes' bars are.
+    let solid = egui::style::ScrollStyle::solid();
+    let bar = egui::pos2(view.right() + solid.bar_inner_margin + solid.bar_width / 2.0, view.top() + 40.0);
     for _ in 0..10 {
         frame(&ctx, &mut a, vec![Event::PointerMoved(bar)]);
     }
