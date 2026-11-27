@@ -306,6 +306,8 @@ pub enum Dialog {
     Spelling(Box<SpellForm>),
     /// Follow Up › Custom… and Add Reminder…: a flag's start and due days and its reminder.
     FollowUp(Box<FollowUpForm>),
+    /// Snooze › Choose a date… (issue #274).
+    Snooze(Box<crate::pim_dialogs::SnoozeForm>),
 }
 
 impl Dialog {
@@ -549,7 +551,8 @@ fn body(
         | Dialog::Certificate { .. }
         | Dialog::SmartCard { .. }
         | Dialog::Event(..)
-        | Dialog::Contact(..) => other::draw(ui, d, s, pics, t, acts),
+        | Dialog::Contact(..)
+        | Dialog::Snooze(..) => other::draw(ui, d, s, pics, t, acts),
         Dialog::PgpKey { .. } | Dialog::PgpBackup { .. } | Dialog::PgpForget { .. } => pgp::draw(ui, d, t, acts),
         Dialog::OpenSharedCalendar(f) => calendars::draw(ui, f, s, people, t, acts),
         Dialog::CalendarChange(f) => calendars::draw_change(ui, f, s, t, acts),

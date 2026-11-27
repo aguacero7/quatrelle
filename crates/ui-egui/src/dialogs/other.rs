@@ -323,6 +323,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
         }
         Dialog::Event(f) => crate::pim_dialogs::event(ui, f, s, t, acts),
         Dialog::Contact(f) => crate::pim_dialogs::contact(ui, f, t, acts),
+        Dialog::Snooze(f) => crate::pim_dialogs::snooze(ui, f, s, t, acts),
         // Every other kind is shown by its own group (`body`).
         _ => true,
     }

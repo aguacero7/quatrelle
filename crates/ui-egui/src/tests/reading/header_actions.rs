@@ -236,6 +236,9 @@ fn a_click_shows_the_contact_card() {
 /// Where a screen reader tells the control named `label` to be (the ⋯ pill draws no text); the
 /// last of them, when a popup is open on top.
 fn node_at(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) -> Option<egui::Pos2> {
+    // The last frame's position: the header's action row moves while the pane settles (a row
+    // beside the sender, or under it when it has no room), and a click needs where it ended up.
+    let mut found = None;
     for _ in 0..10 {
         let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
         let mut out = ctx.run_ui(input, |ui| a.ui(ui));
@@ -252,10 +255,10 @@ fn node_at(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2, label: &str) 
                 .filter_map(|(_, at)| at)
                 .next_back()
         }) {
-            return Some(at);
+            found = Some(at);
         }
     }
-    None
+    found
 }
 
 /// A message made into an event or a task of the user's own from the reading pane's ⋯ menu:

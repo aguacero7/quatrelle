@@ -2565,3 +2565,8 @@ presence	Offline	Offline
 	Show the message in its folder	Mostra il messaggio nella sua cartella
 	Mailing list (List-Id) contains	La mailing list (List-Id) contiene
 	is from the list “{text}”	viene dalla lista «{text}»
+	Buttons on a message in the list	Pulsanti su un messaggio dell’elenco
+	Shown when the pointer is over a message, up to {n}.	Compaiono con il puntatore su un messaggio, fino a {n}.
+	Mark read or unread	Segna come letto o da leggere
+	Choose a date…	Scegli una data…
+	Pick a time in the future.	Scegli un orario futuro.

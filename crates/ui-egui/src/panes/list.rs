@@ -593,7 +593,8 @@ fn message_row(
     let subj_color = if unread { t.accent } else { t.text };
     let (subject, subj_rtl) = crate::bidi::shown(&subject);
     let subj_g = p.layout_no_wrap(subject.into_owned(), if unread { theme::bold(13.0) } else { theme::regular(13.0) }, subj_color);
-    let subj_right = right - icons_w.max(if hovered { 70.0 } else { 0.0 }) - 4.0;
+    let buttons_w = (s.prefs.row_actions.len().min(quatrelle_engine::ROW_ACTIONS_MAX) as f32) * 24.0 - 2.0;
+    let subj_right = right - icons_w.max(if hovered { buttons_w } else { 0.0 }) - 4.0;
     let subj_x = if subj_rtl { (subj_right - subj_g.size().x).max(subj_left) } else { subj_left };
     p.with_clip_rect(Rect::from_x_y_ranges(subj_left..=subj_right, r.y_range())).galley(egui::pos2(subj_x, line2), subj_g, subj_color);
     let preview = preview_shown(s, m);
@@ -610,38 +611,59 @@ fn message_row(
         p.with_clip_rect(Rect::from_x_y_ranges(pv_left..=right, r.y_range())).galley(egui::pos2(pv_x, line2 + 19.0), pv, t.dim);
     }
 
-    // Hover actions.
+    // Hover actions: the buttons chosen for a row (File › Options; issue #274), as many as a
+    // row has room for.
     let mut clicked_action = false;
     if hovered {
         let mut bx = right - 22.0;
         let in_archive = s.read_only_folder(&m.key.account, &m.key.folder);
-        let actions: [(Icon, &str, &'static str, serde_json::Value); 3] = [
-            (Icon::Delete, tl!("Delete"), "mail.delete", json!({})),
-            (Icon::Flag, tl!(if m.flags.flagged { "Unflag" } else { "Flag" }), "mail.flag", json!({})),
-            (
-                if m.flags.seen { Icon::Unread } else { Icon::Read },
-                tl!(if m.flags.seen { "Mark unread" } else { "Mark read" }),
-                "mail.toggleRead",
-                json!({}),
-            ),
-        ];
-        // The online archive's mail has no Delete button: it can't be deleted.
-        for (ic, tip, cmd, params) in actions.into_iter().filter(|a| !(in_archive && a.2 == "mail.delete")) {
+        let pinned = m.flags.pinned();
+        for action in s.prefs.row_actions.iter().copied().take(quatrelle_engine::ROW_ACTIONS_MAX) {
+            // The online archive's mail has no Delete button: it can't be deleted.
+            if in_archive && action == quatrelle_engine::RowAction::Delete {
+                continue;
+            }
+            let (ic, tip, cmd, params): (Icon, &str, &'static str, serde_json::Value) = match action {
+                quatrelle_engine::RowAction::Delete => (Icon::Delete, tl!("Delete"), "mail.delete", json!({})),
+                quatrelle_engine::RowAction::Archive => (Icon::Archive, tl!("Archive"), "mail.archive", json!({})),
+                quatrelle_engine::RowAction::Flag => (Icon::Flag, tl!(if m.flags.flagged { "Unflag" } else { "Flag" }), "mail.flag", json!({})),
+                quatrelle_engine::RowAction::Read => (
+                    if m.flags.seen { Icon::Unread } else { Icon::Read },
+                    tl!(if m.flags.seen { "Mark unread" } else { "Mark read" }),
+                    "mail.toggleRead",
+                    json!({}),
+                ),
+                quatrelle_engine::RowAction::Pin => (Icon::Pin, tl!(if pinned { "Unpin" } else { "Pin" }), "mail.pin", json!({"on": !pinned})),
+            };
             let br = Rect::from_min_size(egui::pos2(bx, line2 - 3.0), vec2(22.0, 22.0));
             let bresp = ui.interact(br, id.with(cmd), Sense::click()).on_hover_text(tip);
             crate::widgets::named(ui, &bresp, tip, true, None);
             if bresp.hovered() {
                 ui.painter().rect_filled(br, 4.0, t.border);
             }
-            let color = if cmd == "mail.flag" && m.flags.flagged { t.flag } else { t.dim };
-            icons::paint(ui.painter(), icons::centered(br, 14.0), ic, color);
+            let lit = match action {
+                quatrelle_engine::RowAction::Flag => m.flags.flagged.then_some(t.flag),
+                quatrelle_engine::RowAction::Pin => pinned.then_some(t.accent),
+                _ => None,
+            };
+            icons::paint(ui.painter(), icons::centered(br, 14.0), ic, lit.unwrap_or(t.dim));
             if bresp.clicked() {
                 clicked_action = true;
-                if !selected {
-                    acts.push(Action::Run("list.select", json!({"key": m.key.to_id()})));
+                if cmd == "mail.delete" {
+                    // Delete asks first where it's for good (Deleted Items), as the key does; on
+                    // a row not selected, it's selected first, as the question is for the
+                    // selection.
+                    if !selected {
+                        acts.push(Action::Run("list.select", json!({"key": m.key.to_id()})));
+                    }
+                    acts.push(Action::DeleteMail { for_good: false });
+                } else if selected {
+                    // As the ribbon's: what's selected.
+                    acts.push(Action::Run(cmd, params));
+                } else {
+                    // That message alone, the selection kept (issue #216).
+                    acts.push(Action::Run("list.rowAction", json!({"key": m.key.to_id(), "action": action.code()})));
                 }
-                // Delete asks first where it's for good (Deleted Items), as the key does.
-                acts.push(if cmd == "mail.delete" { Action::DeleteMail { for_good: false } } else { Action::Run(cmd, params) });
             }
             bx -= 24.0;
         }

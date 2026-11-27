@@ -2565,3 +2565,8 @@ presence	Offline	오프라인
 	Show the message in its folder	메시지를 해당 폴더에서 보기
 	Mailing list (List-Id) contains	메일링 리스트(List-Id)에 포함
 	is from the list “{text}”	메일링 리스트 "{text}"의 메일임
+	Buttons on a message in the list	목록의 메시지에 표시할 단추
+	Shown when the pointer is over a message, up to {n}.	메시지 위에 포인터를 올리면 표시됩니다(최대 {n}개).
+	Mark read or unread	읽음 또는 읽지 않음으로 표시
+	Choose a date…	날짜 선택…
+	Pick a time in the future.	앞으로의 시간을 선택하세요.

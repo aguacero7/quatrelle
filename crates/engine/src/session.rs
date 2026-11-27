@@ -51,7 +51,8 @@ use listing::{Preview, arranged, flag_rank, person, size_group};
 pub(crate) use mailboxes::none_offered;
 pub use mailboxes::{
     ARCHIVE_READ_ONLY, CompactPhase, Compacted, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, FolderSizes, INDEX_MAX, MAX_SHOWN_MEMBERS,
-    MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, RecoverBlock, Recovered, Recovering, Sizes, Source, Suggestion, directory_people, fill_name,
+    MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, ROW_ACTIONS_MAX, RecoverBlock, Recovered, Recovering, RowAction, Sizes, Source, Suggestion,
+    directory_people, fill_name,
 };
 use mailboxes::{Contacts, bare_name, directory_key};
 pub use opening::SenderMarks;

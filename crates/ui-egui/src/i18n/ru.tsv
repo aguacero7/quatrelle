@@ -2567,3 +2567,8 @@ presence	Offline	Не в сети
 	Show the message in its folder	Показать письмо в его папке
 	Mailing list (List-Id) contains	Список рассылки (List-Id) содержит
 	is from the list “{text}”	из рассылки «{text}»
+	Buttons on a message in the list	Кнопки на письме в списке
+	Shown when the pointer is over a message, up to {n}.	Видны при наведении указателя на письмо, не больше {n}.
+	Mark read or unread	Отметить как прочитанное или непрочитанное
+	Choose a date…	Выбрать дату…
+	Pick a time in the future.	Выберите время в будущем.

@@ -7,6 +7,7 @@
 use super::*;
 
 mod quick_steps;
+mod row_buttons;
 
 #[test]
 fn every_command_survives_junk_params() {

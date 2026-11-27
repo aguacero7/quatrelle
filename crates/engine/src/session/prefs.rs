@@ -226,6 +226,9 @@ pub struct Prefs {
     /// How the message list is arranged (View › Arrange by), and turned the other way round.
     pub arrange: Arrange,
     pub reverse_sort: bool,
+    /// The buttons a message in the list shows under the pointer (issue #274), as chosen.
+    #[serde(deserialize_with = "checked_row_actions")]
+    pub row_actions: Vec<crate::RowAction>,
     /// Work offline (Send / Receive › Work Offline): no account connects; kept across starts.
     pub work_offline: bool,
     /// Ignored conversations (Delete › Ignore): their messages' Message-IDs; replies to any of
@@ -441,6 +444,7 @@ impl Default for Prefs {
             show_favorites: true,
             arrange: Arrange::Date,
             reverse_sort: false,
+            row_actions: crate::RowAction::DEFAULT.to_vec(),
             work_offline: false,
             ignored: BTreeSet::new(),
             follow_up: BTreeMap::new(),
@@ -662,6 +666,11 @@ fn checked_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u8>, D:
 }
 
 /// The text size read from disk: within [`TEXT_SIZE_RANGE`], else the interface's own.
+/// A row's buttons read from disk: each once, as many as a row holds.
+fn checked_row_actions<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<crate::RowAction>, D::Error> {
+    Ok(crate::RowAction::tidy(<Vec<crate::RowAction> as serde::Deserialize>::deserialize(d)?))
+}
+
 fn checked_text_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u16, D::Error> {
     let read = <Option<serde_json::Value> as serde::Deserialize>::deserialize(d)?;
     Ok(read.and_then(|v| v.as_u64()).and_then(|v| u16::try_from(v).ok()).filter(|v| TEXT_SIZE_RANGE.contains(v)).unwrap_or(NORMAL_TEXT))

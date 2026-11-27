@@ -11,6 +11,8 @@ use crate::dialogs::people_field::{dialog_field, egui_id};
 use crate::dialogs::{RuleCond, RuleTest, rule_field};
 use crate::look::people_field::{Piece, input_id};
 
+mod row_buttons;
+
 #[test]
 fn the_follow_up_dialog_sets_start_due_and_reminder() {
     let (mut a, dir) = app("follow-up-dialog");

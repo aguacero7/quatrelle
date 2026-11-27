@@ -2562,3 +2562,8 @@ presence	Offline	غير متصل
 	Show the message in its folder	عرض الرسالة في مجلدها
 	Mailing list (List-Id) contains	القائمة البريدية (List-Id) تحتوي على
 	is from the list “{text}”	من القائمة «{text}»
+	Buttons on a message in the list	الأزرار على رسالة في القائمة
+	Shown when the pointer is over a message, up to {n}.	تظهر عند وضع المؤشر على رسالة، حتى {n}.
+	Mark read or unread	وضع علامة مقروءة أو غير مقروءة
+	Choose a date…	اختيار تاريخ…
+	Pick a time in the future.	اختر وقتًا في المستقبل.

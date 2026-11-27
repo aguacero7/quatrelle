@@ -2566,3 +2566,8 @@ presence	Offline	Offline
 	Show the message in its folder	Mostrar a mensagem na pasta dela
 	Mailing list (List-Id) contains	A lista de e-mails (List-Id) contém
 	is from the list “{text}”	for da lista “{text}”
+	Buttons on a message in the list	Botões em uma mensagem da lista
+	Shown when the pointer is over a message, up to {n}.	Aparecem com o ponteiro sobre uma mensagem, até {n}.
+	Mark read or unread	Marcar como lida ou não lida
+	Choose a date…	Escolher uma data…
+	Pick a time in the future.	Escolha um horário futuro.

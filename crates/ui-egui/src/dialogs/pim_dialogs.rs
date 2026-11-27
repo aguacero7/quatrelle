@@ -26,6 +26,7 @@ pub(crate) mod pickers;
 pub(crate) mod recurrence;
 pub(crate) mod rooms;
 pub(crate) mod scheduling;
+mod snooze;
 pub(crate) mod teams_meeting;
 #[cfg(test)]
 mod tests;
@@ -41,6 +42,7 @@ pub use meeting::meeting;
 pub(crate) use meeting::{prepare, show_as_label};
 pub use rooms::RoomFinderUi;
 pub use scheduling::SchedDrag;
+pub use snooze::{SnoozeForm, snooze};
 
 /// A new event's reminder (Outlook's default for appointments).
 pub const DEFAULT_REMINDER: i64 = 15;

@@ -246,7 +246,12 @@ const REPLY_GROUP: [(Icon, &str); 3] = [(Icon::Reply, "Reply"), (Icon::ReplyAll,
 
 /// How wide [`action_row`] is, its icons alone when `compact`.
 fn action_width(ui: &Ui, s: &Session, compact: bool) -> f32 {
-    widgets::button_group_width(ui, &REPLY_GROUP.map(|(_, l)| l), compact) + assistant::width(ui, s, compact) + 6.0 + 34.0
+    let snooze = if s.selection.is_empty() {
+        0.0
+    } else {
+        ui.painter().layout_no_wrap(tl!("Snooze").to_string(), theme::regular(13.0), egui::Color32::WHITE).size().x + 34.0 + 6.0
+    };
+    widgets::button_group_width(ui, &REPLY_GROUP.map(|(_, l)| l), compact) + assistant::width(ui, s, compact) + 6.0 + 34.0 + snooze
 }
 
 /// Reply | Reply all | Forward as one group, as Outlook's, then Assistant (with a language model
@@ -268,6 +273,11 @@ fn action_row(
         Some(1) => acts.push(Action::Run("mail.replyAll", json!({}))),
         Some(_) => acts.push(Action::Run("mail.forward", json!({}))),
         None => {}
+    }
+    // Issue #274: Snooze beside the message, as the ribbon's (what's selected: the message open).
+    if !s.selection.is_empty() {
+        let snooze = widgets::pill_button(ui, Icon::Clock, "Snooze", t);
+        egui::Popup::menu(&snooze).show(|ui| crate::organize::snooze_menu(ui, s, t, acts));
     }
     assistant::button(s, t, ui, compact, acts);
     // More, as Outlook's ⋯ beside Forward: printing and saving too.

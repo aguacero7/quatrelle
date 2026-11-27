@@ -2563,3 +2563,8 @@ presence	Offline	オフライン
 	Show the message in its folder	メッセージをそのフォルダーで表示
 	Mailing list (List-Id) contains	メーリング リスト (List-Id) に次を含む
 	is from the list “{text}”	メーリング リスト「{text}」のメール
+	Buttons on a message in the list	一覧のメッセージに表示するボタン
+	Shown when the pointer is over a message, up to {n}.	ポインターをメッセージに合わせたときに表示されます (最大 {n} 個)。
+	Mark read or unread	既読または未読にする
+	Choose a date…	日付を選択…
+	Pick a time in the future.	今より後の時刻を選んでください。

@@ -172,6 +172,28 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         setting(ui, false, tl!("Compact list"), None, &mut |ui| {
             switch(ui, s.prefs.compact, tl!("Compact list"), "view.compact", acts);
         });
+        // The buttons a message in the list shows under the pointer (issue #274), each on or off,
+        // as many as a row has room for.
+        {
+            use quatrelle_engine::{ROW_ACTIONS_MAX, RowAction};
+            let chosen = &s.prefs.row_actions;
+            let about = tf!("Shown when the pointer is over a message, up to {n}.", n = ROW_ACTIONS_MAX);
+            setting(ui, false, tl!("Buttons on a message in the list"), Some(&about), &mut |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    for a in RowAction::ALL {
+                        let mut on = chosen.contains(&a);
+                        let room = on || chosen.len() < ROW_ACTIONS_MAX;
+                        if ui.add_enabled(room, egui::Checkbox::new(&mut on, tl!(a.label()))).changed() {
+                            let mut now: Vec<RowAction> = chosen.iter().copied().filter(|x| *x != a).collect();
+                            if on {
+                                now.push(a);
+                            }
+                            acts.push(Action::Run("options.rowActions", json!({"actions": RowAction::tidy(now)})));
+                        }
+                    }
+                });
+            });
+        }
         // When the reading pane marks mail read, as Outlook's Reading Pane options: when shown
         // (after a wait), once another message is chosen, or not at all (only a message opened
         // in its own window is then).
