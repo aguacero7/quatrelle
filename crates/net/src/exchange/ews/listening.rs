@@ -155,7 +155,8 @@ impl Client {
                     Request { body: Vec::new(), ..req.clone() }.header("Authorization", &format!("{name} {}", b64(&crate::ntlm::negotiate())));
                 let first = conn.send(&negotiate)?;
                 if first.status == 401 {
-                    let answer = self.ntlm_answer(&first, name)?;
+                    let binding = conn.channel_binding().map(|b| crate::stream::binding::ntlm_hash(&b));
+                    let answer = self.ntlm_answer(&first, name, binding.as_ref())?;
                     req.header("Authorization", &answer)
                 } else {
                     req

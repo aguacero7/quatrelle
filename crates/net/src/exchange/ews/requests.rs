@@ -78,7 +78,9 @@ impl Client {
             self.set_signed_in();
             return self.send_on_conn(req, false);
         }
-        let answer = self.ntlm_answer(&first, name).map_err(|e| (e, false))?;
+        // The channel the challenge came on, which the answer goes on too.
+        let binding = self.conn.borrow().as_ref().and_then(|k| k.conn.channel_binding()).map(|b| crate::stream::binding::ntlm_hash(&b));
+        let answer = self.ntlm_answer(&first, name, binding.as_ref()).map_err(|e| (e, false))?;
         let resp = self.send_on_conn(&req.clone().header("Authorization", &answer), false)?;
         if resp.status != 401 {
             self.set_signed_in();
@@ -86,8 +88,9 @@ impl Client {
         Ok(resp)
     }
 
-    /// The `Authorization` answering the NTLM challenge in `first` (the server's 401).
-    pub(super) fn ntlm_answer(&self, first: &Response, name: &str) -> Result<String> {
+    /// The `Authorization` answering the NTLM challenge in `first` (the server's 401), carrying
+    /// the TLS channel's `binding` of the connection it came on.
+    pub(super) fn ntlm_answer(&self, first: &Response, name: &str, binding: Option<&[u8; 16]>) -> Result<String> {
         let token = Client::offered(first)
             .iter()
             .find_map(|v| v.strip_prefix(name).map(|t| t.trim().to_string()))
@@ -99,7 +102,7 @@ impl Client {
             .map_err(|_| NetError::Protocol("no randomness".into()))?;
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         let filetime = (now + 11_644_473_600) * 10_000_000;
-        let answer = crate::ntlm::authenticate(&challenge, &self.user, &self.password, filetime, client_challenge);
+        let answer = crate::ntlm::authenticate(&challenge, &self.user, &self.password, filetime, client_challenge, binding);
         Ok(format!("{name} {}", b64(&answer)))
     }
 

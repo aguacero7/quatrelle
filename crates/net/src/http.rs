@@ -354,6 +354,17 @@ impl Conn {
         Url::parse(url).is_ok_and(|u| u.https == self.url.https && u.host.eq_ignore_ascii_case(&self.url.host) && u.port == self.url.port)
     }
 
+    /// The TLS channel's binding (RFC 5929 `tls-server-end-point`, from the server's
+    /// certificate), which an NTLM sign-in over it carries for a server that checks it
+    /// (Exchange's Extended Protection); `None` in the clear.
+    pub fn channel_binding(&self) -> Option<Vec<u8>> {
+        match &self.s {
+            Stream::Tls(t) => t.conn.peer_certificates()?.first().map(|c| crate::stream::binding::end_point(c)),
+            Stream::TlsWithin(t) => t.conn.peer_certificates()?.first().map(|c| crate::stream::binding::end_point(c)),
+            Stream::Plain(_) | Stream::PlainWithin(_) => None,
+        }
+    }
+
     /// Whether another request can go on it: not closed, and not idle for so long the server
     /// has probably closed it on its side.
     pub fn usable(&self) -> bool {

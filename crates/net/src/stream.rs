@@ -14,6 +14,7 @@ use rustls::{ClientConfig, ClientConnection, StreamOwned};
 
 use crate::{NetError, Result};
 
+pub(crate) mod binding;
 pub(crate) mod trust;
 pub(crate) use trust::system_roots;
 
