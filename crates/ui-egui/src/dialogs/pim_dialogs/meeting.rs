@@ -282,22 +282,35 @@ fn ribbon(ui: &mut Ui, t: &Tokens, f: &mut EventForm, s: &Session, checking: boo
             submit(f, acts);
         }
     }
-    // A series asks which: this occurrence or all of it.
+    // A series asks which: this occurrence or all of it. The user's own meeting with guests:
+    // how they're told is asked first (issue #235).
     if let Some(uid) = f.uid.clone().filter(|_| writable) {
+        let asks = f.asks_cancel;
+        let mut delete = |occurrence: Option<i64>| {
+            if asks {
+                acts.push(Action::Dialog(crate::Dialog::CancelMeeting(CancelForm::new(&uid, &f.summary, occurrence))));
+            } else {
+                let mut p = json!({"uid": uid});
+                if let Some(at) = occurrence {
+                    p["occurrence"] = json!(at);
+                }
+                acts.push(Action::Submit("event.delete", p));
+            }
+        };
         let r = widgets::big_button(ui, Icon::Delete, "Delete", &t, true);
         if f.recurring {
             egui::Popup::menu(&r).show(|ui| {
                 if ui.button(tl!("Delete this occurrence")).clicked() {
-                    acts.push(Action::Submit("event.delete", json!({"uid": uid, "occurrence": f.occurrence})));
+                    delete(f.occurrence);
                     ui.close();
                 }
                 if ui.button(tl!("Delete the series")).clicked() {
-                    acts.push(Action::Submit("event.delete", json!({"uid": uid})));
+                    delete(None);
                     ui.close();
                 }
             });
         } else if r.clicked() {
-            acts.push(Action::Submit("event.delete", json!({"uid": uid})));
+            delete(None);
         }
     }
     if !writable && widgets::big_button(ui, Icon::Close, "Close", &t, true).clicked() {

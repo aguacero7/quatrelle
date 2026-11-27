@@ -584,6 +584,9 @@ pub(crate) mod pseudo {
     }
 }
 
+mod mail;
+pub use mail::mail_words;
+
 #[cfg(test)]
 mod error_tests;
 #[cfg(test)]

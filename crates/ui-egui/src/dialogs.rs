@@ -308,6 +308,8 @@ pub enum Dialog {
     FollowUp(Box<FollowUpForm>),
     /// Snooze › Choose a date… (issue #274).
     Snooze(Box<crate::pim_dialogs::SnoozeForm>),
+    /// Delete a meeting the user organizes (issue #235): the guests told, with a message, or not.
+    CancelMeeting(Box<crate::pim_dialogs::CancelForm>),
 }
 
 impl Dialog {
@@ -399,7 +401,7 @@ impl Dialog {
     }
 }
 
-fn title(ui: &mut Ui, t: &Tokens, s: &str) {
+pub(crate) fn title(ui: &mut Ui, t: &Tokens, s: &str) {
     let r = ui.label(RichText::new(tl!(s)).font(theme::bold(18.0)).color(t.text));
     // What the dialog is called, to a screen reader ([`show`] names the dialog after it).
     ui.ctx().data_mut(|d| d.insert_temp(title_id(), Some(r.id)));
@@ -412,7 +414,7 @@ fn title_id() -> egui::Id {
 
 /// A dialog's bottom row, right-aligned and one row tall: a layout given all the room left made
 /// every dialog as tall as the last one shown, with its buttons floating halfway down.
-fn button_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+pub(crate) fn button_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     ui.allocate_ui_with_layout(vec2(ui.available_width(), 30.0), egui::Layout::right_to_left(egui::Align::Center), add).inner
 }
 
@@ -552,7 +554,8 @@ fn body(
         | Dialog::SmartCard { .. }
         | Dialog::Event(..)
         | Dialog::Contact(..)
-        | Dialog::Snooze(..) => other::draw(ui, d, s, pics, t, acts),
+        | Dialog::Snooze(..)
+        | Dialog::CancelMeeting(..) => other::draw(ui, d, s, pics, t, acts),
         Dialog::PgpKey { .. } | Dialog::PgpBackup { .. } | Dialog::PgpForget { .. } => pgp::draw(ui, d, t, acts),
         Dialog::OpenSharedCalendar(f) => calendars::draw(ui, f, s, people, t, acts),
         Dialog::CalendarChange(f) => calendars::draw_change(ui, f, s, t, acts),
