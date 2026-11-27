@@ -160,7 +160,7 @@ fn message_rule_json(r: &Rule, folder: Option<&str>, sequence: usize) -> Value {
             Condition::HasAttachment => {
                 conditions.insert("hasAttachments".into(), Value::Bool(true));
             }
-            Condition::AnyText(_) | Condition::Bulk => {}
+            Condition::AnyText(_) | Condition::Bulk | Condition::ListId(_) => {}
         }
     }
     if !subjects.is_empty() {

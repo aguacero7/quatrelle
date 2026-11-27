@@ -2563,3 +2563,5 @@ presence	Offline	오프라인
 	Font size for new messages	새 메시지 글꼴 크기
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	새 메시지, 회신, 전달이 이 크기로 작성됩니다. 크기를 지정한 텍스트는 그 크기를 유지합니다.
 	Show the message in its folder	메시지를 해당 폴더에서 보기
+	Mailing list (List-Id) contains	메일링 리스트(List-Id)에 포함
+	is from the list “{text}”	메일링 리스트 "{text}"의 메일임

@@ -29,8 +29,8 @@ use serde::{Deserialize, Serialize};
 use crate::RichText;
 
 mod blocks;
-mod collapse;
 mod clean;
+mod collapse;
 mod edges;
 mod flat;
 mod lengths;

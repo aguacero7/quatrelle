@@ -122,6 +122,12 @@ fn rules_become_sieve() {
     assert!(rule.sieve_ready() && rule.server_ready(), "both can take it");
     let any_text = Rule { conditions: vec![Condition::AnyText("x".into())], actions: vec![RuleAction::MarkRead], ..rule.clone() };
     assert!(any_text.sieve_ready() && !any_text.server_ready(), "Exchange can't look in every header, Sieve can");
+    // A mailing list by its List-Id (issue #288) is a header test Sieve can run; Exchange can't.
+    let list =
+        Rule { conditions: vec![Condition::ListId("debian-devel.lists.debian.org".into())], actions: vec![RuleAction::MarkRead], ..rule.clone() };
+    assert!(list.sieve_ready() && !list.server_ready());
+    let s = crlf(script(&Settings { rules: vec![list], ..Default::default() }, None));
+    assert!(s.contains(r#"if header :contains "list-id" "debian-devel.lists.debian.org" {"#), "{s}");
     // The automatic replies and the rules live in the same script, both kept.
     let v = Vacation { enabled: true, text: "Away".into(), ..Default::default() };
     let s = crlf(script(&Settings { vacation: v.clone(), rules: vec![rule.clone()], categories }, Some("filters")));

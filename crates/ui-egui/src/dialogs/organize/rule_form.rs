@@ -244,6 +244,8 @@ pub enum RuleTest {
     AnyText,
     HasAttachment,
     Bulk,
+    /// A mailing list, by its `List-Id` (issue #288).
+    ListId,
     /// A list of senders, any of which matches (Exchange's "from these people").
     FromAny,
     /// A list of recipients.
@@ -253,13 +255,14 @@ pub enum RuleTest {
 }
 
 impl RuleTest {
-    pub(crate) const ALL: [RuleTest; 9] = [
+    pub(crate) const ALL: [RuleTest; 10] = [
         RuleTest::From,
         RuleTest::To,
         RuleTest::Subject,
         RuleTest::AnyText,
         RuleTest::HasAttachment,
         RuleTest::Bulk,
+        RuleTest::ListId,
         RuleTest::FromAny,
         RuleTest::ToAny,
         RuleTest::SubjectAny,
@@ -272,13 +275,14 @@ impl RuleTest {
             RuleTest::AnyText => "Sender, recipients or subject contain",
             RuleTest::HasAttachment => "Has attachments",
             RuleTest::Bulk => "Is a newsletter or list mail",
+            RuleTest::ListId => "Mailing list (List-Id) contains",
             RuleTest::FromAny => "From one of these",
             RuleTest::ToAny => "To or Cc one of these",
             RuleTest::SubjectAny => "Subject has one of these (comma-separated)",
         })
     }
     pub(crate) fn needs_text(self) -> bool {
-        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk)
+        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::ListId)
     }
 }
 
@@ -361,6 +365,7 @@ impl RuleForm {
                 RuleTest::AnyText => Condition::AnyText(t),
                 RuleTest::HasAttachment => Condition::HasAttachment,
                 RuleTest::Bulk => Condition::Bulk,
+                RuleTest::ListId => Condition::ListId(t),
                 RuleTest::FromAny => Condition::FromAny(entries),
                 RuleTest::ToAny => Condition::ToAny(entries),
                 RuleTest::SubjectAny => Condition::SubjectAny(several()),
@@ -514,6 +519,7 @@ pub(crate) fn describe(s: &Session, r: &Rule) -> String {
             Condition::AnyText(t) => tf!("mentions “{text}”", text = t),
             Condition::HasAttachment => tl!("has attachments").to_string(),
             Condition::Bulk => tl!("is list mail").to_string(),
+            Condition::ListId(t) => tf!("is from the list “{text}”", text = t),
             Condition::FromAny(v) => tf!("from “{text}”", text = v.join(", ")),
             Condition::ToAny(v) => tf!("to “{text}”", text = v.join(", ")),
             Condition::SubjectAny(v) => tf!("subject has “{text}”", text = v.join(", ")),
@@ -562,6 +568,7 @@ impl RuleCond {
             Condition::AnyText(t) => (RuleTest::AnyText, t.clone()),
             Condition::HasAttachment => (RuleTest::HasAttachment, String::new()),
             Condition::Bulk => (RuleTest::Bulk, String::new()),
+            Condition::ListId(t) => (RuleTest::ListId, t.clone()),
             Condition::FromAny(v) => (RuleTest::FromAny, matched_text(v)),
             Condition::ToAny(v) => (RuleTest::ToAny, matched_text(v)),
             // "; " between them, so a subject that has a comma keeps it.

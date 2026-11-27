@@ -2565,3 +2565,5 @@ presence	Offline	Offline
 	Font size for new messages	Schriftgröße für neue Nachrichten
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Neue Nachrichten, Antworten und Weiterleitungen werden in dieser Größe geschrieben. Text, für den Sie eine Größe festlegen, behält seine eigene.
 	Show the message in its folder	Nachricht in ihrem Ordner anzeigen
+	Mailing list (List-Id) contains	Mailingliste (List-Id) enthält
+	is from the list “{text}”	aus der Liste „{text}“ ist

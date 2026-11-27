@@ -190,7 +190,7 @@ pub(super) fn inbox_rule_xml(r: &Rule, folder: Option<&str>, priority: usize, id
             Condition::ToAny(v) => recipients.extend(v.iter().cloned()),
             Condition::SubjectAny(v) => subjects.extend(v.iter().cloned()),
             // Exchange knows neither: the engine keeps those rules at home.
-            Condition::AnyText(_) | Condition::Bulk => {}
+            Condition::AnyText(_) | Condition::Bulk | Condition::ListId(_) => {}
         }
     }
     let unique = |v: &mut Vec<String>| {

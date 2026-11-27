@@ -583,6 +583,22 @@ fn a_saved_rule_with_a_comma_saves_unchanged() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Issue #288: a rule for one mailing list, by its List-Id, reopens in the editor with its test
+/// and its text, and saves the same.
+#[test]
+fn a_saved_rule_for_one_mailing_list_saves_unchanged() {
+    let (mut a, dir) = app("rule-list-id");
+    let ctx = egui::Context::default();
+    let rule = saved(vec![Condition::ListId("debian-devel.lists.debian.org".into())]);
+    let f = crate::dialogs::RuleForm::from_rule(0, &rule);
+    assert_eq!(f.conditions.len(), 1);
+    assert_eq!((f.conditions[0].test, f.conditions[0].text.as_str()), (RuleTest::ListId, "debian-devel.lists.debian.org"));
+    assert_eq!(f.to_rule().unwrap().conditions, rule.conditions, "saved, the same rule");
+    open(&ctx, &mut a, Dialog::EditRule(Box::new(f)));
+    assert!(settled_text_at(&ctx, &mut a, "Mailing list (List-Id) contains", SIZE).is_some(), "the list test is shown");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// The × buttons of the dialog, top to bottom.
 fn remove_buttons(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
     ctx.enable_accesskit();

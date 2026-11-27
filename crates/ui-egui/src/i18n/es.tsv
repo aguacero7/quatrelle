@@ -2565,3 +2565,5 @@ presence	Offline	Desconectado
 	Font size for new messages	Tamaño de fuente para mensajes nuevos
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Los mensajes nuevos, las respuestas y los reenvíos se escriben con este tamaño. El texto al que le pongas un tamaño conserva el suyo.
 	Show the message in its folder	Mostrar el mensaje en su carpeta
+	Mailing list (List-Id) contains	La lista de correo (List-Id) contiene
+	is from the list “{text}”	es de la lista «{text}»

@@ -2560,3 +2560,5 @@ presence	Offline	غير متصل
 	Font size for new messages	حجم خط الرسائل الجديدة
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	تُكتب به الرسائل الجديدة والردود وإعادة التوجيه. النص الذي تحدد له حجمًا يحتفظ بحجمه.
 	Show the message in its folder	عرض الرسالة في مجلدها
+	Mailing list (List-Id) contains	القائمة البريدية (List-Id) تحتوي على
+	is from the list “{text}”	من القائمة «{text}»

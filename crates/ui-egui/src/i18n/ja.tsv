@@ -2561,3 +2561,5 @@ presence	Offline	オフライン
 	Font size for new messages	新しいメッセージのフォント サイズ
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	新しいメッセージ、返信、転送はこのサイズで書かれます。サイズを指定した文字はそのサイズのままです。
 	Show the message in its folder	メッセージをそのフォルダーで表示
+	Mailing list (List-Id) contains	メーリング リスト (List-Id) に次を含む
+	is from the list “{text}”	メーリング リスト「{text}」のメール

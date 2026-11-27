@@ -2567,3 +2567,5 @@ presence	Offline	離線
 	Font size for new messages	新郵件的字型大小
 	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	新郵件、回覆和轉寄都使用此字型大小書寫。你設定了字型大小的文字保留其自己的大小。
 	Show the message in its folder	在所在資料夾中顯示郵件
+	Mailing list (List-Id) contains	郵寄清單 (List-Id) 包含
+	is from the list “{text}”	來自郵寄清單「{text}」
