@@ -435,7 +435,8 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     let mut options = match main_place {
-        Some(p) => eframe::NativeOptions { viewport: p.apply(options.viewport), ..options },
+        // Opened before the text size is set: at the interface's own.
+        Some(p) => eframe::NativeOptions { viewport: p.apply(options.viewport, 1.0), ..options },
         None => options,
     };
     // Quatrelle's top bar is the window's title bar, unless File › Options asked for the system's

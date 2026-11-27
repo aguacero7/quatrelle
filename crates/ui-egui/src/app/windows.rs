@@ -110,14 +110,16 @@ impl MailApp {
         let t = self.ui.tokens;
         let subject = if c.subject.trim().is_empty() { tl!("Untitled").to_string() } else { c.subject.trim().to_string() };
         let id = egui::ViewportId::from_hash_of(("compose-window", c.id));
-        let mut builder = crate::os_window().with_title(tf!("{subject} – Message", subject = subject)).with_min_inner_size([520.0, 420.0]);
+        let zoom = ctx.zoom_factor();
+        let mut builder =
+            crate::os_window().with_title(tf!("{subject} – Message", subject = subject)).with_min_inner_size(at_zoom([520.0, 420.0], zoom));
         // Where the last one was, and its size: at its opening only (see `first_frame`); each
         // further one a step down and right.
         if first_frame(ctx, id) {
             let step = 28.0 * (n % 8) as f32;
             builder = match self.ui.places.get("compose") {
-                Some(p) => WindowPlace { x: p.x + step, y: p.y + step, ..*p }.apply(builder),
-                None => builder.with_inner_size([900.0, 720.0]),
+                Some(p) => WindowPlace { x: p.x + step, y: p.y + step, ..*p }.apply(builder, zoom),
+                None => builder.with_inner_size(at_zoom([900.0, 720.0], zoom)),
             };
         }
         let (session, st) = (&mut self.session, &mut self.ui);
@@ -242,12 +244,13 @@ impl MailApp {
             let title = if f.summary.trim().is_empty() { tl!("Untitled").to_string() } else { f.summary.trim().to_string() };
             let title = if f.inviting { tf!("{subject} – Meeting", subject = title) } else { tf!("{subject} – Appointment", subject = title) };
             let id = egui::ViewportId::from_hash_of(("event-window", *wid));
-            let mut builder = crate::os_window().with_title(title).with_min_inner_size([640.0, 480.0]);
+            let zoom = ctx.zoom_factor();
+            let mut builder = crate::os_window().with_title(title).with_min_inner_size(at_zoom([640.0, 480.0], zoom));
             if first_frame(ctx, id) {
                 let step = 28.0 * ((n.min(open)) % 8) as f32;
                 builder = match self.ui.places.get("event") {
-                    Some(p) => WindowPlace { x: p.x + step, y: p.y + step, ..*p }.apply(builder),
-                    None => builder.with_inner_size([920.0, 700.0]),
+                    Some(p) => WindowPlace { x: p.x + step, y: p.y + step, ..*p }.apply(builder, zoom),
+                    None => builder.with_inner_size(at_zoom([920.0, 700.0], zoom)),
                 };
             }
             let (session, places, people) = (&self.session, &mut self.ui.places, &mut self.ui.people);
@@ -358,12 +361,14 @@ impl MailApp {
             let subject =
                 w.parsed.as_ref().map(|p| p.subject.clone()).filter(|s| !s.trim().is_empty()).unwrap_or_else(|| tl!("(no subject)").to_string());
             let id = egui::ViewportId::from_hash_of(("message-window", key.to_id()));
-            let mut builder = crate::os_window().with_title(tf!("{subject} – Message", subject = subject)).with_min_inner_size([480.0, 360.0]);
+            let zoom = ctx.zoom_factor();
+            let mut builder =
+                crate::os_window().with_title(tf!("{subject} – Message", subject = subject)).with_min_inner_size(at_zoom([480.0, 360.0], zoom));
             // Where the last one was, and its size: at its opening only (see `first_frame`).
             if first_frame(ctx, id) {
                 builder = match self.ui.places.get("message") {
-                    Some(p) => p.apply(builder),
-                    None => builder.with_inner_size([940.0, 740.0]),
+                    Some(p) => p.apply(builder, zoom),
+                    None => builder.with_inner_size(at_zoom([940.0, 740.0], zoom)),
                 };
             }
             let (session, st) = (&mut self.session, &mut self.ui);
@@ -607,7 +612,10 @@ impl WindowPlace {
         }
         if let (Some(outer), Some(inner)) = (v.outer_rect, v.inner_rect) {
             let monitor = v.monitor_size.filter(|m| m.is_finite() && m.x > 0.0 && m.y > 0.0).map(|m| [m.x, m.y]);
-            *place = Some(WindowPlace { x: outer.min.x, y: outer.min.y, w: inner.width(), h: inner.height(), maximized: false, monitor });
+            let here = WindowPlace { x: outer.min.x, y: outer.min.y, w: inner.width(), h: inner.height(), maximized: false, monitor };
+            // Kept in the monitor's own points, whatever the text size: the window keeps its
+            // size and place on the screen as the text is made larger or smaller.
+            *place = Some(here.scaled(ui.ctx().zoom_factor()));
         }
     }
 
@@ -615,16 +623,19 @@ impl WindowPlace {
     /// window whose monitor differs from the one it was saved on (an external monitor unplugged)
     /// may sit where no monitor is any more, so it's centred on the primary one, whose top-left
     /// corner is the origin. A maximized window fills whichever monitor the system picks.
-    pub fn rescue(self, info: &egui::ViewportInfo) -> Option<egui::Pos2> {
+    pub fn rescue(self, info: &egui::ViewportInfo, zoom: f32) -> Option<egui::Pos2> {
         if self.maximized {
             return None;
         }
-        let saved = egui::Vec2::from(self.monitor?);
+        // The place was kept in the monitor's own points; egui reports the monitor in the
+        // window's points at text size `zoom`.
+        let zoom = zoom_or_own(zoom);
+        let saved = egui::Vec2::from(self.monitor?) / zoom;
         let now = info.monitor_size.filter(|s| s.is_finite() && s.x > 0.0 && s.y > 0.0)?;
         if (now - saved).length() <= 1.0 {
             return None;
         }
-        let free = now - egui::vec2(self.w, self.h);
+        let free = now - egui::vec2(self.w / zoom, self.h / zoom);
         Some(egui::pos2((free.x / 2.0).max(0.0), (free.y / 2.0).max(0.0)))
     }
 
@@ -633,22 +644,26 @@ impl WindowPlace {
     /// reached under the taskbar or past the screen's edge (WordCraft found). `restored`: it was
     /// put where a saved place says (perhaps another monitor), so only its size counts; one the
     /// system placed is on the primary monitor, so its position counts too.
-    pub fn fit(info: &egui::ViewportInfo, restored: bool) -> Option<(egui::Pos2, egui::Vec2)> {
+    pub fn fit(info: &egui::ViewportInfo, restored: bool, zoom: f32) -> Option<(egui::Pos2, egui::Vec2)> {
         if info.maximized == Some(true) || info.fullscreen == Some(true) || info.minimized == Some(true) {
             return None;
         }
+        // The taskbar and the least size are the screen's own, in the window's points at `zoom`.
+        let zoom = zoom_or_own(zoom);
+        let bar = SYSTEM_BAR / zoom;
+        let least = FIT_MIN / zoom;
         let monitor = info.monitor_size.filter(|s| s.is_finite() && s.x > 0.0 && s.y > 0.0)?;
         let inner = info.inner_rect.filter(|r| r.is_finite())?;
         let outer = info.outer_rect.filter(|r| r.is_finite()).unwrap_or(inner);
         let frame = (outer.size() - inner.size()).max(egui::Vec2::ZERO);
-        let room = monitor - 2.0 * SYSTEM_BAR;
+        let room = monitor - 2.0 * bar;
         let too_big = outer.width() > room.x || outer.height() > room.y;
-        let edge = monitor - SYSTEM_BAR;
+        let edge = monitor - bar;
         let past_edge = !restored && (outer.max.x > edge.x || outer.max.y > edge.y);
         if !too_big && !past_edge {
             return None;
         }
-        let size = (room - frame).min(inner.size()).max(FIT_MIN);
+        let size = (room - frame).min(inner.size()).max(least);
         let free = monitor - (size + frame);
         Some((egui::pos2((free.x / 2.0).max(0.0), (free.y / 2.0).max(0.0)), size))
     }
@@ -661,9 +676,28 @@ impl WindowPlace {
             .filter(|p| p.x > -2_000.0 && p.y > -200.0 && p.x < 20_000.0 && p.y < 20_000.0)
     }
 
-    /// Open a window where this place says.
-    pub fn apply(self, b: egui::ViewportBuilder) -> egui::ViewportBuilder {
-        match self.usable() {
+    /// This place, kept in the monitor's own points, in the points of text size `zoom` (egui's
+    /// zoom factor), which windows are placed and measured in; or back, by `1 / zoom`.
+    pub fn at_zoom(self, zoom: f32) -> WindowPlace {
+        self.scaled(1.0 / zoom_or_own(zoom))
+    }
+
+    fn scaled(self, by: f32) -> WindowPlace {
+        let by = zoom_or_own(by);
+        WindowPlace {
+            x: self.x * by,
+            y: self.y * by,
+            w: self.w * by,
+            h: self.h * by,
+            maximized: self.maximized,
+            monitor: self.monitor.map(|[w, h]| [w * by, h * by]),
+        }
+    }
+
+    /// Open a window where this place says, at text size `zoom` (egui's zoom factor; 1 for the
+    /// main window, opened before the text size is set).
+    pub fn apply(self, b: egui::ViewportBuilder, zoom: f32) -> egui::ViewportBuilder {
+        match self.at_zoom(zoom).usable() {
             // On Windows, winit 0.30.13 showed a window created maximized at once, though eframe
             // keeps it hidden until its first frame: it appeared, vanished and appeared again. The
             // patched winit (storytold/winit) maximizes a hidden window only as it's shown.
@@ -692,10 +726,11 @@ pub fn after_open(ui: &Ui, place: Option<WindowPlace>) {
     let pending = match pending {
         Some(p) if known => {
             let restored = place.is_some();
-            if let Some(pos) = p.rescue(&info) {
+            let zoom = ctx.zoom_factor();
+            if let Some(pos) = p.rescue(&info, zoom) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos));
             } else if !p.maximized
-                && let Some((pos, size)) = WindowPlace::fit(&info, restored)
+                && let Some((pos, size)) = WindowPlace::fit(&info, restored, zoom)
             {
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
                 ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(pos));
@@ -705,6 +740,19 @@ pub fn after_open(ui: &Ui, place: Option<WindowPlace>) {
         other => other,
     };
     ctx.data_mut(|d| d.insert_temp(id, pending));
+}
+
+/// A zoom factor to measure by: one that makes no sense is the interface's own.
+fn zoom_or_own(zoom: f32) -> f32 {
+    if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 }
+}
+
+/// A window's size in the monitor's own points as egui's points at text size `zoom`: the size a
+/// window opens at, and the least it can be, stay as they are on the screen at any text size (at
+/// 200 % a message window's least height was taller than a laptop's screen).
+pub(crate) fn at_zoom(size: [f32; 2], zoom: f32) -> [f32; 2] {
+    let zoom = zoom_or_own(zoom);
+    [size[0] / zoom, size[1] / zoom]
 }
 
 /// A closed window opens afresh next time ([`after_open`]).

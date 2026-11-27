@@ -2557,3 +2557,6 @@ presence	Offline	Offline
 	Attach messages	Allega messaggi
 	Attach 1 message	Allega 1 messaggio
 	Attach {n} messages	Allega {n} messaggi
+	Text size	Dimensione del testo
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Tutto nella finestra, più grande o più piccolo. Anche Ctrl e + o − la cambiano, e Ctrl+0 la riporta com'era.
+	Text size: {percent}%	Dimensione del testo: {percent}%

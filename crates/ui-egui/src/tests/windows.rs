@@ -9,6 +9,7 @@ mod guard;
 mod message_ribbon;
 mod theme;
 mod title_bar;
+mod zoom;
 
 #[test]
 fn in_the_browser_a_popped_out_message_opens_in_a_window_of_its_own() {
@@ -214,11 +215,11 @@ fn a_window_whose_monitor_went_comes_back_on_screen() {
     use crate::WindowPlace;
     let saved = WindowPlace { x: 2100.0, y: 50.0, w: 1200.0, h: 800.0, maximized: false, monitor: Some([1920.0, 1080.0]) };
     let info = |monitor: egui::Vec2| egui::ViewportInfo { monitor_size: Some(monitor), ..Default::default() };
-    assert_eq!(saved.rescue(&info(egui::vec2(1600.0, 900.0))), Some(egui::pos2(200.0, 50.0)));
-    assert_eq!(saved.rescue(&info(egui::vec2(1920.0, 1080.0))), None, "the same monitor");
-    assert_eq!(saved.rescue(&egui::ViewportInfo::default()), None, "not known yet");
-    assert_eq!(WindowPlace { maximized: true, ..saved }.rescue(&info(egui::vec2(1600.0, 900.0))), None);
-    assert_eq!(WindowPlace { monitor: None, ..saved }.rescue(&info(egui::vec2(1600.0, 900.0))), None, "saved before monitors were kept");
+    assert_eq!(saved.rescue(&info(egui::vec2(1600.0, 900.0)), 1.0), Some(egui::pos2(200.0, 50.0)));
+    assert_eq!(saved.rescue(&info(egui::vec2(1920.0, 1080.0)), 1.0), None, "the same monitor");
+    assert_eq!(saved.rescue(&egui::ViewportInfo::default(), 1.0), None, "not known yet");
+    assert_eq!(WindowPlace { maximized: true, ..saved }.rescue(&info(egui::vec2(1600.0, 900.0)), 1.0), None);
+    assert_eq!(WindowPlace { monitor: None, ..saved }.rescue(&info(egui::vec2(1600.0, 900.0)), 1.0), None, "saved before monitors were kept");
 }
 
 /// A window too big for its screen, frame included, shrinks to fit and is centred; one that fits
@@ -236,19 +237,19 @@ fn a_window_too_big_for_its_screen_shrinks_to_fit() {
     let laptop = egui::vec2(1366.0, 768.0);
     // 1320 x 820 with a 31-point title bar on a 1366 x 768 screen.
     let big = info(rect(26.0, 26.0, 1336.0, 859.0), rect(34.0, 57.0, 1320.0, 820.0), laptop);
-    let (pos, size) = WindowPlace::fit(&big, true).unwrap();
+    let (pos, size) = WindowPlace::fit(&big, true, 1.0).unwrap();
     assert!(size.x + 16.0 <= laptop.x - 96.0 + 0.5 && size.y + 39.0 <= laptop.y - 96.0 + 0.5, "{size:?}");
     assert!(pos.x >= 0.0 && pos.y >= 0.0);
     // Fits: nothing to do.
     let fits = info(rect(100.0, 100.0, 1016.0, 739.0), rect(108.0, 131.0, 1000.0, 700.0), egui::vec2(1920.0, 1080.0));
-    assert_eq!(WindowPlace::fit(&fits, true), None);
+    assert_eq!(WindowPlace::fit(&fits, true, 1.0), None);
     // Placed by the system past the screen's edge (not too big): moved; restored there: left.
     let past = info(rect(900.0, 300.0, 1016.0, 600.0), rect(908.0, 331.0, 1000.0, 561.0), egui::vec2(1920.0, 1080.0));
-    assert!(WindowPlace::fit(&past, false).is_some());
-    assert_eq!(WindowPlace::fit(&past, true), None);
+    assert!(WindowPlace::fit(&past, false, 1.0).is_some());
+    assert_eq!(WindowPlace::fit(&past, true, 1.0), None);
     // Maximized: fills its monitor already.
     let max = egui::ViewportInfo { maximized: Some(true), ..big };
-    assert_eq!(WindowPlace::fit(&max, true), None);
+    assert_eq!(WindowPlace::fit(&max, true, 1.0), None);
 }
 
 /// A damaged system font (or a file that isn't a font, or a collection index past its end)

@@ -2558,3 +2558,6 @@ presence	Offline	Offline
 	Attach messages	Anexar mensagens
 	Attach 1 message	Anexar 1 mensagem
 	Attach {n} messages	Anexar {n} mensagens
+	Text size	Tamanho do texto
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Tudo na janela, maior ou menor. Ctrl e + ou − também o mudam, e Ctrl+0 o restaura.
+	Text size: {percent}%	Tamanho do texto: {percent}%

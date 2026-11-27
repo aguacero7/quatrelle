@@ -2561,3 +2561,6 @@ presence	Offline	離線
 	Attach messages	附加郵件
 	Attach 1 message	附加 1 封郵件
 	Attach {n} messages	附加 {n} 封郵件
+	Text size	文字大小
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	視窗中的一切變大或變小。Ctrl 加 + 或 − 也可以變更，Ctrl+0 恢復原樣。
+	Text size: {percent}%	文字大小：{percent}%

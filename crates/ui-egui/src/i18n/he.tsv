@@ -2554,3 +2554,6 @@ presence	Offline	לא מחובר
 	Attach messages	צירוף הודעות
 	Attach 1 message	צרף הודעה אחת
 	Attach {n} messages	צרף {n} הודעות
+	Text size	גודל הטקסט
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	כל מה שבחלון, גדול או קטן יותר. גם Ctrl עם + או − משנים אותו, ו-Ctrl+0 מחזיר אותו.
+	Text size: {percent}%	גודל הטקסט: {percent}%

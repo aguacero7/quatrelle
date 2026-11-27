@@ -2555,3 +2555,6 @@ presence	Offline	オフライン
 	Attach messages	メッセージを添付
 	Attach 1 message	1 件のメッセージを添付
 	Attach {n} messages	{n} 件のメッセージを添付
+	Text size	文字のサイズ
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	ウィンドウ内のすべてを大きく、または小さくします。Ctrl と + または − でも変わり、Ctrl+0 で元に戻ります。
+	Text size: {percent}%	文字のサイズ: {percent}%

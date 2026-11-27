@@ -27,6 +27,31 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"percent": s.prefs.reading_zoom}))
         })
         .params(r#"{"percent": number (the message read, 50 to 400; 100 as written), "key"?: string (the message of a window of its own: that window's zoom alone)}"#),
+        CommandSpec::new("view.textSize", "Text size", "File › Options › General", |s, v| {
+            s.prefs.text_size = match v.get("percent") {
+                Some(serde_json::Value::Null) | None => crate::NORMAL_TEXT,
+                Some(z) => z.as_u64().and_then(|z| u16::try_from(z).ok()).filter(|z| crate::TEXT_SIZE_RANGE.contains(z)).ok_or_else(|| {
+                    CmdError::Params(format!("`percent` is from {} to {}, or null", crate::TEXT_SIZE_RANGE.start(), crate::TEXT_SIZE_RANGE.end()))
+                })?,
+            };
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .params(r#"{"percent"?: number (80 to 200: the whole window's text and controls, larger or smaller) | null (its own size, 100)}"#),
+        CommandSpec::new("view.textBigger", "Larger text", "View", |s, _| {
+            s.prefs.text_size = crate::text_size_step(s.prefs.text_size, true);
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .key("Mod+Plus / Mod+Shift+Plus / Mod+Equals"),
+        CommandSpec::new("view.textSmaller", "Smaller text", "View", |s, _| {
+            s.prefs.text_size = crate::text_size_step(s.prefs.text_size, false);
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .key("Mod+Minus"),
+        CommandSpec::new("view.textNormal", "Text at its own size", "View", |s, _| {
+            s.prefs.text_size = crate::NORMAL_TEXT;
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .key("Mod+0"),
         CommandSpec::new("view.conversations", "Show as conversations", "View › Messages", |s, v| {
             s.prefs.conversations = p::bool(v, "on").unwrap_or(!s.prefs.conversations);
             s.refresh_list();

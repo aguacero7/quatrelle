@@ -2555,3 +2555,6 @@ presence	Offline	Offline
 	Attach messages	Berichten bijvoegen
 	Attach 1 message	1 bericht bijvoegen
 	Attach {n} messages	{n} berichten bijvoegen
+	Text size	Tekstgrootte
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Alles in het venster, groter of kleiner. Ctrl en + of − veranderen het ook, en Ctrl+0 zet het terug.
+	Text size: {percent}%	Tekstgrootte: {percent}%

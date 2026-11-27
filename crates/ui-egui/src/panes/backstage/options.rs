@@ -67,6 +67,32 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 }
             });
         });
+        // The interface's text size (the comment on issue #267): the whole window larger or
+        // smaller, as a browser zooms; the keys say the same.
+        setting(
+            ui,
+            false,
+            tl!("Text size"),
+            Some(tl!("Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.")),
+            &mut |ui| {
+                use quatrelle_engine::TEXT_SIZES;
+                let now = s.prefs.text_size;
+                let shown = |p: u16| tf!("{percent}%", percent = p);
+                egui::ComboBox::from_id_salt("text-size")
+                    .width(90.0)
+                    .selected_text(shown(now))
+                    .show_ui(ui, |ui| {
+                        for p in TEXT_SIZES {
+                            if ui.selectable_label(now == p, shown(p)).clicked() {
+                                acts.push(Action::Run("view.textSize", json!({"percent": p})));
+                            }
+                        }
+                    })
+                    .response
+                    // The setting's name is beside it in the row, which doesn't hand it on.
+                    .accessible_name(tl!("Text size"));
+            },
+        );
     });
 
     // Where the data files are (one per account, as Outlook's .pst files); movable as those are.

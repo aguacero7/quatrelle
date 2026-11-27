@@ -345,6 +345,15 @@ impl MailApp {
         // no system theme and would say dark: the resolved one is said.
         let said = if cfg!(all(unix, not(target_os = "macos"))) { Some(dark) } else { self.ui.dark };
         super::title_bars_in(&ctx, said);
+        // The text size (the comment on issue #267), as egui zooms every window: kept with the
+        // preferences, its keys Quatrelle's commands rather than egui's own, which kept nothing.
+        if ctx.options(|o| o.zoom_with_keyboard) {
+            ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        }
+        let zoom = f32::from(self.session.prefs.text_size) / 100.0;
+        if ctx.zoom_factor() != zoom {
+            ctx.set_zoom_factor(zoom);
+        }
         self.shortcuts(&ctx);
 
         let mut acts: Vec<Action> = Vec::new();
