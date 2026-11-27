@@ -22,6 +22,7 @@ mod returned;
 mod rewrite;
 mod senders;
 mod sending;
+mod tables;
 
 #[test]
 fn compose_reply_and_send_locally() {

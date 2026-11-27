@@ -22,6 +22,10 @@ pub struct Compose {
     /// (its pictures among [`Compose::inline`]).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub signature_html: String,
+    /// Tables pasted into it (issue #268), in the order they stand in its text
+    /// ([`Compose::table_places`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tables: Vec<mime::PastedTable>,
     /// Its text's size in points where none is set on it (issue #267).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<u8>,
@@ -121,7 +125,7 @@ impl Compose {
     pub fn fingerprint(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::hash::DefaultHasher::new();
-        (&self.to, &self.cc, &self.bcc, &self.subject, &self.body).hash(&mut h);
+        (&self.to, &self.cc, &self.bcc, &self.subject, &self.body, &self.tables).hash(&mut h);
         for a in &self.attachments {
             (&a.name, a.data.len()).hash(&mut h);
         }
@@ -178,15 +182,50 @@ impl Compose {
         if signed {
             text = text.replace(mime::rich::SIGNATURE, &signature_text(&self.signature_html));
         }
-        if self.plain || (styles.is_plain() && pictures.is_empty() && !signed && self.size.is_none()) {
+        // Tables pasted in (issue #268): none in a message sent as plain text.
+        let places = if self.plain { Vec::new() } else { self.table_places() };
+        if self.plain || (places.is_empty() && styles.is_plain() && pictures.is_empty() && !signed && self.size.is_none()) {
             (text, None, Vec::new())
-        } else {
+        } else if places.is_empty() {
             let mut html = mime::rich::to_html_in(&self.body, &styles, self.size);
             if signed {
                 // Marked, so a draft opened again has it back as it was written.
                 html = html.replace(mime::rich::SIGNATURE, &format!("<div class=\"{}\">{}</div>", mime::SIGNATURE_CLASS, self.signature_html));
             }
             (text, Some(html), pictures)
+        } else {
+            // The text between the tables as HTML, each table's code where its text stands.
+            let n = self.body.chars().count();
+            let mut out = String::new();
+            let mut used: Vec<String> = Vec::new();
+            let write = |range: std::ops::Range<usize>, out: &mut String, used: &mut Vec<String>| {
+                let (part, part_styles) = mime::rich::slice(&self.body, &styles, range);
+                if !part.trim().is_empty() {
+                    out.push_str(&mime::rich::to_html_in(&part, &part_styles, self.size));
+                    used.extend(mime::rich::pictures(&part, &part_styles));
+                }
+            };
+            let mut at = 0;
+            for (i, range) in places {
+                let Some(t) = self.tables.get(i) else { continue };
+                // A table's lines are its own: the line breaks either side of it aren't empty lines.
+                let gap = usize::from(range.start > at);
+                write(at..range.start.saturating_sub(gap), &mut out, &mut used);
+                out.push_str(&format!("<div class=\"{}\">{}</div>", mime::TABLE_CLASS, t.code));
+                at = (range.end + usize::from(range.end < n)).min(n);
+            }
+            write(at..n, &mut out, &mut used);
+            if signed {
+                // Marked, so a draft opened again has it back as it was written.
+                out = out.replace(mime::rich::SIGNATURE, &format!("<div class=\"{}\">{}</div>", mime::SIGNATURE_CLASS, self.signature_html));
+            }
+            let pictures: Vec<mime::InlinePicture> = self
+                .inline
+                .iter()
+                .filter(|p| used.contains(&p.cid) || (signed && self.signature_html.contains(&format!("cid:{}", p.cid))))
+                .cloned()
+                .collect();
+            (text, Some(out), pictures)
         }
     }
 

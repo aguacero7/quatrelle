@@ -19,6 +19,7 @@ mod reopen;
 mod senders;
 mod sending;
 mod signature_web;
+mod tables;
 mod vote;
 pub use assistant::{AssistKind, Assistant, Filing, LlmModels, Rewrite, RewriteProblem};
 use compose::with_html_signature;
@@ -368,8 +369,13 @@ impl Session {
         // A signature written in HTML goes as it was written, where its text stands (one that
         // stands as itself already went in); the original kept as it came after it all.
         let raw = self.account(&c.account).map(|a| a.config.signature_raw_html.clone()).unwrap_or_default();
-        let html =
-            if raw.trim().is_empty() || c.plain || c.body.contains(mime::rich::SIGNATURE) { html } else { with_html_signature(c, &raw).or(html) };
+        // That path writes the HTML from the text alone, which would drop the tables pasted in
+        // (issue #268): with them, the HTML own_bodies built, tables in, goes as it is.
+        let html = if raw.trim().is_empty() || c.plain || c.body.contains(mime::rich::SIGNATURE) || !c.tables.is_empty() {
+            html
+        } else {
+            with_html_signature(c, &raw).or(html)
+        };
         let (body, html, inline) = c.with_quote((body, html, inline));
         Ok(mime::Draft {
             reply_to: parse("Replies to", &c.reply_to)?,

@@ -71,6 +71,21 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"word": string}"#),
         CommandSpec::new("compose.attach", "Attach file", "Message › Insert", attach).params(r#"{"path": string} | {"name": string, "data": [bytes]}"#).when(has_compose),
+        // What another program put on the clipboard as HTML: its tables stay tables (issue #268).
+        CommandSpec::new("compose.pasteHtml", "Paste", "Message", |s, v| {
+            let html = p::req_str(v, "html")?;
+            let c = s.compose.as_mut().ok_or_else(|| CmdError::Disabled("no message is being written".into()))?;
+            let n = c.body.chars().count();
+            let at = p::u64(v, "at").map_or(n, |a| usize::try_from(a).unwrap_or(n).min(n));
+            let parts = quatrelle_mime::pasted_tables(html).unwrap_or_else(|| {
+                let (text, styles) = quatrelle_mime::rich::from_rich(&quatrelle_mime::html_to_rich(html));
+                vec![quatrelle_mime::Pasted::Text(text, styles)]
+            });
+            let cursor = c.paste_parts(at..at, parts);
+            Ok(json!({ "at": cursor, "tables": c.table_places().len() }))
+        })
+        .params(r#"{"html": string (as another program puts it on the clipboard: its tables stay tables, sent as they are), "at"?: number (the character it goes in at; default the end)} (answers {"at": where the cursor goes, "tables": the message's tables})"#)
+        .when(has_compose),
         CommandSpec::new("compose.attachItem", "Attach item", "Message › Insert", attach_item)
             .params(r#"{"kind": "message" | "contact" | "event", "id": string}"#)
             .when(has_compose),
