@@ -92,10 +92,14 @@ fn row(s: &mut Session, subject: &str) -> Value {
     r["messages"].as_array().unwrap().iter().find(|m| m["subject"] == subject).cloned().unwrap_or_else(|| panic!("no {subject}"))
 }
 
-const ANA: (&str, &str) = ("Ana Exemple", "ana.lima.1984@gmail.com");
+const ANA: (&str, &str) = ("Ana Exemple", "ana.exemple.fictive@gmail.com");
 
 fn ana_warned() -> Option<SenderWarning> {
-    Some(SenderWarning::NameOfKnownPerson { name: "Ana Exemple".into(), known: "ana@corp.example".into(), real: "ana.lima.1984@gmail.com".into() })
+    Some(SenderWarning::NameOfKnownPerson {
+        name: "Ana Exemple".into(),
+        known: "ana@corp.example".into(),
+        real: "ana.exemple.fictive@gmail.com".into(),
+    })
 }
 
 #[test]
@@ -142,7 +146,7 @@ fn saving_the_sender_as_a_contact_takes_the_warning_away() {
     assert_eq!(warning(&s), ana_warned());
     assert!(s.windows.iter().any(|w| w.key == key && w.warning == ana_warned()));
     // Ana really writes from Gmail too: saved, the open message and its window say nothing.
-    card(&mut s, "Ana Exemple", "ana.lima.1984@gmail.com");
+    card(&mut s, "Ana Exemple", "ana.exemple.fictive@gmail.com");
     s.keep_senders();
     assert_eq!(warning(&s), None);
     assert!(s.windows.iter().any(|w| w.key == key && w.warning.is_none()));
@@ -204,7 +208,7 @@ fn list_and_read_say_the_marks() {
     let read = s.run("message.read", &json!({})).unwrap();
     assert_eq!(
         read["warning"],
-        json!({"kind": "nameOfKnownPerson", "name": "Ana Exemple", "known": "ana@corp.example", "real": "ana.lima.1984@gmail.com"})
+        json!({"kind": "nameOfKnownPerson", "name": "Ana Exemple", "known": "ana@corp.example", "real": "ana.exemple.fictive@gmail.com"})
     );
     assert_eq!(read["external"], json!(false));
     s.run("view.externalTag", &json!({"on": true})).unwrap();
@@ -365,11 +369,11 @@ fn a_directory_namesake_at_a_customer_isnt_warned() {
     directory_answers(&mut s, "jean", &[("Jean Martin", "jean.martin@corp.example")]);
     deliver(&mut s, 1, ("Jean Martin", "jean.martin@client.example"), "Order");
     assert_eq!(warning(&s), None, "a customer called Jean Martin");
-    deliver(&mut s, 2, ("Jean Martin", "jean.martin.1984@gmail.com"), "Urgent");
+    deliver(&mut s, 2, ("Jean Martin", "jean.exemple.fictif@gmail.com"), "Urgent");
     let warned = |real: &str| {
         Some(SenderWarning::NameOfKnownPerson { name: "Jean Martin".into(), known: "jean.martin@corp.example".into(), real: real.into() })
     };
-    assert_eq!(warning(&s), warned("jean.martin.1984@gmail.com"));
+    assert_eq!(warning(&s), warned("jean.exemple.fictif@gmail.com"));
     done(s);
     let mut s = zoe_session("senders-namesake-card");
     card(&mut s, "Jean Martin", "jean.martin@corp.example");
@@ -484,7 +488,7 @@ fn no_question_when_known_or_no_person_or_no_exchange() {
     asked(&mut s);
     deliver(&mut s, 1, ("Dana Whitfield", "dana@corp.example"), "Known");
     deliver(&mut s, 2, ("IT Support", "helpdesk@gmail.com"), "A team");
-    deliver(&mut s, 3, ("Dana", "dana.w@gmail.com"), "One word");
+    deliver(&mut s, 3, ("Dana", "dana.fictive@gmail.com"), "One word");
     assert!(asked(&mut s).is_empty());
     for name in ["dana whitfield", "it support", "dana"] {
         assert!(!s.directory_searching(ME, name), "{name}");
@@ -546,11 +550,11 @@ fn the_directory_is_asked_with_a_warning_shown_too() {
     let mut s = zoe_session("question-fake");
     card(&mut s, "Dana Whitfield", "dana@studio.example");
     asked(&mut s);
-    deliver(&mut s, 1, ("Dana Whitfield", "dana.whitfield1984@gmail.com"), "Wire");
+    deliver(&mut s, 1, ("Dana Whitfield", "dana.exemple.fictive@gmail.com"), "Wire");
     let warned = Some(SenderWarning::NameOfKnownPerson {
         name: "Dana Whitfield".into(),
         known: "dana@studio.example".into(),
-        real: "dana.whitfield1984@gmail.com".into(),
+        real: "dana.exemple.fictive@gmail.com".into(),
     });
     assert_eq!(warning(&s), warned);
     assert_eq!(asked(&mut s), ["dana whitfield"]);

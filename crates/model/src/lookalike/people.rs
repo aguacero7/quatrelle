@@ -2,7 +2,7 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! A known person's name on someone else's address (issue #29). The cheapest impersonation
-//! needs no look-alike domain: `"Jane Director" <jane.director1984@gmail.com>` is a real address
+//! needs no look-alike domain: `"Jane Director" <jane.exemple.fictive@gmail.com>` is a real address
 //! at a real mail service, and a message list showing only names shows "Jane Director".
 //!
 //! [`KnownPeople`] holds the people the user really deals with (their contacts, the people they
@@ -602,11 +602,11 @@ mod tests {
     fn a_known_name_on_a_strange_address_is_caught() {
         let k = people();
         assert_eq!(
-            k.check(&EmailAddress::new("Jane Director", "jane.director1984@gmail.com")),
+            k.check(&EmailAddress::new("Jane Director", "jane.exemple.fictive@gmail.com")),
             Some(SenderWarning::NameOfKnownPerson {
                 name: "Jane Director".into(),
                 known: "jane.director@gmail.com".into(),
-                real: "jane.director1984@gmail.com".into()
+                real: "jane.exemple.fictive@gmail.com".into()
             })
         );
         // Called by the name the user knows her by.
@@ -659,11 +659,11 @@ mod tests {
         assert!(k.knows_address("jean.martin@corp.example"));
         assert!(!warned(&k, "Jean Martin", "jean.martin@client.example"), "a namesake at a customer");
         assert_eq!(
-            k.check(&EmailAddress::new("Jean Martin", "jean.martin.1984@gmail.com")),
+            k.check(&EmailAddress::new("Jean Martin", "jean.exemple.fictif@gmail.com")),
             Some(SenderWarning::NameOfKnownPerson {
                 name: "Jean Martin".into(),
                 known: "jean.martin@corp.example".into(),
-                real: "jean.martin.1984@gmail.com".into()
+                real: "jean.exemple.fictif@gmail.com".into()
             })
         );
         assert!(warned(&k, "Martin, Jean", "jmartin@yahoo.co.uk"));
