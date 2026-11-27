@@ -2560,3 +2560,15 @@ presence	Offline	离线
 	Ask the language model set in Options to translate this message into the interface's language	让选项中设置的语言模型把此邮件翻译成界面语言
 	Ask the language model set in Options to translate this message	让选项中的语言模型翻译此邮件
 	Ask the language model set in Options to translate it into the interface's language	让选项中的语言模型把它翻译成界面语言
+	Move folder	移动文件夹
+	Delete folder	删除文件夹
+	Run rules	运行规则
+	Run the rules that are on over the mail already in this folder	对此文件夹中已有的邮件运行已开启的规则
+	Folder properties	文件夹属性
+	Properties	属性
+	Reminders window	提醒窗口
+	No reminder is due	没有到期的提醒
+	Close all items	关闭所有项目
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	关闭邮件、邮件源文件和单独阅读的邮件的窗口；正在撰写的邮件会先询问
+	Window	窗口
+	Task list	任务列表

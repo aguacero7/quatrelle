@@ -6,6 +6,7 @@
 use super::*;
 
 mod guard;
+pub(super) mod main_ribbon;
 mod message_ribbon;
 mod theme;
 mod title_bar;

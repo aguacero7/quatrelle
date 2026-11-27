@@ -2561,3 +2561,15 @@ presence	Offline	Desconectado
 	Ask the language model set in Options to translate this message into the interface's language	Pedir al modelo de lenguaje definido en Opciones que traduzca este mensaje al idioma de la interfaz
 	Ask the language model set in Options to translate this message	Pedir al modelo de lenguaje de las Opciones que traduzca este mensaje
 	Ask the language model set in Options to translate it into the interface's language	Pedir al modelo de lenguaje de las Opciones que lo traduzca al idioma de la interfaz
+	Move folder	Mover carpeta
+	Delete folder	Eliminar carpeta
+	Run rules	Ejecutar reglas
+	Run the rules that are on over the mail already in this folder	Aplicar las reglas activadas al correo que ya está en esta carpeta
+	Folder properties	Propiedades de la carpeta
+	Properties	Propiedades
+	Reminders window	Ventana de recordatorios
+	No reminder is due	No hay ningún recordatorio pendiente
+	Close all items	Cerrar todos los elementos
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Cerrar las ventanas de los mensajes, de su código fuente y de los mensajes leídos aparte; un mensaje que se está escribiendo pregunta antes
+	Window	Ventana
+	Task list	Lista de tareas

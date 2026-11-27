@@ -2557,3 +2557,15 @@ presence	Offline	オフライン
 	Ask the language model set in Options to translate this message into the interface's language	オプションで設定した言語モデルに、このメッセージをインターフェースの言語に翻訳するよう依頼します
 	Ask the language model set in Options to translate this message	オプションの言語モデルにこのメッセージの翻訳を依頼します
 	Ask the language model set in Options to translate it into the interface's language	オプションの言語モデルに、それをインターフェースの言語に翻訳するよう依頼します
+	Move folder	フォルダーを移動
+	Delete folder	フォルダーを削除
+	Run rules	ルールを実行
+	Run the rules that are on over the mail already in this folder	有効なルールを、このフォルダーにすでにあるメールに適用します
+	Folder properties	フォルダーのプロパティ
+	Properties	プロパティ
+	Reminders window	リマインダー ウィンドウ
+	No reminder is due	期限が来たリマインダーはありません
+	Close all items	すべてのアイテムを閉じる
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	メッセージ、そのソース、別に開いたメッセージのウィンドウを閉じます。作成中のメッセージは先に確認します
+	Window	ウィンドウ
+	Task list	タスク リスト

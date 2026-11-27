@@ -2556,3 +2556,15 @@ presence	Offline	غير متصل
 	Ask the language model set in Options to translate this message into the interface's language	اطلب من نموذج اللغة المحدد في الخيارات ترجمة هذه الرسالة إلى لغة الواجهة
 	Ask the language model set in Options to translate this message	اطلب من نموذج اللغة في الخيارات ترجمة هذه الرسالة
 	Ask the language model set in Options to translate it into the interface's language	اطلب من نموذج اللغة في الخيارات ترجمته إلى لغة الواجهة
+	Move folder	نقل المجلد
+	Delete folder	حذف المجلد
+	Run rules	تشغيل القواعد
+	Run the rules that are on over the mail already in this folder	تشغيل القواعد المفعّلة على البريد الموجود في هذا المجلد
+	Folder properties	خصائص المجلد
+	Properties	خصائص
+	Reminders window	نافذة التذكيرات
+	No reminder is due	لا يوجد تذكير مستحق
+	Close all items	إغلاق كل العناصر
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	إغلاق نوافذ الرسائل ومصادرها والرسائل المقروءة على حدة؛ الرسالة قيد الكتابة تسأل أولاً
+	Window	نافذة
+	Task list	قائمة مهام

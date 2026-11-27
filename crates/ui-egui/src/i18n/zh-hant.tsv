@@ -2563,3 +2563,15 @@ presence	Offline	離線
 	Ask the language model set in Options to translate this message into the interface's language	讓選項中設定的語言模型把此郵件翻譯成介面語言
 	Ask the language model set in Options to translate this message	讓選項中的語言模型翻譯此郵件
 	Ask the language model set in Options to translate it into the interface's language	讓選項中的語言模型把它翻譯成介面語言
+	Move folder	移動資料夾
+	Delete folder	刪除資料夾
+	Run rules	執行規則
+	Run the rules that are on over the mail already in this folder	對此資料夾中已有的郵件執行已開啟的規則
+	Folder properties	資料夾內容
+	Properties	內容
+	Reminders window	提醒視窗
+	No reminder is due	沒有到期的提醒
+	Close all items	關閉所有項目
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	關閉郵件、郵件原始檔和單獨閱讀的郵件的視窗；正在撰寫的郵件會先詢問
+	Window	視窗
+	Task list	工作清單

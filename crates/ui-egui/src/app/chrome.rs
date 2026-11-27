@@ -12,4 +12,6 @@ mod search_box;
 pub(crate) use bars::module_rail;
 pub use caption::MIN_WINDOW_SIZE;
 pub(crate) use ribbon::{RIBBON_H, junk_menu, quick_steps_menu, run_quick_step};
+#[cfg(test)]
+pub(crate) use ribbon::{close_all_items, tabs_of};
 pub(crate) use search_box::{SearchDrop, scope_label};

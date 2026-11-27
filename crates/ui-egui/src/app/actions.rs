@@ -199,10 +199,11 @@ impl MailApp {
             // Done to the message whose window asked; a dialog it opens shows there.
             Action::ForCompose(id, inner) => {
                 if self.use_compose(id) {
-                    if matches!(*inner, Action::Dialog(ref d) if d.for_compose()) || matches!(*inner, Action::AttachItem(_)) {
+                    let its_own = matches!(*inner, Action::Dialog(ref d) if d.for_compose()) || matches!(*inner, Action::AttachItem(_));
+                    self.act(*inner);
+                    if its_own {
                         self.ui.dialog_for = Some(id);
                     }
-                    self.act(*inner);
                 }
             }
             Action::SendConfirmed => self.ui.send_confirmed = self.session.compose.as_ref().map(|c| c.id),
@@ -282,7 +283,13 @@ impl MailApp {
                 self.session.module = quatrelle_engine::Module::Mail;
                 self.session.open_any(&k);
             }
-            Action::Dialog(d) => self.ui.dialog = Some(d),
+            // Opened here, it's the main window's (or the message in the reading pane's), whatever
+            // window a dialog before it was for: a question for one message must never be
+            // answered for another.
+            Action::Dialog(d) => {
+                self.ui.dialog_for = None;
+                self.ui.dialog = Some(d);
+            }
             Action::DeleteMail { for_good } => self.delete_mail(for_good),
             Action::Refuse(why) => self.session.notice(why, true),
             Action::FocusSearch => self.ui.focus_search = true,

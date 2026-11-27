@@ -2561,3 +2561,15 @@ presence	Offline	Не в сети
 	Ask the language model set in Options to translate this message into the interface's language	Попросить языковую модель из настроек перевести это сообщение на язык интерфейса
 	Ask the language model set in Options to translate this message	Попросить языковую модель из настроек перевести это сообщение
 	Ask the language model set in Options to translate it into the interface's language	Попросить языковую modèle из настроек перевести его на язык интерфейса
+	Move folder	Переместить папку
+	Delete folder	Удалить папку
+	Run rules	Выполнить правила
+	Run the rules that are on over the mail already in this folder	Применить включённые правила к письмам, которые уже лежат в этой папке
+	Folder properties	Свойства папки
+	Properties	Свойства
+	Reminders window	Окно напоминаний
+	No reminder is due	Сейчас нет напоминаний
+	Close all items	Закрыть все элементы
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Закрыть окна писем, их исходного текста и писем, открытых отдельно; письмо, которое пишется, сначала спросит
+	Window	Окно
+	Task list	Список задач

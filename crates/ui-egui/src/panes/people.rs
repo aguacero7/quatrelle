@@ -221,16 +221,32 @@ pub(crate) fn shown(s: &Session, st: &UiState) -> Rc<Vec<quatrelle_engine::Perso
     })
 }
 
+/// Every account's address books: its id, the book, its address.
+pub(crate) fn all_books(s: &Session) -> Vec<(String, quatrelle_engine::model::pim::BookInfo, String)> {
+    s.accounts
+        .iter()
+        .filter_map(|a| s.pim.get(&a.config.id).map(|p| (a, p)))
+        .flat_map(|(a, p)| p.books.iter().map(move |b| (a.config.id.clone(), b.clone(), a.config.email.clone())))
+        .collect()
+}
+
+/// An address book's name as the side pane shows it: Contacts for an account's own; with the
+/// account's address after it when `accounts` (more than one) have books, unless it's one shared
+/// with you (its tip says whose).
+pub(crate) fn book_label(b: &quatrelle_engine::model::pim::BookInfo, email: &str, accounts: usize) -> String {
+    let name = if b.id == quatrelle_engine::model::pim::LOCAL || b.name.is_empty() || b.name == "Contacts" {
+        tl!("Contacts").to_string()
+    } else {
+        b.name.clone()
+    };
+    if accounts > 1 && !b.read_only { format!("{name} ({email})") } else { name }
+}
+
 /// Each account's address books, as Outlook lists contact folders (its Contacts, an
 /// organisation's shared ones in public folders): a click shows that one alone.
 fn books(s: &Session, st: &mut UiState, ui: &mut Ui) {
     let t = st.tokens;
-    let all: Vec<(String, quatrelle_engine::model::pim::BookInfo, String)> = s
-        .accounts
-        .iter()
-        .filter_map(|a| s.pim.get(&a.config.id).map(|p| (a, p)))
-        .flat_map(|(a, p)| p.books.iter().map(move |b| (a.config.id.clone(), b.clone(), a.config.email.clone())))
-        .collect();
+    let all = all_books(s);
     if all.len() < 2 {
         if st.people_book.is_some() {
             st.people_book = None;
@@ -267,12 +283,7 @@ fn books(s: &Session, st: &mut UiState, ui: &mut Ui) {
     }
     for (account, b, email) in &all {
         let on = st.people_book.as_ref().is_some_and(|(a, x)| a == account && *x == b.id);
-        let name = if b.id == quatrelle_engine::model::pim::LOCAL || b.name.is_empty() || b.name == "Contacts" {
-            tl!("Contacts").to_string()
-        } else {
-            b.name.clone()
-        };
-        let label = if accounts > 1 && !b.read_only { format!("{name} ({email})") } else { name };
+        let label = book_label(b, email, accounts);
         let tip = if b.read_only { tf!("Shared with you through {account}: read-only", account = email) } else { email.clone() };
         if row(ui, on, &label, Some(tip), b.read_only) {
             st.people_book = Some((account.clone(), b.id.clone()));

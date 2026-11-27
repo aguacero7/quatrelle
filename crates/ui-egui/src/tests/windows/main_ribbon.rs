@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! UI tests: the main window's ribbon, module by module: each module's tabs drawn, each with its
+//! own buttons; Mail's Folder tab acting on the folder open as its right-click menu does; View's
+//! Close all items closing what's open apart, a message being written asked about, never lost.
+
+use quatrelle_engine::Module;
+
+use super::*;
+use crate::RibbonTab;
+
+fn size() -> egui::Vec2 {
+    egui::vec2(1600.0, 900.0)
+}
+
+/// What the window draws once settled: every text.
+fn texts(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
+    for _ in 0..3 {
+        frame_sized(ctx, a, vec![], size());
+    }
+    frame_shapes(ctx, a, vec![], size())
+        .into_iter()
+        .filter_map(|s| match s {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A click on the ribbon's button named `label`.
+fn click(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+    let at = settled_text_at(ctx, a, label, size()).unwrap_or_else(|| panic!("{label} is drawn"));
+    click_at(ctx, a, at, 1, size());
+}
+
+/// The module searched: the mail by a search, the others by words in their own box.
+fn search(a: &mut MailApp, module: Module, on: bool) {
+    match module {
+        Module::Mail if on => a.run("search.run", json!({"query": "storyboard"})),
+        Module::Mail => a.run("search.clear", json!({})),
+        Module::Calendar => a.ui.cal_search.query = if on { "review".into() } else { String::new() },
+        Module::People => a.ui.people_query = if on { "zoe".into() } else { String::new() },
+        Module::Tasks => a.ui.tasks.query = if on { "plan".into() } else { String::new() },
+        Module::Notes | Module::Conversations => {}
+    }
+}
+
+/// Every module's ribbon tabs, for the tour (Search aside: the tour searches on its own), then
+/// Mail's Home.
+pub(in crate::tests) fn tour(a: &mut MailApp, ctx: &egui::Context) {
+    let module = a.session.module;
+    for m in [Module::Mail, Module::Calendar, Module::People, Module::Tasks, Module::Notes] {
+        a.session.module = m;
+        for (tab, _) in crate::app::tabs_of(m).iter().filter(|(t, _)| *t != RibbonTab::Search) {
+            a.ui.tab = *tab;
+            frame(ctx, a, vec![]);
+        }
+    }
+    a.session.module = module;
+    a.ui.tab = RibbonTab::Home;
+}
+
+/// Every module draws each of its tabs, each with buttons of its own: Home, Send / Receive,
+/// Folder (not in Notes or Conversations), View, and Search while searching, which goes with the
+/// search.
+#[test]
+fn every_module_draws_each_of_its_tabs() {
+    let (mut a, dir) = app("ribbon-tabs");
+    let ctx = egui::Context::default();
+    use RibbonTab as T;
+    let modules: [(Module, &[(RibbonTab, &str)]); 6] = [
+        (
+            Module::Mail,
+            &[
+                (T::Home, "New mail"),
+                (T::SendReceive, "Send all"),
+                (T::Folder, "Mark all as read"),
+                (T::View, "Close all items"),
+                (T::Search, "Has Attachments"),
+            ],
+        ),
+        (
+            Module::Calendar,
+            &[
+                (T::Home, "Today"),
+                (T::SendReceive, "Send all"),
+                (T::Folder, "New calendar"),
+                (T::View, "Reminders window"),
+                (T::Search, "Close Search"),
+            ],
+        ),
+        (
+            Module::People,
+            &[
+                (T::Home, "New contact"),
+                (T::SendReceive, "Send all"),
+                (T::Folder, "Address book"),
+                (T::View, "Folder pane"),
+                (T::Search, "Close Search"),
+            ],
+        ),
+        (
+            Module::Tasks,
+            &[
+                (T::Home, "New task"),
+                (T::SendReceive, "Send all"),
+                (T::Folder, "Task list"),
+                (T::View, "Close all items"),
+                (T::Search, "Close Search"),
+            ],
+        ),
+        (Module::Notes, &[(T::Home, "New note"), (T::SendReceive, "Send all"), (T::View, "Reminders window")]),
+        (Module::Conversations, &[(T::Home, ""), (T::SendReceive, "Send all"), (T::View, "Folder pane")]),
+    ];
+    for (module, marks) in modules {
+        a.session.module = module;
+        let tabs: Vec<RibbonTab> = crate::app::tabs_of(module).iter().map(|(t, _)| *t).collect();
+        assert_eq!(tabs, marks.iter().map(|(t, _)| *t).collect::<Vec<_>>(), "{module:?}'s tabs");
+        for &(tab, mark) in marks {
+            search(&mut a, module, tab == T::Search);
+            a.ui.tab = tab;
+            let drawn = texts(&ctx, &mut a);
+            assert_eq!(a.ui.tab, tab, "{module:?}: {tab:?} stays chosen");
+            assert!(crate::RibbonGroups::of(&a.ui, module, tab).is_some(), "{module:?}: {tab:?} is drawn");
+            assert!(mark.is_empty() || drawn.iter().any(|t| t == mark), "{module:?}: {tab:?} shows {mark}: {drawn:?}");
+            let has_folder = drawn.iter().any(|t| t == "Folder");
+            assert_eq!(has_folder, tabs.contains(&T::Folder), "{module:?}: the Folder tab, where it has one");
+        }
+        // The search gone, its tab goes too.
+        if tabs.contains(&T::Search) {
+            search(&mut a, module, false);
+            texts(&ctx, &mut a);
+            assert_eq!(a.ui.tab, T::Home, "{module:?}: back to Home once the search is gone");
+        }
+    }
+    // A tab the module hasn't (Folder, in Notes): Home instead.
+    a.session.module = Module::Notes;
+    a.ui.tab = T::Folder;
+    let drawn = texts(&ctx, &mut a);
+    assert_eq!(a.ui.tab, T::Home);
+    assert!(drawn.iter().any(|t| t == "New note"));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The Calendar's View tab is its own (Layout, Window), no longer Home's buttons drawn again.
+#[test]
+fn the_calendars_view_tab_no_longer_shows_home() {
+    let (mut a, dir) = app("ribbon-calendar-view");
+    let ctx = egui::Context::default();
+    a.run("view.module", json!({"name": "calendar"}));
+    a.ui.tab = RibbonTab::Home;
+    let home = texts(&ctx, &mut a);
+    assert!(home.iter().any(|t| t == "New event") && home.iter().any(|t| t == "Work week"), "{home:?}");
+    a.ui.tab = RibbonTab::View;
+    let view = texts(&ctx, &mut a);
+    for gone in ["New event", "Work week", "Go to"] {
+        assert!(!view.iter().any(|t| t == gone), "{gone} isn't on View: {view:?}");
+    }
+    for shown in ["Layout", "Window", "Folder pane", "Reminders window", "Close all items"] {
+        assert!(view.iter().any(|t| t == shown), "{shown} is on View: {view:?}");
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Mail's Folder tab acts on the folder open with its right-click menu's commands and dialogs:
+/// a folder of the user's own renamed, moved, deleted, put in Favorites, its properties; the
+/// Inbox all marked read, deleted all (asked first), its rules run; New folder in the folder
+/// open; and the Inbox is never renamed.
+#[test]
+fn mail_folder_tab_buttons_run_their_commands() {
+    let (mut a, dir) = app("ribbon-folder-tab");
+    let ctx = egui::Context::default();
+    a.run("folder.open", json!({"account": "sample", "folder": "Projects"}));
+    a.ui.tab = RibbonTab::Folder;
+    let dialog = |a: &mut MailApp| a.ui.dialog.take();
+    click(&ctx, &mut a, "Rename folder");
+    assert!(matches!(dialog(&mut a), Some(Dialog::FolderName { rename: Some(p), .. }) if p == "Projects"));
+    click(&ctx, &mut a, "Move folder");
+    assert!(matches!(dialog(&mut a), Some(Dialog::MoveFolder { folder, .. }) if folder == "Projects"));
+    click(&ctx, &mut a, "Delete folder");
+    assert!(matches!(dialog(&mut a), Some(Dialog::DeleteFolder { folder, .. }) if folder == "Projects"));
+    click(&ctx, &mut a, "New folder");
+    assert!(matches!(dialog(&mut a), Some(Dialog::FolderName { parent: Some(p), rename: None, .. }) if p == "Projects"), "inside the folder open");
+    click(&ctx, &mut a, "New Search Folder");
+    assert!(matches!(dialog(&mut a), Some(Dialog::SearchFolder(_))));
+    click(&ctx, &mut a, "Folder properties");
+    assert!(matches!(dialog(&mut a), Some(Dialog::FolderProperties { .. })));
+    let favorite = |a: &MailApp| a.session.favorites().iter().any(|r| r.folder == "Projects");
+    assert!(!favorite(&a));
+    click(&ctx, &mut a, "Show in Favorites");
+    assert!(favorite(&a), "in Favorites");
+    click(&ctx, &mut a, "Remove from Favorites");
+    assert!(!favorite(&a), "out again");
+    // The Inbox: fixed, so not renamed; its mail marked read, deleted all once asked.
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    click(&ctx, &mut a, "Rename folder");
+    assert!(a.ui.dialog.is_none(), "the Inbox isn't renamed");
+    assert!(a.session.list.iter().any(|m| !m.flags.seen), "the sample's Inbox has unread mail");
+    click(&ctx, &mut a, "Mark all as read");
+    assert!(a.session.list.iter().all(|m| m.flags.seen), "all read");
+    click(&ctx, &mut a, "Delete all");
+    assert!(matches!(dialog(&mut a), Some(Dialog::ConfirmEmpty { folder, for_good: false, .. }) if folder == "INBOX"), "asked first");
+    assert!(!a.session.list.is_empty(), "nothing deleted yet");
+    // Run rules: greyed with none on; then from its menu, over the Inbox's mail.
+    click(&ctx, &mut a, "Run rules");
+    assert!(settled_text_at(&ctx, &mut a, "Run all", size()).is_none(), "no rule on, no menu");
+    let rule = json!({"name": "Flag the studio", "conditions": [{"if": "from", "value": "studio.example"}], "actions": [{"do": "flag"}]});
+    a.run("rules.add", json!({"rule": rule}));
+    click(&ctx, &mut a, "Run rules");
+    click(&ctx, &mut a, "Run all");
+    assert!(a.session.notices.iter().any(|n| n.text.starts_with("Rules ran on the mail there now")), "ran on the Inbox's mail");
+    let errors = a.session.notices.iter().filter(|n| n.error).count();
+    click(&ctx, &mut a, "Clean up folder");
+    assert_eq!(a.session.notices.iter().filter(|n| n.error).count(), errors, "cleaned up without an error");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Close all items closes every message's window and every source's window, from the View tab.
+#[test]
+fn close_all_items_closes_the_windows_of_messages_and_sources() {
+    let (mut a, dir) = app("ribbon-close-all");
+    let ctx = egui::Context::default();
+    frame_sized(&ctx, &mut a, vec![], size());
+    let k = a.session.list[0].key.clone();
+    a.run("message.popOut", json!({"key": k.to_id()}));
+    a.act(crate::Action::Run("message.source", json!({"key": k.to_id()})));
+    assert_eq!((a.session.windows.len(), a.session.sources.len()), (1, 1));
+    let closing = crate::app::close_all_items(&a.session, true);
+    assert_eq!(closing.len(), 2, "a window and a source");
+    for act in closing {
+        a.act(act);
+    }
+    assert!(a.session.windows.is_empty() && a.session.sources.is_empty(), "both closed");
+    // From the ribbon: greyed with nothing open, then it closes what's open.
+    a.ui.tab = RibbonTab::View;
+    a.run("message.popOut", json!({"key": k.to_id()}));
+    let shapes = frame_shapes(&ctx, &mut a, vec![], size());
+    assert!(text_at(&shapes, "Close all items").is_some());
+    click(&ctx, &mut a, "Close all items");
+    assert!(a.session.windows.is_empty(), "closed from the ribbon");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// With messages written in windows of their own and another in the reading pane, Close all
+/// items closes the blank one, asks about the written one in its window only (once, not in the
+/// main window too, where an answer was done to the message in the reading pane), and leaves the
+/// reading pane's message as it was: nothing written is dropped without a word.
+#[test]
+fn close_all_items_asks_about_a_message_written_and_drops_nothing() {
+    let (mut a, dir) = app("ribbon-close-all-drafts");
+    a.session.prefs.new_mail_window = true;
+    a.session.prefs.reply_window = false;
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    frame_sized(&ctx, &mut a, vec![], size());
+    // One written in its window, then one left blank in another (a blank one goes when another
+    // starts, so the written one is gone back to first, as a click in its window does).
+    a.run("mail.new", json!({}));
+    a.run("compose.update", json!({"subject": "Keep me", "body": "Written in its window."}));
+    frame_sized(&ctx, &mut a, vec![], size());
+    let written = a.session.compose.as_ref().map(|c| c.id).expect("a new message");
+    a.run("mail.new", json!({}));
+    frame_sized(&ctx, &mut a, vec![], size());
+    let blank = a.session.compose.as_ref().map(|c| c.id).expect("another");
+    assert!(a.use_compose(written));
+    let k = a.session.list[0].key.clone();
+    a.run("list.open", json!({"key": k.to_id()}));
+    a.run("mail.reply", json!({}));
+    a.run("compose.update", json!({"body": "Written in the reading pane."}));
+    frame_sized(&ctx, &mut a, vec![], size());
+    let inline = a.session.compose.as_ref().filter(|c| !c.window).map(|c| c.id).expect("a reply in the reading pane");
+    assert!(a.session.all_composes().filter(|c| c.window).count() == 2, "two in windows of their own");
+    for act in crate::app::close_all_items(&a.session, false) {
+        a.act(act);
+    }
+    let open: Vec<u64> = a.session.all_composes().map(|c| c.id).collect();
+    assert!(!open.contains(&blank), "the blank one closed");
+    assert!(open.contains(&written) && open.contains(&inline), "the written ones kept: {open:?}");
+    assert!(matches!(a.ui.dialog, Some(Dialog::SaveChanges)) && a.ui.dialog_for == Some(written), "asked about the written one");
+    let asked = |shapes: &[egui::Shape]| {
+        shapes.iter().filter(|s| matches!(s, egui::Shape::Text(t) if t.galley.text() == "Want to save your changes?")).count()
+    };
+    for _ in 0..3 {
+        frame_sized(&ctx, &mut a, vec![], size());
+    }
+    assert_eq!(asked(&frame_shapes(&ctx, &mut a, vec![], size())), 1, "asked once, in its own window");
+    // No: that one closes unsaved, as its window's No does; the reply is untouched.
+    let no = settled_text_at(&ctx, &mut a, "No", size()).expect("the question's No");
+    click_at(&ctx, &mut a, no, 1, size());
+    let open: Vec<u64> = a.session.all_composes().map(|c| c.id).collect();
+    assert_eq!(open, vec![inline], "only the reply is left");
+    assert_eq!(a.session.all_composes().next().map(|c| c.body.contains("Written in the reading pane.")), Some(true), "with its text");
+    // A dialog opened in the main window afterwards is the main window's, whatever came before.
+    a.ui.dialog_for = Some(written);
+    a.act(crate::Action::Dialog(Dialog::EmptySubject));
+    assert_eq!(a.ui.dialog_for, None);
+    let _ = std::fs::remove_dir_all(dir);
+}

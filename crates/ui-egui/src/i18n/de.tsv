@@ -2561,3 +2561,15 @@ presence	Offline	Offline
 	Ask the language model set in Options to translate this message into the interface's language	Das in den Optionen festgelegte Sprachmodell bitten, diese Nachricht in die Sprache der Oberfläche zu übersetzen
 	Ask the language model set in Options to translate this message	Das in den Optionen festgelegte Sprachmodell bitten, diese Nachricht zu übersetzen
 	Ask the language model set in Options to translate it into the interface's language	Das in den Optionen festgelegte Sprachmodell bitten, ihn in die Sprache der Oberfläche zu übersetzen
+	Move folder	Ordner verschieben
+	Delete folder	Ordner löschen
+	Run rules	Regeln ausführen
+	Run the rules that are on over the mail already in this folder	Die aktiven Regeln auf die E-Mails anwenden, die schon in diesem Ordner sind
+	Folder properties	Ordnereigenschaften
+	Properties	Eigenschaften
+	Reminders window	Erinnerungsfenster
+	No reminder is due	Keine Erinnerung ist fällig
+	Close all items	Alle Elemente schließen
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Die Fenster der Nachrichten, ihrer Quellen und der getrennt gelesenen Nachrichten schließen; eine Nachricht, die gerade geschrieben wird, fragt zuerst nach
+	Window	Fenster
+	Task list	Aufgabenliste

@@ -2560,3 +2560,15 @@ presence	Offline	Offline
 	Ask the language model set in Options to translate this message into the interface's language	Pedir ao modelo de linguagem definido em Opções para traduzir esta mensagem para o idioma da interface
 	Ask the language model set in Options to translate this message	Pedir ao modelo de linguagem das Opções para traduzir esta mensagem
 	Ask the language model set in Options to translate it into the interface's language	Pedir ao modelo de linguagem das Opções para traduzi-lo para o idioma da interface
+	Move folder	Mover pasta
+	Delete folder	Excluir pasta
+	Run rules	Executar regras
+	Run the rules that are on over the mail already in this folder	Aplicar as regras ativadas aos e-mails que já estão nesta pasta
+	Folder properties	Propriedades da pasta
+	Properties	Propriedades
+	Reminders window	Janela de lembretes
+	No reminder is due	Nenhum lembrete pendente
+	Close all items	Fechar todos os itens
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	Fechar as janelas das mensagens, de seus códigos-fonte e das mensagens lidas à parte; uma mensagem sendo escrita pergunta antes
+	Window	Janela
+	Task list	Lista de tarefas

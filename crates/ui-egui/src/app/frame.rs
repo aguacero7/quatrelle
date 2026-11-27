@@ -628,8 +628,12 @@ impl MailApp {
             f.stale = false;
             ctx.request_repaint();
         }
-        // A message window's own dialogs show in that window.
-        let in_window = self.session.compose.as_ref().is_some_and(|c| !compose_inline(c, &ctx));
+        // A message window's own dialogs show in that window: the message acted on now's, or the
+        // one the dialog was opened for, in a window while another is written in the reading
+        // pane (Close all items asks about it from here; answered here too, it would be done to
+        // that other one).
+        let in_window = self.session.compose.as_ref().is_some_and(|c| !compose_inline(c, &ctx))
+            || self.ui.dialog_for.is_some_and(|id| self.session.all_composes().any(|c| c.id == id && !compose_inline(c, &ctx)));
         #[cfg(test)]
         if self.ui.dialog.is_some() {
             self.panic_at(PanicAt::Dialog);

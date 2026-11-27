@@ -44,7 +44,7 @@ fn every_control_says_what_it_is() {
     };
     let k = a.session.list.first().map(|m| m.key.clone()).unwrap();
     a.run("list.open", json!({"key": k.to_id()}));
-    for tab in [crate::RibbonTab::Home, crate::RibbonTab::SendReceive, crate::RibbonTab::View] {
+    for tab in [crate::RibbonTab::Home, crate::RibbonTab::SendReceive, crate::RibbonTab::Folder, crate::RibbonTab::View] {
         a.ui.tab = tab;
         check(&mut a, &format!("{tab:?}"));
     }
@@ -194,7 +194,8 @@ fn esc_leaves_a_file_page_field_before_the_page() {
 }
 
 /// The ribbon's buttons that open a menu (To-Do bar in Mail's View tab, Current View and Arrange
-/// By in Tasks') show their icon and their name, as the other big buttons do, not a bare arrow.
+/// By in Tasks' Home) show their icon and their name, as the other big buttons do, not a bare
+/// arrow.
 #[test]
 fn the_ribbons_menu_buttons_show_their_names() {
     let (mut a, dir) = app("ribbon-menu-names");
@@ -216,7 +217,7 @@ fn the_ribbons_menu_buttons_show_their_names() {
     let mail = drawn(&mut a, &ctx);
     assert!(mail.iter().any(|t| t == "To-Do bar"), "{mail:?}");
     a.run("view.module", json!({"name": "tasks"}));
-    a.ui.tab = crate::RibbonTab::View;
+    a.ui.tab = crate::RibbonTab::Home;
     let tasks = drawn(&mut a, &ctx);
     assert!(tasks.iter().any(|t| t == "Current View") && tasks.iter().any(|t| t == "Arrange By"), "{tasks:?}");
     let _ = std::fs::remove_dir_all(dir);

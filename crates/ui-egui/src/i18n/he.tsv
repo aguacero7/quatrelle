@@ -2556,3 +2556,15 @@ presence	Offline	לא מחובר
 	Ask the language model set in Options to translate this message into the interface's language	בקש ממודל השפה שהוגדר באפשרויות לתרגם הודעה זו לשפת הממשק
 	Ask the language model set in Options to translate this message	בקש ממודל השפה באפשרויות לתרגם הודעה זו
 	Ask the language model set in Options to translate it into the interface's language	בקש ממודל השפה באפשרויות לתרגם אותו לשפת הממשק
+	Move folder	העבר תיקייה
+	Delete folder	מחק תיקייה
+	Run rules	הפעלת כללים
+	Run the rules that are on over the mail already in this folder	הפעלת הכללים הפעילים על הדואר שכבר נמצא בתיקייה זו
+	Folder properties	מאפייני תיקייה
+	Properties	מאפיינים
+	Reminders window	חלון התזכורות
+	No reminder is due	אין תזכורות ממתינות
+	Close all items	סגירת כל הפריטים
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	סגירת החלונות של ההודעות, של המקור שלהן ושל הודעות שנקראות בנפרד; הודעה שנכתבת שואלת קודם
+	Window	חלון
+	Task list	רשימת משימות

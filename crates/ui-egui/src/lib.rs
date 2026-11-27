@@ -155,6 +155,9 @@ impl RibbonGroups {
 pub enum RibbonTab {
     Home,
     SendReceive,
+    /// The folder shown, as Outlook's Folder tab: in Mail, a folder's own actions (those of its
+    /// right-click menu in the folder pane); in the Calendar, People and Tasks, their folders'.
+    Folder,
     View,
     /// While searching, as Outlook's Search tab: the scope, terms to narrow it, Close Search.
     Search,

@@ -119,6 +119,30 @@ impl TasksUi {
         self.draft = Some(String::new());
         self.draft_focus = true;
     }
+
+    /// The My Tasks list shown (`todo`: the To-Do List).
+    pub(crate) fn list_shown(&self) -> &str {
+        list_of(self)
+    }
+
+    /// Show the My Tasks list `id`, nothing picked in it.
+    pub(crate) fn show_list(&mut self, id: &str) {
+        self.list = id.to_string();
+        self.selected = None;
+        self.form = None;
+    }
+}
+
+/// A My Tasks list's name: the two fixed ones through the catalogs, an account's or a mailbox's
+/// as it is.
+pub(crate) fn list_name(list: &quatrelle_engine::TaskList) -> String {
+    if list.id == "todo" {
+        tl!("To-Do List").to_string()
+    } else if list.archive {
+        i18n::tc("folder", "Online Archive").to_string()
+    } else {
+        list.name.clone()
+    }
 }
 
 /// The My Tasks list Tasks shows (empty: the To-Do List).
@@ -136,19 +160,9 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, _acts: &mut Vec<Action>) 
     let chosen = list_of(&st.tasks).to_string();
     for list in &lists {
         let picked = list.id == chosen;
-        // The two fixed names go through the catalogs; an account's or a mailbox's stays as is.
-        let name = if list.id == "todo" {
-            tl!("To-Do List").to_string()
-        } else if list.archive {
-            i18n::tc("folder", "Online Archive").to_string()
-        } else {
-            list.name.clone()
-        };
-        let resp = ui.selectable_label(picked, RichText::new(name).color(t.text));
+        let resp = ui.selectable_label(picked, RichText::new(list_name(list)).color(t.text));
         if resp.clicked() {
-            st.tasks.list = list.id.clone();
-            st.tasks.selected = None;
-            st.tasks.form = None;
+            st.tasks.show_list(&list.id);
         }
         if list.read_only {
             resp.on_hover_text(tl!("Read-only: this list is read on the server"));

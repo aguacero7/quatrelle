@@ -2559,3 +2559,15 @@ presence	Offline	오프라인
 	Ask the language model set in Options to translate this message into the interface's language	옵션에 설정된 언어 모델에 이 메시지를 인터페이스 언어로 번역해 달라고 요청합니다
 	Ask the language model set in Options to translate this message	옵션의 언어 모델에 이 메시지 번역을 요청합니다
 	Ask the language model set in Options to translate it into the interface's language	옵션의 언어 모델에 그것을 인터페이스 언어로 번역해 달라고 요청합니다
+	Move folder	폴더 이동
+	Delete folder	폴더 삭제
+	Run rules	규칙 실행
+	Run the rules that are on over the mail already in this folder	이 폴더에 이미 있는 메일에 켜져 있는 규칙을 적용합니다
+	Folder properties	폴더 속성
+	Properties	속성
+	Reminders window	미리 알림 창
+	No reminder is due	알릴 미리 알림이 없습니다
+	Close all items	모든 항목 닫기
+	Close the windows of messages, of their sources and of messages read apart; a message being written asks first	메시지, 그 원본, 따로 연 메시지의 창을 닫습니다. 작성 중인 메시지는 먼저 묻습니다
+	Window	창
+	Task list	작업 목록

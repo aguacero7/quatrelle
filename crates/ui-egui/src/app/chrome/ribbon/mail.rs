@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
+// Copyright (c) 2026 Didier Gaudin
+//! Mail's ribbon: Home, Folder (the folder open, acted on as its right-click menu in the folder
+//! pane does), View and, while searching, Search.
+
+use quatrelle_engine::View;
+use quatrelle_engine::model::{Folder, FolderRole};
+
+use super::*;
+
+/// Home: new mail, deleting, moving, answering, Quick Steps, tags and finding.
+pub(super) fn home(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    let enabled = |id: &str| can_run(s, id);
+    if widgets::big_accent(ui, Icon::NewMail, "New mail", &t, enabled("mail.new")).on_hover_text(tl!("New mail (Ctrl+N)")).clicked() {
+        acts.push(Action::Run("mail.new", json!({})));
+    }
+    // New items of other kinds, as Outlook's New Email drop-down.
+    let r = widgets::big_more(ui, "New items", &t);
+    egui::Popup::menu(&r).show(|ui| {
+        if ui.button(tl!("Email message")).clicked() {
+            acts.push(Action::Run("mail.new", json!({})));
+            ui.close();
+        }
+        if ui.button(tl!("Event")).clicked() {
+            acts.push(Action::Dialog(Dialog::new_event(s, None)));
+            ui.close();
+        }
+        if ui.button(tl!("Contact")).clicked() {
+            acts.push(Action::Dialog(Dialog::new_contact()));
+            ui.close();
+        }
+    });
+    groups.end(ui, &t, "New");
+    if widgets::big_button(ui, Icon::Delete, "Delete", &t, enabled("mail.delete")).on_hover_text(tl!("Delete (Del)")).clicked() {
+        acts.push(Action::DeleteMail { for_good: false });
+    }
+    // Ignore the conversation, as Outlook's Delete drop-down.
+    let r = widgets::big_more(ui, "More delete options", &t);
+    egui::Popup::menu(&r).show(|ui| {
+        let ignoring = !s.selection.is_empty() && s.selected_iter().all(|m| s.is_ignored(m));
+        let label = if ignoring { "Stop ignoring the conversation" } else { "Ignore the conversation" };
+        if ui
+            .add_enabled(enabled("mail.ignore"), egui::Button::new(tl!(label)))
+            .on_hover_text(tl!("Its messages, and replies that arrive later, go to Deleted Items"))
+            .clicked()
+        {
+            acts.push(Action::Run("mail.ignore", json!({})));
+            ui.close();
+        }
+        // Clean Up: what a later reply quotes in full goes to Deleted Items.
+        ui.separator();
+        let tip = tl!("Messages quoted in full by a later reply go to Deleted Items");
+        if ui.add_enabled(enabled("mail.cleanUp"), egui::Button::new(tl!("Clean up conversation"))).on_hover_text(tip).clicked() {
+            acts.push(Action::Run("mail.cleanUp", json!({})));
+            ui.close();
+        }
+        if ui.add_enabled(enabled("folder.cleanUp") && !s.view_read_only(), egui::Button::new(tl!("Clean up folder"))).on_hover_text(tip).clicked() {
+            acts.push(Action::Run("folder.cleanUp", json!({})));
+            ui.close();
+        }
+    });
+    if widgets::big_button(ui, Icon::Archive, "Archive", &t, enabled("mail.archive")).on_hover_text(tl!("Archive (Backspace)")).clicked() {
+        acts.push(Action::Run("mail.archive", json!({})));
+    }
+    let in_junk = s.view_role() == Some(quatrelle_engine::model::FolderRole::Junk);
+    let (jid, jl) = if in_junk { ("mail.notJunk", "Not junk") } else { ("mail.junk", "Report junk") };
+    if widgets::big_button(ui, Icon::Junk, jl, &t, enabled(jid)).clicked() {
+        acts.push(Action::Run(jid, json!({})));
+    }
+    // The Junk drop-down: the sender's lists, as Outlook's.
+    let r = widgets::big_more(ui, "Junk options", &t);
+    egui::Popup::menu(&r).show(|ui| junk_menu(ui, s, acts));
+    groups.end(ui, &t, "Delete");
+    if widgets::big_button(ui, Icon::Move, "Move to", &t, enabled("mail.move")).on_hover_text(tl!("Move to a folder (Ctrl+Shift+V)")).clicked() {
+        acts.push(Action::Dialog(Dialog::move_to()));
+    }
+    groups.end(ui, &t, "Move");
+    for (id, icon, label, tip) in [
+        ("mail.reply", Icon::Reply, "Reply", "Reply (Ctrl+R)"),
+        ("mail.replyAll", Icon::ReplyAll, "Reply all", "Reply all (Ctrl+Shift+R)"),
+        ("mail.forward", Icon::Forward, "Forward", "Forward (Ctrl+F)"),
+    ] {
+        if widgets::big_button(ui, icon, label, &t, enabled(id)).on_hover_text(tl!(tip)).clicked() {
+            acts.push(Action::Run(id, json!({})));
+        }
+    }
+    groups.end(ui, &t, "Respond");
+    // Quick Steps: each done to the selection in one click (Ctrl+Shift+1…9).
+    let r = widgets::big_button(ui, Icon::Steps, "Quick steps", &t, true);
+    egui::Popup::menu(&r).show(|ui| quick_steps_menu(ui, s, acts));
+    groups.end(ui, &t, "Quick steps");
+    let first = s.first_selected();
+    let first_unread = first.is_some_and(|m| !m.flags.seen);
+    let (ricon, rlabel) = if first_unread { (Icon::Read, "Mark read") } else { (Icon::Unread, "Mark unread") };
+    if widgets::big_button(ui, ricon, rlabel, &t, enabled("mail.toggleRead")).on_hover_text("Read / Unread (Ctrl+Q / Ctrl+U)").clicked() {
+        acts.push(Action::Run("mail.toggleRead", json!({})));
+    }
+    if widgets::big_button(ui, Icon::Flag, "Flag", &t, enabled("mail.flag") && !s.selection.is_empty())
+        .on_hover_text(tl!("Flag / Unflag (Insert)"))
+        .clicked()
+    {
+        acts.push(Action::Run("mail.flag", json!({})));
+    }
+    // Follow Up: when it's due, as Outlook's flag drop-down.
+    let r = widgets::big_more(ui, "Follow up", &t);
+    egui::Popup::menu(&r).show(|ui| organize::follow_up_menu(ui, s, &t, acts, None));
+    let sel = !s.selection.is_empty();
+    let r = widgets::big_button(ui, Icon::Tag, "Categorize", &t, sel);
+    egui::Popup::menu(&r).show(|ui| organize::categorize_menu(ui, s, &t, acts));
+    let pinned = first.is_some_and(|m| m.flags.pinned());
+    if widgets::big_button(ui, Icon::Pin, if pinned { "Unpin" } else { "Pin" }, &t, sel).clicked() {
+        acts.push(Action::Run("mail.pin", json!({"on": !pinned})));
+    }
+    let r = widgets::big_button(ui, Icon::Clock, "Snooze", &t, sel);
+    egui::Popup::menu(&r).show(|ui| organize::snooze_menu(ui, s, &t, acts));
+    groups.end(ui, &t, "Tags");
+    // Show only some mail, as Outlook's Filter Email.
+    let r = widgets::big_button(ui, Icon::Funnel, "Filter", &t, true);
+    egui::Popup::menu(&r).show(|ui| {
+        for f in quatrelle_engine::ListFilter::EVERY {
+            if ui.selectable_label(s.filter == f, tl!(f.label())).clicked() {
+                acts.push(Action::Run("list.filter", json!({"value": f.code()})));
+                ui.close();
+            }
+        }
+    });
+    // Traduction, as Outlook's Find group has it: greyed out without a
+    // language model in Options (the command's own `when`).
+    if widgets::big_button(ui, Icon::Language, "Translate", &t, enabled("assistant.translate"))
+        .on_hover_text(tl!("Ask the language model set in Options to translate this message"))
+        .clicked()
+    {
+        acts.push(Action::Run("assistant.translate", json!({})));
+    }
+    groups.last(ui, &t, "Find");
+}
+
+/// Folder: the folder open, acted on with the commands and dialogs of its right-click menu in the
+/// folder pane (`nav.rs`), and greyed out as that menu leaves them out. A new folder (in the
+/// account shown) and a new Search Folder are there whatever is open; the rest wants a folder.
+pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    let enabled = |id: &str| can_run(s, id);
+    // Another mailbox opened in the account: its folders are its owner's (Exchange moves them
+    // within that mailbox), and its top folder's menu only closes it.
+    let owner = |f: &Folder| s.account(&f.account).and_then(|a| a.config.folder_owner(&f.path)).map(str::to_string);
+    let open = match &s.view {
+        View::Folder { account, folder } => s.folder(account, folder),
+        _ => None,
+    }
+    .filter(|f| owner(f).is_none_or(|o| !o.eq_ignore_ascii_case(&f.path)));
+    // Renamed, moved or deleted: the user's own folders, not the online archive's.
+    let own = open.filter(|f| !f.is_fixed() && owner(f).is_none() && !f.archive);
+    let account = open.map(|f| f.account.clone()).or_else(|| s.current_account().map(|a| a.config.id.clone()));
+    // In the folder open (as Outlook's New Folder starts), else at the account's top.
+    if widgets::big_button(ui, Icon::Folder, "New folder", &t, account.is_some()).clicked()
+        && let Some(account) = &account
+    {
+        let parent = open.filter(|f| !f.archive).map(|f| f.path.as_str());
+        acts.push(Action::Dialog(Dialog::new_folder(account, parent)));
+    }
+    if widgets::big_button(ui, Icon::Search, "New Search Folder", &t, !s.accounts.is_empty()).clicked() {
+        acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))));
+    }
+    groups.end(ui, &t, "New");
+    if widgets::big_button(ui, Icon::Rename, "Rename folder", &t, own.is_some()).clicked()
+        && let Some(f) = own
+    {
+        acts.push(Action::Dialog(Dialog::rename_folder(f)));
+    }
+    if widgets::big_button(ui, Icon::Move, "Move folder", &t, own.is_some()).clicked()
+        && let Some(f) = own
+    {
+        acts.push(Action::Dialog(Dialog::move_folder(f)));
+    }
+    if widgets::big_button(ui, Icon::Delete, "Delete folder", &t, own.is_some()).clicked()
+        && let Some(f) = own
+    {
+        acts.push(Action::Dialog(Dialog::delete_folder(s, f)));
+    }
+    groups.end(ui, &t, "Actions");
+    let mail = open.filter(|f| f.selectable);
+    // The folder's own list, as its menu does it (the list may hold a search's results).
+    if widgets::big_button(ui, Icon::Read, "Mark all as read", &t, mail.is_some() && enabled("mail.markAllRead")).clicked()
+        && let Some(f) = mail
+    {
+        acts.push(Action::Run("folder.open", json!({"account": f.account, "folder": f.path})));
+        acts.push(Action::Run("mail.markAllRead", json!({})));
+    }
+    // Delete All, as Outlook's: Deleted Items and Junk are emptied for good, any other folder's
+    // mail goes to Deleted Items; asked first.
+    let changeable = mail.filter(|f| !f.archive);
+    if widgets::big_button(ui, Icon::Delete, "Delete all", &t, changeable.is_some()).clicked()
+        && let Some(f) = changeable
+    {
+        acts.push(Action::Dialog(Dialog::ConfirmEmpty {
+            account: f.account.clone(),
+            folder: f.path.clone(),
+            name: crate::i18n::folder(f),
+            for_good: matches!(f.look(), FolderRole::Trash | FolderRole::Junk),
+            exchange: crate::dialogs::is_exchange(s, &f.account),
+        }));
+    }
+    // The rules that are on, over the mail already in this folder: one, or all of them.
+    let rules_on = s.rules.iter().any(|r| r.enabled);
+    let r = widgets::big_button(ui, Icon::MailRules, "Run rules", &t, rules_on && changeable.is_some())
+        .on_hover_text(tl!("Run the rules that are on over the mail already in this folder"));
+    if let Some(f) = changeable {
+        egui::Popup::menu(&r).show(|ui| {
+            for (i, rule) in s.rules.iter().enumerate().filter(|(_, r)| r.enabled) {
+                let name = if rule.name.trim().is_empty() { tl!("Untitled") } else { rule.name.as_str() };
+                if ui.button(name).clicked() {
+                    acts.push(Action::Run("rules.run", json!({"index": i, "account": f.account, "folder": f.path})));
+                    ui.close();
+                }
+            }
+            ui.separator();
+            if ui.button(tl!("Run all")).clicked() {
+                acts.push(Action::Run("rules.run", json!({"account": f.account, "folder": f.path})));
+                ui.close();
+            }
+        });
+    }
+    let tip = tl!("Messages quoted in full by a later reply go to Deleted Items");
+    if widgets::big_button(ui, Icon::Ignore, "Clean up folder", &t, enabled("folder.cleanUp") && !s.view_read_only()).on_hover_text(tip).clicked() {
+        acts.push(Action::Run("folder.cleanUp", json!({})));
+    }
+    // What the server keeps of the mail deleted for good, for the account's mailbox.
+    let blocked = account.as_deref().and_then(|a| crate::dialogs::recover_blocked(s, a));
+    let r = widgets::big_button(ui, Icon::Undo, "Recover deleted items", &t, account.is_some() && blocked.is_none());
+    let r = match blocked {
+        Some(why) => r.on_hover_text(why),
+        None => r,
+    };
+    if r.clicked()
+        && let Some(account) = &account
+    {
+        crate::dialogs::open_recovery(account, acts);
+    }
+    groups.end(ui, &t, "Clean up");
+    let favorite = open.is_some_and(|f| s.favorites().iter().any(|r| r.account == f.account && r.folder == f.path));
+    if widgets::big_button(ui, Icon::Star, if favorite { "Remove from Favorites" } else { "Show in Favorites" }, &t, open.is_some()).clicked()
+        && let Some(f) = open
+    {
+        acts.push(Action::Run("folder.favorite", json!({"account": f.account, "folder": f.path, "on": !favorite})));
+    }
+    groups.end(ui, &t, "Favorites");
+    // Exchange's archive and retention policies, where the server offers them for this folder.
+    let policy = open.filter(|f| owner(f).is_none() && f.mailbox.is_none() && f.selectable && s.offers_policy(&f.account, &f.path));
+    let r = widgets::big_button(ui, Icon::Clock, "Policy", &t, policy.is_some());
+    if let Some(f) = policy {
+        egui::Popup::menu(&r).show(|ui| {
+            crate::panes::policy::policy_parts(ui, s, acts, crate::panes::policy::PolicyFor::Folder(&f.account, &f.path));
+        });
+    }
+    // Its size and how many items it holds.
+    if widgets::big_button(ui, Icon::Info, "Folder properties", &t, open.is_some()).clicked()
+        && let Some(f) = open
+    {
+        acts.push(Action::Dialog(Dialog::folder_properties(s, f)));
+    }
+    groups.last(ui, &t, "Properties");
+}
+
+/// Search, while searching: where to look, terms to narrow it, Close Search.
+pub(super) fn search(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    let query = s.search.as_ref().map(|(q, _)| q.clone()).unwrap_or_else(|| st.search_text.clone());
+    let current = s.search.as_ref().map_or(s.prefs.search_scope, |(_, scope)| *scope);
+    for pair in [[SearchScope::All, SearchScope::Mailbox], [SearchScope::Current, SearchScope::Subfolders]] {
+        widgets::stack(ui, |ui| {
+            for scope in pair {
+                if ui.radio(scope == current, scope_label(scope)).clicked() && scope != current {
+                    acts.push(Action::Run("search.run", json!({"query": query, "scope": scope.code()})));
+                }
+            }
+        });
+    }
+    groups.end(ui, &t, "Look in");
+    // Terms to type a name after: put in the box, ready for it.
+    for (icon, label, term) in [(Icon::Person, "From", "from:"), (Icon::Send, "Sent To", "to:"), (Icon::Read, "Subject", "subject:")] {
+        if widgets::big_button(ui, icon, label, &t, true).clicked() {
+            let text = &mut st.search_text;
+            if !text.is_empty() && !text.ends_with(' ') {
+                text.push(' ');
+            }
+            text.push_str(term);
+            st.focus_search = true;
+            st.search_cursor_end = true;
+        }
+    }
+    // Terms that narrow at once: on, or off again.
+    for (icon, label, term) in [
+        (Icon::Attach, "Has Attachments", "has:attachment"),
+        (Icon::Unread, "Unread", "is:unread"),
+        (Icon::Tag, "Categorized", "is:categorized"),
+        (Icon::Flag, "Flagged", "is:flagged"),
+        (Icon::Warning, "Important", "is:important"),
+        (Icon::Send, "Awaiting reply", "is:awaiting"),
+    ] {
+        let words: Vec<&str> = query.split_whitespace().collect();
+        let on = words.iter().any(|w| w.eq_ignore_ascii_case(term));
+        if widgets::big_toggle(ui, icon, label, &t, on).clicked() {
+            let q = if on {
+                words.iter().filter(|w| !w.eq_ignore_ascii_case(term)).copied().collect::<Vec<_>>().join(" ")
+            } else if query.trim().is_empty() {
+                term.to_string()
+            } else {
+                format!("{} {term}", query.trim_end())
+            };
+            st.search_text = q.clone();
+            if q.trim().is_empty() {
+                acts.push(Action::Run("search.clear", json!({})));
+            } else {
+                acts.push(Action::Run("search.run", json!({"query": q, "scope": current.code()})));
+            }
+        }
+    }
+    groups.end(ui, &t, "Refine");
+    if widgets::big_button(ui, Icon::Close, "Close Search", &t, true).clicked() {
+        acts.push(Action::Run("search.clear", json!({})));
+        st.search_text.clear();
+        st.tab = RibbonTab::Home;
+    }
+    groups.last(ui, &t, "Close");
+}
+
+/// View: Layout and Window, as every module's View has them, and Mail's own groups (its
+/// messages, their arrangement, the theme).
+pub(super) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    shared::layout(s, st, ui, acts);
+    groups.end(ui, &t, "Layout");
+    // Messages: small boxes stacked, as Outlook's.
+    widgets::stack(ui, |ui| {
+        for (on, label, tip, id) in [
+            (s.prefs.conversations, "Conversations", "Group messages by conversation", "view.conversations"),
+            (s.prefs.show_preview, "Message preview", "", "view.preview"),
+            (s.prefs.focused_inbox, "Focused Inbox", "Put newsletters and automatic mail in Other", "view.focused"),
+        ] {
+            let mut v = on;
+            let r = ui.checkbox(&mut v, tl!(label));
+            let r = if tip.is_empty() { r } else { r.on_hover_text(tl!(tip)) };
+            if r.clicked() {
+                acts.push(Action::Run(id, json!({})));
+            }
+        }
+    });
+    widgets::stack(ui, |ui| {
+        // All mail without its formatting; one message's More actions (⋯)
+        // switch that message alone.
+        let mut plain = !s.prefs.show_html;
+        if ui.checkbox(&mut plain, tl!("Plain text")).on_hover_text(tl!("Show mail without its formatting")).clicked() {
+            acts.push(Action::Run("view.html", json!({"on": !plain})));
+        }
+    });
+    groups.end(ui, &t, "Messages");
+    widgets::stack(ui, |ui| {
+        let r = ui.button(tf!("Arrange by: {field}", field = tl!(s.prefs.arrange.label())));
+        egui::Popup::menu(&r).show(|ui| list::arrange_menu(ui, s, acts));
+        let mut v = s.prefs.reverse_sort;
+        if ui.checkbox(&mut v, tl!("Reverse sort")).clicked() {
+            acts.push(Action::Run("view.reverseSort", json!({})));
+        }
+    });
+    groups.end(ui, &t, "Arrangement");
+    shared::window(s, st, ui, acts);
+    groups.end(ui, &t, "Window");
+    widgets::stack(ui, |ui| {
+        for (v, label) in [(None, "System"), (Some(false), "Light"), (Some(true), "Dark")] {
+            if ui.radio(st.dark == v, tl!(label)).clicked() {
+                acts.push(Action::SetDark(v));
+            }
+        }
+    });
+    groups.last(ui, &t, "Theme");
+}
