@@ -8,7 +8,16 @@ use super::*;
 /// A person, in the order EWS wants a contact's fields.
 pub(super) fn contact_xml(c: &Card) -> String {
     let [middle, prefix, suffix] = c.name_extras();
-    let mut x = format!("<t:Contact><t:Body BodyType=\"Text\">{}</t:Body>", esc(&c.note));
+    // The item's own fields first, in the schema's order: its sensitivity, its notes, its
+    // categories, then its extended properties.
+    let sensitivity = if c.private { "Private" } else { "Normal" };
+    let mut x = format!("<t:Contact><t:Sensitivity>{sensitivity}</t:Sensitivity><t:Body BodyType=\"Text\">{}</t:Body>", esc(&c.note));
+    let categories = quatrelle_model::vcard::card_categories(c.categories.iter().map(String::as_str));
+    if !categories.is_empty() {
+        let list: String = categories.iter().map(|n| format!("<t:String>{}</t:String>", esc(n))).collect();
+        x.push_str(&format!("<t:Categories>{list}</t:Categories>"));
+    }
+    x.push_str(&flag_xml(c.flag.as_ref()));
     // The prefix has no field of its own to write (Exchange gives it back in `CompleteName`): it
     // is its MAPI property, as Outlook keeps it.
     if !prefix.is_empty() {
@@ -126,6 +135,53 @@ pub(super) fn contact_xml(c: &Card) -> String {
     x
 }
 
+/// A contact's follow-up flag as Outlook keeps it on the item ([MS-OXOFLAG] 2.2.1):
+/// `PidTagFlagStatus` (2 flagged, 1 done), `PidTagFollowupIcon` (6, the red flag) while it's
+/// open, and the day it's due as the task's start and due dates (the day's floating midnight).
+fn flag_xml(flag: Option<&ContactFlag>) -> String {
+    let Some(f) = flag else { return String::new() };
+    let prop = |uri: &str, v: &str| format!("<t:ExtendedProperty>{uri}<t:Value>{v}</t:Value></t:ExtendedProperty>");
+    let mut x = prop(FLAG_STATUS, if f.done { "1" } else { "2" });
+    if !f.done {
+        x.push_str(&prop(FOLLOWUP_ICON, "6"));
+    }
+    if quatrelle_model::job::is_day(&f.due) {
+        let day = format!("{}T00:00:00Z", f.due);
+        x.push_str(&prop(TASK_START, &day));
+        x.push_str(&prop(TASK_DUE, &day));
+    }
+    x
+}
+
+/// The flag's properties, as EWS names them.
+const FLAG_STATUS: &str = r#"<t:ExtendedFieldURI PropertyTag="0x1090" PropertyType="Integer"/>"#;
+const FOLLOWUP_ICON: &str = r#"<t:ExtendedFieldURI PropertyTag="0x1095" PropertyType="Integer"/>"#;
+const TASK_START: &str = r#"<t:ExtendedFieldURI DistinguishedPropertySetId="Task" PropertyId="33028" PropertyType="SystemTime"/>"#;
+const TASK_DUE: &str = r#"<t:ExtendedFieldURI DistinguishedPropertySetId="Task" PropertyId="33029" PropertyType="SystemTime"/>"#;
+
+/// What a contact is read with, besides all its properties: its flag and the day it's due.
+pub(super) const CONTACT_FIELDS: &str = concat!(
+    r#"<t:ExtendedFieldURI PropertyTag="0x1090" PropertyType="Integer"/>"#,
+    r#"<t:ExtendedFieldURI DistinguishedPropertySetId="Task" PropertyId="33029" PropertyType="SystemTime"/>"#
+);
+
+/// A contact's flag as the item carries it (a status other than flagged or done is none).
+fn flag_of(it: &El) -> Option<ContactFlag> {
+    let done = match crate::ews::extended(it, "0x1090")? {
+        2 => false,
+        1 => true,
+        _ => return None,
+    };
+    let due = crate::ews::lid_time(it, "Task", 33029);
+    let due = if due > 0 {
+        let (y, m, d) = quatrelle_model::dates::civil_from_days(due.div_euclid(86_400));
+        format!("{y:04}-{m:02}-{d:02}")
+    } else {
+        String::new()
+    };
+    Some(ContactFlag { due, done })
+}
+
 /// PidTagDisplayNamePrefix (a contact's `Dr.`), which EWS has no field to set.
 const NAME_PREFIX: &str = r#"<t:ExtendedFieldURI PropertyTag="0x3A45" PropertyType="String"/>"#;
 
@@ -222,6 +278,11 @@ pub fn card_of(it: &El) -> Option<Card> {
         addresses,
         birthday: day_of("Birthday"),
         photo: None,
+        categories: quatrelle_model::vcard::card_categories(
+            it.child("Categories").map(|c| c.children("String").map(|s| s.text.as_str()).collect::<Vec<_>>()).unwrap_or_default(),
+        ),
+        private: matches!(private_kind(it), Some(PrivateKind::Private | PrivateKind::Confidential)),
+        flag: flag_of(it),
         ..Default::default()
     };
     // Its middle name and suffix have fields; its prefix is in the complete name Exchange makes.

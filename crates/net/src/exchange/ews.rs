@@ -695,7 +695,7 @@ pub(crate) fn is_tag(said: &str, tag: &str) -> bool {
 }
 
 /// An extended property's value.
-fn extended(it: &El, tag: &str) -> Option<i64> {
+pub(crate) fn extended(it: &El, tag: &str) -> Option<i64> {
     it.children("ExtendedProperty")
         .find(|p| p.child("ExtendedFieldURI").and_then(|u| u.attr("PropertyTag")).is_some_and(|t| is_tag(t, tag)))
         .and_then(|p| p.text_of("Value"))
@@ -732,7 +732,7 @@ fn extended_lid<'a>(it: &'a El, set: &str, id: u32) -> Option<&'a str> {
 
 /// A `SystemTime` property as Unix seconds: one that isn't a time, before 1970 or past MAPI's
 /// "none" (4501) is none, as a follow-up date that isn't one is ignored.
-fn lid_time(it: &El, set: &str, id: u32) -> i64 {
+pub(crate) fn lid_time(it: &El, set: &str, id: u32) -> i64 {
     let none = quatrelle_model::dates::days_from_civil(4501, 1, 1).saturating_mul(86_400);
     extended_lid(it, set, id).and_then(jmap::utc_date).filter(|t| *t > 0 && *t < none).unwrap_or(0)
 }

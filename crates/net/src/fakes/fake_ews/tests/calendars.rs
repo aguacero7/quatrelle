@@ -6,6 +6,7 @@
 use super::*;
 
 mod cancelled;
+mod contact_folders;
 mod contacts;
 mod files;
 mod group_moves;

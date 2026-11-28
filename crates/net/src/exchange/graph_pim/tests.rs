@@ -128,6 +128,14 @@ fn events_and_contacts_both_ways() {
     let sent = card_json(&named);
     assert_eq!((sent["middleName"].as_str(), sent["title"].as_str(), sent["generation"].as_str()), (Some("Marie"), Some("Dr."), Some("Jr.")));
     assert_eq!((sent["givenName"].as_str(), sent["surname"].as_str()), (Some("Zoe"), Some("Park")));
+    // Its categories, both ways, a stranger's list bounded.
+    let many: Vec<String> = (0..300).map(|i| format!("c{i}")).collect();
+    let tagged = card_of(&json!({"id": "C3", "displayName": "Ana", "categories": ["Golf", "golf", " ", "x".repeat(900), many]})).unwrap();
+    assert_eq!(tagged.categories.first().map(String::as_str), Some("Golf"));
+    assert_eq!(tagged.categories.get(1).map(|c| c.chars().count()), Some(quatrelle_model::vcard::MAX_CATEGORY_CHARS));
+    let tagged = card_of(&json!({"id": "C4", "displayName": "Ana", "categories": many})).unwrap();
+    assert_eq!(tagged.categories.len(), quatrelle_model::vcard::MAX_CARD_CATEGORIES);
+    assert_eq!(card_json(&tagged)["categories"].as_array().map(Vec::len), Some(quatrelle_model::vcard::MAX_CARD_CATEGORIES));
 }
 
 #[test]

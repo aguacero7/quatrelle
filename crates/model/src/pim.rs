@@ -9,12 +9,14 @@ use serde::{Deserialize, Serialize};
 use crate::ical::CalEvent;
 use crate::vcard::Card;
 
+pub mod books;
 pub mod files;
 pub mod markdown;
 pub mod scheduling;
 pub mod tasks;
 pub mod teams;
 
+pub use books::{BOOK_NAME_CHARS, BookChange, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
 pub use tasks::{DueGroup, StoredTask, Task, TaskStatus};
 
 /// The id of a calendar or address book that lives on this computer only.
@@ -400,6 +402,9 @@ pub struct Pim {
     pub books: Vec<BookInfo>,
     #[serde(default)]
     pub cards: Vec<StoredCard>,
+    /// Address books made, renamed or deleted here, for the next sync to do on the server.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub book_changes: Vec<BookChange>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deleted: Vec<Tombstone>,
     /// Appointments, tasks, notes and contacts deleted here that the server hadn't stored yet as
@@ -533,6 +538,10 @@ pub struct DavSync {
     pub cards: Vec<StoredCard>,
     pub synced_books: Vec<String>,
     pub unchanged_books: Vec<String>,
+    /// The changes to address books done on the server ([`Pim::book_changes`]), or that it
+    /// refused for good (said in `errors`): no longer waiting.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub book_changes_done: Vec<BookChange>,
     /// Items read again unchanged (their etag matched).
     pub kept: Vec<String>,
     /// Changes stored on the server, with their new addresses and etags.

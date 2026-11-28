@@ -29,6 +29,18 @@ pub struct Data {
     pub homes_at: String,
     /// Put before the collections' hrefs in their home's listing.
     pub collections_at: String,
+    /// The address books besides [`BOOK`] (made by `MKCOL`), by path, with their names.
+    pub books: BTreeMap<String, String>,
+    /// [`BOOK`]'s name when a `PROPPATCH` changed it.
+    pub book_name: Option<String>,
+    /// What `MKCOL`, `PROPPATCH` and a collection's `DELETE` answer instead (a status line).
+    pub refuse_books: Option<String>,
+}
+
+/// The `displayname` a request's body sets.
+fn displayname(body: &str) -> String {
+    let raw = body.split("<d:displayname>").nth(1).and_then(|x| x.split("</d:displayname>").next()).unwrap_or_default();
+    raw.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 }
 
 impl Data {
@@ -140,30 +152,65 @@ pub fn serve() -> Server {
                     respond(&mut s, "207 Multi-Status", &[], &multistatus(&[response("/dav/principals/me/", &props)]));
                 }
                 ("PROPFIND", "/dav/cal/" | "/dav/card/") => {
-                    let (kind, child, name) =
-                        if path == "/dav/cal/" { ("<c:calendar/>", CAL, "Work") } else { ("<card:addressbook/>", BOOK, "Studio") };
-                    let col = format!(
-                        "<d:resourcetype><d:collection/>{kind}</d:resourcetype><d:displayname>{name}</d:displayname><cs:getctag>{}</cs:getctag><d:current-user-privilege-set><d:privilege><d:write/></d:privilege></d:current-user-privilege-set>",
-                        d.ctag
-                    );
-                    respond(
-                        &mut s,
-                        "207 Multi-Status",
-                        &[],
-                        &multistatus(&[
-                            response(&path, "<d:resourcetype><d:collection/></d:resourcetype>"),
-                            response(&format!("{}{child}", d.collections_at), &col),
-                        ]),
-                    );
+                    let (kind, child, name) = if path == "/dav/cal/" {
+                        ("<c:calendar/>", CAL, "Work".to_string())
+                    } else {
+                        ("<card:addressbook/>", BOOK, d.book_name.clone().unwrap_or_else(|| "Studio".into()))
+                    };
+                    let col = |name: &str| {
+                        format!(
+                            "<d:resourcetype><d:collection/>{kind}</d:resourcetype><d:displayname>{}</d:displayname><cs:getctag>{}</cs:getctag><d:current-user-privilege-set><d:privilege><d:write/></d:privilege></d:current-user-privilege-set>",
+                            esc(name),
+                            d.ctag
+                        )
+                    };
+                    let mut rs = vec![
+                        response(&path, "<d:resourcetype><d:collection/></d:resourcetype>"),
+                        response(&format!("{}{child}", d.collections_at), &col(&name)),
+                    ];
+                    if path == "/dav/card/" {
+                        rs.extend(d.books.iter().map(|(href, name)| response(&format!("{}{href}", d.collections_at), &col(name))));
+                    }
+                    respond(&mut s, "207 Multi-Status", &[], &multistatus(&rs));
                 }
-                ("PROPFIND", p) if p == CAL || p == BOOK => {
+                ("MKCOL" | "PROPPATCH", _) | ("DELETE", _) if d.refuse_books.is_some() && (path.ends_with('/') || method != "DELETE") => {
+                    let status = d.refuse_books.clone().unwrap_or_default();
+                    respond(&mut s, &status, &[], "");
+                }
+                ("MKCOL", p) if p.starts_with("/dav/card/") && p.ends_with('/') => {
+                    if p == BOOK || d.books.contains_key(p) {
+                        respond(&mut s, "405 Method Not Allowed", &[], "");
+                    } else {
+                        let name = displayname(&body);
+                        d.books.insert(p.to_string(), name);
+                        d.ctag += 1;
+                        respond(&mut s, "201 Created", &[], "");
+                    }
+                }
+                ("PROPPATCH", p) if p == BOOK || d.books.contains_key(p) => {
+                    let name = displayname(&body);
+                    if p == BOOK {
+                        d.book_name = Some(name);
+                    } else {
+                        d.books.insert(p.to_string(), name);
+                    }
+                    d.ctag += 1;
+                    respond(&mut s, "207 Multi-Status", &[], &multistatus(&[response(p, "<d:displayname/>")]));
+                }
+                ("DELETE", p) if d.books.contains_key(p) => {
+                    d.books.remove(p);
+                    d.items.retain(|h, _| !h.starts_with(p));
+                    d.ctag += 1;
+                    respond(&mut s, "204 No Content", &[], "");
+                }
+                ("PROPFIND", p) if p == CAL || p == BOOK || d.books.contains_key(p) => {
                     let mut rs = vec![response(p, "<d:resourcetype><d:collection/></d:resourcetype>")];
                     for (href, (etag, _)) in d.items.iter().filter(|(h, _)| h.starts_with(p)) {
                         rs.push(response(href, &format!("<d:getetag>{}</d:getetag><d:resourcetype/>", esc(etag))));
                     }
                     respond(&mut s, "207 Multi-Status", &[], &multistatus(&rs));
                 }
-                ("REPORT", p) if p == CAL || p == BOOK => {
+                ("REPORT", p) if p == CAL || p == BOOK || d.books.contains_key(p) => {
                     let field = if p == CAL { "c:calendar-data" } else { "card:address-data" };
                     let mut rs = Vec::new();
                     for href in body.split("<d:href>").skip(1).filter_map(|x| x.split("</d:href>").next()) {
@@ -454,5 +501,71 @@ mod tests {
         assert!(file.contains(&format!("UID:{}", ical::stored_uid(odd))), "{file}");
         assert!(!file.contains(odd), "no character a line can't hold is written: {file:?}");
         assert!(!file.chars().any(|c| c.is_ascii_control() && !matches!(c, '\t' | '\r' | '\n')), "{file:?}");
+    }
+
+    /// Address books made, renamed and deleted here go to the server first, then the books are
+    /// read as it has them; a contact made in a new one goes into it; one the server refuses is
+    /// given up, said so; one about another site's address, or a book shared with the user, is
+    /// never sent.
+    #[test]
+    fn address_books_are_made_renamed_and_deleted() {
+        use quatrelle_model::pim::{BookChange, StoredCard};
+        let server = serve();
+        let data = server.data.clone();
+        let dav = session(&server, PASSWORD);
+        let book_home = format!("{}/dav/card/", server.base);
+        let mut pim = Pim { carddav_home: Some(book_home.clone()), caldav_home: Some(String::new()), dav_checked: Some(100), ..Default::default() };
+        pim.book_changes.push(BookChange::Create { name: "Clients & <friends>".into() });
+        let first = sync(&dav, USER, "imap.example", &pim, 100, Zone::UTC).unwrap();
+        assert!(first.errors.is_empty(), "{:?}", first.errors);
+        assert_eq!(first.book_changes_done, pim.book_changes, "done, no longer waiting");
+        let books = first.books.clone().unwrap();
+        let made = books.iter().find(|b| b.name == "Clients & <friends>").expect("listed by the same sync").clone();
+        assert!(made.id.starts_with(&book_home) && made.id.contains("/quatrelle-"), "{made:?}");
+        // A contact made in it goes there.
+        pim.books = books;
+        pim.book_changes.clear();
+        let card = Card { uid: "n1".into(), name: "Nina".into(), ..Default::default() };
+        pim.cards.push(StoredCard { book: made.id.clone(), card, dirty: true, ..Default::default() });
+        pim.book_changes.push(BookChange::Rename { book: made.id.clone(), name: "Clients".into() });
+        let second = sync(&dav, USER, "imap.example", &pim, 200, Zone::UTC).unwrap();
+        assert!(second.errors.is_empty(), "{:?}", second.errors);
+        assert!(second.pushed_cards.iter().any(|c| c.href.starts_with(&made.id)), "{:?}", second.pushed_cards);
+        assert!(second.books.as_ref().is_some_and(|b| b.iter().any(|b| b.id == made.id && b.name == "Clients")));
+        // Deleted with its contacts.
+        pim.book_changes = vec![BookChange::Delete { book: made.id.clone() }];
+        pim.cards.clear();
+        let third = sync(&dav, USER, "imap.example", &pim, 300, Zone::UTC).unwrap();
+        assert!(third.errors.is_empty(), "{:?}", third.errors);
+        assert!(third.books.as_ref().is_some_and(|b| !b.iter().any(|b| b.id == made.id)));
+        {
+            let d = data.lock().unwrap();
+            assert!(d.books.is_empty() && !d.items.keys().any(|k| k.starts_with(made.id.trim_start_matches(&server.base))));
+        }
+        // Refused for good: given up, said; another site's address and a shared book never asked.
+        data.lock().unwrap().refuse_books = Some("403 Forbidden".into());
+        pim.books.push(quatrelle_model::pim::BookInfo {
+            id: "https://elsewhere.example/card/x/".into(),
+            name: "X".into(),
+            read_only: false,
+            ctag: String::new(),
+        });
+        pim.book_changes = vec![
+            BookChange::Create { name: "Golf".into() },
+            BookChange::Delete { book: "https://elsewhere.example/card/x/".into() },
+            BookChange::Rename { book: "ews:contacts".into(), name: "Y".into() },
+        ];
+        let before = data.lock().unwrap().log.len();
+        let fourth = sync(&dav, USER, "imap.example", &pim, 400, Zone::UTC).unwrap();
+        assert_eq!(fourth.book_changes_done, pim.book_changes, "each given up");
+        assert_eq!(fourth.errors.len(), 3, "{:?}", fourth.errors);
+        let log = data.lock().unwrap().log[before..].to_vec();
+        assert_eq!(log.iter().filter(|l| l.starts_with("MKCOL")).count(), 1, "{log:?}");
+        assert!(!log.iter().any(|l| l.starts_with("DELETE") || l.starts_with("PROPPATCH")), "{log:?}");
+        // Busy: kept for the next sync.
+        data.lock().unwrap().refuse_books = Some("503 Busy".into());
+        pim.book_changes = vec![BookChange::Create { name: "Golf".into() }];
+        let fifth = sync(&dav, USER, "imap.example", &pim, 500, Zone::UTC).unwrap();
+        assert!(fifth.book_changes_done.is_empty() && fifth.errors.len() == 1, "{:?}", fifth.errors);
     }
 }

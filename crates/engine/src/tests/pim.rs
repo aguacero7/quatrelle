@@ -6,6 +6,7 @@
 use super::*;
 
 mod calendar_sharing;
+mod contact_books;
 mod deleting;
 mod group_order;
 mod notes;

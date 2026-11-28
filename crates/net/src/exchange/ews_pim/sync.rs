@@ -44,6 +44,10 @@ pub fn sync_changes(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
 fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavSync> {
     let mut out = DavSync { caldav_home: Some("ews".into()), carddav_home: Some("ews".into()), checked: now, ..Default::default() };
     let others = |t: &&quatrelle_model::pim::Tombstone| ["contact:", "note:", "task:"].iter().any(|p| t.href.starts_with(p));
+    // Address books made, renamed or deleted here, first: the contacts then go where they are.
+    if !calendars_only {
+        super::contact_folders::apply_changes(c, pim, &mut out)?;
+    }
     let refused = delete_gone(c, pim.deleted.iter().filter(|t| !calendars_only || !others(t)), &mut out);
     push_events(c, pim, &mut out);
     if !calendars_only {
@@ -74,6 +78,11 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
     if !calendars_only {
         let name = folder_name(c, "contacts").unwrap_or_else(|| "Contacts".into());
         read_contacts(c, pim, name, &hrefs(&refused), &mut out)?;
+        // Then the other address books (folders of contacts under it), after the Contacts: new
+        // contacts go to the first.
+        let mut books = out.books.take().unwrap_or_default();
+        super::contact_folders::read_all(c, pim, &mut books, &mut out)?;
+        out.books = Some(books);
     }
     if pim.own_only {
         // The calendar isn't shown: this account's own is enough (the others are read once it is).
@@ -389,14 +398,16 @@ fn push_cards(c: &Client, pim: &Pim, out: &mut DavSync) {
             out.errors.push(format!("{}: {e}", k.card.display()));
             continue;
         }
+        // Into its own address book.
+        let (folder, book) = super::contact_folders::folder_of(&k.book);
         let r = c.call_one(&format!(
-            "<m:CreateItem><m:SavedItemFolderId><t:DistinguishedFolderId Id=\"contacts\"/></m:SavedItemFolderId><m:Items>{}</m:Items></m:CreateItem>",
+            "<m:CreateItem><m:SavedItemFolderId>{folder}</m:SavedItemFolderId><m:Items>{}</m:Items></m:CreateItem>",
             contact_xml(&k.card)
         ));
         match r {
             Ok(m) => {
                 let (id, etag) = new_id(&m);
-                out.pushed_cards.push(StoredCard { book: CONTACTS.into(), href: format!("contact:{id}"), etag, card: k.card.clone(), dirty: false });
+                out.pushed_cards.push(StoredCard { book: book.into(), href: format!("contact:{id}"), etag, card: k.card.clone(), dirty: false });
             }
             Err(x) => out.errors.push(format!("{}: {x}", k.card.display())),
         }

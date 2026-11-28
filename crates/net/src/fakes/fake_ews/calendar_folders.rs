@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! The fake EWS server's calendar folders under the account's Calendar, as Exchange keeps them:
-//! listed (`FindFolder`, deep, under `calendar`), made (`CreateFolder` of a `CalendarFolder`, a
-//! name taken refused), renamed (`UpdateFolder`), deleted into Deleted Items with their
-//! appointments (`DeleteFolder`, the Calendar itself refused); and those the server refuses to
-//! read (`Data::refused_folders`).
+//! The fake EWS server's calendar folders under the account's Calendar, and its contacts folders
+//! under its Contacts, as Exchange keeps them: listed (`FindFolder`, deep), made (`CreateFolder`
+//! of a `CalendarFolder` or a `ContactsFolder`, a name taken refused), renamed (`UpdateFolder`),
+//! deleted into Deleted Items with their items (`DeleteFolder`, the Calendar and the Contacts
+//! themselves refused); and those the server refuses to read (`Data::refused_folders`).
 
 use super::*;
 
@@ -17,9 +17,13 @@ fn err(code: &str) -> String {
 }
 
 impl Data {
-    /// The account's own Calendar folder.
+    /// The account's own Calendar folder, and its Contacts.
     fn own_calendar(&self) -> Option<String> {
-        self.folders.iter().find(|f| f.known.as_deref() == Some("calendar") && f.owner.is_empty()).map(|f| f.id.clone())
+        self.own_known("calendar")
+    }
+
+    fn own_known(&self, known: &str) -> Option<String> {
+        self.folders.iter().find(|f| f.known.as_deref() == Some(known) && f.owner.is_empty()).map(|f| f.id.clone())
     }
 
     /// Every folder under `parent`, at any depth, in the order they were made.
@@ -33,29 +37,39 @@ impl Data {
         self.folders.iter().filter(|f| f.id != parent && ids.contains(&f.id)).cloned().collect()
     }
 
-    /// A folder of appointments (its class one of `IPF.Appointment`'s).
+    /// A folder of appointments or of contacts (its class one of `IPF.Appointment`'s or
+    /// `IPF.Contact`'s).
     fn is_calendar_folder(&self, id: &str) -> bool {
-        self.folders.iter().any(|f| f.id == id && f.class.starts_with("IPF.Appointment"))
+        self.folders.iter().any(|f| f.id == id && (f.class.starts_with("IPF.Appointment") || f.class.starts_with("IPF.Contact")))
     }
 
     /// The operations on calendar folders, answered; `None` for any other, which `route` answers.
     pub(super) fn calendar_folders(&mut self, op: &El) -> Option<Vec<String>> {
         let first = |name: &str| op.child(name).and_then(|p| p.kids.first()).and_then(|f| self.folder_id(f));
         let calendar = self.own_calendar();
+        let contacts = self.own_known("contacts");
+        // The parent asked about, when it's the Calendar or the Contacts.
+        let parent_of = |name: &str| first(name).filter(|p| Some(p) == calendar.as_ref() || Some(p) == contacts.as_ref());
         match op.name.as_str() {
             "SyncFolderItems" | "FindItem" | "GetFolder" => {
                 let named = first("SyncFolderId").or_else(|| first("ParentFolderIds")).or_else(|| first("FolderIds"))?;
                 self.refused_folders.contains(&named).then(|| vec![err("ErrorAccessDenied")])
             }
-            "FindFolder" if op.attr("Traversal") == Some("Deep") && calendar.is_some() && first("ParentFolderIds") == calendar => {
+            "FindFolder" if op.attr("Traversal") == Some("Deep") && parent_of("ParentFolderIds").is_some() => {
                 let max: usize =
                     op.child("IndexedPageFolderView").and_then(|v| v.attr("MaxEntriesReturned")).and_then(|m| m.parse().ok()).unwrap_or(1000);
-                let all = self.under(calendar.as_deref().unwrap_or_default());
+                let all = self.under(&parent_of("ParentFolderIds").unwrap_or_default());
                 let listed: String = all
                     .iter()
                     .take(max)
                     .map(|f| {
-                        let kind = if f.class.starts_with("IPF.Appointment") { "CalendarFolder" } else { "Folder" };
+                        let kind = if f.class.starts_with("IPF.Appointment") {
+                            "CalendarFolder"
+                        } else if f.class.starts_with("IPF.Contact") {
+                            "ContactsFolder"
+                        } else {
+                            "Folder"
+                        };
                         format!(
                             "<t:{kind}><t:FolderId Id=\"{}\"/><t:FolderClass>{}</t:FolderClass><t:DisplayName>{}</t:DisplayName></t:{kind}>",
                             f.id,
@@ -70,12 +84,13 @@ impl Data {
                     all.len()
                 ))])
             }
-            "CreateFolder" if calendar.is_some() && first("ParentFolderId") == calendar => {
-                let parent = calendar.unwrap_or_default();
+            "CreateFolder" if parent_of("ParentFolderId").is_some() => {
+                let parent = parent_of("ParentFolderId").unwrap_or_default();
+                let plain = if Some(&parent) == contacts.as_ref() { "IPF.Contact" } else { "IPF.Appointment" };
                 let mut out = Vec::new();
                 for f in op.child("Folders").map(|f| f.kids.clone()).unwrap_or_default() {
                     let name = f.text_of("DisplayName").unwrap_or_default().to_string();
-                    let class = f.text_of("FolderClass").map(str::to_string).unwrap_or_else(|| "IPF.Appointment".into());
+                    let class = f.text_of("FolderClass").map(str::to_string).unwrap_or_else(|| plain.into());
                     if self.folders.iter().any(|x| x.parent == parent && x.name.eq_ignore_ascii_case(&name)) {
                         out.push(err("ErrorFolderExists"));
                         continue;
@@ -87,7 +102,7 @@ impl Data {
             }
             // A calendar folder renamed (its new name a `CalendarFolder`'s): one not there, or a
             // name taken beside it, refused.
-            "UpdateFolder" if op.find("CalendarFolder").is_some() => {
+            "UpdateFolder" if op.find("CalendarFolder").is_some() || op.find("ContactsFolder").is_some() => {
                 let mut out = Vec::new();
                 for ch in op.child("FolderChanges").map(|c| c.kids.clone()).unwrap_or_default() {
                     let id = ch.child("FolderId").and_then(|i| i.attr("Id")).unwrap_or_default().to_string();
@@ -119,7 +134,7 @@ impl Data {
                 let moved = op.attr("DeleteType") == Some("MoveToDeletedItems");
                 let mut out = Vec::new();
                 for id in ids {
-                    if Some(&id) == calendar.as_ref() {
+                    if Some(&id) == calendar.as_ref() || Some(&id) == contacts.as_ref() {
                         out.push(err("ErrorDeleteDistinguishedFolder"));
                         continue;
                     }

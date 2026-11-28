@@ -7,8 +7,11 @@ use super::*;
 use crate::session::pim::MAX_SECONDS;
 use quatrelle_model::addr::Accepts;
 
+mod contacts;
+
 pub(super) fn commands() -> Vec<CommandSpec> {
-    vec![
+    let mut all = contacts::commands();
+    all.extend(vec![
         // Accounts
         // Calendar and People
         CommandSpec::new("view.module", "Mail, Calendar, People, Tasks, Notes or Conversations", "Navigation", |s, v| {
@@ -377,7 +380,8 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"uid": string, "text"?: string, "color"?: 0|1|2|3|4, "width"?: 160..4000, "height"?: 120..4000 (its window's size, both or neither)}"#),
         CommandSpec::new("note.delete", "Delete note", "Notes", |s, v| s.delete_note(p::req_str(v, "uid")?)).params(r#"{"uid": string}"#),
-    ]
+    ]);
+    all
 }
 
 /// A note's window size from command params: `width` and `height` together, each a whole

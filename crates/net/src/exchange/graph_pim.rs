@@ -33,7 +33,7 @@ fn webex_property_id() -> String {
     format!("String {{{}}} Name WebexId", crate::ews_pim::events::WEBEX_SET)
 }
 
-const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,middleName,surname,generation,title,emailAddresses,businessPhones,homePhones,mobilePhone,companyName,department,jobTitle,profession,officeLocation,manager,assistantName,businessHomePage,imAddresses,nickName,spouseName,personalNotes,businessAddress,homeAddress,otherAddress,birthday";
+const CONTACT_FIELDS: &str = "id,changeKey,displayName,givenName,middleName,surname,generation,title,emailAddresses,businessPhones,homePhones,mobilePhone,companyName,department,jobTitle,profession,officeLocation,manager,assistantName,businessHomePage,imAddresses,nickName,spouseName,personalNotes,businessAddress,homeAddress,otherAddress,birthday,categories";
 
 fn seg(id: &str) -> String {
     quatrelle_jmap::pct(id)
@@ -415,6 +415,9 @@ pub fn card_of(v: &Value) -> Option<Card> {
             })
             .and_then(|b| quatrelle_model::vcard::birthday_of(&b))
             .unwrap_or_default(),
+        categories: quatrelle_model::vcard::card_categories(
+            v.get("categories").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str),
+        ),
         ..Card::default()
     };
     // The name's other parts: Graph's `title` is the prefix (`Dr.`), `generation` the suffix.
@@ -463,6 +466,7 @@ pub fn card_json(c: &Card) -> Value {
         "homeAddress": address("home"),
         "otherAddress": address(""),
         "birthday": quatrelle_model::vcard::birthday_for_exchange(&c.birthday).map(|b| format!("{b}T12:00:00Z")),
+        "categories": quatrelle_model::vcard::card_categories(c.categories.iter().map(String::as_str)),
     })
 }
 

@@ -47,28 +47,42 @@ pub(in crate::exchange::ews_pim) fn read_own_folder(
 /// The account's contacts into `out`, under `name`: by their changes when a state is kept, else
 /// whole. `again`: contacts to read again (a deletion the server refused).
 pub(in crate::exchange::ews_pim) fn read_contacts(c: &Client, pim: &Pim, name: String, again: &[String], out: &mut DavSync) -> Result<()> {
-    let folder = distinguished("contacts");
-    let book = pim.books.iter().find(|b| b.id == CONTACTS).map(|b| b.ctag.as_str()).unwrap_or("");
     let again: Vec<String> = again.iter().filter_map(|h| h.strip_prefix("contact:")).map(str::to_string).collect();
-    let state = match read_changes(c, &folder, "the contacts", book, &again, Shape::All(""))? {
+    let state = read_book(c, pim, &distinguished("contacts"), CONTACTS, "the contacts", &again, out)?;
+    out.books = Some(vec![BookInfo { id: CONTACTS.into(), name, read_only: false, ctag: state }]);
+    Ok(())
+}
+
+/// A folder of contacts (`folder`, its element) into `out` as address book `id`: by its changes
+/// when a state is kept, else whole; `again`: items to read again. The state to keep with it.
+pub(in crate::exchange::ews_pim) fn read_book(
+    c: &Client,
+    pim: &Pim,
+    folder: &str,
+    id: &str,
+    label: &str,
+    again: &[String],
+    out: &mut DavSync,
+) -> Result<String> {
+    let book = pim.books.iter().find(|b| b.id == id).map(|b| b.ctag.as_str()).unwrap_or("");
+    let state = match read_changes(c, folder, label, book, again, Shape::All(CONTACT_FIELDS))? {
         Some(read) => {
-            out.cards.extend(stored_cards(&read.found, CONTACTS, "contact:"));
+            out.cards.extend(stored_cards(&read.found, id, "contact:"));
             let touched: HashSet<String> = read.touched.iter().map(|id| format!("contact:{id}")).collect();
-            let kept = pim.cards.iter().filter(|k| k.book == CONTACTS && !k.href.is_empty() && !touched.contains(&k.href));
+            let kept = pim.cards.iter().filter(|k| k.book == id && !k.href.is_empty() && !touched.contains(&k.href));
             out.kept.extend(kept.map(|k| k.href.clone()));
-            log::info!("the contacts read by their changes: {} made or changed, {} deleted", read.changed, read.deleted);
+            log::info!("{label} read by their changes: {} made or changed, {} deleted", read.changed, read.deleted);
             read.state
         }
         None => {
-            let state = state_now(c, &folder, "the contacts")?.unwrap_or_default();
-            let found = items(c, "contacts", None)?;
-            out.cards.extend(stored_cards(&found, CONTACTS, "contact:"));
+            let state = state_now(c, folder, label)?.unwrap_or_default();
+            let found = items_in(c, folder, CONTACT_FIELDS, None)?;
+            out.cards.extend(stored_cards(&found, id, "contact:"));
             state
         }
     };
-    out.books = Some(vec![BookInfo { id: CONTACTS.into(), name, read_only: false, ctag: state }]);
-    out.synced_books.push(CONTACTS.into());
-    Ok(())
+    out.synced_books.push(id.into());
+    Ok(state)
 }
 
 /// Contacts read into address book `book`, each kept under its item (`prefix` and the item's id)

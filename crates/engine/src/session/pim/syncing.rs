@@ -13,7 +13,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use quatrelle_model::pim::{HeldKind, is_web_calendar};
+use quatrelle_model::pim::{HeldKind, is_local_book, is_web_calendar};
 
 use super::*;
 
@@ -197,15 +197,19 @@ impl Session {
             if keep_local && let Some(l) = p.books.iter().find(|b| b.id == LOCAL) {
                 list.push(l.clone());
             }
+            // The other books made here stay: they're this computer's, not the server's.
+            list.extend(p.books.iter().filter(|b| b.id != LOCAL && is_local_book(&b.id)).cloned());
             if sync.partial {
-                let kept: Vec<_> = p.books.iter().filter(|b| b.id != LOCAL && !list.iter().any(|x| x.id == b.id)).cloned().collect();
+                let kept: Vec<_> = p.books.iter().filter(|b| !is_local_book(&b.id) && !list.iter().any(|x| x.id == b.id)).cloned().collect();
                 list.extend(kept);
             }
             let listed: HashSet<&str> = list.iter().map(|b| b.id.as_str()).collect();
-            p.cards.retain(|c| c.book == LOCAL || listed.contains(c.book.as_str()) || c.dirty);
+            p.cards.retain(|c| is_local_book(&c.book) || listed.contains(c.book.as_str()) || c.dirty);
             merge_cards(p, sync);
             p.books = list;
         }
+        // The changes to books the server did; those still waiting kept as made here.
+        Session::books_after_sync(p, sync);
         p.ensure_defaults();
         // Kept by a version from before (see `Pim::version`): now as this one keeps them, once
         // nothing changed then waits to go.

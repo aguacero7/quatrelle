@@ -7,6 +7,13 @@ use quatrelle_model::pim::HeldKind;
 
 use super::*;
 
+mod books;
+mod marks;
+mod moving;
+
+pub use books::{BookRefusal, BookServer};
+pub use marks::{FlagChange, MAX_CONTACT_FLAGS};
+
 /// A person in an address book.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Person {
@@ -122,8 +129,9 @@ impl Session {
         let book = p.default_book().map(|b| b.id.clone()).ok_or_else(|| CmdError::Disabled("no address book to add to".into()))?;
         let uid = card.uid.clone();
         p.cards.retain(|c| c.card.uid != uid);
-        p.cards.push(StoredCard { book: book.clone(), href: String::new(), etag: String::new(), card, dirty: book != LOCAL });
-        self.after_pim_change(&account, book != LOCAL);
+        let remote = !quatrelle_model::pim::is_local_book(&book);
+        p.cards.push(StoredCard { book: book.clone(), href: String::new(), etag: String::new(), card, dirty: remote });
+        self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"uid": uid, "account": account}))
     }
 
@@ -223,7 +231,7 @@ impl Session {
         change(&mut card);
         check_card(&card)?;
         c.card = card;
-        let remote = c.book != LOCAL;
+        let remote = !quatrelle_model::pim::is_local_book(&c.book);
         c.dirty |= remote;
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"uid": uid}))
@@ -240,7 +248,7 @@ impl Session {
             if !c.href.is_empty() {
                 remote = true;
                 p.deleted.push(Tombstone { href: c.href.clone(), etag: c.etag.clone(), ..Default::default() });
-            } else if c.book != LOCAL {
+            } else if !quatrelle_model::pim::is_local_book(&c.book) {
                 // Held until a sync that may be making it says where (see `Pim::held`).
                 deleting::hold_other(&mut p.held, HeldKind::Card, uid);
             }

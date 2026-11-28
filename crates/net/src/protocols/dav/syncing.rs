@@ -7,11 +7,12 @@
 use std::collections::HashMap;
 
 use quatrelle_model::ical::{self, CalEvent};
-use quatrelle_model::pim::{BookInfo, CalendarInfo, DavSync, LOCAL, Pim, StoredCard, StoredEvent};
+use quatrelle_model::pim::{BookChange, BookInfo, CalendarInfo, DavSync, LOCAL, Pim, StoredCard, StoredEvent, is_local_book};
 use quatrelle_model::vcard;
 
 use super::discovery::starts;
 use super::{BATCH, CALDAV, CARDDAV, DAV, Dav, Item, Kind, multistatus, path_of, readable, xml_escape};
+use crate::http::{Request, Url};
 use crate::{NetError, Result};
 
 impl Dav {
@@ -73,6 +74,77 @@ impl Dav {
     }
 }
 
+/// The address books made, renamed or deleted here, done on the server (RFC 5689's extended
+/// MKCOL, PROPPATCH of the name, DELETE). One the server refuses is given up, said in the
+/// errors; one it couldn't be asked about (offline, busy) waits for the next sync. Only the
+/// account's own books are changed: one not read from this account's home is given up.
+fn book_changes(dav: &Dav, home: &str, pim: &Pim, now: i64, out: &mut DavSync) -> Result<()> {
+    for change in &pim.book_changes {
+        // One of the account's books read from its server (an address it can be asked at).
+        let own = |book: &str| {
+            pim.books.iter().any(|b| b.id == book && !b.read_only) && !is_local_book(book) && Url::parse(book).is_ok_and(|u| !u.host.is_empty())
+        };
+        let asked = match change {
+            BookChange::Create { name } => {
+                let url = format!("{}/quatrelle-{:016x}/", home.trim_end_matches('/'), quatrelle_store::fnv64(&format!("{name}\u{1f}{now}")));
+                let body = format!(
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:mkcol xmlns:d=\"{DAV}\" xmlns:card=\"{CARDDAV}\"><d:set><d:prop><d:resourcetype><d:collection/><card:addressbook/></d:resourcetype><d:displayname>{}</d:displayname></d:prop></d:set></d:mkcol>",
+                    xml_escape(name)
+                );
+                dav.book_request("MKCOL", &url, &body)
+            }
+            BookChange::Rename { book, name } if own(book) => {
+                let body = format!(
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:propertyupdate xmlns:d=\"{DAV}\"><d:set><d:prop><d:displayname>{}</d:displayname></d:prop></d:set></d:propertyupdate>",
+                    xml_escape(name)
+                );
+                dav.book_request("PROPPATCH", book, &body)
+            }
+            BookChange::Delete { book } if own(book) => match dav.book_request("DELETE", book, "") {
+                Ok(404 | 410) => Ok(204),
+                r => r,
+            },
+            BookChange::Rename { .. } | BookChange::Delete { .. } => Ok(403),
+        };
+        match asked {
+            Ok(200..=299) => out.book_changes_done.push(change.clone()),
+            // The server's busy: asked again next time.
+            Ok(s) if s >= 500 => out.errors.push(format!("address books: the server answered HTTP {s}; tried again next time")),
+            Ok(s) => {
+                out.errors.push(format!("address books: the server refused the change (HTTP {s})"));
+                out.book_changes_done.push(change.clone());
+            }
+            Err(e @ NetError::Auth(_)) => return Err(e),
+            // Somewhere the account doesn't trust (nothing went there): never to be sent.
+            Err(NetError::Untrusted { site }) => {
+                out.errors.push(format!("address books: {site} isn't one of the account's sites; the change isn't sent"));
+                out.book_changes_done.push(change.clone());
+            }
+            Err(e) => out.errors.push(format!("address books: {e}")),
+        }
+    }
+    Ok(())
+}
+
+impl Dav {
+    /// A change to a collection (`MKCOL`, `PROPPATCH`, `DELETE`), signed in as every request is:
+    /// its status, the password refused (401) an `Auth` error, a refusal (403) the caller's.
+    fn book_request(&self, method: &str, url: &str, body: &str) -> Result<u16> {
+        let here = Url::parse(url)?;
+        self.reachable(&here)?;
+        let mut req = Request { method: method.into(), url: url.into(), max: 1 << 20, ..Default::default() };
+        if !body.is_empty() {
+            req.headers.push(("Content-Type".into(), "application/xml; charset=utf-8".into()));
+            req.body = body.as_bytes().to_vec();
+        }
+        let resp = self.send(req, &here)?;
+        if resp.status == 401 {
+            return Err(NetError::Auth("the calendar server refused the user name or password".into()));
+        }
+        Ok(resp.status)
+    }
+}
+
 /// The longest uid used as a file name as it is.
 const NAME_KEEP: usize = 100;
 
@@ -127,6 +199,11 @@ pub(super) fn sync_from(dav: &Dav, starts: &dyn Fn(Kind) -> Vec<String>, pim: &P
     };
     out.checked = now;
 
+    // 0. Address books made, renamed or deleted here (read again below, as the server has them).
+    if let Some(home) = out.carddav_home.clone().filter(|h| !h.is_empty()) {
+        book_changes(dav, &home, pim, now, &mut out)?;
+    }
+
     // 1. Deletions made here.
     for t in &pim.deleted {
         // Saved with an address that can't be read safely: it can never be sent, and would
@@ -170,7 +247,7 @@ pub(super) fn sync_from(dav: &Dav, starts: &dyn Fn(Kind) -> Vec<String>, pim: &P
             Err(e) => out.errors.push(format!("{}: {e}", master.event.summary)),
         }
     }
-    for c in pim.cards.iter().filter(|c| c.dirty && c.book != LOCAL) {
+    for c in pim.cards.iter().filter(|c| c.dirty && !is_local_book(&c.book)) {
         let url = if c.href.is_empty() { format!("{}/{}", c.book.trim_end_matches('/'), resource_name(&c.card.uid, "vcf")) } else { c.href.clone() };
         let etag = (!c.href.is_empty()).then_some(c.etag.as_str());
         match dav.put(&url, "text/vcard; charset=utf-8", &vcard::write(&c.card), etag) {

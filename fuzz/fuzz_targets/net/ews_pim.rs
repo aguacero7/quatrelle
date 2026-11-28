@@ -2,15 +2,16 @@
 // Copyright (c) 2026 Didier Gaudin
 //! Exchange's calendars, contacts, tasks and notes read as hostile XML: an appointment (its
 //! times, pattern, guests, categories and reminder), an occurrence of a series changed on its own,
-//! a contact card, a note and a task, and the navigation shortcuts Outlook keeps for the calendars
-//! in groups of its Calendar pane ([MS-OXOCFG] 2.2.9; their binary address book entry ids are
-//! length-checked before they are read). Guests, categories, deleted occurrences and shortcuts
-//! stay within their caps; nothing is read outside the bytes it says it has.
+//! a contact card (its categories, private mark and flag), a note and a task, the folders of
+//! contacts a listing names, and the navigation shortcuts Outlook keeps for the calendars in
+//! groups of its Calendar pane ([MS-OXOCFG] 2.2.9; their binary address book entry ids are
+//! length-checked before they are read). Guests, categories, deleted occurrences, folders and
+//! shortcuts stay within their caps; nothing is read outside the bytes it says it has.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
 use quatrelle_net::ews;
-use quatrelle_net::{card_of, event_of, exception_of, note_of, own_organizer, shortcuts_checked, task_of};
+use quatrelle_net::{card_of, contact_folders_listed, event_of, exception_of, note_of, own_organizer, shortcuts_checked, task_of};
 
 fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);
@@ -33,7 +34,10 @@ fuzz_target!(|data: &[u8]| {
             assert!(x.recurrence_id.is_some(), "an occurrence with no original start");
             assert!(x.rrule.is_none());
         }
-        let _ = card_of(it);
+        if let Some(c) = card_of(it) {
+            assert!(c.categories.len() <= 20 && c.categories.iter().all(|x| x.chars().count() <= 100 && !x.trim().is_empty()));
+            assert!(c.flag.as_ref().is_none_or(|f| f.due.is_empty() || f.due.len() == 10), "{:?}", c.flag);
+        }
         let _ = note_of(it);
         if let Some(t) = task_of(it) {
             assert!(t.href.starts_with("task:"));
@@ -50,4 +54,11 @@ fuzz_target!(|data: &[u8]| {
     // Outlook's grouped calendars: the production read parser and the write parser, on the same
     // answer.
     let _ = shortcuts_checked(&root);
+    // The folders of contacts under the Contacts, as a listing names them.
+    let mut answers = Vec::new();
+    root.all("FindFolderResponseMessage", &mut answers);
+    for m in answers.iter().take(16) {
+        let books = contact_folders_listed(m);
+        assert!(books.len() <= 64 && books.iter().all(|(id, name)| !id.is_empty() && id.len() <= 512 && name.chars().count() <= 120));
+    }
 });

@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use quatrelle_model::ical::{Attendee, CalEvent, PrivateKind, ShowAs};
 use quatrelle_model::pim::{BookInfo, CalendarInfo, DavSync, Note, Pim, StoredCard, StoredEvent, StoredNote};
-use quatrelle_model::vcard::{Card, PostalAddress, Typed};
+use quatrelle_model::vcard::{Card, ContactFlag, PostalAddress, Typed};
 use quatrelle_model::zone::Zone;
 use serde_json::{Value, json};
 
@@ -147,12 +147,6 @@ const APPOINTMENT_FIELDS: [&str; 29] = [
 
 /// The codes of a server refusing a field asked by name, rather than the item.
 pub(crate) const FIELD_REFUSED: [&str; 3] = ["ErrorInvalidPropertyRequest", "ErrorInvalidPropertyForOperation", "ErrorSchemaValidation"];
-
-/// Every item of a distinguished folder, with all its properties (bodies as text); a
-/// calendar's from `since` on, with the fields read of an appointment.
-fn items(c: &Client, folder: &str, since: Option<i64>) -> Result<Vec<El>> {
-    items_in(c, &format!("<t:DistinguishedFolderId Id=\"{folder}\"/>"), if folder == "notes" { NOTE_FIELDS } else { "" }, since)
-}
 
 /// Every item of a folder (given as its EWS folder id element), with all its properties; a
 /// calendar's (`since` given), with the fields read of an appointment.
@@ -488,6 +482,7 @@ fn public_items(c: &Client, id: &str, replica: Option<&str>, total: u32, since: 
 
 mod categories;
 mod changes;
+mod contact_folders;
 mod contacts;
 pub(crate) mod events;
 mod files;
@@ -501,7 +496,10 @@ mod sync;
 mod tasks;
 
 pub use categories::master_categories;
-use contacts::{NOTE_FIELDS, contact_xml, note_xml};
+#[cfg(test)]
+pub(crate) use contact_folders::BOOK;
+pub use contact_folders::contact_folders_listed;
+use contacts::{CONTACT_FIELDS, NOTE_FIELDS, contact_xml, note_xml};
 pub use contacts::{card_of, note_of};
 use events::{event_fields, listed_exception, modified_occurrences, occurrence_item_id};
 pub use events::{event_of, exception_of, own_organizer};

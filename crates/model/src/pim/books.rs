@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! Address books made, renamed and deleted here ([`BookChange`]), kept with the account's
+//! calendars and address books until a sync does the same on its server; and the books kept on
+//! this computer alone.
+
+use serde::{Deserialize, Serialize};
+
+use super::LOCAL;
+
+/// What's put before the id of an address book made on this computer, besides the account's
+/// first one ([`LOCAL`]).
+pub const LOCAL_BOOK: &str = "local:";
+
+/// The most changes to address books waiting at once (one more is refused until a sync).
+pub const MAX_BOOK_CHANGES: usize = 32;
+
+/// The longest name of an address book, in characters.
+pub const BOOK_NAME_CHARS: usize = 255;
+
+/// Whether an address book is kept on this computer alone (its cards never go to a server).
+pub fn is_local_book(id: &str) -> bool {
+    id == LOCAL || id.strip_prefix(LOCAL_BOOK).is_some_and(|rest| !rest.is_empty())
+}
+
+/// A change to an account's address books made here, done on its server by the next sync, which
+/// says so ([`super::DavSync::book_changes_done`]); the books are then read again.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "change", rename_all = "camelCase")]
+pub enum BookChange {
+    /// A new address book called `name` (CardDAV: a collection in the account's home; Exchange:
+    /// a contacts folder under its Contacts).
+    Create { name: String },
+    /// One renamed (`book`: its id, as the account lists it).
+    Rename { book: String, name: String },
+    /// One deleted with its contacts (Exchange: into Deleted Items).
+    Delete { book: String },
+}
+
+impl BookChange {
+    /// The address book it changes (none for one to make).
+    pub fn book(&self) -> Option<&str> {
+        match self {
+            BookChange::Create { .. } => None,
+            BookChange::Rename { book, .. } | BookChange::Delete { book } => Some(book),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_books_are_told_apart() {
+        assert!(is_local_book(LOCAL) && is_local_book("local:x1"));
+        assert!(!is_local_book("local:") && !is_local_book("ews:contacts") && !is_local_book("https://dav.example/card/main/"));
+    }
+}

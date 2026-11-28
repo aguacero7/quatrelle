@@ -6,6 +6,7 @@
 use super::*;
 
 mod calendar_look;
+mod contact_flags;
 mod saved;
 mod webex_rooms;
 pub use calendar_look::*;
@@ -146,6 +147,10 @@ pub struct Prefs {
     /// in the order shown. Kept on this computer (the contacts themselves are in the books).
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "checked_people")]
     pub favorite_people: Vec<String>,
+    /// Contacts flagged to follow up whose server keeps nowhere for a flag (all but Exchange's),
+    /// by account and uid ([`crate::session::pim::FlagChange`]).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "contact_flags::checked_contact_flags")]
+    pub contact_flags: BTreeMap<String, quatrelle_model::vcard::ContactFlag>,
     /// Mail received in the last this many days kept on this computer, whole (0: all of it), as
     /// Outlook's "Mail to keep offline" in Cached Exchange Mode; older mail is read on the server.
     pub keep_days: u32,
@@ -417,6 +422,7 @@ impl Default for Prefs {
             task_views: BTreeMap::new(),
             task_arranges: BTreeMap::new(),
             favorite_people: Vec::new(),
+            contact_flags: BTreeMap::new(),
             keep_days: KEEP_DAYS,
             read_after_secs: 0,
             show_preview: true,
