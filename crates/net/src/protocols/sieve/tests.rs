@@ -318,11 +318,14 @@ fn script_values_are_cleaned_and_the_summary_is_capped() {
 }
 
 /// A ManageSieve server for tests: scripts in memory, one connection at a time.
+#[derive(Default)]
 pub(crate) struct Fake {
     pub scripts: Vec<(String, String)>,
     pub active: Option<String>,
     pub sieve: &'static str,
     pub log: Vec<String>,
+    /// Scripts `LISTSCRIPTS` names but `GETSCRIPT` refuses (as a server may, or past a cap).
+    pub refuse: Vec<String>,
 }
 
 pub(crate) fn serve(fake: Fake) -> (u16, Arc<Mutex<Fake>>) {
@@ -365,6 +368,10 @@ pub(crate) fn serve(fake: Fake) -> (u16, Arc<Mutex<Fake>>) {
                     let _ = s.write_all(b"OK\r\n");
                 } else if up.starts_with("GETSCRIPT") {
                     let name = arg(1);
+                    if f.refuse.iter().any(|r| *r == name) {
+                        let _ = s.write_all(b"NO \"refused\"\r\n");
+                        continue;
+                    }
                     match f.scripts.iter().find(|(n, _)| *n == name) {
                         Some((_, body)) => {
                             let _ = write!(s, "{{{}}}\r\n{body}\r\nOK\r\n", body.len());
@@ -413,6 +420,7 @@ fn replies_on_and_off_keep_the_users_filters() {
         active: Some("filters".into()),
         sieve: "fileinto vacation include date relational",
         log: Vec::new(),
+        ..Default::default()
     });
     let mut bad = Client::from_stream(std::net::TcpStream::connect(("127.0.0.1", port)).unwrap()).unwrap();
     assert!(matches!(bad.login("me@studio.example", "nope"), Err(NetError::Auth(_))));
@@ -440,16 +448,21 @@ fn replies_on_and_off_keep_the_users_filters() {
 
 #[test]
 fn servers_without_the_extensions_say_so() {
-    let (port, _) = serve(Fake { scripts: Vec::new(), active: None, sieve: "fileinto", log: Vec::new() });
+    let (port, _) = serve(Fake { scripts: Vec::new(), active: None, sieve: "fileinto", log: Vec::new(), ..Default::default() });
     let mut c = connect(port);
     let v = Vacation { enabled: true, text: "x".into(), ..Default::default() };
     assert!(matches!(c.set_vacation(&v), Err(NetError::No(e)) if e.contains("vacation")));
-    let (port, _) =
-        serve(Fake { scripts: vec![("filters".into(), String::new())], active: Some("filters".into()), sieve: "vacation", log: Vec::new() });
+    let (port, _) = serve(Fake {
+        scripts: vec![("filters".into(), String::new())],
+        active: Some("filters".into()),
+        sieve: "vacation",
+        log: Vec::new(),
+        ..Default::default()
+    });
     let mut c = connect(port);
     assert!(matches!(c.set_vacation(&v), Err(NetError::No(e)) if e.contains("include")));
     let dated = Vacation { from: Some("2026-01-01".into()), ..v };
-    let (port, _) = serve(Fake { scripts: Vec::new(), active: None, sieve: "vacation", log: Vec::new() });
+    let (port, _) = serve(Fake { scripts: Vec::new(), active: None, sieve: "vacation", log: Vec::new(), ..Default::default() });
     assert!(matches!(connect(port).set_vacation(&dated), Err(NetError::No(e)) if e.contains("dates")));
 }
 
@@ -511,7 +524,7 @@ fn an_answer_without_an_end_is_refused_after_a_few_megabytes() {
 /// automatic replies could never be read or set.
 #[test]
 fn oauth_accounts_sign_in_with_xoauth2() {
-    let (port, _) = serve(Fake { scripts: Vec::new(), active: None, sieve: "vacation", log: Vec::new() });
+    let (port, _) = serve(Fake { scripts: Vec::new(), active: None, sieve: "vacation", log: Vec::new(), ..Default::default() });
     let mut c = Client::from_stream(std::net::TcpStream::connect(("127.0.0.1", port)).unwrap()).unwrap();
     c.login_xoauth2("me@studio.example", "token").unwrap();
     assert_eq!(c.vacation().unwrap(), Vacation::default());

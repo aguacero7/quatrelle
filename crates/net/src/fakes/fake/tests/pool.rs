@@ -25,6 +25,7 @@ x"
         active: None,
         sieve: "fileinto vacation date relational include",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("mailbox");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -75,6 +76,7 @@ fn rules_reach_an_imap_accounts_sieve_script() {
         active: None,
         sieve: "fileinto imap4flags vacation include",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("sieve-rules");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -580,6 +582,7 @@ fn a_foreign_sieve_script_is_listed_as_its_rules() {
         active: Some("filters".into()),
         sieve: "fileinto imap4flags",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("sieve-foreign");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -642,6 +645,7 @@ fn an_included_script_is_on_when_ours_is_active() {
         active: Some(crate::sieve::SCRIPT.into()),
         sieve: "fileinto imap4flags include",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("sieve-included");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -679,7 +683,8 @@ fn the_foreign_scripts_read_are_capped() {
     let st = State::new();
     let imap_port = serve_tcp(&st);
     let scripts: Vec<(String, String)> = (0..100).map(|i| (format!("s{i:02}"), "require \"fileinto\";\r\n".to_string())).collect();
-    let (sieve_port, sieve) = crate::sieve::tests::serve(crate::sieve::tests::Fake { scripts, active: None, sieve: "fileinto", log: Vec::new() });
+    let (sieve_port, sieve) =
+        crate::sieve::tests::serve(crate::sieve::tests::Fake { scripts, active: None, sieve: "fileinto", log: Vec::new(), ..Default::default() });
     let store = store("sieve-capped");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.sieve_port = sieve_port;
@@ -713,5 +718,52 @@ fn the_foreign_scripts_read_are_capped() {
     assert!(gets <= 64, "the foreign scripts read are capped: GETSCRIPT x{gets}");
     // The ones past the cap are one named entry each, with no summary of their own.
     assert!(others.iter().all(|r| r.summary.is_empty()), "{others:?}");
+    let _ = std::fs::remove_dir_all(store.root());
+}
+
+/// A foreign script the server lists but won't give (GETSCRIPT refused, or past the read cap)
+/// is listed as one entry: its name is cleaned where it's shown (no bidi override or control
+/// character reaches the screen), and its id keeps the name exactly as the server has it.
+#[test]
+fn an_unread_foreign_scripts_name_is_cleaned() {
+    let st = State::new();
+    let imap_port = serve_tcp(&st);
+    let evil = "evil\u{202E}scr\u{7}ipt";
+    let (sieve_port, _sieve) = crate::sieve::tests::serve(crate::sieve::tests::Fake {
+        scripts: vec![(evil.to_string(), "require \"fileinto\";".into())],
+        refuse: vec![evil.to_string()],
+        active: None,
+        sieve: "fileinto imap4flags",
+        log: Vec::new(),
+        ..Default::default()
+    });
+    let store = store("sieve-unread-script");
+    let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
+    pool.sieve_port = sieve_port;
+    let account = AccountConfig {
+        id: "a1".into(),
+        email: "me@studio.example".into(),
+        username: "me@studio.example".into(),
+        imap: ServerConfig { host: "127.0.0.1".into(), port: imap_port, security: Security::None },
+        smtp: ServerConfig { host: "127.0.0.1".into(), port: 1, security: Security::None },
+        ..Default::default()
+    };
+    pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
+    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. }));
+    let others = seen
+        .into_iter()
+        .find_map(|e| match e {
+            Event::ServerRules { others, .. } => Some(others),
+            _ => None,
+        })
+        .unwrap_or_default();
+    assert_eq!(others.len(), 1, "{others:?}");
+    let is_spoof = |c: char| c.is_control() || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+    assert!(!others[0].name.chars().any(is_spoof), "the name shown is clean: {:?}", others[0].name);
+    assert_eq!(others[0].name, "evilscript", "cleaned and capped as shown");
+    assert_eq!(others[0].id, format!("sieve:{evil}"), "the id keeps the server's exact name");
+    pool.submit(Job::Remove { account: "a1".into() });
     let _ = std::fs::remove_dir_all(store.root());
 }

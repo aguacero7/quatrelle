@@ -59,7 +59,7 @@ pub fn parse_rules(account: &str, script: &str, text: &str, active: bool, catego
 
 /// A string from the script, made safe to keep and show: control characters and bidi overrides
 /// out (they would only serve to spoof the text shown), capped in length.
-fn clean(s: &str) -> String {
+pub(crate) fn clean(s: &str) -> String {
     const MAX_TEXT: usize = 200;
     let mut out = String::new();
     for c in s.chars() {

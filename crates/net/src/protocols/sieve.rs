@@ -616,6 +616,7 @@ pub fn included_scripts(script: &str) -> Vec<String> {
 
 mod parse;
 
+pub(crate) use parse::clean;
 pub use parse::parse_rules;
 
 #[cfg(test)]

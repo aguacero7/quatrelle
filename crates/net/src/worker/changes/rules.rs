@@ -391,8 +391,9 @@ fn foreign_script(
 ) -> Vec<quatrelle_model::organize::ForeignRule> {
     let stub = || quatrelle_model::organize::ForeignRule {
         account: account.to_string(),
+        // The id goes back to the server as it named the script; the name is shown, cleaned.
         id: format!("sieve:{name}"),
-        name: name.to_string(),
+        name: crate::sieve::clean(name),
         enabled: active,
         runnable: false,
         rule: None,
