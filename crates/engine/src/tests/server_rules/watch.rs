@@ -150,6 +150,10 @@ fn trusted_domains_keep_an_internal_forward_quiet() {
 #[test]
 fn the_tick_reads_the_rules_again_after_the_interval() {
     let (mut s, account) = session_with_account("rulewatch-tick");
+    // Not before the account is connected: a tick with no server signed in asks nothing.
+    s.tick();
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, quatrelle_model::Job::AuditRules { .. })), "nothing to ask before signing in");
+    s.apply(quatrelle_model::Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
     s.tick();
     assert_eq!(
         s.take_jobs().iter().filter(|j| matches!(j, quatrelle_model::Job::AuditRules { account: a, .. } if a == &account)).count(),

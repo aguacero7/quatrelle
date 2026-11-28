@@ -89,6 +89,12 @@ impl Session {
         let now = self.clock.now;
         let mut due: Vec<String> = Vec::new();
         for a in self.accounts.iter().map(|a| a.config.id.clone()) {
+            // Only a connected account is read (at the connection, after the sync): one that
+            // never signed in has no server to ask.
+            let connected = self.account(&a).is_some_and(|x| matches!(x.status, SyncStatus::Online { .. } | SyncStatus::Syncing { .. }));
+            if !connected {
+                continue;
+            }
             match self.watch.due.get(&a) {
                 Some(&t) if t > now => {}
                 _ => due.push(a),
