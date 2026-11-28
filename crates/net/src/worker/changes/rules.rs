@@ -118,6 +118,7 @@ impl Worker {
     pub(crate) fn read_server_rules(
         &mut self,
         ours: Vec<String>,
+        categories: &[(String, String)],
     ) -> Result<(Vec<(String, String)>, Vec<quatrelle_model::organize::ForeignRule>, Vec<String>)> {
         if self.conn.is_none() {
             self.connect()?;
@@ -156,7 +157,7 @@ impl Worker {
                 .filter(|n| n.as_str() != crate::sieve::SCRIPT)
                 .flat_map(|n| {
                     let body = bodies.iter().find(|(b, _)| b == n).map(|(_, b)| b.as_str());
-                    foreign_script(&self.acc.id, n, body, is_on(n), &[])
+                    foreign_script(&self.acc.id, n, body, is_on(n), categories)
                 })
                 .collect();
             return Ok((ids, others, cleared));
@@ -204,7 +205,7 @@ impl Worker {
 
     /// Change one of the server's own rules (one Quatrelle didn't make): only that rule is sent,
     /// with the place it already has there, so the other rules and their order stay as they are.
-    pub(crate) fn edit_server_rule(&mut self, id: &str, rule: &quatrelle_model::organize::Rule, ours: Vec<String>) {
+    pub(crate) fn edit_server_rule(&mut self, id: &str, rule: &quatrelle_model::organize::Rule, ours: Vec<String>, categories: &[(String, String)]) {
         use quatrelle_model::organize::RuleAction;
         let r = (|| -> Result<()> {
             if self.conn.is_none() {
@@ -232,7 +233,7 @@ impl Worker {
             }
         })();
         match r {
-            Ok(()) => match self.read_server_rules(ours) {
+            Ok(()) => match self.read_server_rules(ours, categories) {
                 Ok((ids, others, cleared)) => self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None }),
                 Err(e) => self.sink.emit(Event::ServerRules {
                     account: self.id(),
@@ -254,7 +255,7 @@ impl Worker {
 
     /// Turn one of the server's own rules on or off, or remove it; then read them all back, so
     /// the dialog shows what the server now keeps.
-    pub(crate) fn change_server_rule(&mut self, id: &str, enabled: Option<bool>, delete: bool, ours: Vec<String>) {
+    pub(crate) fn change_server_rule(&mut self, id: &str, enabled: Option<bool>, delete: bool, ours: Vec<String>, categories: &[(String, String)]) {
         let r = (|| -> Result<()> {
             if self.conn.is_none() {
                 self.connect()?;
@@ -278,7 +279,7 @@ impl Worker {
             }
         })();
         match r {
-            Ok(()) => match self.read_server_rules(ours) {
+            Ok(()) => match self.read_server_rules(ours, categories) {
                 Ok((ids, others, cleared)) => self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None }),
                 Err(e) => self.sink.emit(Event::ServerRules {
                     account: self.id(),

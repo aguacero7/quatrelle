@@ -401,15 +401,45 @@ pub enum Job {
     },
     /// Read the rules the account's server keeps, with the ids Quatrelle's own rules have there
     /// (`ours`): those made elsewhere come back with them, to be listed.
-    GetServerRules { account: String, ours: Vec<String> },
+    GetServerRules {
+        account: String,
+        ours: Vec<String>,
+        /// The account's categories (name, keyword), so a foreign script's `addflag` of one of them is read as the category it is.
+        #[serde(default)]
+        #[allow(clippy::type_complexity)]
+        categories: Vec<(String, String)>,
+    },
     /// Turn one of the server's own rules on or off (one Quatrelle didn't make: its id is
     /// enough, everything else stays as the server keeps it).
-    SetServerRuleEnabled { account: String, id: String, enabled: bool, ours: Vec<String> },
+    SetServerRuleEnabled {
+        account: String,
+        id: String,
+        enabled: bool,
+        ours: Vec<String>,
+        #[serde(default)]
+        #[allow(clippy::type_complexity)]
+        categories: Vec<(String, String)>,
+    },
     /// Change one of the server's own rules (its id at `rule.remote_id`): only that rule goes,
     /// with the place it has on the server, so the others keep theirs.
-    SetServerRule { account: String, id: String, rule: Rule, ours: Vec<String> },
+    SetServerRule {
+        account: String,
+        id: String,
+        rule: Rule,
+        ours: Vec<String>,
+        #[serde(default)]
+        #[allow(clippy::type_complexity)]
+        categories: Vec<(String, String)>,
+    },
     /// Remove one of the server's own rules.
-    DeleteServerRule { account: String, id: String, ours: Vec<String> },
+    DeleteServerRule {
+        account: String,
+        id: String,
+        ours: Vec<String>,
+        #[serde(default)]
+        #[allow(clippy::type_complexity)]
+        categories: Vec<(String, String)>,
+    },
     /// The user said so: the next change of the account's rules on Exchange removes the copy of
     /// them Outlook keeps in the mailbox, which makes Exchange refuse every change (the rules
     /// Outlook runs only on its computer go with it).

@@ -240,7 +240,7 @@ impl Worker {
                 }
             }
             Job::SetServerRules { rules, delete, categories, .. } => self.set_server_rules(rules, delete, categories),
-            Job::GetServerRules { ours, .. } => match self.read_server_rules(ours) {
+            Job::GetServerRules { ours, categories, .. } => match self.read_server_rules(ours, &categories) {
                 Ok((ids, others, cleared)) => {
                     log::info!("{}: the server keeps {} rules ({} of ours, {} others)", self.id(), ids.len() + others.len(), ids.len(), others.len());
                     self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None });
@@ -255,9 +255,9 @@ impl Worker {
                     }
                 }
             },
-            Job::SetServerRuleEnabled { id, enabled, ours, .. } => self.change_server_rule(&id, Some(enabled), false, ours),
-            Job::SetServerRule { id, rule, ours, .. } => self.edit_server_rule(&id, &rule, ours),
-            Job::DeleteServerRule { id, ours, .. } => self.change_server_rule(&id, None, true, ours),
+            Job::SetServerRuleEnabled { id, enabled, ours, categories, .. } => self.change_server_rule(&id, Some(enabled), false, ours, &categories),
+            Job::SetServerRule { id, rule, ours, categories, .. } => self.edit_server_rule(&id, &rule, ours, &categories),
+            Job::DeleteServerRule { id, ours, categories, .. } => self.change_server_rule(&id, None, true, ours, &categories),
             // The changes queued after it run on this connection with Outlook's copy removed.
             Job::ReplaceOutlookRules { .. } => {
                 if self.conn.is_none()

@@ -149,7 +149,7 @@ fn server_rules_go_to_the_server_and_keep_their_id() {
         .take_jobs()
         .into_iter()
         .filter_map(|j| match j {
-            quatrelle_model::Job::GetServerRules { account, ours } => Some((account, ours)),
+            quatrelle_model::Job::GetServerRules { account, ours, .. } => Some((account, ours)),
             _ => None,
         })
         .collect();

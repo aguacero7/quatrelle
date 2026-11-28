@@ -129,7 +129,7 @@ fn rules_reach_an_imap_accounts_sieve_script() {
     }
     // What the server keeps is read back: our rule by the id the script holds for it, and
     // the user's own script as a rule Quatrelle didn't make.
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: vec!["sieve:Invoices".into()] });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: vec!["sieve:Invoices".into()], categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. } if ids_of(e).len() == 1));
     let read = seen.into_iter().find_map(|e| match e {
         Event::ServerRules { ids, others, cleared, error: None, .. } => Some((ids, others, cleared)),
@@ -597,7 +597,7 @@ fn a_foreign_sieve_script_is_listed_as_its_rules() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { others, error: None, .. } if !others.is_empty()));
     let (_, others, _) = seen
         .into_iter()
@@ -660,7 +660,7 @@ fn an_included_script_is_on_when_ours_is_active() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { others, error: None, .. } if others.len() >= 3));
     let (_, others, _) = seen
         .into_iter()
@@ -698,7 +698,7 @@ fn the_foreign_scripts_read_are_capped() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { others, error: None, .. } if others.len() == 100));
     let (_, others, _) = seen
         .into_iter()
@@ -735,7 +735,6 @@ fn an_unread_foreign_scripts_name_is_cleaned() {
         active: None,
         sieve: "fileinto imap4flags",
         log: Vec::new(),
-        ..Default::default()
     });
     let store = store("sieve-unread-script");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -750,7 +749,7 @@ fn an_unread_foreign_scripts_name_is_cleaned() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. }));
     let others = seen
         .into_iter()
@@ -764,6 +763,55 @@ fn an_unread_foreign_scripts_name_is_cleaned() {
     assert!(!others[0].name.chars().any(is_spoof), "the name shown is clean: {:?}", others[0].name);
     assert_eq!(others[0].name, "evilscript", "cleaned and capped as shown");
     assert_eq!(others[0].id, format!("sieve:{evil}"), "the id keeps the server's exact name");
+    pool.submit(Job::Remove { account: "a1".into() });
+    let _ = std::fs::remove_dir_all(store.root());
+}
+
+/// The account's categories go to the read too: a foreign script's `addflag` of one of their
+/// keywords is read as the category it is, and the rule is runnable here (the write path
+/// already had them).
+#[test]
+fn foreign_rules_read_with_the_accounts_categories() {
+    let st = State::new();
+    let imap_port = serve_tcp(&st);
+    let (sieve_port, _sieve) = crate::sieve::tests::serve(crate::sieve::tests::Fake {
+        scripts: vec![("work".into(), "if header :contains \"subject\" \"invoice\" { addflag \"Work\"; }".into())],
+        active: Some("work".into()),
+        sieve: "fileinto imap4flags",
+        log: Vec::new(),
+        ..Default::default()
+    });
+    let store = store("sieve-rules-categories");
+    let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
+    pool.sieve_port = sieve_port;
+    let account = AccountConfig {
+        id: "a1".into(),
+        email: "me@studio.example".into(),
+        username: "me@studio.example".into(),
+        imap: ServerConfig { host: "127.0.0.1".into(), port: imap_port, security: Security::None },
+        smtp: ServerConfig { host: "127.0.0.1".into(), port: 1, security: Security::None },
+        ..Default::default()
+    };
+    pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
+    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: vec![("Work".to_string(), "Work".to_string())] });
+    let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. }));
+    let others = seen
+        .into_iter()
+        .find_map(|e| match e {
+            Event::ServerRules { others, .. } => Some(others),
+            _ => None,
+        })
+        .unwrap_or_default();
+    assert_eq!(others.len(), 1, "{others:?}");
+    let r = &others[0];
+    assert!(r.runnable, "the keyword is a category of the account, so Quatrelle can say the rule: {r:?}");
+    assert!(
+        r.rule
+            .as_ref()
+            .is_some_and(|rule| rule.actions.iter().any(|a| matches!(a, quatrelle_model::organize::RuleAction::Categorize(c) if c == "Work"))),
+        "{r:?}"
+    );
     pool.submit(Job::Remove { account: "a1".into() });
     let _ = std::fs::remove_dir_all(store.root());
 }
