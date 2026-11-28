@@ -365,12 +365,12 @@ impl Session {
 
     pub(super) fn compose_draft(&self, c: &Compose) -> Result<mime::Draft, CmdError> {
         let parse = |field: &str, s: &str| addr::parse_list(s).map_err(|bad| CmdError::Params(format!("{field}: not an email address: {bad}")));
-        let (body, html, inline) = c.own_bodies();
         // A signature written in HTML goes as it was written, where its text stands (one that
         // stands as itself already went in); the original kept as it came after it all.
         let raw = self.account(&c.account).map(|a| a.config.signature_raw_html.clone()).unwrap_or_default();
-        // That path writes the HTML from the text alone, which would drop the tables pasted in
-        // (issue #268): with them, the HTML own_bodies built, tables in, goes as it is.
+        // With tables pasted in (issue #268), own_bodies puts the raw signature around them itself;
+        // without, that path would write the HTML from the text alone and drop them.
+        let (body, html, inline) = c.own_bodies(&raw);
         let html = if raw.trim().is_empty() || c.plain || c.body.contains(mime::rich::SIGNATURE) || !c.tables.is_empty() {
             html
         } else {

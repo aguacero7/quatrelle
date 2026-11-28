@@ -148,7 +148,7 @@ impl Compose {
     /// written in HTML goes as it was written where it stands, and as text in the text; the
     /// original of a reply kept as it came goes after it ([`super::Quote`]).
     pub fn bodies(&self) -> (String, Option<String>, Vec<mime::InlinePicture>) {
-        self.with_quote(self.own_bodies())
+        self.with_quote(self.own_bodies(""))
     }
 
     /// The message's size as it goes, near enough to compare with the largest a recipient
@@ -168,8 +168,10 @@ impl Compose {
         mime::rich::font_size(self.size).unwrap_or(mime::rich::DEFAULT_SIZE)
     }
 
-    /// [`Compose::bodies`] of the text alone, without the original kept after it.
-    pub(super) fn own_bodies(&self) -> (String, Option<String>, Vec<mime::InlinePicture>) {
+    /// [`Compose::bodies`] of the text alone, without the original kept after it. With pasted
+    /// tables, `signature_raw` (the account's signature HTML, empty when it has none) goes where
+    /// the signature's text stands, around them.
+    pub(super) fn own_bodies(&self, signature_raw: &str) -> (String, Option<String>, Vec<mime::InlinePicture>) {
         let mut styles = self.styles.clone();
         styles.fit(&self.body);
         let mut used = mime::rich::pictures(&self.body, &styles);
@@ -183,7 +185,7 @@ impl Compose {
             text = text.replace(mime::rich::SIGNATURE, &signature_text(&self.signature_html));
         }
         // Tables pasted in (issue #268): none in a message sent as plain text.
-        let places = if self.plain { Vec::new() } else { self.table_places() };
+        let mut places = if self.plain { Vec::new() } else { self.table_places() };
         if self.plain || (places.is_empty() && styles.is_plain() && pictures.is_empty() && !signed && self.size.is_none()) {
             (text, None, Vec::new())
         } else if places.is_empty() {
@@ -195,11 +197,37 @@ impl Compose {
             (text, Some(html), pictures)
         } else {
             // The text between the tables as HTML, each table's code where its text stands.
-            let n = self.body.chars().count();
+            let mut body = self.body.clone();
+            let mut st = styles.clone();
+            // The account's raw HTML signature where the signature's text stands, as
+            // with_html_signature puts it without tables: the text is spliced shorter, which moves
+            // what follows it, so the tables' places are moved with it.
+            let mut raw_sig = None;
+            if !signature_raw.trim().is_empty()
+                && !signed
+                && !self.signature.is_empty()
+                && let Some(b) = body.rfind(&self.signature)
+            {
+                let start = body.get(..b).map_or(0, |p| p.chars().count());
+                let len = self.signature.chars().count();
+                if !places.iter().any(|(_, r)| r.start < start + len && r.end > start) {
+                    let mark = MARK.to_string();
+                    mime::rich::splice(&mut body, &mut st, start..start + len, &mark, &mime::rich::Styles::plain(&mark));
+                    let shift = len - 1;
+                    for (_, r) in places.iter_mut() {
+                        if r.start >= start + len {
+                            r.start -= shift;
+                            r.end -= shift;
+                        }
+                    }
+                    raw_sig = Some((mark, signature_raw.to_string()));
+                }
+            }
+            let n = body.chars().count();
             let mut out = String::new();
             let mut used: Vec<String> = Vec::new();
             let write = |range: std::ops::Range<usize>, out: &mut String, used: &mut Vec<String>| {
-                let (part, part_styles) = mime::rich::slice(&self.body, &styles, range);
+                let (part, part_styles) = mime::rich::slice(&body, &st, range);
                 if !part.trim().is_empty() {
                     out.push_str(&mime::rich::to_html_in(&part, &part_styles, self.size));
                     used.extend(mime::rich::pictures(&part, &part_styles));
@@ -215,6 +243,10 @@ impl Compose {
                 at = (range.end + usize::from(range.end < n)).min(n);
             }
             write(at..n, &mut out, &mut used);
+            if let Some((mark, raw)) = &raw_sig {
+                // Where the signature's text stood: its HTML as the account wrote it.
+                out = out.replacen(mark.as_str(), &format!("<div>{raw}</div>"), 1);
+            }
             if signed {
                 // Marked, so a draft opened again has it back as it was written.
                 out = out.replace(mime::rich::SIGNATURE, &format!("<div class=\"{}\">{}</div>", mime::SIGNATURE_CLASS, self.signature_html));
@@ -278,10 +310,13 @@ pub fn signature_block(sig: &str, dashes: bool) -> String {
     if dashes { format!("-- \n{}", sig.trim_end()) } else { sig.trim_end().to_string() }
 }
 
+/// The mark a signature's text is spliced to while the message's HTML is written, to be replaced
+/// by the signature's HTML after.
+const MARK: char = '\u{E001}';
+
 /// The message as HTML with its signature's HTML where the signature's text stands (`None`
 /// when that text was taken out or changed: the message is sent as written then).
 pub(super) fn with_html_signature(c: &Compose, raw: &str) -> Option<String> {
-    const MARK: char = '\u{E001}';
     if c.signature.is_empty() || c.body.contains(MARK) {
         return None;
     }
