@@ -373,6 +373,7 @@ async fn job(sh: &Rcs, id: &str, j: Job) {
                 others: Vec::new(),
                 cleared: Vec::new(),
                 error: Some("rules can only be put on Exchange from the desktop app".into()),
+                watch: Vec::new(),
             },
         ),
         // A directory picture comes from Exchange, which the browser doesn't reach.
