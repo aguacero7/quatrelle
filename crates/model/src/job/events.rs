@@ -205,6 +205,10 @@ pub enum Event {
         others: Vec<crate::organize::ForeignRule>,
         cleared: Vec<String>,
         error: Option<String>,
+        /// Every rule the server listed, Quatrelle's own and nameless ones included, reduced
+        /// for the audit (`rulewatch`): the watch never looks at a filtered list.
+        #[serde(default)]
+        watch: Vec<crate::rulewatch::Rule>,
     },
     /// A directory photo: its bytes and type (`image/jpeg`), or why there is none.
     Photo {
