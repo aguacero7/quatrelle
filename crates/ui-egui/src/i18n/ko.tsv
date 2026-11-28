@@ -2592,3 +2592,66 @@ presence	Offline	오프라인
 	Expand every group	모든 그룹 확장
 	Show the mail under this heading	이 제목 아래의 메일 표시
 	Hide the mail under this heading	이 제목 아래의 메일 숨기기
+	A file of your appointments on the days chosen, on a new message to address and send	고른 날의 약속을 파일로 새 메시지에 담습니다. 받는 사람을 넣고 보내세요
+	A group with the calendars shown in it	표시된 일정을 담은 그룹
+	A public folder's	공용 폴더의 일정
+	An appointment you invite people to	사람들을 초대하는 약속
+	Appointments are copied only into a calendar of your own that takes new ones	약속은 새 약속을 받는 내 일정에만 복사됩니다
+	Appointments on this computer	이 컴퓨터에 있는 약속
+	Calendar group	일정 그룹
+	Calendar groups	일정 그룹
+	Calendar properties	일정 속성
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	일정 › 보기 › 근무 시간은 이 시간만 표시합니다. 끄면 하루 전체가 다시 보입니다
+	Can be changed	변경 가능
+	Changes	변경
+	Choose another calendar to copy into	복사할 다른 일정을 고르세요
+	Choose three years at most	최대 3년까지 고르세요
+	Chosen on this computer	이 컴퓨터에서 선택함
+	Copy calendar	일정 복사
+	Daily task list	일별 작업 목록
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	복사본은 참석자가 없는 내 약속입니다. 누구에게도 초대나 알림이 가지 않습니다. 반복 약속은 규칙을 유지하며, 하나씩 바꾼 회차는 규칙대로 돌아갑니다.
+	Email calendar	일정 메일로 보내기
+	Include private appointments	비공개 약속 포함
+	Into another of the server's calendar groups	서버의 다른 일정 그룹으로
+	Kept on this computer	이 컴퓨터에 보관
+	Move calendar	일정 이동
+	Next 7 days	다음 7일
+	Next 30 days	다음 30일
+	No calendar group to move a calendar to	일정을 옮길 일정 그룹이 없습니다
+	No calendar of your own takes new appointments	새 약속을 받는 내 일정이 없습니다
+	No guest's address goes with the appointments.	참석자 주소는 약속과 함께 보내지 않습니다.
+	Only {start} to {end}, as set in File › Options › Calendar	{start}부터 {end}까지만 (파일 › 옵션 › 일정에서 설정)
+	Open calendar	일정 열기
+	Read only	읽기 전용
+	Save as new calendar group…	새 일정 그룹으로 저장…
+	Save as new calendar group	새 일정 그룹으로 저장
+	Share	공유
+	Show a calendar first	먼저 일정을 표시하세요
+	Show the calendars to put in it first	먼저 넣을 일정을 표시하세요
+	Show two calendars or more first	먼저 일정을 두 개 이상 표시하세요
+	Someone else's, shared with you	다른 사람의 일정 (공유됨)
+	Subscribed to by its link	링크로 구독함
+	The appointments of {calendar} go into:	{calendar}의 약속을 복사할 곳:
+	The calendars shown move into it:	표시된 일정이 이 그룹으로 옮겨집니다:
+	The calendars shown together; off, each in a column of its own	표시된 일정을 함께 보여 줍니다. 끄면 각각 자기 열에 표시합니다
+	The colour of a calendar shown, on this computer	표시된 일정의 색 (이 컴퓨터에서)
+	The last day comes before the first	마지막 날이 첫날보다 앞섭니다
+	The tasks and flagged mail due on each day, under it	각 날짜가 기한인 작업과 플래그 지정 메일을 그 아래에 표시합니다
+	This calendar has no appointment to copy	이 일정에는 복사할 약속이 없습니다
+	This calendar has too many appointments to copy at once	이 일정에는 한 번에 복사하기에 약속이 너무 많습니다
+	This calendar is no longer listed.	이 일정은 더 이상 목록에 없습니다.
+	Time scale	시간 간격
+	Type the days as YYYY-MM-DD	날짜를 YYYY-MM-DD 형식으로 입력하세요
+	Whose	소유자
+	Working hours	근무 시간
+	Write message	메시지 작성
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	고른 날의 약속이 일정 파일로 새 메시지에 담깁니다. 받는 사람을 넣고 보내는 것은 직접 하세요.
+	Your own	내 일정
+	to	~
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, {from}~{to}
+	{n} appointments	약속 {n}개
+	there's no appointment to send on those days	그 기간에 보낼 약속이 없습니다
+	only a calendar of your own is sent by mail	메일로는 내 일정만 보낼 수 있습니다
+	none of this account's calendars shown can go into a group: show them first	이 계정의 표시된 일정 중 그룹에 넣을 수 있는 것이 없습니다. 먼저 표시하세요
+	Include their notes and the links to join them online	메모와 온라인 참가 링크 포함

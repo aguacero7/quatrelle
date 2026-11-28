@@ -3,12 +3,20 @@
 //! A calendar's own menu in the side pane: its colour and its place kept on this computer, one
 //! calendar shown alone, one removed from the list here (never on the server) and brought back,
 //! and, where the account's server allows it, a calendar made, renamed or deleted there (through
-//! the account's journal, the calendars read again after).
+//! the account's journal, the calendars read again after). And, beside this file, a calendar's
+//! appointments copied into another (`copying`), sent by mail (`sharing`), and the calendars
+//! shown saved as a group (`saved_group`).
 
 use quatrelle_model::pim::{CalendarInfo, MAX_CALENDAR_NAME, plain_name};
 use serde_json::json;
 
 use super::*;
+
+mod copying;
+mod saved_group;
+mod sharing;
+pub use copying::{CALENDAR_COPY_MAX, CopyRefusal};
+pub use sharing::{CALENDAR_MAIL_DAYS, CALENDAR_MAIL_EVENTS, MailedDays};
 
 /// How long, in seconds, a calendar group moved here keeps its place against reads of the server
 /// that still show the order before the move.

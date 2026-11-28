@@ -2594,3 +2594,66 @@ presence	Offline	Desconectado
 	Expand every group	Expandir todos los grupos
 	Show the mail under this heading	Mostrar el correo bajo este encabezado
 	Hide the mail under this heading	Ocultar el correo bajo este encabezado
+	A file of your appointments on the days chosen, on a new message to address and send	Un archivo con sus citas de los días elegidos, en un mensaje nuevo para dirigir y enviar
+	A group with the calendars shown in it	Un grupo con los calendarios mostrados
+	A public folder's	De una carpeta pública
+	An appointment you invite people to	Una cita a la que invita a otras personas
+	Appointments are copied only into a calendar of your own that takes new ones	Las citas solo se copian en un calendario propio que admita citas nuevas
+	Appointments on this computer	Citas en este equipo
+	Calendar group	Grupo de calendarios
+	Calendar groups	Grupos de calendarios
+	Calendar properties	Propiedades del calendario
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	Calendario › Vista › Horario laboral muestra solo estas horas; el resto del día vuelve al desactivarlo
+	Can be changed	Se puede cambiar
+	Changes	Cambios
+	Choose another calendar to copy into	Elija otro calendario de destino
+	Choose three years at most	Elija tres años como máximo
+	Chosen on this computer	Elegido en este equipo
+	Copy calendar	Copiar calendario
+	Daily task list	Lista diaria de tareas
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	Cada copia es una cita suya, sin sus invitados: nadie es invitado ni avisado. Una serie conserva su regla; las repeticiones cambiadas una a una vuelven a ser como la regla las da.
+	Email calendar	Enviar calendario por correo
+	Include private appointments	Incluir citas privadas
+	Into another of the server's calendar groups	A otro grupo de calendarios del servidor
+	Kept on this computer	Guardado en este equipo
+	Move calendar	Mover calendario
+	Next 7 days	Próximos 7 días
+	Next 30 days	Próximos 30 días
+	No calendar group to move a calendar to	No hay ningún grupo de calendarios al que mover un calendario
+	No calendar of your own takes new appointments	Ninguno de sus calendarios admite citas nuevas
+	No guest's address goes with the appointments.	No se envía ninguna dirección de invitados con las citas.
+	Only {start} to {end}, as set in File › Options › Calendar	Solo de {start} a {end}, como se ha establecido en Archivo › Opciones › Calendario
+	Open calendar	Abrir calendario
+	Read only	Solo lectura
+	Save as new calendar group…	Guardar como nuevo grupo de calendarios…
+	Save as new calendar group	Guardar como nuevo grupo de calendarios
+	Share	Compartir
+	Show a calendar first	Muestre primero un calendario
+	Show the calendars to put in it first	Muestre primero los calendarios que quiere poner en él
+	Show two calendars or more first	Muestre primero dos calendarios o más
+	Someone else's, shared with you	De otra persona, compartido con usted
+	Subscribed to by its link	Suscrito por su enlace
+	The appointments of {calendar} go into:	Las citas de {calendar} van a:
+	The calendars shown move into it:	Los calendarios mostrados pasan a él:
+	The calendars shown together; off, each in a column of its own	Los calendarios mostrados juntos; desactivado, cada uno en su columna
+	The colour of a calendar shown, on this computer	El color de un calendario mostrado, en este equipo
+	The last day comes before the first	El último día es anterior al primero
+	The tasks and flagged mail due on each day, under it	Las tareas y el correo marcado que vencen cada día, debajo de él
+	This calendar has no appointment to copy	Este calendario no tiene citas que copiar
+	This calendar has too many appointments to copy at once	Este calendario tiene demasiadas citas para copiarlas de una vez
+	This calendar is no longer listed.	Este calendario ya no está en la lista.
+	Time scale	Escala de tiempo
+	Type the days as YYYY-MM-DD	Escriba los días como YYYY-MM-DD
+	Whose	De quién
+	Working hours	Horario laboral
+	Write message	Escribir mensaje
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	Sus citas de los días elegidos van en un archivo de calendario, en un mensaje nuevo que usted dirige y envía.
+	Your own	Suyo
+	to	a
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, del {from} al {to}
+	{n} appointments	{n} citas
+	there's no appointment to send on those days	no hay ninguna cita que enviar en esos días
+	only a calendar of your own is sent by mail	solo se envía por correo un calendario propio
+	none of this account's calendars shown can go into a group: show them first	ninguno de los calendarios mostrados de esta cuenta puede ir a un grupo: muéstrelos primero
+	Include their notes and the links to join them online	Incluir sus notas y los enlaces para unirse en línea

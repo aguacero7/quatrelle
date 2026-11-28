@@ -2589,3 +2589,66 @@ presence	Offline	غير متصل
 	Expand every group	توسيع كل المجموعات
 	Show the mail under this heading	إظهار البريد تحت هذا العنوان
 	Hide the mail under this heading	إخفاء البريد تحت هذا العنوان
+	A file of your appointments on the days chosen, on a new message to address and send	ملف بمواعيدك في الأيام المختارة، في رسالة جديدة لتحدد مستلميها وترسلها
+	A group with the calendars shown in it	مجموعة تضم التقويمات المعروضة
+	A public folder's	من مجلد عام
+	An appointment you invite people to	موعد تدعو إليه أشخاصًا
+	Appointments are copied only into a calendar of your own that takes new ones	لا تُنسخ المواعيد إلا إلى تقويم خاص بك يقبل مواعيد جديدة
+	Appointments on this computer	المواعيد على هذا الكمبيوتر
+	Calendar group	مجموعة التقويمات
+	Calendar groups	مجموعات التقويمات
+	Calendar properties	خصائص التقويم
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	يعرض «التقويم › عرض › ساعات العمل» هذه الساعات فقط؛ ويعود باقي اليوم عند إيقافه
+	Can be changed	قابل للتغيير
+	Changes	التغييرات
+	Choose another calendar to copy into	اختر تقويمًا آخر للنسخ إليه
+	Choose three years at most	اختر ثلاث سنوات على الأكثر
+	Chosen on this computer	مختار على هذا الكمبيوتر
+	Copy calendar	نسخ التقويم
+	Daily task list	قائمة المهام اليومية
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	كل نسخة موعد خاص بك بلا ضيوف: لا يُدعى أحد ولا يُبلَّغ. تحتفظ السلسلة بقاعدتها؛ وتعود التكرارات المعدّلة واحدًا واحدًا كما تحددها القاعدة.
+	Email calendar	إرسال التقويم بالبريد
+	Include private appointments	تضمين المواعيد الخاصة
+	Into another of the server's calendar groups	إلى مجموعة تقويمات أخرى على الخادم
+	Kept on this computer	محفوظ على هذا الكمبيوتر
+	Move calendar	نقل التقويم
+	Next 7 days	الأيام السبعة القادمة
+	Next 30 days	الأيام الثلاثون القادمة
+	No calendar group to move a calendar to	لا توجد مجموعة تقويمات لنقل تقويم إليها
+	No calendar of your own takes new appointments	لا يقبل أي من تقويماتك مواعيد جديدة
+	No guest's address goes with the appointments.	لا يُرسل عنوان أي ضيف مع المواعيد.
+	Only {start} to {end}, as set in File › Options › Calendar	من {start} إلى {end} فقط، كما ضُبط في ملف › خيارات › التقويم
+	Open calendar	فتح التقويم
+	Read only	للقراءة فقط
+	Save as new calendar group…	حفظ كمجموعة تقويمات جديدة…
+	Save as new calendar group	حفظ كمجموعة تقويمات جديدة
+	Share	مشاركة
+	Show a calendar first	اعرض تقويمًا أولًا
+	Show the calendars to put in it first	اعرض أولًا التقويمات التي ستضعها فيها
+	Show two calendars or more first	اعرض أولًا تقويمين أو أكثر
+	Someone else's, shared with you	لشخص آخر، مشارك معك
+	Subscribed to by its link	مشترك عبر رابطه
+	The appointments of {calendar} go into:	تذهب مواعيد {calendar} إلى:
+	The calendars shown move into it:	تنتقل إليها التقويمات المعروضة:
+	The calendars shown together; off, each in a column of its own	التقويمات المعروضة معًا؛ وعند الإيقاف كل منها في عمود خاص
+	The colour of a calendar shown, on this computer	لون تقويم معروض، على هذا الكمبيوتر
+	The last day comes before the first	اليوم الأخير يسبق الأول
+	The tasks and flagged mail due on each day, under it	المهام والبريد المعلَّم المستحق في كل يوم، أسفله
+	This calendar has no appointment to copy	لا يحتوي هذا التقويم على موعد لنسخه
+	This calendar has too many appointments to copy at once	يحتوي هذا التقويم على مواعيد أكثر من أن تُنسخ دفعة واحدة
+	This calendar is no longer listed.	لم يعد هذا التقويم في القائمة.
+	Time scale	المقياس الزمني
+	Type the days as YYYY-MM-DD	اكتب الأيام بالصيغة YYYY-MM-DD
+	Whose	لمن
+	Working hours	ساعات العمل
+	Write message	كتابة الرسالة
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	تذهب مواعيدك في الأيام المختارة في ملف تقويم، في رسالة جديدة تحدد أنت مستلميها وترسلها.
+	Your own	خاص بك
+	to	إلى
+	{calendar}, {day}	{calendar}، {day}
+	{calendar}, {from} to {to}	{calendar}، من {from} إلى {to}
+	{n} appointments	{n} من المواعيد
+	there's no appointment to send on those days	لا يوجد موعد لإرساله في تلك الأيام
+	only a calendar of your own is sent by mail	لا يُرسل بالبريد إلا تقويم خاص بك
+	none of this account's calendars shown can go into a group: show them first	لا يمكن وضع أي من تقويمات هذا الحساب المعروضة في مجموعة: اعرضها أولًا
+	Include their notes and the links to join them online	تضمين ملاحظاتها وروابط الانضمام إليها عبر الإنترنت

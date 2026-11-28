@@ -11,7 +11,7 @@ use super::*;
 mod menu;
 mod todo_bar;
 
-pub(crate) use menu::{group_refusal_text, refusal_text};
+pub(crate) use menu::{color_menu, group_refusal_text, refusal_text};
 pub use todo_bar::todo_bar;
 
 /// The side pane: a month to jump around in, then the calendars.

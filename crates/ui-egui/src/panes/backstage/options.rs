@@ -13,6 +13,7 @@ mod scam;
 mod teams;
 mod webex;
 mod webex_rooms;
+mod work_hours;
 
 pub(crate) use teams::{forget_sign_out, sign_out_asked};
 
@@ -364,6 +365,7 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 );
             });
         }
+        work_hours::work_hours(ui, s, &t, acts);
         webex_rooms::webex_rooms(ui, s, &t, acts);
     });
 

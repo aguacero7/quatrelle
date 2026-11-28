@@ -37,7 +37,7 @@ pub use accounts::*;
 pub(crate) use calendars::CalendarGroupForm;
 #[cfg(test)]
 pub(crate) use calendars::{CalendarAsk, GroupAsk};
-pub use calendars::{CalendarForm, CalendarsForm};
+pub use calendars::{CalendarForm, CalendarsForm, CopyCalendarForm, SendCalendarForm};
 pub use folder_sizes::SizeSort;
 pub use mailbox::*;
 pub use moving::MoveForm;
@@ -182,8 +182,17 @@ pub enum Dialog {
     OpenSharedCalendar(Box<CalendarsForm>),
     /// A calendar made, renamed or deleted, from its menu in the side pane.
     CalendarChange(Box<CalendarForm>),
-    /// A calendar group made, renamed or deleted, from its header's menu in the side pane.
+    /// A calendar group made, renamed, deleted or made of the calendars shown.
     CalendarGroupChange(Box<CalendarGroupForm>),
+    /// Home › Email calendar: a calendar's days in a file on a new message.
+    SendCalendar(Box<SendCalendarForm>),
+    /// Folder › Copy calendar: a calendar's appointments into another of the user's own.
+    CopyCalendar(Box<CopyCalendarForm>),
+    /// Folder › Calendar properties: what Quatrelle knows of a calendar.
+    CalendarProperties {
+        account: String,
+        calendar: String,
+    },
     /// Subscribe to a calendar by its link (Outlook's Add Calendar › From Internet, issue #7).
     SubscribeCalendar {
         url: String,
@@ -393,6 +402,8 @@ impl Dialog {
             Dialog::OpenSharedCalendar(f) => f.error = Some(e),
             Dialog::CalendarChange(f) => f.error = Some(e),
             Dialog::CalendarGroupChange(f) => f.error = Some(e),
+            Dialog::SendCalendar(f) => f.error = Some(e),
+            Dialog::CopyCalendar(f) => f.error = Some(e),
             Dialog::SubscribeCalendar { error, .. } | Dialog::OpenSharedMailbox { error, .. } => *error = Some(e),
             _ => return false,
         }
@@ -558,6 +569,9 @@ fn body(
         Dialog::OpenSharedCalendar(f) => calendars::draw(ui, f, s, people, t, acts),
         Dialog::CalendarChange(f) => calendars::draw_change(ui, f, s, t, acts),
         Dialog::CalendarGroupChange(f) => calendars::draw_group_change(ui, f, s, t, acts),
+        Dialog::SendCalendar(f) => calendars::draw_send(ui, f, s, t, acts),
+        Dialog::CopyCalendar(f) => calendars::draw_copy(ui, f, s, t, acts),
+        Dialog::CalendarProperties { account, calendar } => calendars::draw_properties(ui, account, calendar, s, t),
         Dialog::MoveEvent(f) => moving::draw(ui, f, t, acts),
     }
 }

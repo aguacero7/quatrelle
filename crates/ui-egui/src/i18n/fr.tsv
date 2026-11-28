@@ -2594,3 +2594,66 @@ presence	Offline	Hors ligne
 	Expand every group	Développer tous les groupes
 	Show the mail under this heading	Afficher le courrier sous cet en-tête
 	Hide the mail under this heading	Masquer le courrier sous cet en-tête
+	A file of your appointments on the days chosen, on a new message to address and send	Un fichier de vos rendez-vous des jours choisis, sur un nouveau message à adresser et envoyer
+	A group with the calendars shown in it	Un groupe qui réunit les calendriers affichés
+	A public folder's	D'un dossier public
+	An appointment you invite people to	Un rendez-vous auquel vous invitez des personnes
+	Appointments are copied only into a calendar of your own that takes new ones	Les rendez-vous ne se copient que dans un de vos calendriers qui en accepte de nouveaux
+	Appointments on this computer	Rendez-vous sur cet ordinateur
+	Calendar group	Groupe de calendriers
+	Calendar groups	Groupes de calendriers
+	Calendar properties	Propriétés du calendrier
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	Calendrier › Affichage › Heures de travail n'affiche que celles-ci ; le reste de la journée revient quand c'est désactivé
+	Can be changed	Modifiable
+	Changes	Modifications
+	Choose another calendar to copy into	Choisissez un autre calendrier où copier
+	Choose three years at most	Choisissez trois ans au plus
+	Chosen on this computer	Choisie sur cet ordinateur
+	Copy calendar	Copier le calendrier
+	Daily task list	Liste des tâches quotidiennes
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	Chaque copie est un rendez-vous à vous, sans ses invités : personne n'est invité ni prévenu. Une série garde sa règle ; les occurrences modifiées une à une reviennent telles que la règle les donne.
+	Email calendar	Envoyer le calendrier
+	Include private appointments	Inclure les rendez-vous privés
+	Into another of the server's calendar groups	Dans un autre groupe de calendriers du serveur
+	Kept on this computer	Gardé sur cet ordinateur
+	Move calendar	Déplacer le calendrier
+	Next 7 days	7 prochains jours
+	Next 30 days	30 prochains jours
+	No calendar group to move a calendar to	Aucun groupe de calendriers où déplacer un calendrier
+	No calendar of your own takes new appointments	Aucun de vos calendriers n'accepte de nouveaux rendez-vous
+	No guest's address goes with the appointments.	Aucune adresse d'invité ne part avec les rendez-vous.
+	Only {start} to {end}, as set in File › Options › Calendar	Seulement les heures de travail : {start} – {end}, réglées dans Fichier › Options › Calendrier
+	Open calendar	Ouvrir le calendrier
+	Read only	Lecture seule
+	Save as new calendar group…	Enregistrer comme nouveau groupe de calendriers…
+	Save as new calendar group	Enregistrer comme nouveau groupe de calendriers
+	Share	Partager
+	Show a calendar first	Affichez d'abord un calendrier
+	Show the calendars to put in it first	Affichez d'abord les calendriers à y mettre
+	Show two calendars or more first	Affichez d'abord deux calendriers ou plus
+	Someone else's, shared with you	À quelqu'un d'autre, partagé avec vous
+	Subscribed to by its link	Abonné par son lien
+	The appointments of {calendar} go into:	Les rendez-vous du calendrier {calendar} vont dans :
+	The calendars shown move into it:	Les calendriers affichés y passent :
+	The calendars shown together; off, each in a column of its own	Les calendriers affichés ensemble ; désactivé, chacun dans sa colonne
+	The colour of a calendar shown, on this computer	La couleur d'un calendrier affiché, sur cet ordinateur
+	The last day comes before the first	Le dernier jour vient avant le premier
+	The tasks and flagged mail due on each day, under it	Les tâches et le courrier marqué dus chaque jour, sous ce jour
+	This calendar has no appointment to copy	Ce calendrier n'a aucun rendez-vous à copier
+	This calendar has too many appointments to copy at once	Ce calendrier a trop de rendez-vous pour les copier en une fois
+	This calendar is no longer listed.	Ce calendrier n'est plus dans la liste.
+	Time scale	Échelle de temps
+	Type the days as YYYY-MM-DD	Tapez les jours sous la forme YYYY-MM-DD
+	Whose	À qui
+	Working hours	Heures de travail
+	Write message	Écrire le message
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	Vos rendez-vous des jours choisis vont dans un fichier de calendrier, sur un nouveau message que vous adressez et envoyez vous-même.
+	Your own	À vous
+	to	à
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, du {from} au {to}
+	{n} appointments	{n} rendez-vous
+	there's no appointment to send on those days	il n'y a aucun rendez-vous à envoyer ces jours-là
+	only a calendar of your own is sent by mail	seul un de vos propres calendriers s'envoie par courrier
+	none of this account's calendars shown can go into a group: show them first	aucun des calendriers affichés de ce compte ne peut aller dans un groupe : affichez-les d'abord
+	Include their notes and the links to join them online	Inclure leurs notes et les liens pour les rejoindre en ligne

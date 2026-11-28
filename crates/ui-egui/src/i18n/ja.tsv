@@ -2590,3 +2590,66 @@ presence	Offline	オフライン
 	Expand every group	すべてのグループを展開
 	Show the mail under this heading	この見出しの下のメールを表示
 	Hide the mail under this heading	この見出しの下のメールを隠す
+	A file of your appointments on the days chosen, on a new message to address and send	選んだ日の予定をファイルにして新しいメッセージに添付します。宛先を入れて送信してください
+	A group with the calendars shown in it	表示中の予定表をまとめたグループ
+	A public folder's	パブリック フォルダーのもの
+	An appointment you invite people to	相手を招待する予定
+	Appointments are copied only into a calendar of your own that takes new ones	予定は、新しい予定を受け付ける自分の予定表にだけコピーされます
+	Appointments on this computer	このコンピューター上の予定
+	Calendar group	予定表グループ
+	Calendar groups	予定表グループ
+	Calendar properties	予定表のプロパティ
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	予定表 › 表示 › 勤務時間 をオンにするとこの時間だけを表示します。オフにすると一日全体に戻ります
+	Can be changed	変更可能
+	Changes	変更
+	Choose another calendar to copy into	コピー先に別の予定表を選んでください
+	Choose three years at most	3 年以内を選んでください
+	Chosen on this computer	このコンピューターで選択
+	Copy calendar	予定表のコピー
+	Daily task list	日毎のタスク リスト
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	コピーはそれぞれ出席者のいない自分の予定になります。誰にも招待や通知は送られません。定期的な予定はその規則を保ちますが、個別に変更した回は規則どおりに戻ります。
+	Email calendar	予定表をメールで送信
+	Include private appointments	プライベートの予定も含める
+	Into another of the server's calendar groups	サーバーの別の予定表グループへ
+	Kept on this computer	このコンピューターに保存
+	Move calendar	予定表の移動
+	Next 7 days	今後 7 日間
+	Next 30 days	今後 30 日間
+	No calendar group to move a calendar to	予定表を移動できる予定表グループがありません
+	No calendar of your own takes new appointments	新しい予定を受け付ける自分の予定表がありません
+	No guest's address goes with the appointments.	出席者のアドレスは予定に含まれません。
+	Only {start} to {end}, as set in File › Options › Calendar	{start} から {end} までのみ（ファイル › オプション › 予定表 で設定）
+	Open calendar	予定表を開く
+	Read only	読み取り専用
+	Save as new calendar group…	新しい予定表グループとして保存…
+	Save as new calendar group	新しい予定表グループとして保存
+	Share	共有
+	Show a calendar first	まず予定表を表示してください
+	Show the calendars to put in it first	先に、入れる予定表を表示してください
+	Show two calendars or more first	先に 2 つ以上の予定表を表示してください
+	Someone else's, shared with you	他の人のもの (共有されています)
+	Subscribed to by its link	リンクで購読
+	The appointments of {calendar} go into:	{calendar} の予定のコピー先:
+	The calendars shown move into it:	表示中の予定表がこのグループに移ります:
+	The calendars shown together; off, each in a column of its own	表示中の予定表を重ねて表示します。オフにするとそれぞれの列に並べます
+	The colour of a calendar shown, on this computer	表示中の予定表の色 (このコンピューター上)
+	The last day comes before the first	最終日が開始日より前です
+	The tasks and flagged mail due on each day, under it	各日が期限のタスクとフラグ付きメールを、その日の下に表示します
+	This calendar has no appointment to copy	この予定表にはコピーする予定がありません
+	This calendar has too many appointments to copy at once	この予定表は予定が多すぎて一度にコピーできません
+	This calendar is no longer listed.	この予定表は一覧にありません。
+	Time scale	タイム スケール
+	Type the days as YYYY-MM-DD	日付は YYYY-MM-DD の形で入力してください
+	Whose	所有者
+	Working hours	勤務時間
+	Write message	メッセージを作成
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	選んだ日の予定を予定表ファイルにまとめ、新しいメッセージに添付します。宛先を入れて送信するのはあなたです。
+	Your own	自分のもの
+	to	～
+	{calendar}, {day}	{calendar}、{day}
+	{calendar}, {from} to {to}	{calendar}、{from}～{to}
+	{n} appointments	{n} 件の予定
+	there's no appointment to send on those days	その期間に送る予定はありません
+	only a calendar of your own is sent by mail	メールで送れるのは自分の予定表だけです
+	none of this account's calendars shown can go into a group: show them first	このアカウントの表示中の予定表はどれもグループに入れられません。先に表示してください
+	Include their notes and the links to join them online	メモとオンライン参加用のリンクも含める

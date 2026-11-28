@@ -245,9 +245,10 @@ pub struct UiState {
     /// The To-Do bar's shares (the calendar's, People's) while its line between two parts is
     /// dragged, before the preferences keep them.
     pub(crate) todo_bar_drag: Option<[f32; 2]>,
-    /// The hours were scrolled to the working day once.
-    /// The day and week views have been scrolled to the working day once (each has its own scroll).
-    pub(crate) cal_scrolled: [bool; 2],
+    /// The hours the Day view and the week views were last scrolled to the working day for (each
+    /// has its own scroll): other hours (another time scale, the working hours only), scrolled
+    /// there again.
+    pub(crate) cal_scrolled: [Option<crate::calendar::Hours>; 2],
     pub(crate) people_query: String,
     /// What's typed in Mail's Home › Search contacts.
     pub(crate) contact_search: String,
@@ -275,9 +276,10 @@ pub struct UiState {
     pub(crate) cal_slot_drag: Option<calendar::SlotDrag>,
     /// Days being dragged out in the Month view ([`calendar::DayDrag`]).
     pub(crate) cal_day_drag: Option<calendar::DayDrag>,
-    /// What the calendar last showed (its view, the days in it and the calendars side by side):
-    /// another view, week or day shown, a stretch of half hours selected there goes.
-    pub(crate) cal_slot_view: Option<(CalMode, i64, i64, usize)>,
+    /// What the calendar last showed (its view, the days in it, the calendars side by side and
+    /// the hours drawn): another view, week, day or time scale shown, a stretch of lines selected
+    /// there goes.
+    pub(crate) cal_slot_view: Option<(CalMode, i64, i64, usize, crate::calendar::Hours)>,
     /// The appointment, stretch of half hours or day selected in the calendar's grid ([`calendar::Pick`]).
     pub(crate) cal_pick: Option<calendar::Pick>,
     pub(crate) note_selected: Option<String>,

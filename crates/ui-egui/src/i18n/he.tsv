@@ -2589,3 +2589,66 @@ presence	Offline	לא מחובר
 	Expand every group	הרחבת כל הקבוצות
 	Show the mail under this heading	הצגת הדואר תחת כותרת זו
 	Hide the mail under this heading	הסתרת הדואר תחת כותרת זו
+	A file of your appointments on the days chosen, on a new message to address and send	קובץ של הפגישות שלך בימים שנבחרו, בהודעה חדשה שתמען ותשלח
+	A group with the calendars shown in it	קבוצה עם לוחות השנה המוצגים
+	A public folder's	של תיקייה ציבורית
+	An appointment you invite people to	פגישה שאתה מזמין אליה אנשים
+	Appointments are copied only into a calendar of your own that takes new ones	פגישות מועתקות רק ללוח שנה משלך שמקבל פגישות חדשות
+	Appointments on this computer	פגישות במחשב זה
+	Calendar group	קבוצת יומנים
+	Calendar groups	קבוצות יומנים
+	Calendar properties	מאפייני לוח השנה
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	לוח שנה › תצוגה › שעות עבודה מציג רק אותן; שאר היום חוזר כשזה כבוי
+	Can be changed	ניתן לשינוי
+	Changes	שינויים
+	Choose another calendar to copy into	בחר לוח שנה אחר להעתקה אליו
+	Choose three years at most	בחר שלוש שנים לכל היותר
+	Chosen on this computer	נבחר במחשב זה
+	Copy calendar	העתק לוח שנה
+	Daily task list	רשימת משימות יומית
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	כל עותק הוא פגישה משלך, בלי מוזמנים: אף אחד לא מוזמן או מקבל הודעה. סדרה שומרת על הכלל שלה; מופעים ששונו אחד אחד חוזרים כפי שהכלל קובע.
+	Email calendar	שלח לוח שנה בדואר
+	Include private appointments	כלול פגישות פרטיות
+	Into another of the server's calendar groups	לקבוצת יומנים אחרת בשרת
+	Kept on this computer	נשמר במחשב זה
+	Move calendar	העבר לוח שנה
+	Next 7 days	7 הימים הבאים
+	Next 30 days	30 הימים הבאים
+	No calendar group to move a calendar to	אין קבוצת יומנים להעביר אליה לוח שנה
+	No calendar of your own takes new appointments	אף לוח שנה שלך לא מקבל פגישות חדשות
+	No guest's address goes with the appointments.	שום כתובת של מוזמן לא נשלחת עם הפגישות.
+	Only {start} to {end}, as set in File › Options › Calendar	רק מ־{start} עד {end}, כפי שנקבע בקובץ › אפשרויות › לוח שנה
+	Open calendar	פתח לוח שנה
+	Read only	לקריאה בלבד
+	Save as new calendar group…	שמור כקבוצת יומנים חדשה…
+	Save as new calendar group	שמור כקבוצת יומנים חדשה
+	Share	שיתוף
+	Show a calendar first	הצג קודם לוח שנה
+	Show the calendars to put in it first	הצג קודם את לוחות השנה שיוכנסו אליה
+	Show two calendars or more first	הצג קודם שני לוחות שנה או יותר
+	Someone else's, shared with you	של מישהו אחר, משותף איתך
+	Subscribed to by its link	מנוי דרך הקישור שלו
+	The appointments of {calendar} go into:	הפגישות של {calendar} יועתקו אל:
+	The calendars shown move into it:	לוחות השנה המוצגים יועברו אליה:
+	The calendars shown together; off, each in a column of its own	לוחות השנה המוצגים יחד; כשכבוי, כל אחד בעמודה משלו
+	The colour of a calendar shown, on this computer	הצבע של לוח שנה מוצג, במחשב זה
+	The last day comes before the first	היום האחרון מוקדם מהראשון
+	The tasks and flagged mail due on each day, under it	המשימות והדואר המסומן שמועדם בכל יום, מתחתיו
+	This calendar has no appointment to copy	בלוח שנה זה אין פגישה להעתקה
+	This calendar has too many appointments to copy at once	בלוח שנה זה יש יותר מדי פגישות להעתקה בבת אחת
+	This calendar is no longer listed.	לוח שנה זה כבר לא ברשימה.
+	Time scale	קנה מידה של זמן
+	Type the days as YYYY-MM-DD	הקלד את הימים בתבנית YYYY-MM-DD
+	Whose	של מי
+	Working hours	שעות עבודה
+	Write message	כתוב הודעה
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	הפגישות שלך בימים שנבחרו נכנסות לקובץ לוח שנה, בהודעה חדשה שאתה ממען ושולח.
+	Your own	שלך
+	to	עד
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, מ־{from} עד {to}
+	{n} appointments	{n} פגישות
+	there's no appointment to send on those days	אין פגישה לשלוח בימים האלה
+	only a calendar of your own is sent by mail	רק לוח שנה משלך נשלח בדואר
+	none of this account's calendars shown can go into a group: show them first	אף אחד מלוחות השנה המוצגים של חשבון זה לא יכול להיכנס לקבוצה: הצג אותם קודם
+	Include their notes and the links to join them online	כלול את ההערות שלהן ואת הקישורים להצטרפות מקוונת

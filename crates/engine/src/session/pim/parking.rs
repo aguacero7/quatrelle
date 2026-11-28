@@ -114,7 +114,7 @@ impl Session {
     /// in their document too, where the worker reads them (a calendar read by its changes goes on
     /// from what's kept of it), and it's emptied with that save. Some left out, it's emptied at
     /// once: lost meanwhile, they're only a copy of the server's, read whole again.
-    fn unpark(&mut self, store: &Store, account: &str) {
+    pub(super) fn unpark(&mut self, store: &Store, account: &str) {
         self.parked.remove(account);
         let read = self.read_aside.remove(account).unwrap_or_default();
         let mut doc: Vec<StoredEvent> = store.load_account_doc(account, PARKED_DOC).unwrap_or_default();

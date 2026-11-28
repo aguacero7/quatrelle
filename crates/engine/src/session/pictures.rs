@@ -5,6 +5,17 @@
 
 use super::*;
 
+/// Most web pictures loaded for one message.
+const MAX_PICTURES: usize = 60;
+
+/// A picture from the web.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Picture {
+    Loading,
+    Ready(Arc<Vec<u8>>),
+    Failed(String),
+}
+
 /// Most web pictures kept loaded before those no longer shown are let go.
 const PICTURES_KEPT: usize = 400;
 

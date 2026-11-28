@@ -2596,3 +2596,66 @@ presence	Offline	離線
 	Expand every group	展開所有群組
 	Show the mail under this heading	顯示此標題下的郵件
 	Hide the mail under this heading	隱藏此標題下的郵件
+	A file of your appointments on the days chosen, on a new message to address and send	把所選日期的約會做成一個檔案，附在新郵件中，由你填寫收件者並傳送
+	A group with the calendars shown in it	包含所顯示行事曆的群組
+	A public folder's	公用資料夾中的
+	An appointment you invite people to	邀請他人參加的約會
+	Appointments are copied only into a calendar of your own that takes new ones	約會只能複製到你自己的、可新增約會的行事曆中
+	Appointments on this computer	此電腦上的約會
+	Calendar group	行事曆群組
+	Calendar groups	行事曆群組
+	Calendar properties	行事曆內容
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	「行事曆 › 檢視 › 工作時間」只顯示這些時間；關閉後恢復顯示全天
+	Can be changed	可變更
+	Changes	變更
+	Choose another calendar to copy into	請選擇另一個行事曆作為複製目標
+	Choose three years at most	最多選擇三年
+	Chosen on this computer	在此電腦上選定
+	Copy calendar	複製行事曆
+	Daily task list	每日工作清單
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	每個副本都是你自己的約會，不帶參與者：不會邀請或通知任何人。週期系列保留其規則；個別變更過的事件會依規則恢復。
+	Email calendar	以郵件傳送行事曆
+	Include private appointments	包含私人約會
+	Into another of the server's calendar groups	移到伺服器上的另一個行事曆群組
+	Kept on this computer	保存在此電腦上
+	Move calendar	移動行事曆
+	Next 7 days	未來 7 天
+	Next 30 days	未來 30 天
+	No calendar group to move a calendar to	沒有可將行事曆移入的行事曆群組
+	No calendar of your own takes new appointments	你沒有可新增約會的行事曆
+	No guest's address goes with the appointments.	約會中不包含任何參與者的地址。
+	Only {start} to {end}, as set in File › Options › Calendar	僅 {start} 至 {end}（在「檔案 › 選項 › 行事曆」中設定）
+	Open calendar	開啟行事曆
+	Read only	唯讀
+	Save as new calendar group…	另存為新行事曆群組…
+	Save as new calendar group	另存為新行事曆群組
+	Share	共用
+	Show a calendar first	請先顯示一個行事曆
+	Show the calendars to put in it first	請先顯示要放入其中的行事曆
+	Show two calendars or more first	請先顯示兩個或更多行事曆
+	Someone else's, shared with you	他人的，已與你共用
+	Subscribed to by its link	透過連結訂閱
+	The appointments of {calendar} go into:	{calendar} 中的約會複製到：
+	The calendars shown move into it:	所顯示的行事曆將移入其中：
+	The calendars shown together; off, each in a column of its own	所顯示的行事曆疊在一起；關閉時各佔一欄
+	The colour of a calendar shown, on this computer	所顯示行事曆的色彩（在此電腦上）
+	The last day comes before the first	最後一天早於第一天
+	The tasks and flagged mail due on each day, under it	每天到期的工作和已標幟郵件，顯示在該日下方
+	This calendar has no appointment to copy	此行事曆中沒有可複製的約會
+	This calendar has too many appointments to copy at once	此行事曆中的約會太多，無法一次複製
+	This calendar is no longer listed.	此行事曆已不在清單中。
+	Time scale	時間刻度
+	Type the days as YYYY-MM-DD	請按 YYYY-MM-DD 輸入日期
+	Whose	歸屬
+	Working hours	工作時間
+	Write message	撰寫郵件
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	所選日期的約會將放入一個行事曆檔案，附在新郵件中，由你填寫收件者並傳送。
+	Your own	你自己的
+	to	至
+	{calendar}, {day}	{calendar}，{day}
+	{calendar}, {from} to {to}	{calendar}，{from} 至 {to}
+	{n} appointments	{n} 個約會
+	there's no appointment to send on those days	這些日子裡沒有可傳送的約會
+	only a calendar of your own is sent by mail	只能以郵件傳送你自己的行事曆
+	none of this account's calendars shown can go into a group: show them first	此帳戶所顯示的行事曆都不能放入群組中：請先顯示它們
+	Include their notes and the links to join them online	包含其附註和線上加入連結

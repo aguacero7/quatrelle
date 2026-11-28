@@ -37,7 +37,10 @@ mod webex;
 pub(super) fn own_calendar(id: &str) -> bool {
     quatrelle_model::pim::shared_calendar_owner(id).is_none() && !id.starts_with("public:") && !quatrelle_model::pim::is_web_calendar(id)
 }
-pub use calendars::{CalendarRefusal, GroupRefusal, PALETTE_COLOR, PALETTE_COLORS, RemovalRefusal};
+pub use calendars::{
+    CALENDAR_COPY_MAX, CALENDAR_MAIL_DAYS, CALENDAR_MAIL_EVENTS, CalendarRefusal, CopyRefusal, GroupRefusal, MailedDays, PALETTE_COLOR,
+    PALETTE_COLORS, RemovalRefusal,
+};
 pub use conflicts::{CONFLICTS, ConflictWords, SYNC_ISSUES};
 pub(crate) use deleting::hold_unsent;
 pub use files::FilesComing;
@@ -47,7 +50,7 @@ pub(crate) use opened::FromFile;
 pub use opened::{MAX_FILE_CARDS, MAX_FILE_EVENTS};
 pub use people::Person;
 pub use reminders::DueReminder;
-pub use tasks::{FlaggedMail, TaskChange, TaskList, TaskRef, TodoRef};
+pub use tasks::{DAILY_TASKS_MAX, FlaggedMail, TaskChange, TaskList, TaskRef, TodoRef, due_by_day};
 pub(crate) use teams::Created;
 pub(crate) use teams::default_settings as default_teams_settings;
 #[cfg(test)]
@@ -87,6 +90,32 @@ pub enum CalMode {
     #[default]
     Week,
     Month,
+    /// Seven days from the day shown, whatever day of the week it is (Outlook's Next 7 Days).
+    SevenDays,
+}
+
+impl CalMode {
+    /// The modes `calendar.view` takes, by name.
+    pub fn from_code(code: &str) -> Option<CalMode> {
+        Some(match code {
+            "day" => CalMode::Day,
+            "workWeek" | "workweek" => CalMode::WorkWeek,
+            "week" => CalMode::Week,
+            "month" => CalMode::Month,
+            "sevenDays" => CalMode::SevenDays,
+            _ => return None,
+        })
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            CalMode::Day => "day",
+            CalMode::WorkWeek => "workWeek",
+            CalMode::Week => "week",
+            CalMode::Month => "month",
+            CalMode::SevenDays => "sevenDays",
+        }
+    }
 }
 
 /// One occurrence of an event, ready to draw. Times are Unix seconds; all-day events start at
@@ -214,13 +243,14 @@ impl Session {
         self.cal_day.unwrap_or_else(|| quatrelle_model::dates::today(&self.clock))
     }
 
-    /// The local days on screen: a day, the working days or the whole week (Monday first), or the
-    /// weeks of the month.
+    /// The local days on screen: a day, the working days or the whole week (Monday first), seven
+    /// days from the one shown, or the weeks of the month.
     pub fn cal_days(&self) -> (i64, i64) {
         let d = self.cal_day();
         let monday = |x: i64| x - (x + 3).rem_euclid(7);
         match self.cal_mode {
             CalMode::Day => (d, d + 1),
+            CalMode::SevenDays => (d, d + 7),
             CalMode::WorkWeek => (monday(d), monday(d) + 5),
             CalMode::Week => (monday(d), monday(d) + 7),
             CalMode::Month => {
@@ -251,7 +281,7 @@ impl Session {
         let step = step.clamp(-1200, 1200);
         d = match self.cal_mode {
             CalMode::Day => d + step,
-            CalMode::Week | CalMode::WorkWeek => d + 7 * step,
+            CalMode::Week | CalMode::WorkWeek | CalMode::SevenDays => d + 7 * step,
             CalMode::Month => {
                 let (y, m, day) = civil_from_days(d);
                 let total = i64::from(m) - 1 + step;

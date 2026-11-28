@@ -2594,3 +2594,66 @@ presence	Offline	Offline
 	Expand every group	Alle Gruppen erweitern
 	Show the mail under this heading	E-Mails unter dieser Überschrift anzeigen
 	Hide the mail under this heading	E-Mails unter dieser Überschrift ausblenden
+	A file of your appointments on the days chosen, on a new message to address and send	Eine Datei Ihrer Termine an den gewählten Tagen, in einer neuen Nachricht zum Adressieren und Senden
+	A group with the calendars shown in it	Eine Gruppe mit den angezeigten Kalendern
+	A public folder's	Aus einem öffentlichen Ordner
+	An appointment you invite people to	Ein Termin, zu dem Sie Personen einladen
+	Appointments are copied only into a calendar of your own that takes new ones	Termine werden nur in einen eigenen Kalender kopiert, der neue aufnimmt
+	Appointments on this computer	Termine auf diesem Computer
+	Calendar group	Kalendergruppe
+	Calendar groups	Kalendergruppen
+	Calendar properties	Kalendereigenschaften
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	Kalender › Ansicht › Arbeitszeit zeigt nur diese; der Rest des Tages ist wieder da, sobald es aus ist
+	Can be changed	Änderbar
+	Changes	Änderungen
+	Choose another calendar to copy into	Wählen Sie einen anderen Kalender als Ziel
+	Choose three years at most	Wählen Sie höchstens drei Jahre
+	Chosen on this computer	Auf diesem Computer gewählt
+	Copy calendar	Kalender kopieren
+	Daily task list	Tägliche Aufgabenliste
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	Jede Kopie ist ein eigener Termin ohne Gäste: Niemand wird eingeladen oder benachrichtigt. Eine Serie behält ihre Regel; einzeln geänderte Vorkommen kehren so zurück, wie die Regel sie vorsieht.
+	Email calendar	Kalender per E-Mail senden
+	Include private appointments	Private Termine einschließen
+	Into another of the server's calendar groups	In eine andere Kalendergruppe des Servers
+	Kept on this computer	Auf diesem Computer gespeichert
+	Move calendar	Kalender verschieben
+	Next 7 days	Nächste 7 Tage
+	Next 30 days	Nächste 30 Tage
+	No calendar group to move a calendar to	Keine Kalendergruppe, in die ein Kalender verschoben werden kann
+	No calendar of your own takes new appointments	Keiner Ihrer Kalender nimmt neue Termine auf
+	No guest's address goes with the appointments.	Keine Adresse von Gästen geht mit den Terminen mit.
+	Only {start} to {end}, as set in File › Options › Calendar	Nur {start} bis {end}, wie in Datei › Optionen › Kalender festgelegt
+	Open calendar	Kalender öffnen
+	Read only	Schreibgeschützt
+	Save as new calendar group…	Als neue Kalendergruppe speichern…
+	Save as new calendar group	Als neue Kalendergruppe speichern
+	Share	Freigeben
+	Show a calendar first	Zeigen Sie zuerst einen Kalender an
+	Show the calendars to put in it first	Zeigen Sie zuerst die Kalender an, die hinein sollen
+	Show two calendars or more first	Zeigen Sie zuerst zwei oder mehr Kalender an
+	Someone else's, shared with you	Von jemand anderem, für Sie freigegeben
+	Subscribed to by its link	Über seinen Link abonniert
+	The appointments of {calendar} go into:	Die Termine aus {calendar} kommen in:
+	The calendars shown move into it:	Die angezeigten Kalender kommen hinein:
+	The calendars shown together; off, each in a column of its own	Die angezeigten Kalender übereinander; aus, jeder in einer eigenen Spalte
+	The colour of a calendar shown, on this computer	Die Farbe eines angezeigten Kalenders, auf diesem Computer
+	The last day comes before the first	Der letzte Tag liegt vor dem ersten
+	The tasks and flagged mail due on each day, under it	Die an jedem Tag fälligen Aufgaben und gekennzeichneten Nachrichten, darunter
+	This calendar has no appointment to copy	Dieser Kalender hat keinen Termin zum Kopieren
+	This calendar has too many appointments to copy at once	Dieser Kalender hat zu viele Termine, um sie auf einmal zu kopieren
+	This calendar is no longer listed.	Dieser Kalender ist nicht mehr aufgeführt.
+	Time scale	Zeitskala
+	Type the days as YYYY-MM-DD	Geben Sie die Tage als YYYY-MM-DD ein
+	Whose	Wem gehört er
+	Working hours	Arbeitszeit
+	Write message	Nachricht verfassen
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	Ihre Termine an den gewählten Tagen kommen in eine Kalenderdatei, in einer neuen Nachricht, die Sie selbst adressieren und senden.
+	Your own	Ihr eigener
+	to	bis
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, {from} bis {to}
+	{n} appointments	{n} Termine
+	there's no appointment to send on those days	an diesen Tagen gibt es keinen Termin zu senden
+	only a calendar of your own is sent by mail	nur ein eigener Kalender wird per E-Mail gesendet
+	none of this account's calendars shown can go into a group: show them first	keiner der angezeigten Kalender dieses Kontos kann in eine Gruppe: zeigen Sie sie zuerst an
+	Include their notes and the links to join them online	Ihre Notizen und die Links zur Online-Teilnahme einschließen

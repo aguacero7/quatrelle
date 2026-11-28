@@ -5,6 +5,7 @@
 
 use super::*;
 
+mod calendar_ribbon;
 mod guard;
 pub(super) mod main_ribbon;
 mod message_ribbon;

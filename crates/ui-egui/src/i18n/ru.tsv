@@ -2594,3 +2594,66 @@ presence	Offline	Не в сети
 	Expand every group	Развернуть все группы
 	Show the mail under this heading	Показать почту под этим заголовком
 	Hide the mail under this heading	Скрыть почту под этим заголовком
+	A file of your appointments on the days chosen, on a new message to address and send	Файл ваших встреч за выбранные дни в новом сообщении, которое остаётся адресовать и отправить
+	A group with the calendars shown in it	Группа из показанных календарей
+	A public folder's	Из общей папки
+	An appointment you invite people to	Встреча, на которую вы приглашаете людей
+	Appointments are copied only into a calendar of your own that takes new ones	Встречи копируются только в ваш собственный календарь, принимающий новые
+	Appointments on this computer	Встреч на этом компьютере
+	Calendar group	Группа календарей
+	Calendar groups	Группы календарей
+	Calendar properties	Свойства календаря
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	Календарь › Вид › Рабочие часы показывает только их; остальная часть дня возвращается, когда это выключено
+	Can be changed	Можно изменять
+	Changes	Изменения
+	Choose another calendar to copy into	Выберите другой календарь для копирования
+	Choose three years at most	Выберите не больше трёх лет
+	Chosen on this computer	Выбран на этом компьютере
+	Copy calendar	Копировать календарь
+	Daily task list	Ежедневный список задач
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	Каждая копия — ваша собственная встреча без гостей: никто не приглашается и не уведомляется. Серия сохраняет своё правило; изменённые по отдельности повторения возвращаются к виду по правилу.
+	Email calendar	Отправить календарь
+	Include private appointments	Включить личные встречи
+	Into another of the server's calendar groups	В другую группу календарей на сервере
+	Kept on this computer	Хранится на этом компьютере
+	Move calendar	Переместить календарь
+	Next 7 days	Следующие 7 дней
+	Next 30 days	Следующие 30 дней
+	No calendar group to move a calendar to	Нет группы календарей, куда можно переместить календарь
+	No calendar of your own takes new appointments	Ни один из ваших календарей не принимает новые встречи
+	No guest's address goes with the appointments.	Адреса гостей вместе со встречами не отправляются.
+	Only {start} to {end}, as set in File › Options › Calendar	Только с {start} до {end}, как задано в Файл › Параметры › Календарь
+	Open calendar	Открыть календарь
+	Read only	Только чтение
+	Save as new calendar group…	Сохранить как новую группу календарей…
+	Save as new calendar group	Сохранить как новую группу календарей
+	Share	Общий доступ
+	Show a calendar first	Сначала покажите календарь
+	Show the calendars to put in it first	Сначала покажите календари, которые нужно в неё поместить
+	Show two calendars or more first	Сначала покажите два календаря или больше
+	Someone else's, shared with you	Чужой, к которому вам дали доступ
+	Subscribed to by its link	Подписка по ссылке
+	The appointments of {calendar} go into:	Встречи из «{calendar}» попадут в:
+	The calendars shown move into it:	В неё перейдут показанные календари:
+	The calendars shown together; off, each in a column of its own	Показанные календари вместе; если выключено — каждый в своём столбце
+	The colour of a calendar shown, on this computer	Цвет показанного календаря на этом компьютере
+	The last day comes before the first	Последний день раньше первого
+	The tasks and flagged mail due on each day, under it	Задачи и помеченная почта со сроком на каждый день — под ним
+	This calendar has no appointment to copy	В этом календаре нет встреч для копирования
+	This calendar has too many appointments to copy at once	В этом календаре слишком много встреч, чтобы скопировать их сразу
+	This calendar is no longer listed.	Этого календаря больше нет в списке.
+	Time scale	Шкала времени
+	Type the days as YYYY-MM-DD	Введите дни в виде YYYY-MM-DD
+	Whose	Чей
+	Working hours	Рабочие часы
+	Write message	Написать сообщение
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	Ваши встречи за выбранные дни попадут в файл календаря в новом сообщении, которое вы сами адресуете и отправите.
+	Your own	Ваш собственный
+	to	до
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, с {from} по {to}
+	{n} appointments	Встреч: {n}
+	there's no appointment to send on those days	в эти дни нет встреч для отправки
+	only a calendar of your own is sent by mail	по почте отправляется только ваш собственный календарь
+	none of this account's calendars shown can go into a group: show them first	ни один из показанных календарей этой учетной записи не может войти в группу: сначала покажите их
+	Include their notes and the links to join them online	Включить их заметки и ссылки для подключения по сети

@@ -5,8 +5,10 @@
 
 use super::*;
 
+mod calendar_look;
 mod saved;
 mod webex_rooms;
+pub use calendar_look::*;
 pub use webex_rooms::*;
 
 /// Mail kept on this computer by default: what came in the last two years (the owner's choice;
@@ -128,6 +130,8 @@ pub struct Prefs {
     pub folded_calendar_groups: BTreeSet<String>,
     /// Months shown one under another in the calendar's side pane (1 to 6).
     pub calendar_months: u8,
+    /// How the Day and Week views are drawn: the time scale, the working hours, the tasks due.
+    pub calendar_look: CalendarLook,
     /// The address book Select Names opens with (Outlook's "Show this address list first"):
     /// `all` (everyone written to or heard from, and contacts), `people` (every contact), or
     /// one address book (`book:<account>:<book id>`).
@@ -408,6 +412,7 @@ impl Default for Prefs {
             calendars_side_by_side: false,
             folded_calendar_groups: BTreeSet::new(),
             calendar_months: 2,
+            calendar_look: CalendarLook::default(),
             address_book: "all".into(),
             task_views: BTreeMap::new(),
             task_arranges: BTreeMap::new(),

@@ -7,9 +7,6 @@
 
 use super::*;
 
-/// The most contacts Search contacts lists under its box.
-const CONTACTS_LISTED: usize = 8;
-
 /// Home: new mail, deleting, moving, answering, Quick Steps, tags and finding.
 pub(crate) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
@@ -78,13 +75,7 @@ pub(crate) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     // Find: a contact, the address book, a filter on the list, stacked as Outlook's; a
     // translation.
     widgets::small_stack(ui, |ui| {
-        find_contact(s, st, ui, acts);
-        if widgets::small_button(ui, Icon::AddressBook, "Address book", &t, true)
-            .on_hover_text(tl!("Everyone you've written to or heard from, your contacts and your organisation's directory"))
-            .clicked()
-        {
-            acts.push(Action::Dialog(Dialog::AddressBook(Box::new(crate::dialogs::AddressSearch::new()))));
-        }
+        shared::find_people(s, st, ui, acts);
         // Show only some mail, as Outlook's Filter Email.
         let r = widgets::small_button(ui, Icon::Funnel, "Filter", &t, true);
         egui::Popup::menu(&r).show(|ui| {
@@ -206,74 +197,4 @@ fn tags_group(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action
     if let Some(k) = &key {
         egui::Popup::menu(&r).show(|ui| crate::panes::policy::policy_parts(ui, s, acts, crate::panes::policy::PolicyFor::Mail(k)));
     }
-}
-
-/// Search contacts, as Outlook's Find group has it: the contacts matching what's typed listed
-/// under the box; one clicked (or the first, on Enter) opens their card in People.
-fn find_contact(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let r = ui.add(egui::TextEdit::singleline(&mut st.contact_search).desired_width(150.0).hint_text(tl!("Search people")));
-    let query = st.contact_search.trim().to_string();
-    let found = if query.is_empty() { Vec::new() } else { contacts_found(ui.ctx(), s, &query) };
-    let mut open = |uid: &str, st: &mut UiState| {
-        acts.push(Action::OpenPerson { uid: uid.to_string(), cards: false });
-        st.contact_search.clear();
-    };
-    if r.lost_focus()
-        && ui.input(|i| i.key_pressed(egui::Key::Enter))
-        && let Some((uid, ..)) = found.first()
-    {
-        open(uid, st);
-        return;
-    }
-    let shown = if query.is_empty() {
-        Some(egui::SetOpenCommand::Bool(false))
-    } else if r.changed() || r.gained_focus() {
-        Some(egui::SetOpenCommand::Bool(true))
-    } else {
-        None
-    };
-    let mut picked = None;
-    egui::Popup::from_response(&r)
-        .id(r.id.with("found"))
-        .open_memory(shown)
-        .kind(egui::PopupKind::Popup)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            ui.set_min_width(220.0);
-            if found.is_empty() {
-                ui.label(RichText::new(tl!("No one matches.")).weak());
-            }
-            for (uid, name, email) in &found {
-                let text = if email.is_empty() { name.clone() } else { format!("{name} <{email}>") };
-                if ui.button((widgets::menu_icon(Some(Icon::Person)), text)).clicked() {
-                    picked = Some(uid.clone());
-                    ui.close();
-                }
-            }
-        });
-    if let Some(uid) = picked {
-        open(&uid, st);
-    }
-}
-
-/// The contacts matching `query` (their id, name and first address), the first few by name:
-/// worked out once per search and per change to the address books, not at every frame (the
-/// books can hold thousands).
-fn contacts_found(ctx: &egui::Context, s: &Session, query: &str) -> Vec<(String, String, String)> {
-    // One search kept, the last: what's typed next replaces it.
-    let id = egui::Id::unique("contacts-found");
-    if let Some((revision, kept, found)) = ctx.data(|d| d.get_temp::<(u64, String, Vec<(String, String, String)>)>(id))
-        && revision == s.pim_revision
-        && kept == query
-    {
-        return found;
-    }
-    let found: Vec<(String, String, String)> = s
-        .people(query)
-        .into_iter()
-        .take(CONTACTS_LISTED)
-        .map(|p| (p.card.uid.clone(), p.card.display(), p.card.emails.first().map(|e| e.value.trim().to_string()).unwrap_or_default()))
-        .collect();
-    ctx.data_mut(|d| d.insert_temp(id, (s.pim_revision, query.to_string(), found.clone())));
-    found
 }

@@ -11,12 +11,12 @@ use quatrelle_engine::Module;
 use super::*;
 use crate::RibbonTab;
 
-fn size() -> egui::Vec2 {
+pub(super) fn size() -> egui::Vec2 {
     egui::vec2(1600.0, 900.0)
 }
 
 /// What the window draws once settled: every text.
-fn texts(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
+pub(super) fn texts(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
     for _ in 0..3 {
         frame_sized(ctx, a, vec![], size());
     }
@@ -30,7 +30,7 @@ fn texts(ctx: &egui::Context, a: &mut MailApp) -> Vec<String> {
 }
 
 /// A click on the ribbon's button named `label`.
-fn click(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+pub(super) fn click(ctx: &egui::Context, a: &mut MailApp, label: &str) {
     let at = settled_text_at(ctx, a, label, size()).unwrap_or_else(|| panic!("{label} is drawn"));
     click_at(ctx, a, at, 1, size());
 }
@@ -144,7 +144,8 @@ fn every_module_draws_each_of_its_tabs() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// The Calendar's View tab is its own (Layout, Window), no longer Home's buttons drawn again.
+/// The Calendar's View tab is its own (Arrangement, Color, Layout, Window), no longer Home's
+/// buttons drawn again.
 #[test]
 fn the_calendars_view_tab_no_longer_shows_home() {
     let (mut a, dir) = app("ribbon-calendar-view");
@@ -155,10 +156,10 @@ fn the_calendars_view_tab_no_longer_shows_home() {
     assert!(home.iter().any(|t| t == "New event") && home.iter().any(|t| t == "Work week"), "{home:?}");
     a.ui.tab = RibbonTab::View;
     let view = texts(&ctx, &mut a);
-    for gone in ["New event", "Work week", "Go to"] {
+    for gone in ["New event", "Go to", "Next 7 days", "Email calendar"] {
         assert!(!view.iter().any(|t| t == gone), "{gone} isn't on View: {view:?}");
     }
-    for shown in ["Layout", "Window", "Folder pane", "Reminders window", "Close all items"] {
+    for shown in ["Arrangement", "Work week", "Time scale", "Layout", "Window", "Folder pane", "Reminders window", "Close all items"] {
         assert!(view.iter().any(|t| t == shown), "{shown} is on View: {view:?}");
     }
     let _ = std::fs::remove_dir_all(dir);

@@ -8,7 +8,9 @@ use quatrelle_model::pim::{DavSync, HeldKind, StoredTask, Task, TaskStatus};
 
 use super::*;
 
+mod daily;
 mod todo;
+pub use daily::{DAILY_TASKS_MAX, due_by_day};
 pub use todo::{FlaggedMail, TaskList, TodoRef};
 
 /// A task with the account it's in.

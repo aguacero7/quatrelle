@@ -14,8 +14,9 @@ pub enum Pick {
     /// An appointment, told apart as its chip is ([`chip_id`]): whose calendar, its uid, when
     /// this occurrence starts.
     Item { account: String, calendar: String, uid: String, start: i64 },
-    /// One or more empty half hours of the Day and Week views: the day, the first half hour
-    /// (0 to 47), the last one selected (the same for one half hour) and the calendar's pane
+    /// One or more empty lines of the Day and Week views: the day, the first line (counted
+    /// from midnight, a line as long as the time scale says: a half hour at first, 0 to 47),
+    /// the last one selected (the same for one line) and the calendar's pane
     /// (side by side; 0 otherwise).
     Slot { day: i64, half: i64, last: i64, pane: usize },
     /// A day of the Month view, clicked on its background.
@@ -86,7 +87,8 @@ pub(crate) fn new_meeting(s: &Session, pick: Option<&Pick>) -> Option<Action> {
             let cal = cals.get(*pane).filter(|_| cals.len() > 1);
             let (first, last) = ((*half).min(*last), (*half).max(*last));
             let midnight = s.local_midnight(*day);
-            Some(days::new_event_in(s, midnight + first * 1800, midnight + (last + 1) * 1800, true, cal))
+            let step = Hours::of(s).line_secs();
+            Some(days::new_event_in(s, midnight + first * step, midnight + (last + 1) * step, true, cal))
         }
         Some(Pick::Day { day }) if days_shown(s, *day, *day) => Some(days::new_all_day_in(s, *day, *day, true, None)),
         Some(Pick::Days { first, last }) if days_shown(s, *first, *last) => {
@@ -153,7 +155,8 @@ pub(crate) fn new_event(s: &Session, pick: Option<&Pick>) -> Action {
             let cal = cals.get(*pane).filter(|_| cals.len() > 1);
             let (first, last) = ((*half).min(*last), (*half).max(*last));
             let midnight = s.local_midnight(*day);
-            days::new_event_in(s, midnight + first * 1800, midnight + (last + 1) * 1800, false, cal)
+            let step = Hours::of(s).line_secs();
+            days::new_event_in(s, midnight + first * step, midnight + (last + 1) * step, false, cal)
         }
         Some(Pick::Days { first, last }) if days_shown(s, *first, *last) => {
             let (first, last) = ((*first).min(*last), (*first).max(*last));

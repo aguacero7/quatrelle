@@ -5,6 +5,7 @@
 
 use super::*;
 
+mod calendar_sharing;
 mod deleting;
 mod group_order;
 mod notes;

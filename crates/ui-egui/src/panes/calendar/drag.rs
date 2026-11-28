@@ -13,7 +13,9 @@
 
 use super::*;
 
-/// The grain a dragged time snaps to (Outlook's quarter hour).
+/// The grain a dragged time snaps to at most (Outlook's quarter hour; a finer time scale's line
+/// where it's finer: [`Hours::snap`]).
+#[cfg(test)]
 const SNAP: i64 = 900;
 
 /// A drag in progress.
@@ -34,16 +36,17 @@ pub struct Drag {
 /// Where chips are drawn, to work out where the pointer puts one.
 pub(super) enum Area {
     /// The hours of the Day and Week views: the grid, where the chip's pane starts, a day's
-    /// width, the first day shown and how many.
-    Hours { grid: Rect, pane_x: f32, cw: f32, day0: i64, days: i64 },
+    /// width, the first day shown and how many, and the hours drawn.
+    Hours { grid: Rect, pane_x: f32, cw: f32, day0: i64, days: i64, hours: Hours },
     /// The all-day strip above them: by day only.
     Strip { rect: Rect, x0: f32, cw: f32, day0: i64, days: i64 },
     /// The month's cells: the heading's height, a cell's size, the first day shown.
     Month { area: Rect, head: f32, cw: f32, rh: f32, day0: i64 },
 }
 
-fn snap(secs: i64) -> i64 {
-    (secs as f64 / SNAP as f64).round() as i64 * SNAP
+fn snap(secs: i64, grain: i64) -> i64 {
+    let grain = grain.max(1);
+    (secs as f64 / grain as f64).round() as i64 * grain
 }
 
 impl Area {
@@ -54,7 +57,7 @@ impl Area {
             (i >= 0.0 && (i as i64) < days).then_some(i as i64)
         };
         match self {
-            Area::Hours { grid, pane_x, cw, day0, days } => Some(day0 + col(grid.min.x + pane_x, *cw, *days)?),
+            Area::Hours { grid, pane_x, cw, day0, days, .. } => Some(day0 + col(grid.min.x + pane_x, *cw, *days)?),
             Area::Strip { x0, cw, day0, days, .. } => Some(day0 + col(*x0, *cw, *days)?),
             Area::Month { area, head, cw, rh, day0 } => {
                 let i = col(area.min.x, *cw, 7)?;
@@ -69,20 +72,21 @@ impl Area {
         let it = &d.item;
         let day = self.day_at(p)?;
         match self {
-            Area::Hours { grid, .. } => {
-                let secs = i64::from(((p.y - grid.min.y) / HOUR * 3600.0).round() as i32);
+            Area::Hours { grid, hours, .. } => {
+                let secs = hours.secs_at(grid.min.y, p.y).clamp(-86_400, 2 * 86_400);
+                let grain = hours.snap();
                 // Bounded with max/min, not clamp: a chip near midnight has bounds the wrong way
                 // round (one starting at 23:50 ends after the day), and clamp panics on those.
                 let midnight = s.local_midnight(day_of(it.start, s));
                 if d.resize && d.top {
-                    let start = (midnight + snap(secs)).max(midnight).min(it.end - SNAP);
+                    let start = (midnight + snap(secs, grain)).max(midnight).min(it.end - grain);
                     Some((start, it.end))
                 } else if d.resize {
-                    let end = (midnight + snap(secs)).min(midnight + 86_400).max(it.start + SNAP);
+                    let end = (midnight + snap(secs, grain)).min(midnight + 86_400).max(it.start + grain);
                     Some((it.start, end))
                 } else {
-                    let len = (it.end - it.start).clamp(SNAP, 86_400);
-                    let start = s.local_midnight(day) + snap(secs - d.grab).clamp(0, 86_400 - len);
+                    let len = (it.end - it.start).clamp(grain, 86_400);
+                    let start = s.local_midnight(day) + snap(secs - d.grab, grain).clamp(0, 86_400 - len);
                     Some((start, start + len))
                 }
             }
@@ -100,13 +104,13 @@ impl Area {
         let stroke = egui::Stroke::new(1.5, c);
         let painter = ui.painter();
         match self {
-            Area::Hours { grid, pane_x, cw, day0, days } => {
+            Area::Hours { grid, pane_x, cw, day0, days, hours } => {
                 let day = day_of(start, s);
                 if day < *day0 || day >= day0 + days {
                     return;
                 }
                 let midnight = s.local_midnight(day);
-                let y = |time: i64| grid.min.y + ((time - midnight) as f32 / 3600.0) * HOUR;
+                let y = |time: i64| hours.y(grid.min.y, time - midnight);
                 let x = grid.min.x + pane_x + cw * (day - day0) as f32;
                 let r = Rect::from_min_max(pos2(x + 3.0, y(start) + 1.0), pos2(x + cw - 3.0, y(end.min(midnight + 86_400)) - 1.0));
                 painter.rect(r, 4.0, fill, stroke, egui::StrokeKind::Inside);
@@ -194,8 +198,8 @@ pub(super) fn chip(
         // decided (it has moved by then).
         let at = ui.input(|i| i.pointer.press_origin()).or_else(|| resp.interact_pointer_pos());
         let grab = match (area, at) {
-            (Area::Hours { grid, .. }, Some(p)) => {
-                i64::from(((p.y - grid.min.y) / HOUR * 3600.0).round() as i32) - (item.start - s.local_midnight(day_of(item.start, s)))
+            (Area::Hours { grid, hours, .. }, Some(p)) => {
+                hours.secs_at(grid.min.y, p.y).clamp(-86_400, 2 * 86_400) - (item.start - s.local_midnight(day_of(item.start, s)))
             }
             _ => 0,
         };
@@ -285,7 +289,7 @@ mod edge_tests {
         let start = midnight + 23 * 3600 + 50 * 60;
         let item = AgendaItem { start, end: start + 1800, movable: true, ..Default::default() };
         let grid = Rect::from_min_size(pos2(0.0, 0.0), vec2(700.0, 24.0 * HOUR));
-        let area = Area::Hours { grid, pane_x: 0.0, cw: 700.0, day0: day_of(start, &s), days: 1 };
+        let area = Area::Hours { grid, pane_x: 0.0, cw: 700.0, day0: day_of(start, &s), days: 1, hours: Hours::DAY };
         let drag = |top: bool| Drag { item: item.clone(), resize: true, top, grab: 0, to: None };
         // The bottom edge anywhere: it still ends a quarter hour after it starts, at least.
         for y in [0.0, 12.0 * HOUR, 24.0 * HOUR - 1.0] {

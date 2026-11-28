@@ -1,129 +1,188 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The Calendar's ribbon: Home, and Folder (calendars and calendar groups made, renamed or
-//! deleted with the dialogs of the side pane's right-click menu).
+//! The Calendar's ribbon: Home (new appointments and meetings, the days gone to and how many are
+//! shown, the calendars opened and grouped, a calendar sent by mail, someone found), Folder
+//! (`calendar/folder.rs`: calendars made, renamed, copied, moved, deleted, their properties) and
+//! View (`calendar/view.rs`: the arrangement, the time scale, overlaid or side by side, the
+//! working hours, the colours, the tasks due).
 
-use quatrelle_engine::model::pim::{CalendarInfo, teams::one_line};
+use quatrelle_engine::model::pim::{CalendarInfo, LOCAL, teams::one_line};
 
 use super::*;
 
-/// Home: a new event, today, the view (day to month), and the calendars side by side or added.
-pub(super) fn home(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
+mod folder;
+mod view;
+pub(super) use folder::folder;
+pub(super) use view::view;
+
+/// Home: new appointments and meetings, the days to go to and how many are shown, the calendars
+/// opened and grouped, a calendar sent by mail, and someone found.
+pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    if widgets::big_accent(ui, Icon::Calendar, "New event", &t, !s.accounts.is_empty()).clicked() {
-        acts.push(Action::Dialog(Dialog::new_event(s, None)));
+    let any = !s.accounts.is_empty();
+    // New: over the time or the days selected, as Ctrl+N (Outlook's New Appointment), or a
+    // meeting there.
+    if widgets::big_accent(ui, Icon::Calendar, "New event", &t, any).clicked() {
+        acts.push(crate::calendar::new_event(s, st.cal_pick.as_ref()));
     }
+    if widgets::big_button(ui, Icon::People, "New meeting", &t, any).on_hover_text(tl!("An appointment you invite people to")).clicked() {
+        acts.push(new_meeting(s, st));
+    }
+    let r = widgets::big_more(ui, "New items", &t);
+    egui::Popup::menu(&r).show(|ui| {
+        ui.add_enabled_ui(any, |ui| {
+            if ui.button(tl!("Event")).clicked() {
+                acts.push(crate::calendar::new_event(s, st.cal_pick.as_ref()));
+                ui.close();
+            }
+            if ui.button(tl!("Meeting")).clicked() {
+                acts.push(new_meeting(s, st));
+                ui.close();
+            }
+            if ui.button(tl!("Email message")).clicked() {
+                acts.push(Action::Run("mail.new", json!({})));
+                // Written in the reading pane: Mail shows it.
+                if !s.prefs.new_mail_window {
+                    acts.push(Action::Run("view.module", json!({"name": "mail"})));
+                }
+                ui.close();
+            }
+            if ui.button(tl!("Contact")).clicked() {
+                acts.push(Action::Dialog(Dialog::new_contact()));
+                ui.close();
+            }
+        });
+    });
     groups.end(ui, &t, "New");
     if widgets::big_button(ui, Icon::CalendarToday, "Today", &t, true).clicked() {
         acts.push(Action::Run("calendar.goto", json!({"date": "today"})));
     }
-    groups.end(ui, &t, "Go to");
-    for (mode, icon, label, code) in [
-        (CalMode::Day, Icon::CalendarDay, "Day", "day"),
-        (CalMode::WorkWeek, Icon::CalendarWorkWeek, "Work week", "workWeek"),
-        (CalMode::Week, Icon::CalendarWeek, "Week", "week"),
-        (CalMode::Month, Icon::CalendarMonth, "Month", "month"),
-    ] {
-        // The view shown stays lit, as Outlook's.
-        let r = widgets::big_toggle(ui, icon, label, &t, s.cal_mode == mode);
-        if r.clicked() {
-            acts.push(Action::Run("calendar.view", json!({"mode": code})));
-        }
+    // Seven days from today, whatever day of the week it is.
+    if widgets::big_toggle(ui, Icon::DelayDelivery, "Next 7 days", &t, s.cal_mode == CalMode::SevenDays).clicked() {
+        acts.push(Action::Run("calendar.view", json!({"mode": "sevenDays", "date": "today"})));
     }
-    // Each calendar in a column of its own (Outlook's side by side), or together;
-    // and Outlook's Add Calendar: someone's shared with an Exchange account (From
-    // Address Book), or one published at a link (From Internet, issue #7).
-    let several = s.pim.values().map(|p| p.calendars.len()).sum::<usize>() > 1;
-    let exchange = s.accounts.iter().any(|a| a.config.graph.is_some() || a.config.ews.is_some());
-    if several || !s.accounts.is_empty() {
-        groups.end(ui, &t, "Arrange");
-        if !s.accounts.is_empty() {
-            let r = widgets::big_button(ui, Icon::CalendarAdd, "Add calendar", &t, true);
-            egui::Popup::menu(&r).show(|ui| {
-                if exchange
-                    && ui.button(tl!("From address book…")).on_hover_text(tl!("Open someone's calendar shared with you in Exchange")).clicked()
-                {
-                    acts.push(Action::Dialog(Dialog::open_calendars()));
-                    ui.close();
-                }
-                if ui.button(tl!("From the Internet…")).clicked() {
-                    acts.push(Action::Dialog(Dialog::SubscribeCalendar { url: String::new(), name: String::new(), error: None }));
-                    ui.close();
-                }
-            });
+    groups.end(ui, &t, "Go to");
+    arrangement(s, &t, ui, acts);
+    groups.end(ui, &t, "Arrange");
+    open_calendar(s, &t, ui, acts);
+    calendar_groups(s, &t, ui, acts);
+    groups.end(ui, &t, "Manage calendars");
+    // A calendar of the user's own, over the days chosen, in a file on a new message.
+    let own = !mailable(s).is_empty();
+    let r = widgets::big_button(ui, Icon::Send, "Email calendar", &t, own);
+    let r = if own { r.on_hover_text(tl!("A file of your appointments on the days chosen, on a new message to address and send")) } else { r };
+    if r.clicked() {
+        acts.push(Action::Dialog(Dialog::send_calendar(s)));
+    }
+    groups.end(ui, &t, "Share");
+    widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    groups.last(ui, &t, "Find");
+}
+
+/// A meeting over the time or the days selected, else one at the next half hour.
+fn new_meeting(s: &Session, st: &UiState) -> Action {
+    crate::calendar::new_meeting(s, st.cal_pick.as_ref()).unwrap_or_else(|| {
+        let mut d = Dialog::new_event(s, None);
+        if let Dialog::Event(f) = &mut d {
+            f.inviting = true;
         }
-        if several && widgets::big_toggle(ui, Icon::Calendar, "Side by side", &t, s.prefs.calendars_side_by_side).clicked() {
-            acts.push(Action::Run("calendar.sideBySide", json!({})));
+        Action::Dialog(d)
+    })
+}
+
+/// Day, Work week, Week and Month, the one shown lit (Home's Arrange, View's Arrangement).
+fn arrangement(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    for (mode, icon, label) in [
+        (CalMode::Day, Icon::CalendarDay, "Day"),
+        (CalMode::WorkWeek, Icon::CalendarWorkWeek, "Work week"),
+        (CalMode::Week, Icon::CalendarWeek, "Week"),
+        (CalMode::Month, Icon::CalendarMonth, "Month"),
+    ] {
+        if widgets::big_toggle(ui, icon, label, t, s.cal_mode == mode).clicked() {
+            acts.push(Action::Run("calendar.view", json!({"mode": mode.code()})));
         }
-        groups.last(ui, &t, "Manage calendars");
-    } else {
-        groups.last(ui, &t, "Arrange");
     }
 }
 
-/// Folder: a calendar or a calendar group made in an account, an account's own calendar renamed
-/// or deleted, where its server allows it, as the side pane's right-click menu does (the same
-/// dialogs). An account to choose when several can.
-pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
-    let t = st.tokens;
-    let accounts: Vec<&quatrelle_engine::AccountState> = s.accounts.iter().filter(|a| s.pim.contains_key(&a.config.id)).collect();
-    let makes: Vec<&str> = accounts.iter().filter(|a| s.calendar_change(&a.config.id, None).is_ok()).map(|a| a.config.id.as_str()).collect();
-    let r = widgets::big_button(ui, Icon::CalendarAdd, "New calendar", &t, !makes.is_empty());
-    let r = match accounts.first().and_then(|a| s.calendar_change(&a.config.id, None).err()) {
-        Some(why) if makes.is_empty() => r.on_hover_text(crate::calendar::refusal_text(why)),
-        _ => r,
-    };
-    in_account(s, &r, &makes, acts, Dialog::new_calendar);
-    let grouped: Vec<&str> = accounts.iter().filter(|a| s.calendar_groups_change(&a.config.id).is_ok()).map(|a| a.config.id.as_str()).collect();
-    let r = widgets::big_button(ui, Icon::CalendarAdd, "New calendar group", &t, !grouped.is_empty());
-    let r = match accounts.first().and_then(|a| s.calendar_groups_change(&a.config.id).err()) {
+/// Open calendar: someone's shared with an Exchange account (from the address book), or one
+/// published at a link (from the Internet, issue #7).
+fn open_calendar(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let exchange = s.accounts.iter().any(|a| a.config.graph.is_some() || a.config.ews.is_some());
+    let r = widgets::big_button(ui, Icon::CalendarAdd, "Open calendar", t, !s.accounts.is_empty());
+    egui::Popup::menu(&r).show(|ui| {
+        if exchange && ui.button(tl!("From address book…")).on_hover_text(tl!("Open someone's calendar shared with you in Exchange")).clicked() {
+            acts.push(Action::Dialog(Dialog::open_calendars()));
+            ui.close();
+        }
+        if ui.button(tl!("From the Internet…")).clicked() {
+            acts.push(Action::Dialog(Dialog::SubscribeCalendar { url: String::new(), name: String::new(), error: None }));
+            ui.close();
+        }
+    });
+}
+
+/// Calendar groups: a new one, or the calendars shown saved as one, in an account whose server
+/// keeps them (by the account, when several do).
+fn calendar_groups(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let grouped: Vec<&quatrelle_engine::AccountState> = s.accounts.iter().filter(|a| s.calendar_groups_change(&a.config.id).is_ok()).collect();
+    let r = widgets::big_button(ui, Icon::Folder, "Calendar groups", t, !grouped.is_empty());
+    let r = match s.accounts.first().and_then(|a| s.calendar_groups_change(&a.config.id).err()) {
         Some(why) if grouped.is_empty() => r.on_hover_text(crate::calendar::group_refusal_text(why)),
         _ => r,
     };
-    in_account(s, &r, &grouped, acts, Dialog::new_calendar_group);
-    groups.end(ui, &t, "New");
-    // The calendars that can be changed: each account's own, but its main one.
-    let own: Vec<(&str, &CalendarInfo)> = accounts
-        .iter()
-        .flat_map(|a| s.pim.get(&a.config.id).into_iter().flat_map(move |p| p.calendars.iter().map(move |c| (a.config.id.as_str(), c))))
-        .filter(|(a, c)| s.calendar_change(a, Some(&c.id)).is_ok())
-        .collect();
-    for (icon, label, rename) in [(Icon::Rename, "Rename calendar", true), (Icon::Delete, "Delete calendar", false)] {
-        let r = widgets::big_button(ui, icon, label, &t, !own.is_empty());
-        egui::Popup::menu(&r).show(|ui| {
-            for (account, c) in &own {
-                let name = one_line(&c.name);
-                let name = match s.account(account) {
-                    Some(a) if accounts.len() > 1 => format!("{name} ({})", a.config.email),
-                    _ => name,
-                };
-                if ui.button(name).clicked() {
-                    acts.push(Action::Dialog(if rename { Dialog::rename_calendar(account, c) } else { Dialog::delete_calendar(account, c) }));
-                    ui.close();
-                }
-            }
-        });
-    }
-    groups.last(ui, &t, "Actions");
-}
-
-/// What a button does in one account of `ids`: at once when there's one, else from a menu of
-/// them by their address.
-fn in_account(s: &Session, r: &egui::Response, ids: &[&str], acts: &mut Vec<Action>, dialog: fn(&str) -> Dialog) {
-    if let [one] = ids {
-        if r.clicked() {
-            acts.push(Action::Dialog(dialog(one)));
+    let entries = |ui: &mut Ui, account: &str, acts: &mut Vec<Action>| {
+        if ui.button((widgets::menu_icon(Some(Icon::CalendarAdd)), tl!("New calendar group…"))).clicked() {
+            acts.push(Action::Dialog(Dialog::new_calendar_group(account)));
+            ui.close();
         }
-        return;
-    }
-    egui::Popup::menu(r).show(|ui| {
-        for id in ids {
-            let email = s.account(id).map_or(*id, |a| a.config.email.as_str());
-            if ui.button(email).clicked() {
-                acts.push(Action::Dialog(dialog(id)));
-                ui.close();
-            }
+        let why = match s.calendar_group_move(account) {
+            Err(r) => Some(crate::calendar::group_refusal_text(r)),
+            Ok(()) if s.calendars_for_new_group(account).is_empty() => Some(tl!("Show the calendars to put in it first")),
+            Ok(()) => None,
+        };
+        let r = ui.add_enabled(why.is_none(), egui::Button::new((widgets::menu_icon(Some(Icon::Folder)), tl!("Save as new calendar group…"))));
+        let r = match why {
+            Some(why) => r.on_disabled_hover_text(why),
+            None => r.on_hover_text(tl!("A group with the calendars shown in it")),
+        };
+        if r.clicked() {
+            acts.push(Action::Dialog(Dialog::save_calendar_group(account)));
+            ui.close();
+        }
+    };
+    egui::Popup::menu(&r).show(|ui| {
+        if let [one] = grouped.as_slice() {
+            entries(ui, &one.config.id, acts);
+            return;
+        }
+        for a in &grouped {
+            ui.menu_button(a.config.email.as_str(), |ui| entries(ui, &a.config.id, acts));
         }
     });
+}
+
+/// Every calendar listed in the side pane, by account (not those removed from the list).
+fn listed(s: &Session) -> Vec<(&str, &CalendarInfo)> {
+    s.accounts
+        .iter()
+        .flat_map(|a| {
+            s.ordered_calendars(&a.config.id).into_iter().map(move |c| (a.config.id.as_str(), c)).filter(|(a, c)| !s.calendar_removed(a, &c.id))
+        })
+        .collect()
+}
+
+/// The user's own calendars, the ones sent by mail.
+fn mailable(s: &Session) -> Vec<(&str, &CalendarInfo)> {
+    listed(s).into_iter().filter(|(a, c)| s.calendar_mailable(a, &c.id)).collect()
+}
+
+/// A calendar's name as a menu lists it: on one line, its account's address after it when
+/// there are several.
+fn menu_name(s: &Session, account: &str, c: &CalendarInfo) -> String {
+    let name = if c.id == LOCAL { tl!("Calendar").to_string() } else { one_line(&c.name) };
+    match s.account(account) {
+        Some(a) if s.accounts.len() > 1 => format!("{name} ({})", a.config.email),
+        _ => name,
+    }
 }

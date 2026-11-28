@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! How the calendar's Day and Week views are drawn (Calendar › View): the time scale, the whole
+//! day or only the working hours, the tasks due listed under each day; and the working hours
+//! themselves (File › Options › Calendar). The settings file may say anything: what isn't one of
+//! the choices reads as the choice at first.
+
+use super::*;
+
+/// The time scales offered (View › Time scale), in minutes a line, as Outlook offers them.
+pub const TIME_SCALES: [u8; 6] = [60, 30, 15, 10, 6, 5];
+/// The time scale at first: a half hour a line.
+pub const TIME_SCALE: u8 = 30;
+/// The working hours at first, in minutes from local midnight: 08:00 to 17:00.
+pub const WORK_HOURS: (u16, u16) = (8 * 60, 17 * 60);
+/// The working hours start and end on these steps, in minutes.
+pub const WORK_STEP: u16 = 30;
+/// Minutes in a day: the latest the working day ends.
+const DAY_MINUTES: u16 = 24 * 60;
+
+/// The calendar's drawing settings ([`Prefs::calendar_look`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CalendarLook {
+    /// Minutes a line of the Day and Week views stands for: one of [`TIME_SCALES`].
+    pub time_scale: u8,
+    /// Only the working hours are drawn in the Day and Week views, not the whole day.
+    pub working_hours_only: bool,
+    /// When the working day starts and ends, in minutes from local midnight.
+    pub work_start: u16,
+    pub work_end: u16,
+    /// The tasks and the flagged mail due on a day listed under it (Outlook's Daily Task List).
+    pub daily_tasks: bool,
+}
+
+impl Default for CalendarLook {
+    fn default() -> Self {
+        CalendarLook { time_scale: TIME_SCALE, working_hours_only: false, work_start: WORK_HOURS.0, work_end: WORK_HOURS.1, daily_tasks: false }
+    }
+}
+
+impl CalendarLook {
+    /// The time scale, in minutes: the one chosen, or the one at first when the settings file
+    /// says something that isn't offered.
+    pub fn scale(&self) -> u8 {
+        if TIME_SCALES.contains(&self.time_scale) { self.time_scale } else { TIME_SCALE }
+    }
+
+    /// The working hours, in minutes from local midnight: the ones set, or the ones at first
+    /// when what's kept isn't a working day ([`work_hours_valid`]).
+    pub fn work_hours(&self) -> (u16, u16) {
+        if work_hours_valid(self.work_start, self.work_end) { (self.work_start, self.work_end) } else { WORK_HOURS }
+    }
+}
+
+/// Whether `start` to `end` (minutes from midnight) is a working day: it starts before it ends,
+/// both on [`WORK_STEP`]s, within the day.
+pub fn work_hours_valid(start: u16, end: u16) -> bool {
+    start < end && end <= DAY_MINUTES && start.is_multiple_of(WORK_STEP) && end.is_multiple_of(WORK_STEP)
+}
+
+/// A time of day typed `HH:MM` (`24:00`, the day's end, too), in minutes from midnight.
+pub fn parse_time_of_day(text: &str) -> Option<u16> {
+    let (h, m) = text.trim().split_once(':')?;
+    if h.is_empty() || h.len() > 2 || m.len() != 2 || !h.bytes().chain(m.bytes()).all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let (h, m) = (h.parse::<u16>().ok()?, m.parse::<u16>().ok()?);
+    let minutes = h.checked_mul(60)?.checked_add(m)?;
+    (m < 60 && minutes <= DAY_MINUTES).then_some(minutes)
+}
+
+/// Minutes from midnight as `HH:MM`.
+pub fn time_of_day_text(minutes: u16) -> String {
+    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the settings file says that isn't a choice reads as the choice at first.
+    #[test]
+    fn odd_values_read_as_the_first_choices() {
+        let odd = CalendarLook { time_scale: 7, work_start: 17 * 60, work_end: 8 * 60, ..Default::default() };
+        assert_eq!(odd.scale(), TIME_SCALE);
+        assert_eq!(odd.work_hours(), WORK_HOURS);
+        for (start, end) in [(0, 0), (61, 600), (0, 1470), (u16::MAX, u16::MAX)] {
+            assert!(!work_hours_valid(start, end), "{start}–{end}");
+        }
+        assert!(work_hours_valid(0, 1440) && work_hours_valid(450, 1050));
+        let read: CalendarLook = serde_json::from_value(serde_json::json!({"timeScale": 15, "workStart": 450})).unwrap_or_default();
+        assert_eq!((read.scale(), read.work_hours()), (15, (450, WORK_HOURS.1)));
+    }
+
+    #[test]
+    fn times_of_day_are_read_whole() {
+        assert_eq!(parse_time_of_day("08:30"), Some(510));
+        assert_eq!(parse_time_of_day(" 7:00 "), Some(420));
+        assert_eq!(parse_time_of_day("24:00"), Some(1440));
+        for bad in ["", "8", "8:5", "24:30", "25:00", "08:60", "-1:00", "+1:00", "١:٠٠", "99999:00", "08:30:00"] {
+            assert_eq!(parse_time_of_day(bad), None, "{bad}");
+        }
+        assert_eq!(time_of_day_text(510), "08:30");
+    }
+}

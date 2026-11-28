@@ -133,6 +133,7 @@ impl MailApp {
                     (Module::Mail, RibbonTab::View) => mail::view(s, st, ui, groups, acts),
                     (Module::Mail, RibbonTab::Search) => mail::search(s, st, ui, groups, acts),
                     (_, RibbonTab::Search) => shared::close_search(s, st, ui, groups),
+                    (Module::Calendar, RibbonTab::View) => calendar::view(s, st, ui, groups, acts),
                     (_, RibbonTab::View) => shared::view(s, st, ui, groups, acts),
                     (Module::Calendar, RibbonTab::Home) => calendar::home(s, st, ui, groups, acts),
                     (Module::Calendar, RibbonTab::Folder) => calendar::folder(s, st, ui, groups, acts),

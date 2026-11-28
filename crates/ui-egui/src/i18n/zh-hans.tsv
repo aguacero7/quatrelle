@@ -2593,3 +2593,66 @@ presence	Offline	离线
 	Expand every group	展开所有组
 	Show the mail under this heading	显示此标题下的邮件
 	Hide the mail under this heading	隐藏此标题下的邮件
+	A file of your appointments on the days chosen, on a new message to address and send	把所选日期的约会做成一个文件，附在新邮件中，由你填写收件人并发送
+	A group with the calendars shown in it	包含所显示日历的组
+	A public folder's	公用文件夹中的
+	An appointment you invite people to	邀请他人参加的约会
+	Appointments are copied only into a calendar of your own that takes new ones	约会只能复制到你自己的、可添加新约会的日历中
+	Appointments on this computer	此电脑上的约会
+	Calendar group	日历组
+	Calendar groups	日历组
+	Calendar properties	日历属性
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	“日历 › 视图 › 工作时间”只显示这些时间；关闭后恢复显示全天
+	Can be changed	可更改
+	Changes	更改
+	Choose another calendar to copy into	请选择另一个日历作为复制目标
+	Choose three years at most	最多选择三年
+	Chosen on this computer	在此电脑上选定
+	Copy calendar	复制日历
+	Daily task list	每日任务列表
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	每个副本都是你自己的约会，不带参与者：不会邀请或通知任何人。定期系列保留其规则；单独更改过的事件会按规则恢复。
+	Email calendar	通过邮件发送日历
+	Include private appointments	包含私人约会
+	Into another of the server's calendar groups	移到服务器上的另一个日历组
+	Kept on this computer	保存在此电脑上
+	Move calendar	移动日历
+	Next 7 days	未来 7 天
+	Next 30 days	未来 30 天
+	No calendar group to move a calendar to	没有可将日历移入的日历组
+	No calendar of your own takes new appointments	你没有可添加新约会的日历
+	No guest's address goes with the appointments.	约会中不包含任何参与者的地址。
+	Only {start} to {end}, as set in File › Options › Calendar	仅 {start} 至 {end}（在“文件 › 选项 › 日历”中设置）
+	Open calendar	打开日历
+	Read only	只读
+	Save as new calendar group…	另存为新日历组…
+	Save as new calendar group	另存为新日历组
+	Share	共享
+	Show a calendar first	请先显示一个日历
+	Show the calendars to put in it first	请先显示要放入其中的日历
+	Show two calendars or more first	请先显示两个或更多日历
+	Someone else's, shared with you	他人的，已与你共享
+	Subscribed to by its link	通过链接订阅
+	The appointments of {calendar} go into:	{calendar} 中的约会复制到：
+	The calendars shown move into it:	所显示的日历将移入其中：
+	The calendars shown together; off, each in a column of its own	所显示的日历叠在一起；关闭时各占一列
+	The colour of a calendar shown, on this computer	所显示日历的颜色（在此电脑上）
+	The last day comes before the first	最后一天早于第一天
+	The tasks and flagged mail due on each day, under it	每天到期的任务和已标记邮件，显示在该日下方
+	This calendar has no appointment to copy	此日历中没有可复制的约会
+	This calendar has too many appointments to copy at once	此日历中的约会太多，无法一次复制
+	This calendar is no longer listed.	此日历已不在列表中。
+	Time scale	时间刻度
+	Type the days as YYYY-MM-DD	请按 YYYY-MM-DD 输入日期
+	Whose	归属
+	Working hours	工作时间
+	Write message	撰写邮件
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	所选日期的约会将放入一个日历文件，附在新邮件中，由你填写收件人并发送。
+	Your own	你自己的
+	to	至
+	{calendar}, {day}	{calendar}，{day}
+	{calendar}, {from} to {to}	{calendar}，{from} 至 {to}
+	{n} appointments	{n} 个约会
+	there's no appointment to send on those days	这些日子里没有可发送的约会
+	only a calendar of your own is sent by mail	只能通过邮件发送你自己的日历
+	none of this account's calendars shown can go into a group: show them first	此帐户所显示的日历都不能放入组中：请先显示它们
+	Include their notes and the links to join them online	包含其备注和在线加入链接

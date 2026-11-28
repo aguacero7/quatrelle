@@ -2590,3 +2590,66 @@ presence	Offline	Offline
 	Expand every group	Alle groepen uitvouwen
 	Show the mail under this heading	De mail onder deze kop tonen
 	Hide the mail under this heading	De mail onder deze kop verbergen
+	A file of your appointments on the days chosen, on a new message to address and send	Een bestand met uw afspraken op de gekozen dagen, in een nieuw bericht om te adresseren en te verzenden
+	A group with the calendars shown in it	Een groep met de weergegeven agenda's
+	A public folder's	Van een openbare map
+	An appointment you invite people to	Een afspraak waarvoor u mensen uitnodigt
+	Appointments are copied only into a calendar of your own that takes new ones	Afspraken worden alleen gekopieerd naar een eigen agenda die nieuwe aanneemt
+	Appointments on this computer	Afspraken op deze computer
+	Calendar group	Agendagroep
+	Calendar groups	Agendagroepen
+	Calendar properties	Agenda-eigenschappen
+	Calendar › View › Working hours shows only these; the rest of the day is there again once it's off	Agenda › Beeld › Werktijden toont alleen deze; de rest van de dag komt terug zodra het uit staat
+	Can be changed	Kan worden gewijzigd
+	Changes	Wijzigingen
+	Choose another calendar to copy into	Kies een andere agenda om naar te kopiëren
+	Choose three years at most	Kies hoogstens drie jaar
+	Chosen on this computer	Op deze computer gekozen
+	Copy calendar	Agenda kopiëren
+	Daily task list	Dagelijkse takenlijst
+	Each copy is an appointment of your own, without its guests: nobody is invited or told. A series keeps its rule; occurrences changed one by one come back as the rule has them.	Elke kopie is een eigen afspraak, zonder gasten: niemand wordt uitgenodigd of ingelicht. Een reeks houdt haar regel; los gewijzigde exemplaren worden weer zoals de regel ze geeft.
+	Email calendar	Agenda e-mailen
+	Include private appointments	Privéafspraken opnemen
+	Into another of the server's calendar groups	Naar een andere agendagroep van de server
+	Kept on this computer	Op deze computer bewaard
+	Move calendar	Agenda verplaatsen
+	Next 7 days	Komende 7 dagen
+	Next 30 days	Komende 30 dagen
+	No calendar group to move a calendar to	Geen agendagroep om een agenda naartoe te verplaatsen
+	No calendar of your own takes new appointments	Geen van uw agenda's neemt nieuwe afspraken aan
+	No guest's address goes with the appointments.	Er gaat geen adres van gasten mee met de afspraken.
+	Only {start} to {end}, as set in File › Options › Calendar	Alleen {start} tot {end}, zoals ingesteld in Bestand › Opties › Agenda
+	Open calendar	Agenda openen
+	Read only	Alleen-lezen
+	Save as new calendar group…	Opslaan als nieuwe agendagroep…
+	Save as new calendar group	Opslaan als nieuwe agendagroep
+	Share	Delen
+	Show a calendar first	Geef eerst een agenda weer
+	Show the calendars to put in it first	Geef eerst de agenda's weer die erin moeten
+	Show two calendars or more first	Geef eerst twee of meer agenda's weer
+	Someone else's, shared with you	Van iemand anders, met u gedeeld
+	Subscribed to by its link	Geabonneerd via de koppeling
+	The appointments of {calendar} go into:	De afspraken van {calendar} gaan naar:
+	The calendars shown move into it:	De weergegeven agenda's gaan erin:
+	The calendars shown together; off, each in a column of its own	De weergegeven agenda's samen; uit, elk in een eigen kolom
+	The colour of a calendar shown, on this computer	De kleur van een weergegeven agenda, op deze computer
+	The last day comes before the first	De laatste dag komt vóór de eerste
+	The tasks and flagged mail due on each day, under it	De taken en gemarkeerde e-mail die op elke dag vervallen, eronder
+	This calendar has no appointment to copy	Deze agenda heeft geen afspraak om te kopiëren
+	This calendar has too many appointments to copy at once	Deze agenda heeft te veel afspraken om in één keer te kopiëren
+	This calendar is no longer listed.	Deze agenda staat niet meer in de lijst.
+	Time scale	Tijdschaal
+	Type the days as YYYY-MM-DD	Typ de dagen als YYYY-MM-DD
+	Whose	Van wie
+	Working hours	Werktijden
+	Write message	Bericht opstellen
+	Your appointments on the days chosen go in a calendar file, on a new message for you to address and send.	Uw afspraken op de gekozen dagen gaan in een agendabestand, in een nieuw bericht dat u zelf adresseert en verzendt.
+	Your own	Van uzelf
+	to	tot
+	{calendar}, {day}	{calendar}, {day}
+	{calendar}, {from} to {to}	{calendar}, {from} tot {to}
+	{n} appointments	{n} afspraken
+	there's no appointment to send on those days	er is op die dagen geen afspraak om te verzenden
+	only a calendar of your own is sent by mail	alleen een eigen agenda wordt per e-mail verzonden
+	none of this account's calendars shown can go into a group: show them first	geen van de weergegeven agenda's van dit account kan in een groep: geef ze eerst weer
+	Include their notes and the links to join them online	Hun notities en de koppelingen om online deel te nemen opnemen

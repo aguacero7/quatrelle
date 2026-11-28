@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The Day, Work week and Week views: the days in columns over the hours (each calendar in a
-//! pane of its own when side by side), the all-day events in a strip above, a click on an empty
-//! half hour selecting it, a drag selecting a stretch of them and a double click adding an event
-//! over it ([`super::pick`]), and appointments dragged to another time ([`super::drag`]).
+//! The Day, Work week, Week and Next 7 days views: the days in columns over the hours (each
+//! calendar in a pane of its own when side by side), a line for each step of the time scale and
+//! the whole day or only the working hours ([`Hours`]), the all-day events in a strip above, the
+//! tasks due in one below ([`super::daily_tasks`]), a click on an empty line selecting it, a drag
+//! selecting a stretch of them and a double click adding an event over it ([`super::pick`]), and
+//! appointments dragged to another time ([`super::drag`]).
 
 use super::*;
 use drag::Area;
@@ -147,192 +149,232 @@ pub(super) fn days(s: &Session, st: &mut UiState, ui: &mut Ui, items: &[AgendaIt
     }
     let line = ui.available_rect_before_wrap();
     ui.painter().line_segment([line.left_top(), line.right_top()], egui::Stroke::new(1.0, t.border));
+    let hours = Hours::of(s);
+    // The tasks due under the days, in a strip of their own below the hours.
+    let tasks = s.prefs.calendar_look.daily_tasks.then(|| daily_tasks::due(s, st, d0, n));
+    let below = tasks.as_ref().map_or(0.0, |by_day| daily_tasks::height(by_day));
     // The hours.
     let mut scroll = egui::ScrollArea::vertical().auto_shrink(false).id_salt(("calendar-hours", s.cal_mode == CalMode::Day));
-    // Each view (day, week) opens on the working day the first time it's shown.
+    // Each view (day, week) opens on the working day the first time it's shown, and again once
+    // the time scale or the hours drawn change (the same height is another time then).
     let view = usize::from(s.cal_mode == CalMode::Day);
-    if !st.cal_scrolled[view] {
-        scroll = scroll.vertical_scroll_offset(HOUR * 7.5);
-        st.cal_scrolled[view] = true;
+    if st.cal_scrolled[view] != Some(hours) {
+        scroll = scroll.vertical_scroll_offset(hours.opening(s));
+        st.cal_scrolled[view] = Some(hours);
     }
-    scroll.show(ui, |ui| {
-        let (grid, _) = ui.allocate_exact_size(vec2(ui.available_width(), HOUR * 24.0), Sense::hover());
-        // Each calendar's pane faintly in its colour.
-        for j in 0..k {
-            if let Some(c) = tint(j).filter(|_| k > 1) {
-                let r = Rect::from_min_size(pos2(grid.min.x + pane_x(j), grid.min.y), vec2(pane, grid.height()));
-                ui.painter().rect_filled(r, 0.0, c.gamma_multiply(if t.dark { 0.1 } else { 0.07 }));
-            }
-        }
-        for h in 0..24 {
-            let y = grid.min.y + HOUR * h as f32;
+    let room = vec2(full.width(), (ui.available_height() - below).max(HOUR));
+    ui.allocate_ui_with_layout(room, egui::Layout::top_down(egui::Align::Min), |ui| {
+        scroll.show(ui, |ui| {
+            let (grid, _) = ui.allocate_exact_size(vec2(ui.available_width(), hours.height()), Sense::hover());
+            // Each calendar's pane faintly in its colour.
             for j in 0..k {
-                let x0 = grid.min.x + pane_x(j);
-                ui.painter().line_segment([pos2(x0, y), pos2(x0 + pane, y)], egui::Stroke::new(1.0, t.border));
+                if let Some(c) = tint(j).filter(|_| k > 1) {
+                    let r = Rect::from_min_size(pos2(grid.min.x + pane_x(j), grid.min.y), vec2(pane, grid.height()));
+                    ui.painter().rect_filled(r, 0.0, c.gamma_multiply(if t.dark { 0.1 } else { 0.07 }));
+                }
             }
-            if h > 0 {
-                ui.painter().text(pos2(grid.min.x + gutter - 6.0, y), Align2::RIGHT_CENTER, format!("{h:02}:00"), theme::regular(11.0), t.faint);
+            // A line each hour, its time beside it; a fainter one at each step of the scale between.
+            let (first, last) = hours.lines();
+            let per_hour = 3600 / hours.line_secs().max(1);
+            for l in first..=last + 1 {
+                let y = hours.line_y(grid.min.y, l);
+                let whole = l % per_hour.max(1) == 0;
+                let stroke = egui::Stroke::new(1.0, if whole { t.border } else { t.border.gamma_multiply(0.45) });
+                for j in 0..k {
+                    let x0 = grid.min.x + pane_x(j);
+                    ui.painter().line_segment([pos2(x0, y), pos2(x0 + pane, y)], stroke);
+                }
+                let h = l / per_hour.max(1);
+                if whole && l > first && h < 24 {
+                    ui.painter().text(pos2(grid.min.x + gutter - 6.0, y), Align2::RIGHT_CENTER, format!("{h:02}:00"), theme::regular(11.0), t.faint);
+                }
             }
-        }
-        for j in 0..k {
-            for i in 0..=n {
-                let x = grid.min.x + day_x(i, j);
-                ui.painter().line_segment([pos2(x, grid.min.y), pos2(x, grid.max.y)], egui::Stroke::new(1.0, t.border));
+            for j in 0..k {
+                for i in 0..=n {
+                    let x = grid.min.x + day_x(i, j);
+                    ui.painter().line_segment([pos2(x, grid.min.y), pos2(x, grid.max.y)], egui::Stroke::new(1.0, t.border));
+                }
             }
-        }
-        // A click on an empty half hour selects it, a drag selects every half hour from the one
-        // pressed to the one under the pointer, a double click adds an event over the stretch
-        // selected (or over the half hour clicked) in that pane's calendar, as Outlook's.
-        let half_at = |y: f32| ((y - grid.min.y) / (HOUR / 2.0)).floor().clamp(0.0, 47.0) as i64;
-        // The calendar of pane `j`, when calendars are side by side.
-        let pane_cal = |j: usize| cals.get(j).filter(|_| k > 1);
-        // Whether the stretch selected covers half hour `half` of `day` in pane `j`.
-        let inside = |st: &UiState, day: i64, j: usize, half: i64| {
-            matches!(&st.cal_pick, Some(Pick::Slot { day: d, half: f, last: l, pane: p })
+            // A click on an empty line selects it, a drag selects every line from the one pressed
+            // to the one under the pointer, a double click adds an event over the stretch selected
+            // (or over the line clicked) in that pane's calendar, as Outlook's. A line is a half
+            // hour at first, as long as the time scale says.
+            let half_at = |y: f32| hours.line_at(grid.min.y, y);
+            let step = hours.line_secs();
+            // The calendar of pane `j`, when calendars are side by side.
+            let pane_cal = |j: usize| cals.get(j).filter(|_| k > 1);
+            // Whether the stretch selected covers half hour `half` of `day` in pane `j`.
+            let inside = |st: &UiState, day: i64, j: usize, half: i64| {
+                matches!(&st.cal_pick, Some(Pick::Slot { day: d, half: f, last: l, pane: p })
                 if *d == day && *p == j && half >= (*f).min(*l) && half <= (*f).max(*l))
-        };
-        for j in 0..k {
-            for i in 0..n {
-                let day = d0 + i;
-                let col = Rect::from_min_size(pos2(grid.min.x + day_x(i, j), grid.min.y), vec2(cw, grid.height()));
-                let slot = |half: i64| Rect::from_min_size(pos2(col.min.x, grid.min.y + half as f32 * HOUR / 2.0), vec2(cw, HOUR / 2.0)).shrink(1.0);
-                let r = ui.interact(col, ui.scope_id().with(("hours", day, j)), Sense::click_and_drag());
-                // The half hour under the pointer lights up (not while something is being dragged
-                // over it); the stretch selected stays lit, in the selection's colour.
-                if let Some(p) = r.hover_pos().filter(|_| st.cal_drag.is_none() && st.cal_slot_drag.is_none()) {
-                    ui.painter().rect_filled(slot(half_at(p.y)), 2.0, t.hover_row);
-                }
-                if let Some(Pick::Slot { day: d, half, last, pane }) = &st.cal_pick
-                    && *d == day
-                    && *pane == j
-                {
-                    let (first, last) = ((*half).min(*last), (*half).max(*last));
-                    let block = Rect::from_min_size(
-                        pos2(col.min.x, grid.min.y + first as f32 * HOUR / 2.0),
-                        vec2(cw, (last - first + 1) as f32 * HOUR / 2.0),
-                    )
-                    .shrink(1.0);
-                    ui.painter().rect_filled(block, 2.0, t.accent_soft);
-                }
-                // Taken hold of on an empty half hour: the stretch begins there and stays in this
-                // day and pane, the pointer's height setting its other end.
-                if r.drag_started_by(egui::PointerButton::Primary) && st.cal_drag.is_none() && st.cal_slot_drag.is_none() {
-                    let at = ui.input(|i| i.pointer.press_origin()).or_else(|| r.interact_pointer_pos());
-                    if let Some(p) = at {
-                        let anchor = half_at(p.y);
-                        st.cal_slot_drag = Some(SlotDrag { day, pane: j, anchor });
-                        st.cal_pick = Some(Pick::Slot { day, half: anchor, last: anchor, pane: j });
-                    }
-                }
-                // A double click inside the stretch opens an appointment over all of it, outside
-                // it over the half hour clicked; a click outside it selects just that half hour
-                // (a click inside leaves the stretch as it is).
-                if r.double_clicked() {
-                    if let Some(p) = r.interact_pointer_pos() {
-                        let half = half_at(p.y);
-                        let (first, last) = match &st.cal_pick {
-                            Some(Pick::Slot { day: d, half: f, last: l, pane: pa })
-                                if *d == day && *pa == j && (*f).min(*l) < (*f).max(*l) && half >= (*f).min(*l) && half <= (*f).max(*l) =>
-                            {
-                                ((*f).min(*l), (*f).max(*l))
-                            }
-                            _ => (half, half),
-                        };
-                        st.cal_pick = Some(Pick::Slot { day, half: first, last, pane: j });
-                        let midnight = s.local_midnight(day);
-                        acts.push(new_event_in(s, midnight + first * 1800, midnight + (last + 1) * 1800, false, pane_cal(j)));
-                    }
-                } else if r.clicked()
-                    && let Some(p) = r.interact_pointer_pos()
-                {
-                    let half = half_at(p.y);
-                    if !inside(st, day, j, half) {
-                        st.cal_pick = Some(Pick::Slot { day, half, last: half, pane: j });
-                    }
-                }
-                // A right click on empty time selects the half hour under it when it isn't in
-                // the stretch selected, then opens the small menu: New event, New meeting.
-                if r.secondary_clicked()
-                    && let Some(p) = r.interact_pointer_pos()
-                {
-                    let half = half_at(p.y);
-                    if !inside(st, day, j, half) {
-                        st.cal_pick = Some(Pick::Slot { day, half, last: half, pane: j });
-                    }
-                }
-                let pick = st.cal_pick.clone();
-                r.context_menu(|ui| menu::selection_menu(ui, s, pick.as_ref(), acts));
-            }
-        }
-        // The stretch dragged out: its other end follows the pointer's height, past the day's
-        // ends stopping at its first or last half hour; let go of, it stays selected.
-        if st.cal_slot_drag.is_some() {
-            if !ui.input(|i| i.pointer.primary_down()) || ui.input(|i| i.key_pressed(Key::Escape)) {
-                st.cal_slot_drag = None;
-            } else if let Some(p) = ui.input(|i| i.pointer.latest_pos())
-                && let Some(d) = st.cal_slot_drag
-            {
-                let half = half_at(p.y);
-                st.cal_pick = Some(Pick::Slot { day: d.day, half: d.anchor.min(half), last: d.anchor.max(half), pane: d.pane });
-            }
-        }
-        // Events, side by side when they overlap (each calendar in its own pane, side by side).
-        for (i, j) in (0..n).flat_map(|i| (0..k).map(move |j| (i, j))) {
-            let d = d0 + i;
-            let (day0, day1) = (s.local_midnight(d), s.local_midnight(d + 1));
-            let mut todays: Vec<&AgendaItem> = items
-                .iter()
-                .filter(|it| !it.all_day && it.end - it.start < 86_400 && it.start < day1 && it.end.max(it.start + 1) > day0 && col_of(it) == j)
-                .collect();
-            todays.sort_by_key(|it| (it.start, -(it.end - it.start)));
-            let mut lane_end: Vec<i64> = Vec::new();
-            let mut lanes: Vec<usize> = Vec::new();
-            for it in &todays {
-                let lane = lane_end.iter().position(|e| *e <= it.start).unwrap_or(lane_end.len());
-                if lane == lane_end.len() {
-                    lane_end.push(it.end);
-                } else if let Some(e) = lane_end.get_mut(lane) {
-                    *e = it.end;
-                }
-                lanes.push(lane);
-            }
-            let width = (cw - 6.0) / lane_end.len().max(1) as f32;
-            for (it, lane) in todays.iter().zip(lanes) {
-                let top = ((it.start.max(day0) - day0) as f32 / 3600.0) * HOUR;
-                let bottom = ((it.end.min(day1) - day0) as f32 / 3600.0) * HOUR;
-                let r = Rect::from_min_size(
-                    pos2(grid.min.x + day_x(i, j) + 3.0 + width * lane as f32, grid.min.y + top + 1.0),
-                    vec2(width - 2.0, (bottom - top - 2.0).max(18.0)),
-                );
-                // The place beside the time when both fit on one line (a short event still shows it),
-                // else on a line of its own.
-                let mut text = format!("{}\n{} – {}", title(it), hm(it.start, s), hm(it.end, s));
-                if !it.location.is_empty() {
-                    let both = format!("{} – {} · {}", hm(it.start, s), hm(it.end, s), it.location);
-                    let w = ui.fonts_mut(|f| f.layout_no_wrap(both, theme::regular(12.0), t.text).size().x);
-                    text.push_str(if w <= r.width() - 8.0 { " · " } else { "\n" });
-                    text.push_str(&it.location);
-                }
-                let resp = chip(ui, s, st, r, it, &text, d, acts);
-                // Dragged by its body to another hour or day; by its bottom edge, made to end
-                // at another time.
-                let area = Area::Hours { grid, pane_x: pane_x(j), cw, day0: d0, days: n };
-                drag::chip(ui, st, s, &resp, r, it, &area, acts);
-            }
-        }
-        // Where what's dragged would land, over everything else.
-        for j in 0..k {
-            drag::paint(ui, st, s, &t, &Area::Hours { grid, pane_x: pane_x(j), cw, day0: d0, days: n }, j, &col_of);
-        }
-        // Now, in every pane.
-        let n_day = today(s);
-        if n_day >= d0 && n_day < d1 {
-            let y = grid.min.y + ((s.clock.now - s.local_midnight(n_day)) as f32 / 3600.0) * HOUR;
+            };
             for j in 0..k {
-                let x0 = grid.min.x + day_x(n_day - d0, j);
-                ui.painter().line_segment([pos2(x0, y), pos2(x0 + cw, y)], egui::Stroke::new(2.0, t.danger));
-                ui.painter().circle_filled(pos2(x0, y), 4.0, t.danger);
+                for i in 0..n {
+                    let day = d0 + i;
+                    let col = Rect::from_min_size(pos2(grid.min.x + day_x(i, j), grid.min.y), vec2(cw, grid.height()));
+                    let slot = |half: i64| Rect::from_min_size(pos2(col.min.x, hours.line_y(grid.min.y, half)), vec2(cw, LINE)).shrink(1.0);
+                    let r = ui.interact(col, ui.scope_id().with(("hours", day, j)), Sense::click_and_drag());
+                    // The half hour under the pointer lights up (not while something is being dragged
+                    // over it); the stretch selected stays lit, in the selection's colour.
+                    if let Some(p) = r.hover_pos().filter(|_| st.cal_drag.is_none() && st.cal_slot_drag.is_none()) {
+                        ui.painter().rect_filled(slot(half_at(p.y)), 2.0, t.hover_row);
+                    }
+                    if let Some(Pick::Slot { day: d, half, last, pane }) = &st.cal_pick
+                        && *d == day
+                        && *pane == j
+                    {
+                        let (first, last) = ((*half).min(*last), (*half).max(*last));
+                        let block = Rect::from_min_size(pos2(col.min.x, hours.line_y(grid.min.y, first)), vec2(cw, (last - first + 1) as f32 * LINE))
+                            .shrink(1.0);
+                        ui.painter().rect_filled(block, 2.0, t.accent_soft);
+                    }
+                    // Taken hold of on an empty half hour: the stretch begins there and stays in this
+                    // day and pane, the pointer's height setting its other end.
+                    if r.drag_started_by(egui::PointerButton::Primary) && st.cal_drag.is_none() && st.cal_slot_drag.is_none() {
+                        let at = ui.input(|i| i.pointer.press_origin()).or_else(|| r.interact_pointer_pos());
+                        if let Some(p) = at {
+                            let anchor = half_at(p.y);
+                            st.cal_slot_drag = Some(SlotDrag { day, pane: j, anchor });
+                            st.cal_pick = Some(Pick::Slot { day, half: anchor, last: anchor, pane: j });
+                        }
+                    }
+                    // A double click inside the stretch opens an appointment over all of it, outside
+                    // it over the half hour clicked; a click outside it selects just that half hour
+                    // (a click inside leaves the stretch as it is).
+                    if r.double_clicked() {
+                        if let Some(p) = r.interact_pointer_pos() {
+                            let half = half_at(p.y);
+                            let (first, last) = match &st.cal_pick {
+                                Some(Pick::Slot { day: d, half: f, last: l, pane: pa })
+                                    if *d == day && *pa == j && (*f).min(*l) < (*f).max(*l) && half >= (*f).min(*l) && half <= (*f).max(*l) =>
+                                {
+                                    ((*f).min(*l), (*f).max(*l))
+                                }
+                                _ => (half, half),
+                            };
+                            st.cal_pick = Some(Pick::Slot { day, half: first, last, pane: j });
+                            let midnight = s.local_midnight(day);
+                            acts.push(new_event_in(s, midnight + first * step, midnight + (last + 1) * step, false, pane_cal(j)));
+                        }
+                    } else if r.clicked()
+                        && let Some(p) = r.interact_pointer_pos()
+                    {
+                        let half = half_at(p.y);
+                        if !inside(st, day, j, half) {
+                            st.cal_pick = Some(Pick::Slot { day, half, last: half, pane: j });
+                        }
+                    }
+                    // A right click on empty time selects the half hour under it when it isn't in
+                    // the stretch selected, then opens the small menu: New event, New meeting.
+                    if r.secondary_clicked()
+                        && let Some(p) = r.interact_pointer_pos()
+                    {
+                        let half = half_at(p.y);
+                        if !inside(st, day, j, half) {
+                            st.cal_pick = Some(Pick::Slot { day, half, last: half, pane: j });
+                        }
+                    }
+                    let pick = st.cal_pick.clone();
+                    r.context_menu(|ui| menu::selection_menu(ui, s, pick.as_ref(), acts));
+                }
             }
-        }
+            // The stretch dragged out: its other end follows the pointer's height, past the day's
+            // ends stopping at its first or last half hour; let go of, it stays selected.
+            if st.cal_slot_drag.is_some() {
+                if !ui.input(|i| i.pointer.primary_down()) || ui.input(|i| i.key_pressed(Key::Escape)) {
+                    st.cal_slot_drag = None;
+                } else if let Some(p) = ui.input(|i| i.pointer.latest_pos())
+                    && let Some(d) = st.cal_slot_drag
+                {
+                    let half = half_at(p.y);
+                    st.cal_pick = Some(Pick::Slot { day: d.day, half: d.anchor.min(half), last: d.anchor.max(half), pane: d.pane });
+                }
+            }
+            // Events, side by side when they overlap (each calendar in its own pane, side by side).
+            for (i, j) in (0..n).flat_map(|i| (0..k).map(move |j| (i, j))) {
+                let d = d0 + i;
+                let (day0, day1) = (s.local_midnight(d), s.local_midnight(d + 1));
+                let mut todays: Vec<&AgendaItem> = items
+                    .iter()
+                    .filter(|it| !it.all_day && it.end - it.start < 86_400 && it.start < day1 && it.end.max(it.start + 1) > day0 && col_of(it) == j)
+                    .collect();
+                // Where each is drawn: within the hours shown (one before or after the working hours,
+                // a short box at their top or bottom edge), at least a chip's height.
+                let shown = |it: &AgendaItem| drawn_span(&hours, day0, it.start, it.end);
+                todays.sort_by_key(|it| (shown(it).0, -(shown(it).1 - shown(it).0)));
+                let mut lane_end: Vec<i64> = Vec::new();
+                let mut lanes: Vec<usize> = Vec::new();
+                for it in &todays {
+                    let (a, b) = shown(it);
+                    let lane = lane_end.iter().position(|e| *e <= a).unwrap_or(lane_end.len());
+                    if lane == lane_end.len() {
+                        lane_end.push(b);
+                    } else if let Some(e) = lane_end.get_mut(lane) {
+                        *e = b;
+                    }
+                    lanes.push(lane);
+                }
+                let width = (cw - 6.0) / lane_end.len().max(1) as f32;
+                for (it, lane) in todays.iter().zip(lanes) {
+                    let (a, b) = shown(it);
+                    let top = hours.y(grid.min.y, a - day0);
+                    let bottom = hours.y(grid.min.y, b - day0);
+                    let r = Rect::from_min_size(
+                        pos2(grid.min.x + day_x(i, j) + 3.0 + width * lane as f32, top + 1.0),
+                        vec2(width - 2.0, (bottom - top - 2.0).max(CHIP_MIN - 2.0)),
+                    );
+                    // The place beside the time when both fit on one line (a short event still shows it),
+                    // else on a line of its own.
+                    let mut text = format!("{}\n{} – {}", title(it), hm(it.start, s), hm(it.end, s));
+                    if !it.location.is_empty() {
+                        let both = format!("{} – {} · {}", hm(it.start, s), hm(it.end, s), it.location);
+                        let w = ui.fonts_mut(|f| f.layout_no_wrap(both, theme::regular(12.0), t.text).size().x);
+                        text.push_str(if w <= r.width() - 8.0 { " · " } else { "\n" });
+                        text.push_str(&it.location);
+                    }
+                    let resp = chip(ui, s, st, r, it, &text, d, acts);
+                    // Dragged by its body to another hour or day; by its bottom edge, made to end
+                    // at another time.
+                    let area = Area::Hours { grid, pane_x: pane_x(j), cw, day0: d0, days: n, hours };
+                    drag::chip(ui, st, s, &resp, r, it, &area, acts);
+                }
+            }
+            // Where what's dragged would land, over everything else.
+            for j in 0..k {
+                drag::paint(ui, st, s, &t, &Area::Hours { grid, pane_x: pane_x(j), cw, day0: d0, days: n, hours }, j, &col_of);
+            }
+            // Now, in every pane, when it's among the hours shown.
+            let n_day = today(s);
+            let since = s.clock.now - s.local_midnight(n_day);
+            if n_day >= d0 && n_day < d1 && hours.shows(since) {
+                let y = hours.y(grid.min.y, since);
+                for j in 0..k {
+                    let x0 = grid.min.x + day_x(n_day - d0, j);
+                    ui.painter().line_segment([pos2(x0, y), pos2(x0 + cw, y)], egui::Stroke::new(2.0, t.danger));
+                    ui.painter().circle_filled(pos2(x0, y), 4.0, t.danger);
+                }
+            }
+        });
     });
+    if let Some(by_day) = &tasks {
+        daily_tasks::strip(ui, s, st, by_day, gutter, cw, acts);
+    }
+}
+
+/// The least height an appointment's box has in the hours.
+const CHIP_MIN: f32 = 20.0;
+
+/// Where an appointment of the day starting at `day0` is drawn in the hours: its times, within
+/// those shown, and at least [`CHIP_MIN`] tall (one before or after them at their edge).
+fn drawn_span(hours: &Hours, day0: i64, start: i64, end: i64) -> (i64, i64) {
+    let (from, to) = (day0 + hours.from, day0 + hours.to);
+    let least = (f64::from(CHIP_MIN) / f64::from(hours.hour()) * 3600.0).ceil() as i64;
+    let (a, b) = (start.clamp(from, to), end.max(start.saturating_add(1)).clamp(from, to));
+    if b - a >= least {
+        (a, b)
+    } else if a + least <= to {
+        (a, a + least)
+    } else {
+        (to - least, to)
+    }
 }

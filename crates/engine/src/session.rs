@@ -35,6 +35,7 @@ mod opening;
 mod organize;
 mod outbox;
 mod pictures;
+pub use pictures::Picture;
 pub mod pim;
 mod prefs;
 pub mod scheduling;
@@ -66,8 +67,9 @@ pub use opening::{
 };
 pub use organize::{RulesScope, junk, quick_steps, search_folders};
 pub use prefs::{
-    CtrlEnter, LIST_COLUMNS, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane, ReadingPane,
-    SenderAddresses, TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WebexRoom, is_profile_dir,
+    CalendarLook, CtrlEnter, LIST_COLUMNS, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane,
+    ReadingPane, SenderAddresses, TIME_SCALE, TIME_SCALES, TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX,
+    WORK_HOURS, WORK_STEP, WebexRoom, is_profile_dir, parse_time_of_day, time_of_day_text, work_hours_valid,
 };
 use searching::SearchIndex;
 pub use searching::{IndexWork, SearchClock, SearchScope, ServerSearch};
@@ -920,17 +922,6 @@ fn process_random() -> u64 {
     let mut h = std::collections::hash_map::RandomState::new().build_hasher();
     h.write_u64(0x5DEE_CE66_D1CE_4E5B);
     h.finish()
-}
-
-/// Most web pictures loaded for one message.
-const MAX_PICTURES: usize = 60;
-
-/// A picture from the web.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Picture {
-    Loading,
-    Ready(Arc<Vec<u8>>),
-    Failed(String),
 }
 
 /// Where a move goes.

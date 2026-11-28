@@ -7,7 +7,9 @@
 //! leaves the field, one that couldn't stays, red, with why.
 //!
 //! And a calendar's menu in the side pane asks here for a new calendar's name, another name for
-//! one, or whether to delete one ([`CalendarForm`]).
+//! one, or whether to delete one ([`CalendarForm`]); a group's, for a group made, renamed,
+//! deleted or made of the calendars shown ([`CalendarGroupForm`]). Beside this file: a calendar
+//! sent by mail (`sending`), copied, and its properties (`copying`).
 
 use quatrelle_engine::model::Addressee;
 
@@ -15,6 +17,13 @@ use super::names::{self, AddressSearch};
 use super::people_field::{DIALOG_WINDOWS, PeopleFields, accepts_of, dialog_field, egui_id};
 use super::*;
 use crate::look::people_field::input_id;
+
+mod copying;
+mod sending;
+pub use copying::CopyCalendarForm;
+pub(super) use copying::{draw_copy, draw_properties};
+pub use sending::SendCalendarForm;
+pub(super) use sending::draw_send;
 
 /// The address book, and the people whose calendars to open (the field's text).
 #[derive(Clone, Debug, Default)]
@@ -188,6 +197,8 @@ pub enum GroupAsk {
     Rename { group: String },
     /// Whether to delete this group.
     Delete { group: String },
+    /// A new group with the account's calendars shown moved into it.
+    SaveShown,
 }
 
 /// A calendar group made, renamed or deleted: the account, what's asked, the name typed (the
@@ -227,6 +238,16 @@ impl Dialog {
         Dialog::CalendarGroupChange(Box::new(CalendarGroupForm { account: account.to_string(), ask, name, error: None }))
     }
 
+    /// Save as new calendar group: its name, the account's calendars shown going into it.
+    pub fn save_calendar_group(account: &str) -> Dialog {
+        Dialog::CalendarGroupChange(Box::new(CalendarGroupForm {
+            account: account.to_string(),
+            ask: GroupAsk::SaveShown,
+            name: String::new(),
+            error: None,
+        }))
+    }
+
     /// Whether to delete a group, named on one line as the side pane shows it.
     pub fn delete_calendar_group(account: &str, group: &str) -> Dialog {
         let name = quatrelle_engine::model::pim::teams::one_line(group);
@@ -253,11 +274,34 @@ pub(super) fn draw_group_change(ui: &mut Ui, f: &mut CalendarGroupForm, s: &Sess
         return !cancel;
     }
     let renaming = matches!(f.ask, GroupAsk::Rename { .. });
+    let saving = matches!(f.ask, GroupAsk::SaveShown);
     ui.set_width(380.0);
-    title(ui, t, if renaming { "Rename calendar group" } else { "New calendar group" });
+    title(
+        ui,
+        t,
+        if renaming {
+            "Rename calendar group"
+        } else if saving {
+            "Save as new calendar group"
+        } else {
+            "New calendar group"
+        },
+    );
     if !renaming {
         let who = s.account(&f.account).map(|a| a.config.email.clone()).unwrap_or_default();
         ui.label(RichText::new(tf!("Made in {account}", account = who)).color(t.dim).small());
+        ui.add_space(4.0);
+    }
+    // The calendars that go into it, as they'll be moved (a dozen named, the rest counted).
+    if saving {
+        let going = s.calendars_for_new_group(&f.account);
+        ui.label(RichText::new(tl!("The calendars shown move into it:")).color(t.dim));
+        for c in going.iter().take(12) {
+            ui.label(RichText::new(format!("• {}", quatrelle_engine::model::pim::teams::one_line(&c.name))).color(t.text));
+        }
+        if going.len() > 12 {
+            ui.label(RichText::new(tf!("{n} more", n = going.len() - 12)).color(t.dim).small());
+        }
         ui.add_space(4.0);
     }
     let edit = egui::TextEdit::singleline(&mut f.name)
@@ -281,6 +325,7 @@ pub(super) fn draw_group_change(ui: &mut Ui, f: &mut CalendarGroupForm, s: &Sess
             GroupAsk::Rename { group } => {
                 acts.push(Action::Submit("calendar.group.rename", json!({"account": f.account, "group": group, "name": name})));
             }
+            GroupAsk::SaveShown => acts.push(Action::Submit("calendar.group.save", json!({"account": f.account, "name": name}))),
             _ => acts.push(Action::Submit("calendar.group.create", json!({"account": f.account, "name": name}))),
         }
     }

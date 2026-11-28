@@ -541,10 +541,11 @@ pub(crate) fn backstage_tour(a: &mut MailApp, ctx: &egui::Context) {
 /// Calendar (each view, an event open) and People (someone picked, the form open).
 pub(crate) fn pim_tour(a: &mut MailApp, ctx: &egui::Context) {
     a.run("view.module", json!({"name": "calendar"}));
-    for mode in ["day", "workWeek", "week", "month"] {
+    for mode in ["day", "workWeek", "week", "sevenDays", "month"] {
         a.run("calendar.view", json!({"mode": mode}));
         frame(ctx, a, vec![]);
     }
+    pim::calendar_hours::tour(a, ctx);
     let item =
         a.session.agenda(a.session.local_midnight(a.session.cal_days().0), a.session.local_midnight(a.session.cal_days().1)).into_iter().next();
     if let Some(it) = item {

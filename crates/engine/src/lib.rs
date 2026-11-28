@@ -30,8 +30,8 @@ pub use quatrelle_pgp as pgp;
 pub use quatrelle_smime as smime;
 pub use quatrelle_store as store;
 pub use session::{
-    ACCOUNTS_UNREAD, ARCHIVE_READ_ONLY, ARRANGE_HEADINGS, AccountPgp, AccountState, Arrange, AssistKind, Assistant, BodyWork, CardSearch,
-    CompactPhase, Compacted, Compose, CtrlEnter, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, Filed, Filing, FolderRef, FolderSizes,
+    ACCOUNTS_UNREAD, ARCHIVE_READ_ONLY, ARRANGE_HEADINGS, AccountPgp, AccountState, Arrange, AssistKind, Assistant, BodyWork, CalendarLook,
+    CardSearch, CompactPhase, Compacted, Compose, CtrlEnter, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, Filed, Filing, FolderRef, FolderSizes,
     HELD_SOURCE_MAX, HeldSource, INDEX_MAX, ImportState, IndexWork, ItemChoice, ItemKind, KnownCert, LIST_COLUMNS, Learn, Learnt, ListFilter,
     ListLayout, Lock, Loose, MAX_LOOSE, MAX_SHOWN_MEMBERS, MAX_SUGGESTIONS, MAX_TOTAL, MEETINGS_PROFILE, MailTipsState, MarkWork, MessagePolicy,
     MoveTarget, NAMES_NOT_FOUND, NO_KEY_TO_ENCRYPT, NOT_DOWNLOADED, NameChoice, NotesOrder, Outcome, OwnKey, PANICS_CAUGHT, PEOPLE_DOC, PEOPLE_MAX,
@@ -39,24 +39,27 @@ pub use session::{
     READING_ZOOM, RECENT_EMOJI, Reach, ReadInPane, Reading, ReadingPane, RecoverBlock, Recovered, Recovering, Resolved, RevocationCheck, Rewrite,
     RewriteProblem, Row, RulesScope, SMIME_DOC, SOURCE_SHOWN, STILL_COMING, STILL_DOWNLOADING, ScamMiss, ScamTest, ScamToday, Scheme, Seal,
     SearchClock, SearchScope, Security, SendBlock, SendCheck, Sender, SenderAddresses, SenderMarks, ServerSearch, Session, SignedBy, Sizes,
-    SmimeSettings, Source, SourceView, Suggestion, UnfinishedImport, UpdateCheck, VacationState, View, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX,
-    WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WebexRoom, WindowScope, Written, attached_key, directory_people, fill_name, group_entry,
+    SmimeSettings, Source, SourceView, Suggestion, TIME_SCALE, TIME_SCALES, UnfinishedImport, UpdateCheck, VacationState, View, WEBEX_ROOM_LINE_MAX,
+    WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WORK_HOURS, WORK_STEP, WebexRoom, WindowScope, Written, attached_key,
+    directory_people, fill_name, group_entry,
     invite::{Invite, InviteProblem},
     is_profile_dir,
     junk::{JunkList, junk_entry},
-    mail_tips_recipients, newer_release, parse_key,
+    mail_tips_recipients, newer_release, parse_key, parse_time_of_day,
     pim::{
-        ACCOUNT_COLOR, AgendaItem, CONFLICTS, CalMode, CalendarRefusal, ChatMembers, ConflictWords, DueReminder, EVENT_HITS_MAX, EventHit, EventWhen,
-        FlaggedMail, GroupRefusal, MAX_FILE_CARDS, MAX_FILE_EVENTS, Module, NoteRef, PALETTE_COLOR, PALETTE_COLORS, PICTURE_BYTES_MAX, PICTURES_MAX,
-        PRESENCE_MAX, Person, RemovalRefusal, SYNC_ISSUES, ShownReaction, TEAMS_ATTACH_AGAIN, TEAMS_FILES_KEPT, TEAMS_HITS_MAX, TEAMS_LEFT,
-        TEAMS_MAY_BE_IN_TEAMS, TEAMS_MEETING_ASKS_MAX, TEAMS_NEEDS_NETWORK, TEAMS_NO_CALL, TEAMS_NOTHING_LEFT, TEAMS_PEOPLE_KEPT, TEAMS_RANGES_MAX,
-        TEAMS_TOO_LONG, TEAMS_TOO_MANY, TEAMS_TOO_MANY_DOWNLOADS, TEAMS_TOO_MANY_FILES, TaskChange, TaskList, TaskRef, TeamsAnnouncement, TeamsAuto,
-        TeamsAutoAsk, TeamsCreating, TeamsFileState, TeamsFound, TeamsMeetingAsk, TeamsMeetingPath, TeamsMeetingsState, TeamsOpen, TeamsPage,
-        TeamsPeople, TeamsSaved, TeamsState, TodoRef, WebexAsk, WebexState, parse_local, teams_could_run, teams_open,
+        ACCOUNT_COLOR, AgendaItem, CALENDAR_COPY_MAX, CALENDAR_MAIL_DAYS, CALENDAR_MAIL_EVENTS, CONFLICTS, CalMode, CalendarRefusal, ChatMembers,
+        ConflictWords, CopyRefusal, DAILY_TASKS_MAX, DueReminder, EVENT_HITS_MAX, EventHit, EventWhen, FlaggedMail, GroupRefusal, MAX_FILE_CARDS,
+        MAX_FILE_EVENTS, Module, NoteRef, PALETTE_COLOR, PALETTE_COLORS, PICTURE_BYTES_MAX, PICTURES_MAX, PRESENCE_MAX, Person, RemovalRefusal,
+        SYNC_ISSUES, ShownReaction, TEAMS_ATTACH_AGAIN, TEAMS_FILES_KEPT, TEAMS_HITS_MAX, TEAMS_LEFT, TEAMS_MAY_BE_IN_TEAMS, TEAMS_MEETING_ASKS_MAX,
+        TEAMS_NEEDS_NETWORK, TEAMS_NO_CALL, TEAMS_NOTHING_LEFT, TEAMS_PEOPLE_KEPT, TEAMS_RANGES_MAX, TEAMS_TOO_LONG, TEAMS_TOO_MANY,
+        TEAMS_TOO_MANY_DOWNLOADS, TEAMS_TOO_MANY_FILES, TaskChange, TaskList, TaskRef, TeamsAnnouncement, TeamsAuto, TeamsAutoAsk, TeamsCreating,
+        TeamsFileState, TeamsFound, TeamsMeetingAsk, TeamsMeetingPath, TeamsMeetingsState, TeamsOpen, TeamsPage, TeamsPeople, TeamsSaved, TeamsState,
+        TodoRef, WebexAsk, WebexState, due_by_day, parse_local, teams_could_run, teams_open,
     },
     quick_steps::{QuickStep, StepWrite},
     scheduling::{Fetched, RoomFinder},
     search_folders::SearchFolder,
+    time_of_day_text, work_hours_valid,
 };
 
 #[derive(Debug, thiserror::Error, Clone, PartialEq)]

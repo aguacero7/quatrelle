@@ -55,16 +55,17 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .key("Mod+5"),
         CommandSpec::new("calendar.view", "Day, week or month", "Calendar › View", |s, v| {
-            s.cal_mode = match p::req_str(v, "mode")? {
-                "day" => crate::CalMode::Day,
-                "workWeek" | "workweek" => crate::CalMode::WorkWeek,
-                "week" => crate::CalMode::Week,
-                "month" => crate::CalMode::Month,
-                other => return Err(CmdError::Params(format!("unknown view `{other}`"))),
-            };
-            s.cal_goto(None, 0)
+            let mode = p::req_str(v, "mode")?;
+            let mode = crate::CalMode::from_code(mode).ok_or_else(|| CmdError::Params(format!("unknown view `{mode}`")))?;
+            // The date checked before anything changes: a wrong one leaves the view as it was.
+            let date = p::str(v, "date");
+            if let Some(d) = date.map(str::trim).filter(|d| !d.is_empty() && *d != "today") {
+                parse_local(d, &quatrelle_model::dates::Clock::default()).ok_or_else(|| CmdError::Params(format!("`{d}` is not a date (YYYY-MM-DD)")))?;
+            }
+            s.cal_mode = mode;
+            s.cal_goto(date, 0)
         })
-        .params(r#"{"mode": "day"|"workWeek"|"week"|"month"}"#),
+        .params(r#"{"mode": "day"|"workWeek"|"week"|"month"|"sevenDays" (seven days from the day shown), "date"?: "YYYY-MM-DD"|"today" (the day to show)}"#),
         CommandSpec::new("calendar.goto", "Go to a date", "Calendar › Go to", |s, v| s.cal_goto(p::str(v, "date"), p::i64(v, "step").unwrap_or(0)))
             .params(r#"{"date"?: "YYYY-MM-DD"|"today", "step"?: number (days, weeks or months, as on screen)}"#),
         CommandSpec::new("calendar.events", "Events", "Calendar", |s, v| {
