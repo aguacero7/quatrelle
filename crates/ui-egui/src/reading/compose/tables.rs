@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Tables pasted into the message being written (issue #268): drawn where their text stands,
 //! as the reading pane draws them, so what's written looks as it goes. The text stays in the

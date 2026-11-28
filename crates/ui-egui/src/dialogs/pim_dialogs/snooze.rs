@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Snooze › Choose a date…: the messages selected come back at a time of the user's own (issue
 //! #274: only the menu's four times were offered).

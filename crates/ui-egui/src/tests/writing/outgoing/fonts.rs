@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! UI tests: the size new messages are written in (issue #267) — the editor draws the text in
 //! it, the size box shows it, and a size set on text keeps its own.

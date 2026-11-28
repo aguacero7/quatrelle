@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! HTML copied on Windows: its clipboard's "HTML Format" (CF_HTML) is a header of byte offsets,
 //! `StartHTML`, `EndHTML`, `StartFragment`, `EndFragment`, then the page. What was copied is the

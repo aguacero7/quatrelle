@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Deleting a meeting the user organizes, with guests (issue #235): as Outlook, the guests'
 //! cancellation is asked about first, with a box for the user's own words, or the meeting is

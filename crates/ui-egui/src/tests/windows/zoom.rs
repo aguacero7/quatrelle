@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The interface's text size (the comment on issue #267): egui's zoom over every window, kept
 //! with the preferences, its keys Quatrelle's (and said); windows keep their size and place on

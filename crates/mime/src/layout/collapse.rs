@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! A table whose borders collapse (`border-collapse: collapse`): two cells side by side, or one
 //! over the other, share the line between them, as a browser draws it. Each cell kept its own,

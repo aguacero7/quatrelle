@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The words of the meeting mail Quatrelle writes (issue #235): invitations and their updates,
 //! cancellations and answers, in the language the window is in (the window gives them; English

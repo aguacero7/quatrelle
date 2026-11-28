@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Cells spanning rows (`rowspan`, discussion #275): a signature's logo, and a line beside it,
 //! next to its details, each line a row of its own. Read as one row each, every row but the

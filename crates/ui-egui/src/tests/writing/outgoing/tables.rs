@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! UI tests: tables pasted into a message (issue #268) — cells copied in Excel pasted are a
 //! table in the message, drawn as it will be sent where its text stands; Backspace after it

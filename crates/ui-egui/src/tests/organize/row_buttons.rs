@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Issue #274: Archive among a row's buttons, as chosen in File › Options; Snooze beside a
 //! message's Reply and Forward; and Snooze to a time of the user's own.

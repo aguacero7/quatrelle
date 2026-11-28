@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Tables in a message being written (issue #268): pasted from another program (cells copied in
 //! Excel, a table on a web page), each kept as a table of Quatrelle's writing ([`mime::PastedTable`])

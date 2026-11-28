@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Messages dragged from the list onto a message being written (issue #270): attached to it, each
 //! an `.eml`, as Outlook attaches a message dropped on one. On a message written in the main

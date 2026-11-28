@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Engine tests: meeting mail in the window's language (issue #235), and a meeting's cancellation
 //! sent when asked to, with the user's own words, or not at all.
