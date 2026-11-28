@@ -2653,3 +2653,43 @@ presence	Offline	オフライン
 	only a calendar of your own is sent by mail	メールで送れるのは自分の予定表だけです
 	none of this account's calendars shown can go into a group: show them first	このアカウントの表示中の予定表はどれもグループに入れられません。先に表示してください
 	Include their notes and the links to join them online	メモとオンライン参加用のリンクも含める
+	Communicate	連絡
+	Forward contact	連絡先を転送
+	Their card as a file on a new message, to address and send	カードをファイルとして新しいメッセージに添付します。宛先を入れて送信してください
+	A new meeting, them invited	この人を招待した新しい会議
+	More	その他
+	A contact in an address book shared with you stays there	共有されたアドレス帳の連絡先はそこから移動できません
+	Not shown to those you share the address book with	アドレス帳を共有している相手には表示されません
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 は連絡先の非公開の印を保存しません
+	New address book	新しいアドレス帳
+	Rename address book	アドレス帳の名前を変更
+	Delete address book	アドレス帳を削除
+	Only the address books you made, not the one new contacts go to nor one shared with you	作成したアドレス帳だけです。新しい連絡先が入るものと共有されたものは除きます
+	Address book properties	アドレス帳のプロパティ
+	add an account first	まずアカウントを追加してください
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle は Microsoft 365 のほかの連絡先フォルダーをまだ読みません。読むのは連絡先だけです
+	the server's address books haven't been found yet: try again after the next sync	サーバーのアドレス帳がまだ見つかっていません。次の同期のあとにもう一度試してください
+	the address book new contacts go to stays as it is	新しい連絡先が入るアドレス帳はそのままです
+	an address book shared with you can't be changed here	共有されたアドレス帳はここでは変更できません
+	no such address book in this account	このアカウントにそのアドレス帳はありません
+	too many changes to address books are waiting: try again after the next sync	アドレス帳への変更が多すぎて待機中です。次の同期のあとにもう一度試してください
+	In the List view	一覧ビューで使えます
+	Delete the address book {name} and the {count} contacts in it?	アドレス帳 {name} とその中の {count} 件の連絡先を削除しますか?
+	On Exchange they go to Deleted Items.	Exchange では削除済みアイテムに移ります。
+	They can't be brought back from Quatrelle.	Quatrelle から元に戻すことはできません。
+	It shows once the server has made it, at the next sync.	サーバーが作成すると、次の同期で表示されます。
+	Address book name	アドレス帳の名前
+	This address book is no longer listed.	このアドレス帳はもう一覧にありません。
+	On the account's CardDAV server	アカウントの CardDAV サーバー上
+	On the Exchange server	Exchange サーバー上
+	On Microsoft 365	Microsoft 365 上
+	Shared with you: read-only	共有: 読み取り専用
+	Your own: new contacts go here	自分のもの: 新しい連絡先はここに入ります
+	Where	場所
+	Contacts on this computer	このコンピューター上の連絡先
+	Not renamed or deleted here: {why}	ここでは名前の変更も削除もできません: {why}
+	No company	会社なし
+	No location	場所なし
+	Followed up	完了
+	Follow up by {date}	{date} までにフォローアップ
+	Flagged to follow up	フォローアップのフラグ付き

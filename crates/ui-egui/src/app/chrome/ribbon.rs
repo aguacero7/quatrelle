@@ -134,11 +134,12 @@ impl MailApp {
                     (Module::Mail, RibbonTab::Search) => mail::search(s, st, ui, groups, acts),
                     (_, RibbonTab::Search) => shared::close_search(s, st, ui, groups),
                     (Module::Calendar, RibbonTab::View) => calendar::view(s, st, ui, groups, acts),
+                    (Module::People, RibbonTab::View) => people::view(s, st, ui, groups, acts),
                     (_, RibbonTab::View) => shared::view(s, st, ui, groups, acts),
                     (Module::Calendar, RibbonTab::Home) => calendar::home(s, st, ui, groups, acts),
                     (Module::Calendar, RibbonTab::Folder) => calendar::folder(s, st, ui, groups, acts),
                     (Module::People, RibbonTab::Home) => people::home(s, st, ui, groups, acts),
-                    (Module::People, RibbonTab::Folder) => people::folder(s, st, ui, groups),
+                    (Module::People, RibbonTab::Folder) => people::folder(s, st, ui, groups, acts),
                     (Module::Tasks, RibbonTab::Home) => tasks::home(s, st, ui, groups, acts),
                     (Module::Tasks, RibbonTab::Folder) => tasks::folder(s, st, ui, groups),
                     // Notes have no Folder tab: Home's buttons (`tabs_of`).

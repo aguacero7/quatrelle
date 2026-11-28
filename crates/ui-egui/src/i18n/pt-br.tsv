@@ -2656,3 +2656,43 @@ presence	Offline	Offline
 	only a calendar of your own is sent by mail	só um calendário seu é enviado por email
 	none of this account's calendars shown can go into a group: show them first	nenhum dos calendários exibidos desta conta pode ir para um grupo: exiba-os primeiro
 	Include their notes and the links to join them online	Incluir as notas e os links para participar online
+	Communicate	Comunicar
+	Forward contact	Encaminhar contato
+	Their card as a file on a new message, to address and send	O cartão como arquivo em uma nova mensagem, para endereçar e enviar
+	A new meeting, them invited	Uma nova reunião, com esta pessoa convidada
+	More	Mais
+	A contact in an address book shared with you stays there	Um contato de um catálogo compartilhado com você permanece nele
+	Not shown to those you share the address book with	Não aparece para quem compartilha o catálogo com você
+	Microsoft 365 keeps no private mark for a contact	O Microsoft 365 não guarda a marca de privado de um contato
+	New address book	Novo catálogo de endereços
+	Rename address book	Renomear catálogo de endereços
+	Delete address book	Excluir catálogo de endereços
+	Only the address books you made, not the one new contacts go to nor one shared with you	Somente os catálogos que você criou, nem o dos novos contatos nem um compartilhado com você
+	Address book properties	Propriedades do catálogo de endereços
+	add an account first	adicione uma conta primeiro
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	O Quatrelle ainda não lê as outras pastas de contatos do Microsoft 365, só Contatos
+	the server's address books haven't been found yet: try again after the next sync	os catálogos do servidor ainda não foram encontrados: tente de novo após a próxima sincronização
+	the address book new contacts go to stays as it is	o catálogo para onde vão os novos contatos fica como está
+	an address book shared with you can't be changed here	um catálogo compartilhado com você não pode ser alterado aqui
+	no such address book in this account	não há esse catálogo nesta conta
+	too many changes to address books are waiting: try again after the next sync	há alterações demais em catálogos aguardando: tente de novo após a próxima sincronização
+	In the List view	No modo de exibição Lista
+	Delete the address book {name} and the {count} contacts in it?	Excluir o catálogo {name} e os {count} contatos nele?
+	On Exchange they go to Deleted Items.	No Exchange, eles vão para Itens excluídos.
+	They can't be brought back from Quatrelle.	Não é possível recuperá-los pelo Quatrelle.
+	It shows once the server has made it, at the next sync.	Ele aparece quando o servidor o criar, na próxima sincronização.
+	Address book name	Nome do catálogo de endereços
+	This address book is no longer listed.	Este catálogo não está mais na lista.
+	On the account's CardDAV server	No servidor CardDAV da conta
+	On the Exchange server	No servidor Exchange
+	On Microsoft 365	No Microsoft 365
+	Shared with you: read-only	Compartilhado com você: somente leitura
+	Your own: new contacts go here	Seu: os novos contatos vão para cá
+	Where	Onde
+	Contacts on this computer	Contatos neste computador
+	Not renamed or deleted here: {why}	Não é renomeado nem excluído aqui: {why}
+	No company	Sem empresa
+	No location	Sem local
+	Followed up	Concluído
+	Follow up by {date}	Acompanhar até {date}
+	Flagged to follow up	Marcado para acompanhamento

@@ -2653,3 +2653,43 @@ presence	Offline	Offline
 	only a calendar of your own is sent by mail	alleen een eigen agenda wordt per e-mail verzonden
 	none of this account's calendars shown can go into a group: show them first	geen van de weergegeven agenda's van dit account kan in een groep: geef ze eerst weer
 	Include their notes and the links to join them online	Hun notities en de koppelingen om online deel te nemen opnemen
+	Communicate	Communiceren
+	Forward contact	Contact doorsturen
+	Their card as a file on a new message, to address and send	De kaart als bestand bij een nieuw bericht, om te adresseren en te verzenden
+	A new meeting, them invited	Een nieuwe vergadering, met deze persoon uitgenodigd
+	More	Meer
+	A contact in an address book shared with you stays there	Een contact in een met u gedeeld adresboek blijft daar
+	Not shown to those you share the address book with	Niet zichtbaar voor wie u het adresboek mee deelt
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 bewaart geen privémarkering voor een contact
+	New address book	Nieuw adresboek
+	Rename address book	Adresboek hernoemen
+	Delete address book	Adresboek verwijderen
+	Only the address books you made, not the one new contacts go to nor one shared with you	Alleen de adresboeken die u hebt gemaakt, niet dat voor nieuwe contacten en niet een met u gedeeld
+	Address book properties	Eigenschappen van adresboek
+	add an account first	voeg eerst een account toe
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle leest de andere contactmappen van Microsoft 365 nog niet, alleen Contactpersonen
+	the server's address books haven't been found yet: try again after the next sync	de adresboeken van de server zijn nog niet gevonden: probeer het na de volgende synchronisatie opnieuw
+	the address book new contacts go to stays as it is	het adresboek voor nieuwe contacten blijft zoals het is
+	an address book shared with you can't be changed here	een met u gedeeld adresboek kan hier niet worden gewijzigd
+	no such address book in this account	geen zulk adresboek in dit account
+	too many changes to address books are waiting: try again after the next sync	te veel wijzigingen aan adresboeken wachten: probeer het na de volgende synchronisatie opnieuw
+	In the List view	In de weergave Lijst
+	Delete the address book {name} and the {count} contacts in it?	Het adresboek {name} en de {count} contacten erin verwijderen?
+	On Exchange they go to Deleted Items.	Bij Exchange gaan ze naar Verwijderde items.
+	They can't be brought back from Quatrelle.	Ze kunnen niet vanuit Quatrelle worden teruggehaald.
+	It shows once the server has made it, at the next sync.	Het verschijnt zodra de server het heeft gemaakt, bij de volgende synchronisatie.
+	Address book name	Naam van het adresboek
+	This address book is no longer listed.	Dit adresboek staat niet meer in de lijst.
+	On the account's CardDAV server	Op de CardDAV-server van het account
+	On the Exchange server	Op de Exchange-server
+	On Microsoft 365	Bij Microsoft 365
+	Shared with you: read-only	Met u gedeeld: alleen-lezen
+	Your own: new contacts go here	Van uzelf: nieuwe contacten komen hier
+	Where	Waar
+	Contacts on this computer	Contacten op deze computer
+	Not renamed or deleted here: {why}	Hier niet hernoemd of verwijderd: {why}
+	No company	Geen bedrijf
+	No location	Geen locatie
+	Followed up	Opgevolgd
+	Follow up by {date}	Opvolgen vóór {date}
+	Flagged to follow up	Gemarkeerd om op te volgen

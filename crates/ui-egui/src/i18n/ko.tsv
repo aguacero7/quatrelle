@@ -2655,3 +2655,43 @@ presence	Offline	오프라인
 	only a calendar of your own is sent by mail	메일로는 내 일정만 보낼 수 있습니다
 	none of this account's calendars shown can go into a group: show them first	이 계정의 표시된 일정 중 그룹에 넣을 수 있는 것이 없습니다. 먼저 표시하세요
 	Include their notes and the links to join them online	메모와 온라인 참가 링크 포함
+	Communicate	연락
+	Forward contact	연락처 전달
+	Their card as a file on a new message, to address and send	카드를 새 메시지에 파일로 첨부합니다. 받는 사람을 넣고 보내세요
+	A new meeting, them invited	이 사람을 초대한 새 모임
+	More	기타
+	A contact in an address book shared with you stays there	공유된 주소록의 연락처는 그 주소록에 남습니다
+	Not shown to those you share the address book with	주소록을 공유하는 사람에게는 보이지 않습니다
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365는 연락처의 비공개 표시를 보관하지 않습니다
+	New address book	새 주소록
+	Rename address book	주소록 이름 바꾸기
+	Delete address book	주소록 삭제
+	Only the address books you made, not the one new contacts go to nor one shared with you	직접 만든 주소록만 해당됩니다. 새 연락처가 들어가는 주소록과 공유된 주소록은 제외됩니다
+	Address book properties	주소록 속성
+	add an account first	먼저 계정을 추가하세요
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle은 아직 Microsoft 365의 다른 연락처 폴더를 읽지 않습니다. 연락처만 읽습니다
+	the server's address books haven't been found yet: try again after the next sync	서버의 주소록을 아직 찾지 못했습니다. 다음 동기화 후에 다시 시도하세요
+	the address book new contacts go to stays as it is	새 연락처가 들어가는 주소록은 그대로 둡니다
+	an address book shared with you can't be changed here	공유된 주소록은 여기서 바꿀 수 없습니다
+	no such address book in this account	이 계정에 그런 주소록이 없습니다
+	too many changes to address books are waiting: try again after the next sync	대기 중인 주소록 변경이 너무 많습니다. 다음 동기화 후에 다시 시도하세요
+	In the List view	목록 보기에서 사용합니다
+	Delete the address book {name} and the {count} contacts in it?	주소록 {name}과(와) 그 안의 연락처 {count}개를 삭제할까요?
+	On Exchange they go to Deleted Items.	Exchange에서는 지운 편지함으로 갑니다.
+	They can't be brought back from Quatrelle.	Quatrelle에서 되돌릴 수 없습니다.
+	It shows once the server has made it, at the next sync.	서버가 만들면 다음 동기화 때 나타납니다.
+	Address book name	주소록 이름
+	This address book is no longer listed.	이 주소록은 더 이상 목록에 없습니다.
+	On the account's CardDAV server	계정의 CardDAV 서버
+	On the Exchange server	Exchange 서버
+	On Microsoft 365	Microsoft 365
+	Shared with you: read-only	공유됨: 읽기 전용
+	Your own: new contacts go here	내 주소록: 새 연락처가 여기로 들어갑니다
+	Where	위치
+	Contacts on this computer	이 컴퓨터의 연락처
+	Not renamed or deleted here: {why}	여기서는 이름을 바꾸거나 삭제할 수 없습니다: {why}
+	No company	회사 없음
+	No location	위치 없음
+	Followed up	완료됨
+	Follow up by {date}	{date}까지 후속 조치
+	Flagged to follow up	후속 조치 플래그 지정됨

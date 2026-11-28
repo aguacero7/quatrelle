@@ -2652,3 +2652,43 @@ presence	Offline	לא מחובר
 	only a calendar of your own is sent by mail	רק לוח שנה משלך נשלח בדואר
 	none of this account's calendars shown can go into a group: show them first	אף אחד מלוחות השנה המוצגים של חשבון זה לא יכול להיכנס לקבוצה: הצג אותם קודם
 	Include their notes and the links to join them online	כלול את ההערות שלהן ואת הקישורים להצטרפות מקוונת
+	Communicate	תקשורת
+	Forward contact	העברת איש קשר
+	Their card as a file on a new message, to address and send	הכרטיס כקובץ בהודעה חדשה, להוספת נמענים ולשליחה
+	A new meeting, them invited	פגישה חדשה, עם הזמנה לאדם זה
+	More	עוד
+	A contact in an address book shared with you stays there	איש קשר בפנקס כתובות ששותף איתך נשאר בו
+	Not shown to those you share the address book with	לא מוצג למי שאיתם אתה משתף את פנקס הכתובות
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 לא שומר סימון פרטי לאיש קשר
+	New address book	פנקס כתובות חדש
+	Rename address book	שינוי שם פנקס הכתובות
+	Delete address book	מחיקת פנקס הכתובות
+	Only the address books you made, not the one new contacts go to nor one shared with you	רק פנקסי הכתובות שיצרת, לא זה שאליו נכנסים אנשי קשר חדשים ולא פנקס ששותף איתך
+	Address book properties	מאפייני פנקס הכתובות
+	add an account first	הוסף קודם חשבון
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle עדיין לא קורא את תיקיות אנשי הקשר האחרות של Microsoft 365, רק את אנשי הקשר
+	the server's address books haven't been found yet: try again after the next sync	פנקסי הכתובות של השרת עוד לא נמצאו: נסה שוב אחרי הסנכרון הבא
+	the address book new contacts go to stays as it is	פנקס הכתובות שאליו נכנסים אנשי קשר חדשים נשאר כפי שהוא
+	an address book shared with you can't be changed here	פנקס כתובות ששותף איתך אי אפשר לשנות כאן
+	no such address book in this account	אין פנקס כתובות כזה בחשבון זה
+	too many changes to address books are waiting: try again after the next sync	יותר מדי שינויים בפנקסי כתובות ממתינים: נסה שוב אחרי הסנכרון הבא
+	In the List view	בתצוגת רשימה
+	Delete the address book {name} and the {count} contacts in it?	למחוק את פנקס הכתובות {name} ואת {count} אנשי הקשר שבו?
+	On Exchange they go to Deleted Items.	ב-Exchange הם עוברים לפריטים שנמחקו.
+	They can't be brought back from Quatrelle.	אי אפשר לשחזר אותם מתוך Quatrelle.
+	It shows once the server has made it, at the next sync.	הוא יופיע אחרי שהשרת ייצור אותו, בסנכרון הבא.
+	Address book name	שם פנקס הכתובות
+	This address book is no longer listed.	פנקס כתובות זה כבר לא ברשימה.
+	On the account's CardDAV server	בשרת ה-CardDAV של החשבון
+	On the Exchange server	בשרת ה-Exchange
+	On Microsoft 365	ב-Microsoft 365
+	Shared with you: read-only	שותף איתך: לקריאה בלבד
+	Your own: new contacts go here	שלך: אנשי קשר חדשים נכנסים לכאן
+	Where	היכן
+	Contacts on this computer	אנשי קשר במחשב זה
+	Not renamed or deleted here: {why}	לא משנים את שמו ולא מוחקים אותו כאן: {why}
+	No company	ללא חברה
+	No location	ללא מיקום
+	Followed up	המעקב הושלם
+	Follow up by {date}	מעקב עד {date}
+	Flagged to follow up	מסומן למעקב

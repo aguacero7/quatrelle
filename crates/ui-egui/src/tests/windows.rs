@@ -9,6 +9,7 @@ mod calendar_ribbon;
 mod guard;
 pub(super) mod main_ribbon;
 mod message_ribbon;
+mod people_ribbon;
 mod theme;
 mod title_bar;
 

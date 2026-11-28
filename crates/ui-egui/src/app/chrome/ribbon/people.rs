@@ -1,66 +1,231 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! People's ribbon: Home, and Folder (the address book shown).
+//! People's ribbon: Home (a new contact, the one picked deleted, written to, invited, moved,
+//! forwarded, categorized, flagged or marked private, how they're listed, someone found), Folder
+//! (`people/folder.rs`: address books made, renamed, deleted, chosen and described) and View
+//! (`people/view.rs`: the List view arranged by categories, company or location, the other way,
+//! its columns; the layout and the windows).
 
 use super::*;
 
-/// Home: a new contact, the one picked changed or deleted, and how they're listed.
+mod folder;
+mod view;
+pub(super) use folder::folder;
+pub(super) use view::view;
+
+/// Home: New, Delete, Communicate, Current view, Actions, Share, Tags and Find.
 pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    if widgets::big_accent(ui, Icon::Person, "New contact", &t, !s.accounts.is_empty()).clicked() {
+    let any = !s.accounts.is_empty();
+    if widgets::big_accent(ui, Icon::Person, "New contact", &t, any).clicked() {
         acts.push(Action::Dialog(Dialog::new_contact()));
     }
+    let r = widgets::big_more(ui, "New items", &t);
+    egui::Popup::menu(&r).show(|ui| {
+        ui.add_enabled_ui(any, |ui| {
+            if ui.button(tl!("Contact")).clicked() {
+                acts.push(Action::Dialog(Dialog::new_contact()));
+                ui.close();
+            }
+            if ui.button(tl!("Email message")).clicked() {
+                acts.push(Action::Run("mail.new", json!({})));
+                // Written in the reading pane: Mail shows it.
+                if !s.prefs.new_mail_window {
+                    acts.push(Action::Run("view.module", json!({"name": "mail"})));
+                }
+                ui.close();
+            }
+            if ui.button(tl!("Meeting")).clicked() {
+                acts.push(Action::Dialog(meeting_with(s, None)));
+                ui.close();
+            }
+            if ui.button(tl!("Event")).clicked() {
+                acts.push(Action::Dialog(Dialog::new_event(s, None)));
+                ui.close();
+            }
+        });
+    });
     groups.end(ui, &t, "New");
     let picked = st.person.as_deref().and_then(|u| s.find_person(u));
     // Someone in a shared (read-only) address book can't be changed here.
-    let picked = picked.filter(|p| !s.person_read_only(&p.card.uid));
-    if widgets::big_button(ui, Icon::Drafts, "Edit", &t, picked.is_some()).clicked()
-        && let Some(p) = &picked
-    {
-        acts.push(Action::Dialog(Dialog::edit_contact(&p.card)));
-    }
-    if widgets::big_button(ui, Icon::Delete, "Delete", &t, picked.is_some()).clicked()
-        && let Some(p) = &picked
+    let changeable = picked.as_ref().filter(|p| !s.person_read_only(&p.card.uid));
+    if widgets::big_button(ui, Icon::Delete, "Delete", &t, changeable.is_some()).clicked()
+        && let Some(p) = changeable
     {
         acts.push(Action::Dialog(Dialog::ConfirmDeleteContact { uid: p.card.uid.clone(), name: p.card.display() }));
     }
+    groups.end(ui, &t, "Delete");
+    communicate(s, &t, ui, picked.as_ref(), acts);
+    groups.end(ui, &t, "Communicate");
     // Outlook's Change View: the list with a card, business cards, a phone list.
-    groups.end(ui, &t, "Actions");
     for v in crate::people::PeopleView::ALL {
         if widgets::big_toggle(ui, v.icon(), v.label(), &t, st.people_view == v).clicked() {
             st.people_view = v;
         }
     }
-    // The list's columns (also from its header's right-click).
-    if st.people_view == crate::people::PeopleView::Phone {
-        let r = widgets::big_button(ui, Icon::Layout, "Columns", &t, true);
-        egui::Popup::menu(&r)
-            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-            .show(|ui| crate::people::column_menu(ui, &mut st.people_list));
+    groups.end(ui, &t, "Current view");
+    move_button(s, &t, ui, picked.as_ref(), acts);
+    if widgets::big_button(ui, Icon::Edit, "Edit", &t, changeable.is_some()).clicked()
+        && let Some(p) = changeable
+    {
+        acts.push(Action::Dialog(Dialog::edit_contact(&p.card)));
     }
-    groups.last(ui, &t, "Current view");
+    groups.end(ui, &t, "Actions");
+    let r = widgets::big_button(ui, Icon::Forward, "Forward contact", &t, picked.is_some());
+    if r.on_hover_text(tl!("Their card as a file on a new message, to address and send")).clicked()
+        && let Some(p) = &picked
+    {
+        acts.push(Action::Run("contact.forward", json!({"uid": p.card.uid})));
+    }
+    groups.end(ui, &t, "Share");
+    tags(s, &t, ui, changeable, acts);
+    groups.end(ui, &t, "Tags");
+    widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    groups.last(ui, &t, "Find");
 }
 
-/// Folder: the address book shown, as a click in the side pane chooses it (every one, or one
-/// alone), when there's more than one.
-pub(super) fn folder(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups) {
-    let t = st.tokens;
-    let all = crate::people::all_books(s);
-    let accounts = all.iter().map(|(a, _, _)| a).collect::<std::collections::BTreeSet<_>>().len();
-    let r = widgets::big_button(ui, Icon::AddressBook, "Address book", &t, all.len() > 1);
+/// A new meeting, the person picked invited (`None`: no one yet).
+fn meeting_with(s: &Session, who: Option<&quatrelle_engine::Person>) -> Dialog {
+    let mut d = Dialog::new_event(s, None);
+    if let Dialog::Event(f) = &mut d {
+        f.inviting = true;
+        if let Some(e) = who.and_then(|p| p.card.emails.first()) {
+            f.guests = quatrelle_engine::model::EmailAddress::new(who.map(|p| p.card.display()).unwrap_or_default(), e.value.trim()).to_string();
+        }
+    }
+    d
+}
+
+/// Communicate: a meeting with the person picked, and More (an email to them).
+fn communicate(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_engine::Person>, acts: &mut Vec<Action>) {
+    let email = picked.and_then(|p| p.card.emails.first().map(|e| (p.card.display(), e.value.clone())));
+    let any = !s.accounts.is_empty();
+    let r = widgets::big_button(ui, Icon::People, "Meeting", t, any && email.is_some());
+    if r.on_hover_text(tl!("A new meeting, them invited")).clicked() {
+        acts.push(Action::Dialog(meeting_with(s, picked)));
+    }
+    let r = widgets::big_button(ui, Icon::ChevronDown, "More", t, email.is_some());
     egui::Popup::menu(&r).show(|ui| {
-        if ui.radio(st.people_book.is_none(), tl!("All contacts")).clicked() {
-            st.people_book = None;
+        if ui.button((widgets::menu_icon(Some(Icon::NewMail)), tl!("Email"))).clicked()
+            && let Some((name, address)) = &email
+        {
+            acts.extend(crate::people::card::write_to(name, address));
             ui.close();
         }
-        for (account, b, email) in &all {
-            let on = st.people_book.as_ref().is_some_and(|(a, x)| a == account && *x == b.id);
-            if ui.radio(on, crate::people::book_label(b, email, accounts)).clicked() {
-                st.people_book = Some((account.clone(), b.id.clone()));
+    });
+}
+
+/// Move: the person picked to another address book, of this account or another (a menu of the
+/// books that take contacts); greyed for someone in a shared book.
+fn move_button(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_engine::Person>, acts: &mut Vec<Action>) {
+    let all = crate::people::all_books(s);
+    let accounts = all.iter().map(|(a, _, _)| a).collect::<std::collections::BTreeSet<_>>().len();
+    let targets: Vec<&(String, quatrelle_engine::model::pim::BookInfo, String)> = match picked {
+        Some(p) => all.iter().filter(|(a, b, _)| s.contact_move_refused(&p.card.uid, a, &b.id).is_none()).collect(),
+        None => Vec::new(),
+    };
+    let r = widgets::big_button(ui, Icon::Move, "Move", t, !targets.is_empty());
+    let why = picked.and_then(|p| s.person_read_only(&p.card.uid).then(|| tl!("A contact in an address book shared with you stays there")));
+    let r = match why {
+        Some(why) => r.on_disabled_hover_text(why),
+        None => r,
+    };
+    egui::Popup::menu(&r).show(|ui| {
+        egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
+            for (account, b, email) in &targets {
+                if ui.button(crate::people::book_label(b, email, accounts)).clicked()
+                    && let Some(p) = picked
+                {
+                    acts.push(Action::Run("contact.move", json!({"uid": p.card.uid, "account": account, "book": b.id})));
+                    ui.close();
+                }
+            }
+        });
+    });
+}
+
+/// Tags: Categorize, Follow up and Private for the person picked.
+fn tags(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_engine::Person>, acts: &mut Vec<Action>) {
+    let uid = picked.map(|p| p.card.uid.clone());
+    let r = widgets::big_button(ui, Icon::Tag, "Categorize", t, picked.is_some());
+    egui::Popup::menu(&r).show(|ui| {
+        let Some(p) = picked else { return };
+        for c in &s.prefs.categories {
+            let on = p.card.categories.iter().any(|x| x.eq_ignore_ascii_case(&c.name));
+            let clicked = ui
+                .horizontal(|ui| {
+                    crate::organize::dot(ui, c.color, t.dark);
+                    ui.selectable_label(on, tl!(&c.name)).clicked()
+                })
+                .inner;
+            if clicked {
+                acts.push(Action::Run("contact.categorize", json!({"uid": p.card.uid, "category": c.name, "on": !on})));
                 ui.close();
             }
         }
+        // A category on the card the list doesn't have (put there elsewhere): it can go.
+        for name in p.card.categories.iter().filter(|n| !s.prefs.categories.iter().any(|c| c.name.eq_ignore_ascii_case(n))) {
+            if ui.selectable_label(true, name.as_str()).clicked() {
+                acts.push(Action::Run("contact.categorize", json!({"uid": p.card.uid, "category": name, "on": false})));
+                ui.close();
+            }
+        }
+        ui.separator();
+        if ui.button(tl!("New category…")).clicked() {
+            acts.push(Action::Dialog(Dialog::NewCategory {
+                name: String::new(),
+                color: u8::try_from(s.prefs.categories.len() % 8).unwrap_or(0),
+                error: None,
+            }));
+            ui.close();
+        }
     });
-    groups.last(ui, &t, "Address books");
+    let flag = uid.as_deref().and_then(|u| s.contact_flag(u));
+    let r =
+        ui.add_enabled_ui(picked.is_some(), |ui| widgets::big_toggle(ui, Icon::Flag, "Follow up", t, flag.as_ref().is_some_and(|f| !f.done))).inner;
+    egui::Popup::menu(&r).show(|ui| {
+        let Some(uid) = &uid else { return };
+        for f in quatrelle_engine::model::dates::FollowUp::ALL {
+            let label = crate::i18n::date(&quatrelle_engine::model::dates::day_label(f.due(&s.clock)));
+            let clicked = ui
+                .horizontal(|ui| {
+                    let r = ui.selectable_label(false, tl!(f.label()));
+                    ui.label(RichText::new(label).color(t.faint).small());
+                    r.clicked()
+                })
+                .inner;
+            if clicked {
+                acts.push(Action::Run("contact.flag", json!({"uid": uid, "due": f.code()})));
+                ui.close();
+            }
+        }
+        if ui.selectable_label(false, tl!("No date")).clicked() {
+            acts.push(Action::Run("contact.flag", json!({"uid": uid, "due": "none"})));
+            ui.close();
+        }
+        ui.separator();
+        let flagged = flag.as_ref().is_some_and(|f| !f.done);
+        if ui.add_enabled(flagged, egui::Button::new(tl!("Mark complete"))).clicked() {
+            acts.push(Action::Run("contact.flag", json!({"uid": uid, "complete": true})));
+            ui.close();
+        }
+        if ui.add_enabled(flag.is_some(), egui::Button::new(tl!("Clear flag"))).clicked() {
+            acts.push(Action::Run("contact.flag", json!({"uid": uid, "on": false})));
+            ui.close();
+        }
+    });
+    let private = picked.is_some_and(|p| p.card.private);
+    let refused = uid.as_deref().and_then(|u| s.contact_private_refused(u));
+    let r = ui.add_enabled_ui(picked.is_some() && refused.is_none(), |ui| widgets::big_toggle(ui, Icon::Lock, "Private", t, private)).inner;
+    let r = match refused {
+        Some(why) => r.on_disabled_hover_text(tl!(why)),
+        None => r.on_hover_text(tl!("Not shown to those you share the address book with")),
+    };
+    if r.clicked()
+        && refused.is_none()
+        && let Some(uid) = &uid
+    {
+        acts.push(Action::Run("contact.private", json!({"uid": uid, "on": !private})));
+    }
 }

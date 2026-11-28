@@ -15,8 +15,10 @@ use crate::theme::{self, Tokens};
 use crate::{Action, Dialog, UiState, widgets};
 
 pub(crate) mod card;
+pub(crate) mod views;
 
 pub use card::show;
+use views::{cards, phone_list};
 
 /// How the contacts are laid out, as Outlook's Change View offers.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -47,10 +49,14 @@ pub enum Column {
     BusinessAddress,
     HomeAddress,
     Birthday,
+    /// Its categories.
+    Categories,
+    /// Where they are: the town and country of their business address (else their home's).
+    Location,
 }
 
 impl Column {
-    pub const ALL: [Column; 12] = [
+    pub const ALL: [Column; 14] = [
         Column::Company,
         Column::Title,
         Column::Email,
@@ -61,6 +67,8 @@ impl Column {
         Column::BusinessAddress,
         Column::HomeAddress,
         Column::Birthday,
+        Column::Categories,
+        Column::Location,
         Column::Notes,
         Column::Book,
     ];
@@ -79,7 +87,14 @@ impl Column {
             Column::BusinessAddress => "Business address",
             Column::HomeAddress => "Home address",
             Column::Birthday => "Birthday",
+            Column::Categories => "Categories",
+            Column::Location => "Location",
         }
+    }
+
+    /// The List view arranged by it shows headings (each company, category, place).
+    pub fn heads(self) -> bool {
+        matches!(self, Column::Categories | Column::Company | Column::Location)
     }
 
     /// Its share of the width against the others shown.
@@ -106,6 +121,8 @@ impl Column {
             Column::BusinessAddress => c.addresses.iter().find(|a| a.kind == "work").map(|a| a.one_line()).unwrap_or_default(),
             Column::HomeAddress => c.addresses.iter().find(|a| a.kind == "home").map(|a| a.one_line()).unwrap_or_default(),
             Column::Birthday => quatrelle_engine::model::dates::birthday(&c.birthday),
+            Column::Categories => c.categories.join(", "),
+            Column::Location => location(c),
             Column::Mobile => phone(&["cell", "mobile"]),
             Column::Home => phone(&["home"]),
             Column::Notes => c.note.lines().next().unwrap_or_default().to_string(),
@@ -135,15 +152,28 @@ impl Default for ListSettings {
     }
 }
 
+/// Where someone is: the town and country of their business address, else of their home's,
+/// else of any.
+fn location(c: &quatrelle_engine::model::vcard::Card) -> String {
+    let at = c.addresses.iter().find(|a| a.kind == "work").or_else(|| c.addresses.iter().find(|a| a.kind == "home")).or_else(|| c.addresses.first());
+    at.map(|a| [a.city.trim(), a.country.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ")).unwrap_or_default()
+}
+
+/// Show column `c` in the list, in the order the menu lists them.
+pub(crate) fn show_column(list: &mut ListSettings, c: Column) {
+    if !list.columns.contains(&c) {
+        list.columns.push(c);
+        list.columns.sort_by_key(|x| Column::ALL.iter().position(|y| y == x));
+    }
+}
+
 /// Columns to tick (Outlook's Field Chooser), for the header's right-click and the ribbon.
 pub fn column_menu(ui: &mut Ui, list: &mut ListSettings) {
     for c in Column::ALL {
         let mut on = list.columns.contains(&c);
         if ui.checkbox(&mut on, tl!(c.label())).changed() {
             if on {
-                // In the order the menu lists them.
-                list.columns.push(c);
-                list.columns.sort_by_key(|x| Column::ALL.iter().position(|y| y == x));
+                show_column(list, c);
             } else {
                 list.columns.retain(|x| *x != c);
                 if list.sort == Some(c) {
@@ -457,220 +487,6 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                 if resp.clicked() {
                     ui.ctx().data_mut(|d| d.insert_temp(jump_id, c));
                 }
-            }
-        });
-    });
-}
-
-/// The phone a business card shows, as Outlook's Business Card view does: the business one
-/// (work, voice, or the preferred number). Without one, Outlook leaves the line empty — no
-/// fallback to the first number, even a home or fax one.
-fn business_phone(phones: &[quatrelle_engine::model::vcard::Typed]) -> Option<&quatrelle_engine::model::vcard::Typed> {
-    phones.iter().find(|x| matches!(x.kind.as_str(), "work" | "voice" | "pref"))
-}
-
-/// Everyone as business cards, side by side (Outlook's Business Card view): a click picks one,
-/// a double-click edits it.
-fn cards(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let t = st.tokens;
-    let people = shown(s, st);
-    crate::widgets::solid_scroll_bars(ui);
-    egui::ScrollArea::vertical().auto_shrink(false).id_salt("people-cards").show(ui, |ui| {
-        egui::Frame::new().inner_margin(Margin::same(18)).show(ui, |ui| {
-            if people.is_empty() {
-                ui.label(RichText::new(tl!("No contacts yet.")).color(t.faint));
-                return;
-            }
-            let card_w = 280.0;
-            let card_h = 132.0;
-            let gap = 12.0;
-            let cols = (((ui.available_width() + gap) / (card_w + gap)).floor() as usize).max(1);
-            for row in people.chunks(cols) {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = gap;
-                    for p in row {
-                        let c = &p.card;
-                        let name = c.display();
-                        let selected = st.person.as_deref() == Some(c.uid.as_str());
-                        let (r, resp) = ui.allocate_exact_size(vec2(card_w, card_h), Sense::click());
-                        let fill = if selected {
-                            t.accent_soft
-                        } else if resp.hovered() {
-                            t.hover_row
-                        } else {
-                            t.surface
-                        };
-                        ui.painter().rect(r, 8.0, fill, egui::Stroke::new(1.0, if selected { t.accent } else { t.border }), egui::StrokeKind::Inside);
-                        // A band in the person's colour down the left, with their picture when
-                        // there is one (their card's, or the one the directory keeps for their
-                        // address), their initials when there isn't.
-                        let band = egui::Rect::from_min_size(r.min, vec2(74.0, card_h));
-                        let color = theme::avatar_color(&name, t.dark);
-                        ui.painter().rect_filled(band.shrink(1.0), egui::CornerRadius { nw: 7, sw: 7, ne: 0, se: 0 }, color.gamma_multiply(0.18));
-                        let email = c.emails.first().map(|e| e.value.trim()).unwrap_or_default();
-                        if c.photo.is_none() && !s.person_photo_known(email) && s.photo_possible_for(email) && ui.clip_rect().intersects(r) {
-                            acts.push(Action::Run("contact.photo", json!({ "email": email })));
-                        }
-                        let texture = picture(s, c).and_then(|p| photo_texture(ui, &c.uid, p));
-                        match texture {
-                            Some(tex) if tex.size_vec2().x > 0.0 && tex.size_vec2().y > 0.0 => {
-                                // At the top of the band, its shape kept.
-                                let side = band.width() - 8.0;
-                                let cell = egui::Rect::from_min_size(band.min + vec2(4.0, 4.0), vec2(side, side));
-                                let size = tex.size_vec2();
-                                let scale = (side / size.x).min(side / size.y);
-                                let rect = egui::Rect::from_center_size(cell.center(), size * scale);
-                                let uv = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
-                                ui.painter().image(tex.id(), rect, uv, egui::Color32::WHITE);
-                            }
-                            _ => {
-                                widgets::avatar(ui, band.center(), 24.0, &initials(&name), color);
-                            }
-                        }
-                        let x = band.right() + 12.0;
-                        let w = r.right() - x - 10.0;
-                        let mut y = r.top() + 12.0;
-                        let mut line = |text: &str, font: egui::FontId, color: egui::Color32| {
-                            if text.is_empty() {
-                                return;
-                            }
-                            let g = widgets::one_line(ui, text, font, color, w);
-                            let h = g.size().y;
-                            ui.painter().galley(egui::pos2(x, y), g, color);
-                            y += h + 3.0;
-                        };
-                        line(&name, theme::bold(14.5), t.text);
-                        line(&c.title, theme::regular(12.0), t.dim);
-                        line(&c.org, theme::regular(12.0), t.dim);
-                        for e in c.emails.iter().take(2) {
-                            line(&e.value, theme::regular(12.0), t.accent);
-                        }
-                        if let Some(ph) = business_phone(&c.phones) {
-                            line(&ph.value, theme::regular(12.0), t.text);
-                        }
-                        if resp.clicked() {
-                            st.person = Some(c.uid.clone());
-                        }
-                        if resp.double_clicked() && !s.person_read_only(&c.uid) {
-                            acts.push(Action::Dialog(Dialog::edit_contact(c)));
-                        }
-                        resp.context_menu(|ui| {
-                            if let Some(e) = c.emails.first() {
-                                favorite_menu(ui, s, &e.value, acts);
-                            }
-                        });
-                    }
-                });
-                ui.add_space(gap);
-            }
-        });
-    });
-}
-
-/// Everyone in a table (Outlook's List view): the name and the columns chosen (right-click the
-/// header), sorted by the column clicked.
-fn phone_list(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let t = st.tokens;
-    let mut people = (*shown(s, st)).clone();
-    let list = st.people_list.clone();
-    if let Some(col) = list.sort {
-        people.sort_by_cached_key(|p| (col.text(s, p).to_lowercase(), p.card.display().to_lowercase()));
-    }
-    if list.descending {
-        people.reverse();
-    }
-    egui::Frame::new().inner_margin(Margin::same(14)).show(ui, |ui| {
-        let w = ui.available_width();
-        // Column widths: the name a share and a half, the others by their weight.
-        let cols: Vec<Option<Column>> = std::iter::once(None).chain(list.columns.iter().copied().map(Some)).collect();
-        let weight = |c: &Option<Column>| c.map_or(1.5, Column::weight);
-        let total: f32 = cols.iter().map(weight).sum::<f32>().max(1.0);
-        let widths: Vec<f32> = cols.iter().map(|c| w * weight(c) / total).collect();
-        let row = |ui: &mut Ui, cells: &[String], header: bool, fill: Option<egui::Color32>| -> (egui::Response, Vec<egui::Rect>) {
-            let (r, resp) = ui.allocate_exact_size(vec2(w, 30.0), Sense::click());
-            if let Some(f) = fill {
-                ui.painter().rect_filled(r, 4.0, f);
-            }
-            let mut x = r.left() + 8.0;
-            let mut rects = Vec::new();
-            for (cw, text) in widths.iter().zip(cells) {
-                let font = if header { theme::bold(12.5) } else { theme::regular(13.0) };
-                let g = widgets::one_line(ui, text, font, if header { t.dim } else { t.text }, cw - 12.0);
-                ui.painter().galley(egui::pos2(x, r.center().y - g.size().y / 2.0), g, t.text);
-                rects.push(egui::Rect::from_min_size(egui::pos2(x - 8.0, r.top()), vec2(*cw, r.height())));
-                x += cw;
-            }
-            (resp, rects)
-        };
-        // The header: click a column to sort by it (again: the other way); right-click to choose.
-        let arrow = if list.descending { " ↓" } else { " ↑" };
-        let heads: Vec<String> = cols
-            .iter()
-            .map(|c| {
-                let name = c.map_or_else(|| tl!("Full name").to_string(), |c| tl!(c.label()).to_string());
-                if *c == list.sort { format!("{name}{arrow}") } else { name }
-            })
-            .collect();
-        let (head, rects) = row(ui, &heads, true, None);
-        if head.clicked()
-            && let Some(p) = head.interact_pointer_pos()
-            && let Some(i) = rects.iter().position(|r| r.contains(p))
-            && let Some(c) = cols.get(i)
-        {
-            if *c == st.people_list.sort {
-                st.people_list.descending = !st.people_list.descending;
-            } else {
-                st.people_list.sort = *c;
-                st.people_list.descending = false;
-            }
-        }
-        head.on_hover_text(tl!("Click a column to sort by it; right-click to choose the columns"))
-            .context_menu(|ui| column_menu(ui, &mut st.people_list));
-        let line = ui.available_rect_before_wrap();
-        ui.painter().line_segment([line.left_top(), line.right_top()], egui::Stroke::new(1.0, t.border));
-        ui.add_space(2.0);
-        if people.is_empty() {
-            ui.add_space(8.0);
-            ui.label(RichText::new(tl!("No contacts yet.")).color(t.faint));
-        }
-        crate::widgets::solid_scroll_bars(ui);
-        egui::ScrollArea::vertical().auto_shrink(false).id_salt("people-phone").show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 0.0;
-            for (i, p) in people.iter().enumerate() {
-                let c = &p.card;
-                let cells: Vec<String> = cols
-                    .iter()
-                    .map(|col| {
-                        col.map_or_else(
-                            || c.display(),
-                            |col| if matches!(col, Column::Birthday) { crate::i18n::date(&col.text(s, p)) } else { col.text(s, p) },
-                        )
-                    })
-                    .collect();
-                let selected = st.person.as_deref() == Some(c.uid.as_str());
-                let id = ui.scope_id().with(("phone-row", i));
-                let hovered = ui.ctx().read_response(id).is_some_and(|r| r.hovered());
-                let fill = if selected {
-                    Some(t.accent_soft)
-                } else if hovered {
-                    Some(t.hover_row)
-                } else if i % 2 == 1 {
-                    Some(t.chrome)
-                } else {
-                    None
-                };
-                let resp = ui.push_id(id, |ui| row(ui, &cells, false, fill).0).inner;
-                if resp.clicked() {
-                    st.person = Some(c.uid.clone());
-                }
-                if resp.double_clicked() && !s.person_read_only(&c.uid) {
-                    acts.push(Action::Dialog(Dialog::edit_contact(c)));
-                }
-                resp.context_menu(|ui| {
-                    if let Some(e) = c.emails.first() {
-                        favorite_menu(ui, s, &e.value, acts);
-                    }
-                });
             }
         });
     });

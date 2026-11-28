@@ -2657,3 +2657,43 @@ presence	Offline	Не в сети
 	only a calendar of your own is sent by mail	по почте отправляется только ваш собственный календарь
 	none of this account's calendars shown can go into a group: show them first	ни один из показанных календарей этой учетной записи не может войти в группу: сначала покажите их
 	Include their notes and the links to join them online	Включить их заметки и ссылки для подключения по сети
+	Communicate	Связь
+	Forward contact	Переслать контакт
+	Their card as a file on a new message, to address and send	Карточка файлом в новом письме: укажите адресата и отправьте
+	A new meeting, them invited	Новая встреча с приглашением этого человека
+	More	Ещё
+	A contact in an address book shared with you stays there	Контакт из открытой вам адресной книги остаётся в ней
+	Not shown to those you share the address book with	Не показывается тем, с кем вы делитесь адресной книгой
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 не хранит отметку «личное» для контакта
+	New address book	Новая адресная книга
+	Rename address book	Переименовать адресную книгу
+	Delete address book	Удалить адресную книгу
+	Only the address books you made, not the one new contacts go to nor one shared with you	Только созданные вами адресные книги — не та, куда попадают новые контакты, и не открытые вам
+	Address book properties	Свойства адресной книги
+	add an account first	сначала добавьте учётную запись
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle пока не читает другие папки контактов Microsoft 365 — только «Контакты»
+	the server's address books haven't been found yet: try again after the next sync	адресные книги сервера ещё не найдены: повторите после следующей синхронизации
+	the address book new contacts go to stays as it is	адресная книга для новых контактов остаётся как есть
+	an address book shared with you can't be changed here	открытую вам адресную книгу здесь изменить нельзя
+	no such address book in this account	в этой учётной записи нет такой адресной книги
+	too many changes to address books are waiting: try again after the next sync	слишком много изменений адресных книг ждут отправки: повторите после следующей синхронизации
+	In the List view	В представлении «Список»
+	Delete the address book {name} and the {count} contacts in it?	Удалить адресную книгу {name} и {count} контактов в ней?
+	On Exchange they go to Deleted Items.	В Exchange они попадут в «Удалённые».
+	They can't be brought back from Quatrelle.	Вернуть их из Quatrelle нельзя.
+	It shows once the server has made it, at the next sync.	Она появится, когда сервер её создаст, при следующей синхронизации.
+	Address book name	Название адресной книги
+	This address book is no longer listed.	Этой адресной книги больше нет в списке.
+	On the account's CardDAV server	На сервере CardDAV учётной записи
+	On the Exchange server	На сервере Exchange
+	On Microsoft 365	В Microsoft 365
+	Shared with you: read-only	Открыта вам: только чтение
+	Your own: new contacts go here	Ваша: сюда попадают новые контакты
+	Where	Где
+	Contacts on this computer	Контакты на этом компьютере
+	Not renamed or deleted here: {why}	Здесь не переименовывается и не удаляется: {why}
+	No company	Без организации
+	No location	Без местоположения
+	Followed up	Выполнено
+	Follow up by {date}	Выполнить до {date}
+	Flagged to follow up	Отмечено к исполнению

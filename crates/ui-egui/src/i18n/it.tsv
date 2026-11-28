@@ -2655,3 +2655,43 @@ presence	Offline	Offline
 	only a calendar of your own is sent by mail	si invia per posta solo un tuo calendario
 	none of this account's calendars shown can go into a group: show them first	nessuno dei calendari mostrati di questo account può andare in un gruppo: mostrali prima
 	Include their notes and the links to join them online	Includi le loro note e i link per partecipare online
+	Communicate	Comunica
+	Forward contact	Inoltra contatto
+	Their card as a file on a new message, to address and send	La scheda come file in un nuovo messaggio, da indirizzare e inviare
+	A new meeting, them invited	Una nuova riunione, con questa persona invitata
+	More	Altro
+	A contact in an address book shared with you stays there	Un contatto di una rubrica condivisa con te resta lì
+	Not shown to those you share the address book with	Non mostrato a chi condivide la rubrica con te
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 non conserva il segno privato di un contatto
+	New address book	Nuova rubrica
+	Rename address book	Rinomina rubrica
+	Delete address book	Elimina rubrica
+	Only the address books you made, not the one new contacts go to nor one shared with you	Solo le rubriche che hai creato, non quella dei nuovi contatti né una condivisa con te
+	Address book properties	Proprietà rubrica
+	add an account first	aggiungi prima un account
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle non legge ancora le altre cartelle contatti di Microsoft 365, solo Contatti
+	the server's address books haven't been found yet: try again after the next sync	le rubriche del server non sono ancora state trovate: riprova dopo la prossima sincronizzazione
+	the address book new contacts go to stays as it is	la rubrica in cui vanno i nuovi contatti resta com'è
+	an address book shared with you can't be changed here	una rubrica condivisa con te non si può modificare qui
+	no such address book in this account	nessuna rubrica simile in questo account
+	too many changes to address books are waiting: try again after the next sync	troppe modifiche alle rubriche in attesa: riprova dopo la prossima sincronizzazione
+	In the List view	Nella visualizzazione Elenco
+	Delete the address book {name} and the {count} contacts in it?	Eliminare la rubrica {name} e i {count} contatti che contiene?
+	On Exchange they go to Deleted Items.	Su Exchange finiscono in Posta eliminata.
+	They can't be brought back from Quatrelle.	Non si possono recuperare da Quatrelle.
+	It shows once the server has made it, at the next sync.	Compare quando il server l'avrà creata, alla prossima sincronizzazione.
+	Address book name	Nome della rubrica
+	This address book is no longer listed.	Questa rubrica non è più nell'elenco.
+	On the account's CardDAV server	Sul server CardDAV dell'account
+	On the Exchange server	Sul server Exchange
+	On Microsoft 365	Su Microsoft 365
+	Shared with you: read-only	Condivisa con te: sola lettura
+	Your own: new contacts go here	Tua: qui vanno i nuovi contatti
+	Where	Dove
+	Contacts on this computer	Contatti su questo computer
+	Not renamed or deleted here: {why}	Qui non si rinomina né si elimina: {why}
+	No company	Nessuna società
+	No location	Nessuna località
+	Followed up	Completato
+	Follow up by {date}	Da completare entro il {date}
+	Flagged to follow up	Contrassegnato da completare

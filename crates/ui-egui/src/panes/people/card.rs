@@ -83,6 +83,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                     });
                 });
             });
+            marks(s, ui, &t, c);
             ui.add_space(18.0);
             let field = |ui: &mut Ui, t: &Tokens, icon: Icon, value: &str, kind: &str| {
                 ui.horizontal(|ui| {
@@ -166,6 +167,42 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                 ui.label(RichText::new(tf!("In the address book of {account}", account = a.config.email)).color(t.faint).small());
             }
         });
+    });
+}
+
+/// A contact's marks under their name: its categories, each in its colour, private, and its
+/// follow-up flag.
+fn marks(s: &Session, ui: &mut Ui, t: &Tokens, c: &quatrelle_engine::model::vcard::Card) {
+    let flag = s.contact_flag(&c.uid);
+    if c.categories.is_empty() && !c.private && flag.is_none() {
+        return;
+    }
+    ui.add_space(10.0);
+    ui.horizontal_wrapped(|ui| {
+        for name in &c.categories {
+            let color = s.prefs.categories.iter().find(|x| x.name.eq_ignore_ascii_case(name)).map_or(0, |x| x.color);
+            crate::organize::dot(ui, color, t.dark);
+            ui.label(RichText::new(tl!(name)).color(t.text).small());
+            ui.add_space(6.0);
+        }
+        let mark = |ui: &mut Ui, icon: Icon, text: &str, color: egui::Color32| {
+            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+            icons::paint(ui.painter(), r, icon, color);
+            ui.label(RichText::new(text).color(color).small());
+            ui.add_space(6.0);
+        };
+        if c.private {
+            mark(ui, Icon::Lock, tl!("Private"), t.dim);
+        }
+        match &flag {
+            Some(f) if f.done => mark(ui, Icon::Complete, tl!("Followed up"), t.dim),
+            Some(f) if !f.due.is_empty() => {
+                let day = crate::i18n::date(&quatrelle_engine::model::dates::birthday(&f.due));
+                mark(ui, Icon::Flag, &tf!("Follow up by {date}", date = day), t.danger);
+            }
+            Some(_) => mark(ui, Icon::Flag, tl!("Flagged to follow up"), t.danger),
+            None => {}
+        }
     });
 }
 

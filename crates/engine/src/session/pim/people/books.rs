@@ -208,7 +208,7 @@ impl Session {
         let change = self.book_change(account, Some(book)).err().map(BookRefusal::reason);
         Ok(serde_json::json!({
             "account": account, "email": a.config.email, "book": book, "name": info.name, "kept": kept, "contacts": contacts,
-            "shared": info.read_only, "main": self.main_book(account).is_some_and(|m| m.id == book), "refused": change,
+            "shared": info.read_only, "main": self.main_book(account).is_some_and(|m| m.id == book), "whyNot": change,
         }))
     }
 

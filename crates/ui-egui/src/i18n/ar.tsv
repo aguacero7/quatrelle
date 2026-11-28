@@ -2652,3 +2652,43 @@ presence	Offline	غير متصل
 	only a calendar of your own is sent by mail	لا يُرسل بالبريد إلا تقويم خاص بك
 	none of this account's calendars shown can go into a group: show them first	لا يمكن وضع أي من تقويمات هذا الحساب المعروضة في مجموعة: اعرضها أولًا
 	Include their notes and the links to join them online	تضمين ملاحظاتها وروابط الانضمام إليها عبر الإنترنت
+	Communicate	تواصل
+	Forward contact	إعادة توجيه جهة الاتصال
+	Their card as a file on a new message, to address and send	بطاقته كملف في رسالة جديدة، لتحديد المستلمين ثم الإرسال
+	A new meeting, them invited	اجتماع جديد مع دعوة هذا الشخص
+	More	المزيد
+	A contact in an address book shared with you stays there	جهة اتصال في دفتر عناوين مشترك معك تبقى فيه
+	Not shown to those you share the address book with	لا يظهر لمن تشاركهم دفتر العناوين
+	Microsoft 365 keeps no private mark for a contact	لا يحفظ Microsoft 365 علامة الخصوصية لجهة اتصال
+	New address book	دفتر عناوين جديد
+	Rename address book	إعادة تسمية دفتر العناوين
+	Delete address book	حذف دفتر العناوين
+	Only the address books you made, not the one new contacts go to nor one shared with you	دفاتر العناوين التي أنشأتها فقط، لا الدفتر الذي تذهب إليه جهات الاتصال الجديدة ولا دفتر مشترك معك
+	Address book properties	خصائص دفتر العناوين
+	add an account first	أضف حسابًا أولًا
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	لا يقرأ Quatrelle بعد مجلدات جهات الاتصال الأخرى في Microsoft 365: جهات الاتصال فقط
+	the server's address books haven't been found yet: try again after the next sync	لم يُعثر بعد على دفاتر عناوين الخادم: أعد المحاولة بعد المزامنة التالية
+	the address book new contacts go to stays as it is	يبقى دفتر العناوين الذي تذهب إليه جهات الاتصال الجديدة كما هو
+	an address book shared with you can't be changed here	لا يمكن تغيير دفتر عناوين مشترك معك من هنا
+	no such address book in this account	لا يوجد دفتر عناوين كهذا في هذا الحساب
+	too many changes to address books are waiting: try again after the next sync	هناك تغييرات كثيرة جدًا على دفاتر العناوين في الانتظار: أعد المحاولة بعد المزامنة التالية
+	In the List view	في عرض القائمة
+	Delete the address book {name} and the {count} contacts in it?	حذف دفتر العناوين {name} و{count} من جهات الاتصال فيه؟
+	On Exchange they go to Deleted Items.	في Exchange تذهب إلى العناصر المحذوفة.
+	They can't be brought back from Quatrelle.	لا يمكن استعادتها من Quatrelle.
+	It shows once the server has made it, at the next sync.	يظهر بعد أن ينشئه الخادم، عند المزامنة التالية.
+	Address book name	اسم دفتر العناوين
+	This address book is no longer listed.	لم يعد دفتر العناوين هذا مدرجًا.
+	On the account's CardDAV server	على خادم CardDAV للحساب
+	On the Exchange server	على خادم Exchange
+	On Microsoft 365	على Microsoft 365
+	Shared with you: read-only	مشترك معك: للقراءة فقط
+	Your own: new contacts go here	خاص بك: تذهب إليه جهات الاتصال الجديدة
+	Where	المكان
+	Contacts on this computer	جهات الاتصال على هذا الكمبيوتر
+	Not renamed or deleted here: {why}	لا تُعاد تسميته ولا يُحذف من هنا: {why}
+	No company	بلا شركة
+	No location	بلا موقع
+	Followed up	تمت المتابعة
+	Follow up by {date}	متابعة قبل {date}
+	Flagged to follow up	معلّم للمتابعة

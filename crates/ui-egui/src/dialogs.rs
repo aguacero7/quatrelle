@@ -193,6 +193,13 @@ pub enum Dialog {
         account: String,
         calendar: String,
     },
+    /// People › Folder: an address book made, renamed or deleted.
+    BookChange(Box<pim_dialogs::BookForm>),
+    /// People › Folder › Address book properties.
+    BookProperties {
+        account: String,
+        book: String,
+    },
     /// Subscribe to a calendar by its link (Outlook's Add Calendar › From Internet, issue #7).
     SubscribeCalendar {
         url: String,
@@ -327,6 +334,7 @@ impl Dialog {
         self.about_closing()
             || matches!(self, Dialog::CalendarChange(f) if f.deleting())
             || matches!(self, Dialog::CalendarGroupChange(f) if f.deleting())
+            || matches!(self, Dialog::BookChange(f) if f.deleting())
             || matches!(
                 self,
                 Dialog::ConfirmDelete { .. }
@@ -402,6 +410,7 @@ impl Dialog {
             Dialog::OpenSharedCalendar(f) => f.error = Some(e),
             Dialog::CalendarChange(f) => f.error = Some(e),
             Dialog::CalendarGroupChange(f) => f.error = Some(e),
+            Dialog::BookChange(f) => f.error = Some(e),
             Dialog::SendCalendar(f) => f.error = Some(e),
             Dialog::CopyCalendar(f) => f.error = Some(e),
             Dialog::SubscribeCalendar { error, .. } | Dialog::OpenSharedMailbox { error, .. } => *error = Some(e),
@@ -572,6 +581,8 @@ fn body(
         Dialog::SendCalendar(f) => calendars::draw_send(ui, f, s, t, acts),
         Dialog::CopyCalendar(f) => calendars::draw_copy(ui, f, s, t, acts),
         Dialog::CalendarProperties { account, calendar } => calendars::draw_properties(ui, account, calendar, s, t),
+        Dialog::BookChange(f) => pim_dialogs::draw_book_change(ui, f, s, t, acts),
+        Dialog::BookProperties { account, book } => pim_dialogs::draw_book_properties(ui, account, book, s, t),
         Dialog::MoveEvent(f) => moving::draw(ui, f, t, acts),
     }
 }

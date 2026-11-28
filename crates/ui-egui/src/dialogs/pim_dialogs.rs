@@ -5,7 +5,8 @@
 //! form in `event` (with its Room Finder in `rooms`, its Scheduling Assistant in `scheduling`,
 //! its address book in `attendees`, its Webex meeting in `webex`, its Webex rooms in
 //! `webex_rooms` and its Teams meeting in `teams_meeting`), the contact form in `contact`; the
-//! files kept with either in `files`.
+//! files kept with either in `files`; People's address books made, renamed, deleted and
+//! described in `books`.
 
 use egui::{Margin, RichText, Sense, Ui, vec2};
 use quatrelle_engine::Session;
@@ -18,6 +19,7 @@ use crate::theme::{self, Tokens};
 use crate::{Action, widgets};
 
 mod attendees;
+mod books;
 mod contact;
 mod event;
 pub(crate) mod files;
@@ -33,6 +35,10 @@ pub(crate) mod webex;
 pub(crate) mod webex_rooms;
 
 pub use attendees::{AttendeesUi, Line, line_button_id};
+#[cfg(test)]
+pub use books::BookAsk;
+pub use books::BookForm;
+pub(crate) use books::{draw_book_change, draw_book_properties};
 pub use contact::{ContactForm, contact};
 pub(crate) use event::TeamsPrompt;
 pub use event::{EventForm, event};

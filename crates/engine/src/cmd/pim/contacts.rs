@@ -21,7 +21,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         CommandSpec::new("book.properties", "Address book properties", "People › Folder", |s, v| {
             s.book_properties(p::req_str(v, "account")?, p::req_str(v, "book")?)
         })
-        .params(r#"{"account": string, "book": string} → {"name", "kept": "here"|"carddav"|"exchange"|"microsoft365", "contacts", "shared", "main", "refused"}"#),
+        .params(r#"{"account": string, "book": string} → {"name", "kept": "here"|"carddav"|"exchange"|"microsoft365", "contacts", "shared", "main", "whyNot"}"#),
         CommandSpec::new("contact.categorize", "Categorize", "People › Home › Tags", |s, v| {
             s.categorize_contact(p::req_str(v, "uid")?, p::req_str(v, "category")?, p::bool(v, "on"))
         })

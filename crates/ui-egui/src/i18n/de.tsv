@@ -2657,3 +2657,43 @@ presence	Offline	Offline
 	only a calendar of your own is sent by mail	nur ein eigener Kalender wird per E-Mail gesendet
 	none of this account's calendars shown can go into a group: show them first	keiner der angezeigten Kalender dieses Kontos kann in eine Gruppe: zeigen Sie sie zuerst an
 	Include their notes and the links to join them online	Ihre Notizen und die Links zur Online-Teilnahme einschließen
+	Communicate	Kommunizieren
+	Forward contact	Kontakt weiterleiten
+	Their card as a file on a new message, to address and send	Die Karte als Datei in einer neuen Nachricht, zum Adressieren und Senden
+	A new meeting, them invited	Eine neue Besprechung, diese Person eingeladen
+	More	Weitere
+	A contact in an address book shared with you stays there	Ein Kontakt in einem für Sie freigegebenen Adressbuch bleibt dort
+	Not shown to those you share the address book with	Nicht sichtbar für die, mit denen Sie das Adressbuch teilen
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 speichert für einen Kontakt keine Privat-Markierung
+	New address book	Neues Adressbuch
+	Rename address book	Adressbuch umbenennen
+	Delete address book	Adressbuch löschen
+	Only the address books you made, not the one new contacts go to nor one shared with you	Nur die Adressbücher, die Sie angelegt haben, nicht das für neue Kontakte und keines, das für Sie freigegeben ist
+	Address book properties	Adressbucheigenschaften
+	add an account first	fügen Sie zuerst ein Konto hinzu
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle liest die anderen Kontaktordner von Microsoft 365 noch nicht, nur „Kontakte“
+	the server's address books haven't been found yet: try again after the next sync	die Adressbücher des Servers wurden noch nicht gefunden; versuchen Sie es nach der nächsten Synchronisierung erneut
+	the address book new contacts go to stays as it is	das Adressbuch für neue Kontakte bleibt, wie es ist
+	an address book shared with you can't be changed here	ein für Sie freigegebenes Adressbuch kann hier nicht geändert werden
+	no such address book in this account	kein solches Adressbuch in diesem Konto
+	too many changes to address books are waiting: try again after the next sync	zu viele Änderungen an Adressbüchern warten; versuchen Sie es nach der nächsten Synchronisierung erneut
+	In the List view	In der Ansicht „Liste“
+	Delete the address book {name} and the {count} contacts in it?	Das Adressbuch {name} und die {count} Kontakte darin löschen?
+	On Exchange they go to Deleted Items.	Bei Exchange kommen sie in „Gelöschte Elemente“.
+	They can't be brought back from Quatrelle.	Sie lassen sich in Quatrelle nicht zurückholen.
+	It shows once the server has made it, at the next sync.	Es erscheint, sobald der Server es angelegt hat, bei der nächsten Synchronisierung.
+	Address book name	Name des Adressbuchs
+	This address book is no longer listed.	Dieses Adressbuch wird nicht mehr aufgeführt.
+	On the account's CardDAV server	Auf dem CardDAV-Server des Kontos
+	On the Exchange server	Auf dem Exchange-Server
+	On Microsoft 365	Bei Microsoft 365
+	Shared with you: read-only	Für Sie freigegeben: schreibgeschützt
+	Your own: new contacts go here	Ihr eigenes: neue Kontakte kommen hierher
+	Where	Ort
+	Contacts on this computer	Kontakte auf diesem Computer
+	Not renamed or deleted here: {why}	Hier weder umbenannt noch gelöscht: {why}
+	No company	Keine Firma
+	No location	Kein Ort
+	Followed up	Erledigt
+	Follow up by {date}	Nachverfolgen bis {date}
+	Flagged to follow up	Zur Nachverfolgung gekennzeichnet

@@ -2657,3 +2657,43 @@ presence	Offline	Desconectado
 	only a calendar of your own is sent by mail	solo se envía por correo un calendario propio
 	none of this account's calendars shown can go into a group: show them first	ninguno de los calendarios mostrados de esta cuenta puede ir a un grupo: muéstrelos primero
 	Include their notes and the links to join them online	Incluir sus notas y los enlaces para unirse en línea
+	Communicate	Comunicar
+	Forward contact	Reenviar contacto
+	Their card as a file on a new message, to address and send	Su ficha como archivo en un mensaje nuevo, para dirigirlo y enviarlo
+	A new meeting, them invited	Una reunión nueva, con esta persona invitada
+	More	Más
+	A contact in an address book shared with you stays there	Un contacto de una libreta compartida con usted se queda en ella
+	Not shown to those you share the address book with	No se muestra a quienes comparten la libreta con usted
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 no guarda la marca de privado de un contacto
+	New address book	Nueva libreta de direcciones
+	Rename address book	Cambiar nombre de la libreta
+	Delete address book	Eliminar libreta de direcciones
+	Only the address books you made, not the one new contacts go to nor one shared with you	Solo las libretas que creó usted, ni la de los contactos nuevos ni una compartida con usted
+	Address book properties	Propiedades de la libreta
+	add an account first	añada primero una cuenta
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle aún no lee las otras carpetas de contactos de Microsoft 365, solo Contactos
+	the server's address books haven't been found yet: try again after the next sync	aún no se han encontrado las libretas del servidor: vuelva a intentarlo tras la próxima sincronización
+	the address book new contacts go to stays as it is	la libreta a la que van los contactos nuevos se queda como está
+	an address book shared with you can't be changed here	una libreta compartida con usted no se puede cambiar aquí
+	no such address book in this account	no existe esa libreta en esta cuenta
+	too many changes to address books are waiting: try again after the next sync	hay demasiados cambios de libretas pendientes: vuelva a intentarlo tras la próxima sincronización
+	In the List view	En la vista Lista
+	Delete the address book {name} and the {count} contacts in it?	¿Eliminar la libreta {name} y los {count} contactos que contiene?
+	On Exchange they go to Deleted Items.	En Exchange van a Elementos eliminados.
+	They can't be brought back from Quatrelle.	No se pueden recuperar desde Quatrelle.
+	It shows once the server has made it, at the next sync.	Aparece cuando el servidor la haya creado, en la próxima sincronización.
+	Address book name	Nombre de la libreta
+	This address book is no longer listed.	Esta libreta ya no aparece en la lista.
+	On the account's CardDAV server	En el servidor CardDAV de la cuenta
+	On the Exchange server	En el servidor Exchange
+	On Microsoft 365	En Microsoft 365
+	Shared with you: read-only	Compartida con usted: solo lectura
+	Your own: new contacts go here	Suya: aquí van los contactos nuevos
+	Where	Dónde
+	Contacts on this computer	Contactos en este equipo
+	Not renamed or deleted here: {why}	No se cambia de nombre ni se elimina aquí: {why}
+	No company	Sin empresa
+	No location	Sin ubicación
+	Followed up	Completado
+	Follow up by {date}	Seguimiento antes del {date}
+	Flagged to follow up	Marcado para seguimiento

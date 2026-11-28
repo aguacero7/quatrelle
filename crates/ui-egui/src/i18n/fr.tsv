@@ -2657,3 +2657,43 @@ presence	Offline	Hors ligne
 	only a calendar of your own is sent by mail	seul un de vos propres calendriers s'envoie par courrier
 	none of this account's calendars shown can go into a group: show them first	aucun des calendriers affichés de ce compte ne peut aller dans un groupe : affichez-les d'abord
 	Include their notes and the links to join them online	Inclure leurs notes et les liens pour les rejoindre en ligne
+	Communicate	Communiquer
+	Forward contact	Transférer le contact
+	Their card as a file on a new message, to address and send	Sa fiche en fichier sur un nouveau message, à adresser puis envoyer
+	A new meeting, them invited	Une nouvelle réunion, cette personne invitée
+	More	Autres
+	A contact in an address book shared with you stays there	Un contact d'un carnet partagé avec vous y reste
+	Not shown to those you share the address book with	Caché à ceux avec qui vous partagez le carnet
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 ne garde pas de marque privée pour un contact
+	New address book	Nouveau carnet d'adresses
+	Rename address book	Renommer le carnet d'adresses
+	Delete address book	Supprimer le carnet d'adresses
+	Only the address books you made, not the one new contacts go to nor one shared with you	Seulement les carnets que vous avez créés, ni celui où vont les nouveaux contacts, ni un carnet partagé avec vous
+	Address book properties	Propriétés du carnet d'adresses
+	add an account first	ajoutez d'abord un compte
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle ne lit pas encore les autres dossiers de contacts de Microsoft 365 : seulement ses Contacts
+	the server's address books haven't been found yet: try again after the next sync	les carnets d'adresses du serveur n'ont pas encore été trouvés : réessayez après la prochaine synchronisation
+	the address book new contacts go to stays as it is	le carnet où vont les nouveaux contacts reste tel qu'il est
+	an address book shared with you can't be changed here	un carnet d'adresses partagé avec vous ne peut pas être changé ici
+	no such address book in this account	pas de tel carnet d'adresses dans ce compte
+	too many changes to address books are waiting: try again after the next sync	trop de changements de carnets d'adresses attendent : réessayez après la prochaine synchronisation
+	In the List view	Dans la vue Liste
+	Delete the address book {name} and the {count} contacts in it?	Supprimer le carnet d'adresses {name} et les {count} contacts qu'il contient ?
+	On Exchange they go to Deleted Items.	Sur Exchange, ils vont dans Éléments supprimés.
+	They can't be brought back from Quatrelle.	Quatrelle ne peut pas les faire revenir.
+	It shows once the server has made it, at the next sync.	Il s'affiche une fois créé par le serveur, à la prochaine synchronisation.
+	Address book name	Nom du carnet d'adresses
+	This address book is no longer listed.	Ce carnet d'adresses n'est plus dans la liste.
+	On the account's CardDAV server	Sur le serveur CardDAV du compte
+	On the Exchange server	Sur le serveur Exchange
+	On Microsoft 365	Sur Microsoft 365
+	Shared with you: read-only	Partagé avec vous : lecture seule
+	Your own: new contacts go here	Le vôtre : les nouveaux contacts y vont
+	Where	Où
+	Contacts on this computer	Contacts sur cet ordinateur
+	Not renamed or deleted here: {why}	Ni renommé ni supprimé ici : {why}
+	No company	Aucune société
+	No location	Aucun emplacement
+	Followed up	Suivi terminé
+	Follow up by {date}	Suivi à faire d'ici le {date}
+	Flagged to follow up	Marqué pour un suivi

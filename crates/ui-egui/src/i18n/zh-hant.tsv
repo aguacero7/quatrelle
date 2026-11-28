@@ -2659,3 +2659,43 @@ presence	Offline	離線
 	only a calendar of your own is sent by mail	只能以郵件傳送你自己的行事曆
 	none of this account's calendars shown can go into a group: show them first	此帳戶所顯示的行事曆都不能放入群組中：請先顯示它們
 	Include their notes and the links to join them online	包含其附註和線上加入連結
+	Communicate	溝通
+	Forward contact	轉寄連絡人
+	Their card as a file on a new message, to address and send	將名片作為檔案附在新郵件中，填寫收件者後傳送
+	A new meeting, them invited	邀請此人的新會議
+	More	更多
+	A contact in an address book shared with you stays there	與你共用的通訊錄中的連絡人留在原處
+	Not shown to those you share the address book with	不向與你共用通訊錄的人顯示
+	Microsoft 365 keeps no private mark for a contact	Microsoft 365 不保存連絡人的私人標記
+	New address book	新增通訊錄
+	Rename address book	重新命名通訊錄
+	Delete address book	刪除通訊錄
+	Only the address books you made, not the one new contacts go to nor one shared with you	僅限你建立的通訊錄，不包括新連絡人所在的通訊錄和與你共用的通訊錄
+	Address book properties	通訊錄內容
+	add an account first	請先新增帳戶
+	Microsoft 365's other contact folders aren't read by Quatrelle yet: only its Contacts	Quatrelle 尚不讀取 Microsoft 365 的其他連絡人資料夾，僅讀取「連絡人」
+	the server's address books haven't been found yet: try again after the next sync	尚未找到伺服器的通訊錄：請在下次同步後重試
+	the address book new contacts go to stays as it is	新連絡人所在的通訊錄保持不變
+	an address book shared with you can't be changed here	與你共用的通訊錄無法在此變更
+	no such address book in this account	此帳戶中沒有這個通訊錄
+	too many changes to address books are waiting: try again after the next sync	等待中的通訊錄變更過多：請在下次同步後重試
+	In the List view	在清單檢視中
+	Delete the address book {name} and the {count} contacts in it?	刪除通訊錄 {name} 及其中的 {count} 個連絡人？
+	On Exchange they go to Deleted Items.	在 Exchange 上它們會進入「刪除的郵件」。
+	They can't be brought back from Quatrelle.	無法從 Quatrelle 中復原。
+	It shows once the server has made it, at the next sync.	伺服器建立後，會在下次同步時顯示。
+	Address book name	通訊錄名稱
+	This address book is no longer listed.	此通訊錄已不在清單中。
+	On the account's CardDAV server	在帳戶的 CardDAV 伺服器上
+	On the Exchange server	在 Exchange 伺服器上
+	On Microsoft 365	在 Microsoft 365 上
+	Shared with you: read-only	與你共用：唯讀
+	Your own: new contacts go here	你自己的：新連絡人放在這裡
+	Where	位置
+	Contacts on this computer	此電腦上的連絡人
+	Not renamed or deleted here: {why}	無法在此重新命名或刪除：{why}
+	No company	無公司
+	No location	無位置
+	Followed up	已完成
+	Follow up by {date}	{date} 前待處理
+	Flagged to follow up	已標記待處理
