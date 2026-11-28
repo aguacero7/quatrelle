@@ -20,6 +20,7 @@ mod cards;
 mod opened;
 mod pgp;
 mod revocation;
+mod rulewatch;
 mod scam;
 pub use cards::CardSearch;
 pub(crate) use opened::{Opened, is_sealed};
@@ -28,6 +29,7 @@ pub use pgp::{AccountPgp, Learn, Learnt, NO_KEY_TO_ENCRYPT, OwnKey, PEOPLE_DOC, 
 pub(crate) use pgp::{OfferedKey, offered};
 pub use revocation::RevocationCheck;
 pub(crate) use revocation::Revocations;
+pub(crate) use rulewatch::WatchState;
 pub(crate) use scam::ScamState;
 pub use scam::{DEFAULT_CAP, ScamMiss, ScamTest, ScamToday};
 

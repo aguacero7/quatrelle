@@ -416,6 +416,8 @@ pub struct Session {
     pgp: security::PgpState,
     /// The scam check: the language model reads external mail as it arrives.
     scam: security::ScamState,
+    /// The rule watch: auditing the rules the accounts' servers keep.
+    watch: security::WatchState,
     /// The highest UID seen per Inbox, so only mail that arrives later is announced.
     pub(crate) seen_uid: HashMap<(String, String), u32>,
     /// New mail to announce (desktop notifications), oldest first.
@@ -645,6 +647,7 @@ impl Session {
             cards: Default::default(),
             pgp: Default::default(),
             scam: Default::default(),
+            watch: Default::default(),
             seen_uid: HashMap::new(),
             new_mail: Vec::new(),
             envelope: Default::default(),

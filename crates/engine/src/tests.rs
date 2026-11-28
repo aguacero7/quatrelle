@@ -66,6 +66,7 @@ mod mailboxes;
 mod organize;
 mod people;
 mod pim;
+mod rulewatch;
 mod safety;
 mod scheduling;
 mod searching;
