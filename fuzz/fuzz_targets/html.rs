@@ -38,6 +38,8 @@ fuzz_target!(|input: &[u8]| {
     let _ = mime::layout::quote_html(&page, &given, &words);
     // Copied on Windows: its clipboard's header read for what was copied.
     let _ = mime::windows_clipboard_html(input);
+    // Pasted into a message being written (Excel, a web page): a table of Quatrelle's writing.
+    let _ = mime::pasted_tables(&page);
     let blocks = mime::layout::text_blocks(&layout);
     let _ = mime::layout::to_html(&layout, &mut |n| {
         blocks.get(n).map(|(lines, align)| mime::layout::cell_text(lines, *align)).map(|(t, s)| rich::to_html(&t, &s)).unwrap_or_default()
