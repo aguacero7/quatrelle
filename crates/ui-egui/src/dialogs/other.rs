@@ -126,17 +126,30 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             ui.set_width(380.0);
             title(ui, t, &tf!("Delete “{name}”?", name = name));
             ui.add_space(10.0);
+            // A meeting the user organizes with guests: how they're told is asked first (issue
+            // #235), unless their server tells them itself.
+            let asks = s
+                .find_event(uid)
+                .is_some_and(|(account, e)| s.organizes(&e.event) && !e.event.attendees.is_empty() && !s.server_tells_guests(account));
             let mut keep = true;
             button_row(ui, |ui| {
                 if ui.button(tl!("Cancel")).clicked() {
                     keep = false;
                 }
                 if ui.button(tl!("Delete the series")).clicked() {
-                    acts.push(Action::Run("event.delete", json!({"uid": uid})));
+                    if asks {
+                        acts.push(Action::Dialog(Dialog::CancelMeeting(crate::pim_dialogs::CancelForm::new(uid, name, None))));
+                    } else {
+                        acts.push(Action::Run("event.delete", json!({"uid": uid})));
+                    }
                     keep = false;
                 }
                 if widgets::primary_button(ui, "Delete this occurrence", t, true).clicked() {
-                    acts.push(Action::Run("event.delete", json!({"uid": uid, "occurrence": occurrence})));
+                    if asks {
+                        acts.push(Action::Dialog(Dialog::CancelMeeting(crate::pim_dialogs::CancelForm::new(uid, name, Some(*occurrence)))));
+                    } else {
+                        acts.push(Action::Run("event.delete", json!({"uid": uid, "occurrence": occurrence})));
+                    }
                     keep = false;
                 }
             });
