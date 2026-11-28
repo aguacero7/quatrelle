@@ -172,13 +172,14 @@ impl Session {
                     }
                 };
                 if fresh {
-                    let (template, rule) = match f.severity {
-                        rw::Severity::Critical => {
-                            ("A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}", f.rule_name.as_str())
-                        }
-                        _ => ("A rule on this account looks suspicious: {rule}", f.rule_name.as_str()),
-                    };
-                    self.notice_with(template, &[("rule", rule)], true);
+                    match f.severity {
+                        rw::Severity::Critical => self.notice_with(
+                            "A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}",
+                            &[("rule", f.rule_name.as_str())],
+                            true,
+                        ),
+                        _ => self.notice_with("A rule on this account looks suspicious: {rule}", &[("rule", f.rule_name.as_str())], true),
+                    }
                 }
             }
         }

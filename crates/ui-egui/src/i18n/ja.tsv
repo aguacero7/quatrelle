@@ -1741,6 +1741,8 @@ month	May	5月
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	メッセージを送信できませんでした: {error}
 	Back from snooze: {subject}	再通知の時刻になりました: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	このアカウントのルールは侵入者のものと思われます — メールを外部に転送するか削除します: {rule}
+	A rule on this account looks suspicious: {rule}	このアカウントのルールは不審に見えます: {rule}
 	Clean Up moved 1 message to Deleted Items	クリーンアップで 1 件のメッセージを削除済みアイテムに移動しました
 	Clean Up moved {n} messages to Deleted Items	クリーンアップで {n} 件のメッセージを削除済みアイテムに移動しました
 	Downloading {total} messages…	{total} 件のメッセージをダウンロードしています…
