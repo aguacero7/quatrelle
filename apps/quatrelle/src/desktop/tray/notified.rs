@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! A notification clicked (issue #273): what it was about, kept for the window's next frame, and
 //! the window woken for it (minimized or in the notification area, it draws none by itself).
