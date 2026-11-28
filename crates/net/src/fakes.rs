@@ -33,6 +33,8 @@ mod real_servers;
 use fake_graph::{Data, FakeChat, FakeMessage, FakeTeams, FakeUser, rfc3339};
 
 /// A fake Graph server holding a Teams account, for other crates' tests.
+// Used by tests on main; on this base none does yet, and a test build calls nothing `pub` dead.
+#[cfg_attr(test, allow(dead_code))]
 pub struct TeamsSample {
     /// The API address (`…/v1.0`).
     pub base: String,
@@ -47,6 +49,7 @@ pub struct TeamsSample {
 /// Start a fake Graph server with a Teams account: Quixote Morgan, two chats (one with a
 /// topic), messages with reactions in both forms and a shared file. It runs until the test
 /// process ends.
+#[cfg_attr(test, allow(dead_code))]
 pub fn teams_sample() -> TeamsSample {
     const T0: i64 = 1_790_812_800_000;
     const CHAT: &str = "19:quixote-group@thread.v2";

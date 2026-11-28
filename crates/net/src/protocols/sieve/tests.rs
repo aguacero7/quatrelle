@@ -368,7 +368,7 @@ pub(crate) fn serve(fake: Fake) -> (u16, Arc<Mutex<Fake>>) {
                     let _ = s.write_all(b"OK\r\n");
                 } else if up.starts_with("GETSCRIPT") {
                     let name = arg(1);
-                    if f.refuse.iter().any(|r| *r == name) {
+                    if f.refuse.contains(&name) {
                         let _ = s.write_all(b"NO \"refused\"\r\n");
                         continue;
                     }
