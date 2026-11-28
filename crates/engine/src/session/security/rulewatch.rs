@@ -208,10 +208,10 @@ impl Session {
             if kept.len() >= MAX_TRUSTED_DOMAINS {
                 break;
             }
-            if let Some(d) = rw::domain_of(&format!("x@{d}")) {
-                if !kept.contains(&d) {
-                    kept.push(d);
-                }
+            if let Some(d) = rw::domain_of(&format!("x@{d}"))
+                && !kept.contains(&d)
+            {
+                kept.push(d);
             }
         }
         let n = kept.len();

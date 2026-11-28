@@ -5,7 +5,7 @@
 //! as « no rules ».
 
 use super::*;
-use quatrelle_model::rulewatch::{Action, Change, Condition, Rule, Severity, WatchState};
+use quatrelle_model::rulewatch::{Action, Condition, Rule};
 
 fn session_with_account(name: &str) -> (Session, String) {
     let mut s = Session::open(Some(temp(name)), quatrelle_model::dates::Clock::new(NOW, 0));
@@ -116,7 +116,7 @@ fn the_watch_sees_our_own_rules_and_says_partial_when_it_cant_read_all() {
     let mut ours = forward_rule("R-OURS", "Mine", "colleague@contoso.example");
     ours.actions = vec![Action::Forward(vec!["colleague@contoso.example".into()])];
     ours.conditions = vec![Condition::SubjectContains(vec!["newsletter".into()])];
-    let mut odd = Rule {
+    let odd = Rule {
         id: "R-ODD".into(),
         name: "Odd".into(),
         enabled: true,
