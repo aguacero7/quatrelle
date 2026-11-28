@@ -146,8 +146,8 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
 /// One rule element as the rule watch reads it: the actions kept one by one — the forward and
 /// redirect targets above all, the classic exfiltration — an unknown action as `Other` (never
 /// taken as harmless), and the server's « not supported / in error » marks as `unsupported`.
-pub(super) fn watch_rule(r: &El) -> quatrelle_model::rulewatch::Rule {
-    use quatrelle_model::rulewatch::{Action, Condition, Rule};
+pub(super) fn watch_rule(r: &El) -> quatrelle_model::organize::rulewatch::Rule {
+    use quatrelle_model::organize::rulewatch::{Action, Condition, Rule};
     let strings = |el: &El| -> Vec<String> { el.children("String").map(|s| s.text.trim().to_string()).filter(|s| !s.is_empty()).collect() };
     let addresses = |el: &El| -> Vec<String> {
         el.children("Address").filter_map(|a| a.text_of("EmailAddress").map(|e| e.trim().to_string())).filter(|e| e.contains('@')).collect()
@@ -304,7 +304,7 @@ impl Client {
     /// The same list twice: as the dialog shows them, and as the rule watch audits them — every
     /// action kept, including the forward and redirect targets the display doesn't need, and
     /// the server's own « not supported / in error » marks (which make the watch partial).
-    pub fn inbox_rules_watch(&self) -> Result<(Vec<quatrelle_model::organize::ForeignRule>, Vec<quatrelle_model::rulewatch::Rule>)> {
+    pub fn inbox_rules_watch(&self) -> Result<(Vec<quatrelle_model::organize::ForeignRule>, Vec<quatrelle_model::organize::rulewatch::Rule>)> {
         let doc = self.call("<m:GetInboxRules/>")?;
         let m = operation(&doc, "GetInboxRulesResponse")?;
         check_message(m)?;

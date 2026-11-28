@@ -5,6 +5,8 @@
 
 use super::*;
 
+mod watch;
+
 /// A server's rule Quatrelle understands can be changed from here: only that rule goes, with
 /// the place it has there; one it doesn't understand is refused rather than truncated.
 #[test]

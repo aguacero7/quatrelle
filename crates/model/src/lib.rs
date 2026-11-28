@@ -20,7 +20,6 @@ pub mod lookalike;
 pub mod mailto;
 pub mod organize;
 pub mod pim;
-pub mod rulewatch;
 pub use lookalike::scam;
 pub mod search;
 pub mod thread;

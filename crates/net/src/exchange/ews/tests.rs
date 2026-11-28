@@ -812,7 +812,7 @@ fn a_folder_without_an_id_is_left_out() {
 
 #[test]
 fn the_watch_reads_forward_targets_unsupported_and_nameless_rules() {
-    use quatrelle_model::rulewatch::{Action, Condition, Coverage, Reason, Severity};
+    use quatrelle_model::organize::rulewatch::{Action, Condition, Coverage, Reason, Severity};
     let mut d = crate::fakes::fake_ews::Data::default();
     d.folder("Inbox", None, Some("inbox"), "IPF.Note");
     d.rules_raw = vec![
@@ -834,8 +834,8 @@ fn the_watch_reads_forward_targets_unsupported_and_nameless_rules() {
     assert_eq!(w1.conditions, vec![Condition::SubjectContains(vec!["facture".into()])]);
     assert!(watch.iter().any(|r| r.id == "R2" && r.name.is_empty()));
     assert!(watch.iter().find(|r| r.id == "R3").unwrap().unsupported);
-    assert_eq!(quatrelle_model::rulewatch::coverage(&watch), Coverage::Partial);
-    let findings = quatrelle_model::rulewatch::audit(&["contoso.example".to_string()], None, &watch);
+    assert_eq!(quatrelle_model::organize::rulewatch::coverage(&watch), Coverage::Partial);
+    let findings = quatrelle_model::organize::rulewatch::audit(&["contoso.example".to_string()], None, &watch);
     let f1 = findings.iter().find(|f| f.rule_id == "R1").unwrap();
     assert_eq!(f1.severity, Severity::Critical);
     assert!(f1.reasons.contains(&Reason::ExternalForward { targets: vec!["x@evil.test".into()] }));

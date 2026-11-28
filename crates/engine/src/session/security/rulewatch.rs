@@ -13,7 +13,7 @@
 //! is never read as « no rules ».
 
 use super::*;
-use quatrelle_model::rulewatch as rw;
+use quatrelle_model::organize::rulewatch as rw;
 
 /// The watch's per-account state in memory (the documents are loaded on first use, like the
 /// scam check's).

@@ -5,7 +5,7 @@
 //! as « no rules ».
 
 use super::*;
-use quatrelle_model::rulewatch::{Action, Condition, Rule};
+use quatrelle_model::organize::rulewatch::{Action, Condition, Rule};
 
 fn session_with_account(name: &str) -> (Session, String) {
     let mut s = Session::open(Some(temp(name)), quatrelle_model::dates::Clock::new(NOW, 0));
