@@ -233,16 +233,20 @@ fn text_around_a_table_comes_with_it() {
     assert_eq!(pasted_tables(""), None);
 }
 
-/// A table too big to keep as one is pasted as its text, as it was before (whether the layout or
-/// the cap stops it); an empty one is nothing.
+/// The cap that decides is the layout's own ([`crate::layout::MAX_CELLS`]): a table of that many
+/// cells is kept as a table, one cell more is pasted as its text (the layout is dropped past the
+/// cap); an empty one is nothing.
 #[test]
 fn a_table_too_big_is_its_text() {
-    let row = format!("<tr>{}</tr>", "<td>x</td>".repeat(10));
-    let big = format!("<table>{}</table>", row.repeat(TABLE_CELLS_MAX / 10 + 1));
-    match pasted_tables(&big) {
+    let cap = crate::layout::MAX_CELLS;
+    let at = format!("<table><tr>{}</tr></table>", "<td>x</td>".repeat(cap));
+    let parts = pasted_tables(&at).expect("a table at the cap");
+    assert_eq!(tables(&parts).len(), 1, "kept as a table at the cap");
+    let over = format!("<table><tr>{}</tr></table>", "<td>x</td>".repeat(cap + 1));
+    match pasted_tables(&over) {
         None => {}
         Some(parts) => {
-            assert!(tables(&parts).is_empty(), "no table kept");
+            assert!(tables(&parts).is_empty(), "no table kept past the cap");
             assert!(matches!(parts.first(), Some(Pasted::Text(..))), "its text: {parts:?}");
         }
     }

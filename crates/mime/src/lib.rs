@@ -19,7 +19,7 @@ mod css;
 mod fonts;
 pub mod layout;
 use html::links;
-pub use layout::{Pasted, PastedTable, TABLE_CELLS_MAX, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
+pub use layout::{Pasted, PastedTable, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
 pub use links::{find_links, link_written_addresses, share_link, share_parts, share_runs_code};
 pub mod markup;
 pub mod office;

@@ -18,9 +18,6 @@ use crate::rich::{self, Styles};
 pub const TABLE_CLASS: &str = "quatrelle-table";
 /// Longest table code kept: a bigger one is pasted as its text.
 pub const TABLE_CODE_MAX: usize = 1 << 20;
-/// Most cells in one table: a bigger one is pasted as its text.
-pub const TABLE_CELLS_MAX: usize = 20_000;
-
 /// A table in a message being written: its HTML code, of Quatrelle's own writing, and its text.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct PastedTable {
@@ -75,9 +72,6 @@ fn table_of(mut t: Table) -> Result<PastedTable, String> {
     let cells: usize = t.rows.iter().map(Vec::len).sum();
     if cells == 0 || text.trim().is_empty() {
         return Err(String::new());
-    }
-    if cells > TABLE_CELLS_MAX {
-        return Err(text);
     }
     no_pictures_behind(&mut t);
     let block = [Block::Table(t)];
