@@ -19,7 +19,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 
 use quatrelle_model::job::{Vacation, is_day};
-use quatrelle_model::organize::{Condition, ForeignRule, Rule, RuleAction};
+use quatrelle_model::organize::{Condition, ForeignRule, HeaderField, Rule, RuleAction, RulePart, RuleSummary};
 use quatrelle_model::{PINNED, Security, ServerConfig, keyword_for, utf7};
 
 use crate::stream::{self, Stream};

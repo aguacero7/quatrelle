@@ -7,7 +7,7 @@ use super::*;
 use crate::dialogs::people_field::{DIALOG_WINDOWS, PeopleFields, accepts_of, dialog_field};
 use quatrelle_engine::FieldId;
 use quatrelle_engine::model::addr::matched;
-use quatrelle_engine::model::organize::ForeignRule;
+use quatrelle_engine::model::organize::{ForeignRule, HeaderField, RulePart};
 
 /// How wide a condition's contacts field is; the row's × follows it.
 const RULE_FIELD_W: f32 = 260.0;
@@ -535,6 +535,57 @@ pub(crate) fn describe(s: &Session, r: &Rule) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     tf!("If it {condition}: {action}", condition = cond, action = act)
+}
+
+/// One part of a foreign rule's summary, said in the interface's language. The script's own
+/// words (a subject, a folder's name, a header's name, a command of an extension) are values,
+/// shown as they were cleaned — they aren't labels.
+pub(crate) fn say_part(p: &RulePart) -> String {
+    let values = |v: &[String], list: bool| {
+        let q: Vec<String> = v.iter().map(|s| format!("“{s}”")).collect();
+        if list { format!("[{}]", q.join(", ")) } else { q.join(", ") }
+    };
+    match p {
+        RulePart::EveryMessage => tl!("every message").to_string(),
+        RulePart::Otherwise => tl!("otherwise").to_string(),
+        RulePart::Not(inner) => tf!("not {part}", part = say_part(inner)),
+        RulePart::All(v) => v.iter().map(say_part).collect::<Vec<_>>().join(&format!(" {} ", tl!("and"))),
+        RulePart::Any(v) => v.iter().map(say_part).collect::<Vec<_>>().join(&format!(" {} ", tl!("or"))),
+        RulePart::Field { field, values: v, list } => {
+            let text = values(v, *list);
+            match field {
+                HeaderField::From => tf!("from “{text}”", text = text),
+                HeaderField::To => tf!("to “{text}”", text = text),
+                HeaderField::Subject => tf!("subject has “{text}”", text = text),
+                HeaderField::AnyText => tf!("mentions “{text}”", text = text),
+            }
+        }
+        RulePart::Header { fields, values: v, list } => tf!("header {fields} {values}", fields = values(fields, true), values = values(v, *list)),
+        RulePart::Word(w) if w.is_empty() => tl!("a Sieve script").to_string(),
+        RulePart::Word(w) => w.clone(),
+        RulePart::FileInto(n) => tf!("file into “{name}”", name = n),
+        RulePart::FileIntoTagged(n) => tf!("file into “{name}” with a tag Quatrelle can't do", name = n),
+        RulePart::MarkRead => tl!("mark read").to_string(),
+        RulePart::Flag => tl!("flag").to_string(),
+        RulePart::Pin => tl!("pin").to_string(),
+        RulePart::Categorise(n) => tf!("categorize {category}", category = n),
+        RulePart::AddFlag(f) => tf!("addflag “{flag}”", flag = f),
+        RulePart::Delete => tl!("delete").to_string(),
+        RulePart::HasAttachment => tl!("has attachments").to_string(),
+        RulePart::Unsaid => tl!("a rule Microsoft 365 runs").to_string(),
+    }
+}
+
+/// What a foreign rule does, in a line in the interface's language.
+pub(crate) fn say_summary(f: &ForeignRule) -> String {
+    let when = say_part(&f.summary.when);
+    let then =
+        if f.summary.then.is_empty() { tl!("nothing").to_string() } else { f.summary.then.iter().map(say_part).collect::<Vec<_>>().join(", ") };
+    let mut out = tf!("{when} → {then}", when = when, then = then);
+    if f.summary.stop {
+        out.push_str(&format!(", {}", tl!("then stops")));
+    }
+    out
 }
 
 /// One test of a rule being written.

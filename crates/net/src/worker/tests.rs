@@ -124,7 +124,7 @@ fn server_rules_split_by_whose_they_are() {
         enabled: true,
         runnable: false,
         rule: None,
-        summary: String::new(),
+        summary: quatrelle_model::organize::RuleSummary::default(),
     };
     let (mine, others) = split_rules(vec![rule("Outlook rule", "R9"), rule("Invoices", "R1")], &["R1".to_string()]);
     assert_eq!(mine, vec![("Invoices".to_string(), "R1".to_string())]);

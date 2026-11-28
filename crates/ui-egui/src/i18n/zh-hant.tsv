@@ -2518,4 +2518,15 @@ presence	Offline	離線
 	Managed on the server	於伺服器上管理
 	These rules are managed on the server; change them where they were made.	這些規則由伺服器管理；請在建立它們的地方修改。
 	a Sieve script	一個 Sieve 腳本
+	every message	每封郵件
+	otherwise	否則
+	not {part}	非{part}
+	header {fields} {values}	標頭 {fields} {values}
+	file into “{name}”	移至「{name}」
+	file into “{name}” with a tag Quatrelle can't do	移至「{name}」（Quatrelle 無法處理的標記）
+	addflag “{flag}”	加入標記「{flag}」
+	{when} → {then}	{when} → {then}
+	then stops	然後停止
+	nothing	不執行動作
+	a rule Microsoft 365 runs	由 Microsoft 365 執行的規則
 	Run this rule on this computer's Inbox	在此電腦的收件匣上執行此規則

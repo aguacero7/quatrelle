@@ -2511,4 +2511,15 @@ presence	Offline	غير متصل
 	Managed on the server	مُدارة على الخادم
 	These rules are managed on the server; change them where they were made.	تُدار هذه القواعد على الخادم؛ غيّرها حيث تم إنشاؤها.
 	a Sieve script	سكربت Sieve
+	every message	كل رسالة
+	otherwise	وإلا
+	not {part}	ليس {part}
+	header {fields} {values}	ترويسة {fields} {values}
+	file into “{name}”	نقل إلى “{name}”
+	file into “{name}” with a tag Quatrelle can't do	إلى “{name}” بتسمية لا يدعمها Quatrelle
+	addflag “{flag}”	إضافة العلامة “{flag}”
+	{when} → {then}	{when} → {then}
+	then stops	ثم تتوقف
+	nothing	لا شيء
+	a rule Microsoft 365 runs	قاعدة ينفذها Microsoft 365
 	Run this rule on this computer's Inbox	تشغيل هذه القاعدة على صندوق الوارد في هذا الكمبيوتر

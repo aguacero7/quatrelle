@@ -166,7 +166,15 @@ if body :contains "viagra" {
     assert_eq!(rule.actions, vec![RuleAction::MoveTo(utf7::encode("INBOX/Archives")), RuleAction::MarkRead]);
     assert!(rule.stop);
     assert_eq!(rule.remote_id.as_deref(), Some("sieve:filters#0"));
-    assert_eq!(r0.summary, "subject \"invoice\" → file into \"INBOX/Archives\", mark as read, then stops", "{}", r0.summary);
+    assert_eq!(
+        r0.summary,
+        RuleSummary {
+            when: RulePart::Field { field: HeaderField::Subject, values: vec!["invoice".into()], list: false },
+            then: vec![RulePart::FileInto("INBOX/Archives".into()), RulePart::MarkRead],
+            stop: true,
+        },
+        "{r0:?}"
+    );
     // anyof: any one condition matches; a list of values is the "one of these" condition.
     let r1 = &rules[1];
     assert!(r1.runnable, "{r1:?}");
@@ -183,8 +191,8 @@ if body :contains "viagra" {
     let r3 = &rules[3];
     assert!(!r3.runnable);
     assert!(r3.rule.is_none());
-    assert!(r3.summary.contains("body"), "{}", r3.summary);
-    assert!(r3.summary.contains("delete"), "{}", r3.summary);
+    assert!(matches!(&r3.summary.when, RulePart::Word(w) if w == "body"), "{:?}", r3.summary.when);
+    assert!(r3.summary.then.contains(&RulePart::Delete), "{:?}", r3.summary.then);
     // A script that isn't the active one lists its rules as off.
     assert!(!parse_rules("a1", "filters", script, false, &[])[0].enabled);
     // A script with no `if` in it parses to nothing (the caller keeps it as one entry).
@@ -270,7 +278,7 @@ fn a_mixed_allof_anyof_rule_is_not_runnable() {
     assert_eq!(rules.len(), 1, "{rules:?}");
     assert!(!rules[0].runnable, "{rules:?}");
     assert!(rules[0].rule.is_none(), "{rules:?}");
-    assert!(!rules[0].summary.is_empty(), "it still says what it was: {rules:?}");
+    assert!(matches!(&rules[0].summary.when, RulePart::All(v) if v.len() == 2), "it still says what it was: {:?}", rules[0].summary);
     // The same combinator inside the same combinator flattens, and runs.
     let same =
         r#"if allof(allof(header :contains "subject" "a", header :contains "from" "x"), header :contains "subject" "b") { addflag "\\Flagged"; }"#;
@@ -308,8 +316,16 @@ fn script_values_are_cleaned_and_the_summary_is_capped() {
     assert!(!got.chars().any(is_spoof), "{got:?}");
     assert_eq!(got.chars().count(), 200, "the value is capped: {got:?}");
     assert!(!bad.iter().any(|c| got.contains(*c)));
-    assert!(r.summary.chars().count() <= 500, "the summary is capped: {}", r.summary.len());
-    assert!(!r.summary.chars().any(is_spoof), "the summary is clean: {:?}", r.summary);
+    // The summary is structured now: its values are the cleaned, capped ones.
+    let RulePart::Field { values, .. } = &r.summary.when else { panic!("{:?}", r.summary) };
+    assert!(!values[0].chars().any(is_spoof), "the summary's value is clean: {:?}", values[0]);
+    assert_eq!(values[0].chars().count(), 200, "capped: {:?}", values[0]);
+    // And its parts count is capped as the old text was: 30 actions stay 24 parts and a "…".
+    let many =
+        format!("if header :contains \"subject\" \"x\" {{ {} }}", (0..30).map(|i| format!("addflag \"\\K{i}\";")).collect::<Vec<_>>().join(" "));
+    let rules = parse_rules("a1", "x", &many, true, &[]);
+    assert_eq!(rules[0].summary.then.len(), 25, "{:?}", rules[0].summary.then);
+    assert!(matches!(rules[0].summary.then.last(), Some(RulePart::Word(w)) if w == "…"));
     // The script's own name is cleaned where it's shown, but the id keeps it as the server has it.
     let s = "if header :contains \"subject\" \"x\" { addflag \"\\\\Flagged\"; }";
     let rules = parse_rules("a1", "evil\u{202E}script", s, true, &[]);

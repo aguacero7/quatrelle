@@ -2511,4 +2511,15 @@ presence	Offline	לא מחובר
 	Managed on the server	מנוהלת בשרת
 	These rules are managed on the server; change them where they were made.	חוקים אלה מנוהלים בשרת; שנו אותם במקום שבו נוצרו.
 	a Sieve script	סקריפט Sieve
+	every message	כל הודעה
+	otherwise	אחרת
+	not {part}	לא {part}
+	header {fields} {values}	כותרת {fields} {values}
+	file into “{name}”	העבר אל “{name}”
+	file into “{name}” with a tag Quatrelle can't do	אל “{name}” עם תג ש-Quatrelle לא יכול
+	addflag “{flag}”	הוסף תג “{flag}”
+	{when} → {then}	{when} → {then}
+	then stops	ואז נעצרת
+	nothing	כלום
+	a rule Microsoft 365 runs	כלל ש-Microsoft 365 מריץ
 	Run this rule on this computer's Inbox	להפעיל את הכלל הזה בתיבת הדואר הנכנס של מחשב זה

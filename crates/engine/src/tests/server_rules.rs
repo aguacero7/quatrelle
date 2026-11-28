@@ -39,7 +39,7 @@ fn a_server_rule_is_changed_where_it_lives() {
         enabled: true,
         runnable: true,
         rule: Some(known.clone()),
-        summary: String::new(),
+        summary: quatrelle_model::organize::RuleSummary::default(),
     });
     s.foreign_rules.push(ForeignRule {
         account: id.clone(),
@@ -48,7 +48,7 @@ fn a_server_rule_is_changed_where_it_lives() {
         enabled: true,
         runnable: false,
         rule: None,
-        summary: String::new(),
+        summary: quatrelle_model::organize::RuleSummary::default(),
     });
     // Changed: its name and what it does, its place kept.
     let edited = Rule {
@@ -127,7 +127,15 @@ fn server_rules_go_to_the_server_and_keep_their_id() {
             enabled: true,
             runnable: false,
             rule: None,
-            summary: "subject \"x\" → delete".into(),
+            summary: quatrelle_model::organize::RuleSummary {
+                when: quatrelle_model::organize::RulePart::Field {
+                    field: quatrelle_model::organize::HeaderField::Subject,
+                    values: vec!["x".into()],
+                    list: false,
+                },
+                then: vec![quatrelle_model::organize::RulePart::Delete],
+                stop: false,
+            },
         }],
         cleared: Vec::new(),
         error: None,
@@ -409,7 +417,15 @@ fn a_sieve_rule_is_refused_before_any_job_is_sent() {
         enabled: true,
         runnable: true,
         rule: Some(rule.clone()),
-        summary: "subject \"invoice\" → mark as read".into(),
+        summary: quatrelle_model::organize::RuleSummary {
+            when: quatrelle_model::organize::RulePart::Field {
+                field: quatrelle_model::organize::HeaderField::Subject,
+                values: vec!["invoice".into()],
+                list: false,
+            },
+            then: vec![quatrelle_model::organize::RulePart::MarkRead],
+            stop: false,
+        },
     });
     // Refused, with no job sent: the engine stops before the network.
     for (cmd, params) in [
@@ -433,7 +449,7 @@ fn a_sieve_rule_is_refused_before_any_job_is_sent() {
         enabled: true,
         runnable: true,
         rule: Some(Rule { remote_id: Some("R3".into()), ..rule.clone() }),
-        summary: String::new(),
+        summary: quatrelle_model::organize::RuleSummary::default(),
     });
     s.run("rules.server.enabled", &json!({"account": account, "id": "R3", "enabled": false})).unwrap();
     assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SetServerRuleEnabled { id, .. } if id == "R3")));

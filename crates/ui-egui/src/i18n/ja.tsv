@@ -2512,4 +2512,15 @@ presence	Offline	オフライン
 	Managed on the server	サーバーで管理されています
 	These rules are managed on the server; change them where they were made.	これらのルールはサーバーで管理されています。作成された場所で変更してください。
 	a Sieve script	Sieve スクリプト
+	every message	すべてのメッセージ
+	otherwise	それ以外の場合
+	not {part}	{part}ではない
+	header {fields} {values}	ヘッダー {fields} {values}
+	file into “{name}”	“{name}”に移動
+	file into “{name}” with a tag Quatrelle can't do	“{name}”へ移動（Quatrelleが扱えないタグ付き）
+	addflag “{flag}”	フラグ“{flag}”を追加
+	{when} → {then}	{when} → {then}
+	then stops	その後停止します
+	nothing	何もしません
+	a rule Microsoft 365 runs	Microsoft 365 が実行するルール
 	Run this rule on this computer's Inbox	このルールをこのコンピューターの受信トレイに適用する

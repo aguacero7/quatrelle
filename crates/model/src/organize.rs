@@ -279,8 +279,77 @@ pub struct ForeignRule {
     pub runnable: bool,
     /// The rule in Quatrelle's terms, when it can be run here.
     pub rule: Option<Rule>,
-    /// What it does, in a line (the server's own words where Quatrelle has none).
-    pub summary: String,
+    /// What it does, as parts the interface says in its own language (the server's own words
+    /// where Quatrelle has none are values in them, cleaned).
+    #[serde(default)]
+    pub summary: RuleSummary,
+}
+
+/// What a foreign rule does, as parts: `when` is the test, `then` the actions in their order,
+/// `stop` whether the script `stop`s after them.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleSummary {
+    pub when: RulePart,
+    pub then: Vec<RulePart>,
+    pub stop: bool,
+}
+
+/// One part of what a foreign rule does, as the interface can say it in its own language. The
+/// script's own words (a subject, a folder's name, a header's name, an unknown command) are
+/// values, cleaned of what would only spoof the text shown — they aren't labels.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum RulePart {
+    /// An `if` with no test: every message.
+    #[default]
+    EveryMessage,
+    /// The `else` block: otherwise.
+    Otherwise,
+    /// A `not` around another part.
+    Not(Box<RulePart>),
+    /// `allof`: every part of it.
+    All(Vec<RulePart>),
+    /// `anyof`: any part of it.
+    Any(Vec<RulePart>),
+    /// A `header :contains` test Quatrelle can say: the field, the values it looks for, and
+    /// whether they were written as a list (a list is "one of these", even with one value).
+    Field { field: HeaderField, values: Vec<String>, list: bool },
+    /// A `header` test Quatrelle can't say: its fields and values as the script wrote them.
+    Header { fields: Vec<String>, values: Vec<String>, list: bool },
+    /// A word of the script the parser doesn't know (a command of an extension, a bare atom);
+    /// empty when there was no test at all.
+    Word(String),
+    /// `fileinto` a mailbox.
+    FileInto(String),
+    /// `fileinto` with a tag (`:copy`…) Quatrelle can't do.
+    FileIntoTagged(String),
+    /// `addflag "\\Seen"`: mark as read.
+    MarkRead,
+    /// `addflag "\\Flagged"`: flag.
+    Flag,
+    /// `addflag` the pinned keyword: pin.
+    Pin,
+    /// `addflag` one of the account's category keywords.
+    Categorise(String),
+    /// `addflag` some other keyword.
+    AddFlag(String),
+    /// `discard`: delete.
+    Delete,
+    /// The message has an attachment.
+    HasAttachment,
+    /// A rule the server runs that gave no words for it (Microsoft 365's list has none).
+    Unsaid,
+}
+
+/// Which header(s) a `header` test looks in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HeaderField {
+    From,
+    To,
+    Subject,
+    AnyText,
 }
 
 /// A snoozed message: it waits in the Snoozed folder and comes back to `back_to` at `until`.

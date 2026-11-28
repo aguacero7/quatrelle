@@ -398,7 +398,12 @@ fn foreign_script(
         enabled: active,
         runnable: false,
         rule: None,
-        summary: String::new(),
+        // An empty word for the test: the interface says what it is, in its own language.
+        summary: quatrelle_model::organize::RuleSummary {
+            when: quatrelle_model::organize::RulePart::Word(String::new()),
+            then: Vec::new(),
+            stop: false,
+        },
     };
     match body {
         Some(b) => {

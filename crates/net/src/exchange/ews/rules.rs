@@ -12,23 +12,22 @@ fn rule_id(r: &El) -> String {
 
 /// A rule as the server keeps it, in Quatrelle's terms when every part of it can be said there.
 pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
-    use quatrelle_model::organize::{Condition, ForeignRule, Rule, RuleAction};
+    use quatrelle_model::organize::{Condition, ForeignRule, HeaderField, Rule, RuleAction, RulePart, RuleSummary};
     let id = rule_id(r);
     let name = r.text_of("DisplayName").unwrap_or("").trim().to_string();
     let enabled = r.text_of("IsEnabled") != Some("false");
     let strings = |el: &El| -> Vec<String> { el.children("String").map(|s| s.text.trim().to_string()).filter(|s| !s.is_empty()).collect() };
-    let quoted = |v: &[String]| v.iter().map(|s| format!("\"{s}\"")).collect::<Vec<_>>().join(", ");
     let mut conditions = Vec::new();
     let mut actions = Vec::new();
     let mut stop = false;
     let mut runnable = true;
-    let (mut when, mut then) = (Vec::new(), Vec::new());
+    let (mut when, mut then): (Vec<RulePart>, Vec<RulePart>) = (Vec::new(), Vec::new());
     if let Some(c) = r.child("Conditions") {
         for k in &c.kids {
             match k.name.as_str() {
                 "ContainsSubjectStrings" => {
                     let v = strings(k);
-                    when.push(format!("subject {}", quoted(&v)));
+                    when.push(RulePart::Field { field: HeaderField::Subject, values: v.clone(), list: v.len() > 1 });
                     match v.len() {
                         1 => conditions.push(Condition::Subject(v[0].clone())),
                         0 => runnable = false,
@@ -37,7 +36,7 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
                 }
                 "ContainsSenderStrings" => {
                     let v = strings(k);
-                    when.push(format!("sender {}", quoted(&v)));
+                    when.push(RulePart::Field { field: HeaderField::From, values: v.clone(), list: v.len() > 1 });
                     match v.len() {
                         1 => conditions.push(Condition::From(v[0].clone())),
                         0 => runnable = false,
@@ -46,7 +45,7 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
                 }
                 "ContainsRecipientStrings" => {
                     let v = strings(k);
-                    when.push(format!("recipient {}", quoted(&v)));
+                    when.push(RulePart::Field { field: HeaderField::To, values: v.clone(), list: v.len() > 1 });
                     match v.len() {
                         1 => conditions.push(Condition::To(v[0].clone())),
                         0 => runnable = false,
@@ -62,7 +61,11 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
                         .filter_map(|a| a.text_of("EmailAddress").map(|e| e.trim().to_string()))
                         .filter(|e| e.contains('@'))
                         .collect();
-                    when.push(format!("{} {}", if who { "from" } else { "sent to" }, quoted(&people)));
+                    when.push(RulePart::Field {
+                        field: if who { HeaderField::From } else { HeaderField::To },
+                        values: people.clone(),
+                        list: people.len() > 1,
+                    });
                     match (who, people.len()) {
                         (true, 1) => conditions.push(Condition::From(people[0].clone())),
                         (false, 1) => conditions.push(Condition::To(people[0].clone())),
@@ -73,15 +76,15 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
                 }
                 "HasAttachments" if k.text.trim() == "true" => {
                     conditions.push(Condition::HasAttachment);
-                    when.push("an attachment".into());
+                    when.push(RulePart::HasAttachment);
                 }
                 "ContainsBodyStrings" => {
                     // Quatrelle's rules look at the subject and the addresses, not the body.
-                    when.push(format!("body {}", quoted(&strings(k))));
+                    when.push(RulePart::Header { fields: vec!["body".into()], values: strings(k), list: true });
                     runnable = false;
                 }
                 other => {
-                    when.push(other.to_string());
+                    when.push(RulePart::Word(other.to_string()));
                     runnable = false;
                 }
             }
@@ -92,16 +95,16 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
             match k.name.as_str() {
                 "Delete" if k.text.trim() == "true" => {
                     actions.push(RuleAction::Delete);
-                    then.push("delete".to_string());
+                    then.push(RulePart::Delete);
                 }
                 "MarkAsRead" if k.text.trim() == "true" => {
                     actions.push(RuleAction::MarkRead);
-                    then.push("mark as read".to_string());
+                    then.push(RulePart::MarkRead);
                 }
                 "AssignCategories" => {
                     for c in strings(k) {
                         actions.push(RuleAction::Categorize(c.clone()));
-                        then.push(format!("categorise \"{c}\""));
+                        then.push(RulePart::Categorise(c));
                     }
                 }
                 "MoveToFolder" => {
@@ -110,23 +113,27 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
                     let id = k.child("FolderId").and_then(|f| f.attr("Id")).unwrap_or("").to_string();
                     if id.is_empty() {
                         runnable = false;
-                        then.push("move".to_string());
+                        then.push(RulePart::Word("move".into()));
                     } else {
                         actions.push(RuleAction::MoveTo(format!("id:{id}")));
-                        then.push("move to one of its folders".to_string());
+                        // The folder by the id the server knows it by isn't a name to say.
+                        then.push(RulePart::Word("move to one of its folders".into()));
                     }
                 }
                 "StopProcessingRules" if k.text.trim() == "true" => stop = true,
                 other => {
-                    then.push(other.to_string());
+                    then.push(RulePart::Word(other.to_string()));
                     runnable = false;
                 }
             }
         }
     }
-    let when = if when.is_empty() { "every message".to_string() } else { when.join(" + ") };
-    let then = if then.is_empty() { "nothing".to_string() } else { then.join(", ") };
-    let summary = if stop { format!("{when} → {then}, then stops") } else { format!("{when} → {then}") };
+    let when = match when.len() {
+        0 => RulePart::EveryMessage,
+        1 => when.pop().unwrap_or(RulePart::EveryMessage),
+        _ => RulePart::All(when),
+    };
+    let summary = RuleSummary { when, then, stop };
     let rule = runnable.then(|| Rule {
         name: name.clone(),
         enabled,

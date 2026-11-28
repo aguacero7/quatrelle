@@ -2516,4 +2516,15 @@ presence	Offline	Hors ligne
 	Managed on the server	Gérée sur le serveur
 	These rules are managed on the server; change them where they were made.	Ces règles sont gérées sur le serveur ; modifiez-les là où elles ont été créées.
 	a Sieve script	un script Sieve
+	every message	chaque message
+	otherwise	sinon
+	not {part}	non {part}
+	header {fields} {values}	en-tête {fields} {values}
+	file into “{name}”	classer dans “{name}”
+	file into “{name}” with a tag Quatrelle can't do	classer dans “{name}” avec une étiquette que Quatrelle ne peut pas faire
+	addflag “{flag}”	ajouter le drapeau “{flag}”
+	{when} → {then}	{when} → {then}
+	then stops	puis s'arrête
+	nothing	rien
+	a rule Microsoft 365 runs	une règle que Microsoft 365 exécute
 	Run this rule on this computer's Inbox	Exécuter cette règle sur la boîte de réception de cet ordinateur

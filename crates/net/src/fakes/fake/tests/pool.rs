@@ -4,6 +4,7 @@
 //! The worker pool over the fake IMAP server: settings and rules, working offline, the Outbox, connections, end to end over TCP.
 
 use super::*;
+use quatrelle_model::organize::RulePart;
 
 #[test]
 fn mailbox_settings_over_imap_and_managesieve() {
@@ -617,11 +618,11 @@ fn a_foreign_sieve_script_is_listed_as_its_rules() {
     assert_eq!(rule.conditions, vec![Condition::Subject("invoice".into())]);
     assert_eq!(rule.actions, vec![RuleAction::MoveTo("Archive".into()), RuleAction::MarkRead]);
     assert!(rule.stop);
-    assert!(r.summary.contains("file into \"Archive\""), "{}", r.summary);
+    assert!(r.summary.then.contains(&RulePart::FileInto("Archive".into())), "{:?}", r.summary);
     // The body test Quatrelle can't say: listed, not runnable, said in words.
     let r1 = &others[1];
     assert!(!r1.runnable && r1.rule.is_none(), "{r1:?}");
-    assert!(r1.summary.contains("body"), "{}", r1.summary);
+    assert!(matches!(&r1.summary.when, RulePart::Word(w) if w == "body"), "{:?}", r1.summary);
     let _ = std::fs::remove_dir_all(store.root());
 }
 
@@ -717,7 +718,7 @@ fn the_foreign_scripts_read_are_capped() {
         .count();
     assert!(gets <= 64, "the foreign scripts read are capped: GETSCRIPT x{gets}");
     // The ones past the cap are one named entry each, with no summary of their own.
-    assert!(others.iter().all(|r| r.summary.is_empty()), "{others:?}");
+    assert!(others.iter().all(|r| matches!(&r.summary.when, RulePart::Word(w) if w.is_empty()) && r.summary.then.is_empty()), "{others:?}");
     let _ = std::fs::remove_dir_all(store.root());
 }
 

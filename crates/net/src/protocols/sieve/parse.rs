@@ -40,14 +40,14 @@ pub fn parse_rules(account: &str, script: &str, text: &str, active: bool, catego
                 }
                 Some(Word::Atom(a)) if a.eq_ignore_ascii_case("else") => {
                     p.next();
-                    Test { conds: Vec::new(), all: true, text: "otherwise".into(), ok: false, combined: None }
+                    Test { conds: Vec::new(), all: true, part: RulePart::Otherwise, ok: false, combined: None }
                 }
                 _ => parse_test(&mut p, 0),
             };
             p.eat(&Word::Open('{'));
             let (actions, stop, ok, then) = parse_block(&mut p, categories);
             p.eat(&Word::Close('}'));
-            out.push(foreign_rule(account, script, n, active, t, actions, stop, ok, &then));
+            out.push(foreign_rule(account, script, n, active, t, actions, stop, ok, then));
             n += 1;
             if !matches!(p.peek(), Some(Word::Atom(a)) if a.eq_ignore_ascii_case("elsif") || a.eq_ignore_ascii_case("else")) {
                 break;
@@ -85,28 +85,19 @@ fn foreign_rule(
     actions: Vec<RuleAction>,
     stop: bool,
     ok: bool,
-    then: &[String],
+    mut then: Vec<RulePart>,
 ) -> ForeignRule {
     let id = format!("sieve:{script}#{n}");
     // The id goes back to the server as it named the script; the name is shown, so it's cleaned.
     let name = format!("{} #{n}", clean(script));
-    let when = if t.text.is_empty() { "every message".to_string() } else { t.text.clone() };
-    let then = if then.is_empty() { "nothing".to_string() } else { then.join(", ") };
-    let mut summary = format!("{when} → {then}");
-    if stop {
-        summary.push_str(", then stops");
+    // The parts are shown in the interface's hover, which says them in its own language: bound
+    // their count as the old text cap did.
+    const MAX_SUMMARY_PARTS: usize = 24;
+    if then.len() > MAX_SUMMARY_PARTS {
+        then.truncate(MAX_SUMMARY_PARTS);
+        then.push(RulePart::Word("…".into()));
     }
-    // The summary is shown in the interface's hover: bounded, and safe characters only.
-    let summary = clean(&summary);
-    let summary = {
-        let mut s = summary;
-        const MAX_SUMMARY: usize = 500;
-        if s.len() > MAX_SUMMARY {
-            let end = s.floor_char_boundary(MAX_SUMMARY);
-            s.truncate(end);
-        }
-        s
-    };
+    let summary = RuleSummary { when: t.part, then, stop };
     // A condition Quatrelle couldn't say entirely (`t.ok`) is not runnable, even when the
     // flattening left some conditions in it (a mixed `allof`/`anyof`, say).
     let runnable = ok && t.ok && !t.conds.is_empty() && !actions.is_empty();
@@ -131,7 +122,7 @@ fn foreign_rule(
 struct Test {
     conds: Vec<Condition>,
     all: bool,
-    text: String,
+    part: RulePart,
     ok: bool,
     /// `Some(all)` when the test is an `allof`/`anyof` of several (`None`: a plain test), so a
     /// combinator nested in a different one is not flattened into a false rule (I-3).
@@ -144,11 +135,11 @@ const MAX_TEST_DEPTH: usize = 32;
 fn parse_test(p: &mut P, depth: usize) -> Test {
     if depth > MAX_TEST_DEPTH {
         skip_rest(p);
-        return Test { conds: Vec::new(), all: true, text: String::new(), ok: false, combined: None };
+        return Test { conds: Vec::new(), all: true, part: RulePart::EveryMessage, ok: false, combined: None };
     }
     let Some(Word::Atom(head)) = p.peek().cloned() else {
         skip_rest(p);
-        return Test { conds: Vec::new(), all: true, text: String::new(), ok: false, combined: None };
+        return Test { conds: Vec::new(), all: true, part: RulePart::EveryMessage, ok: false, combined: None };
     };
     if head.eq_ignore_ascii_case("allof") || head.eq_ignore_ascii_case("anyof") {
         let all = head.eq_ignore_ascii_case("allof");
@@ -168,13 +159,13 @@ fn parse_test(p: &mut P, depth: usize) -> Test {
         // Only same-operator nesting flattens: `allof` in `allof`, `anyof` in `anyof`. A
         // different one inside would change what matches, so the rule is not runnable.
         let ok = !subs.is_empty() && subs.iter().all(|s| s.ok) && subs.iter().all(|s| s.combined.is_none_or(|c| c == all));
-        let text = subs.iter().map(|s| s.text.clone()).collect::<Vec<_>>().join(if all { " + " } else { " or " });
-        let text = if subs.len() > 1 { format!("({text})") } else { text };
-        Test { conds: subs.into_iter().flat_map(|s| s.conds).collect(), all, text, ok, combined: Some(all) }
+        let parts: Vec<RulePart> = subs.iter().map(|s| s.part.clone()).collect();
+        let part = if all { RulePart::All(parts) } else { RulePart::Any(parts) };
+        Test { conds: subs.into_iter().flat_map(|s| s.conds).collect(), all, part, ok, combined: Some(all) }
     } else if head.eq_ignore_ascii_case("not") {
         p.next();
         let inner = parse_test(p, depth + 1);
-        Test { conds: Vec::new(), all: true, text: format!("not {}", inner.text), ok: false, combined: None }
+        Test { conds: Vec::new(), all: true, part: RulePart::Not(Box::new(inner.part)), ok: false, combined: None }
     } else if head.eq_ignore_ascii_case("header") {
         p.next();
         // Only `:contains` is what Quatrelle's rules look with.
@@ -190,13 +181,19 @@ fn parse_test(p: &mut P, depth: usize) -> Test {
             (Some((f, _)), Some((v, was_list))) => header_test(&f, &v, was_list, contains),
             _ => {
                 skip_rest(p);
-                Test { conds: Vec::new(), all: true, text: "header".into(), ok: false, combined: None }
+                Test {
+                    conds: Vec::new(),
+                    all: true,
+                    part: RulePart::Header { fields: Vec::new(), values: Vec::new(), list: false },
+                    ok: false,
+                    combined: None,
+                }
             }
         }
     } else {
         p.next();
         skip_rest(p);
-        Test { conds: Vec::new(), all: true, text: head, ok: false, combined: None }
+        Test { conds: Vec::new(), all: true, part: RulePart::Word(head), ok: false, combined: None }
     }
 }
 
@@ -204,8 +201,6 @@ fn parse_test(p: &mut P, depth: usize) -> Test {
 /// A list of values (`["a", "b"]`, even one) is the "one of these" condition; a plain string
 /// is the single one.
 fn header_test(fields: &[String], values: &[String], values_was_list: bool, contains: bool) -> Test {
-    let quoted = |v: &[String]| v.iter().map(|s| format!("\"{s}\"")).collect::<Vec<_>>().join(", ");
-    let list = |v: &[String], was_list: bool| if was_list { format!("[{}]", quoted(v)) } else { quoted(v) };
     let mut f: Vec<String> = fields.iter().map(|s| s.to_ascii_lowercase()).collect();
     f.sort();
     f.dedup();
@@ -229,23 +224,29 @@ fn header_test(fields: &[String], values: &[String], values_was_list: bool, cont
     } else {
         None
     };
-    let word = if f == ["from"] {
-        "sender"
+    let field = if f == ["from"] {
+        Some(HeaderField::From)
     } else if f == ["cc", "to"] {
-        "recipient"
+        Some(HeaderField::To)
     } else if f == ["subject"] {
-        "subject"
+        Some(HeaderField::Subject)
     } else if f == ["cc", "from", "subject", "to"] {
-        "anywhere"
+        Some(HeaderField::AnyText)
     } else {
-        "header"
+        None
     };
-    match cond {
-        Some(c) => Test { conds: vec![c], all: true, text: format!("{word} {}", list(values, values_was_list)), ok: true, combined: None },
-        None => Test {
+    match (cond, field) {
+        (Some(c), Some(field)) => Test {
+            conds: vec![c],
+            all: true,
+            part: RulePart::Field { field, values: values.to_vec(), list: values_was_list },
+            ok: true,
+            combined: None,
+        },
+        _ => Test {
             conds: Vec::new(),
             all: true,
-            text: format!("header {} {}", list(fields, true), list(values, values_was_list)),
+            part: RulePart::Header { fields: fields.to_vec(), values: values.to_vec(), list: values_was_list },
             ok: false,
             combined: None,
         },
@@ -254,11 +255,11 @@ fn header_test(fields: &[String], values: &[String], values_was_list: bool, cont
 
 /// The statements of one `{ … }` block: the actions in Quatrelle's terms, whether it `stop`s,
 /// whether every statement could be said (`ok`), and what each was in words.
-fn parse_block(p: &mut P, categories: &[(String, String)]) -> (Vec<RuleAction>, bool, bool, Vec<String>) {
+fn parse_block(p: &mut P, categories: &[(String, String)]) -> (Vec<RuleAction>, bool, bool, Vec<RulePart>) {
     let mut actions = Vec::new();
     let mut stop = false;
     let mut ok = true;
-    let mut then: Vec<String> = Vec::new();
+    let mut then: Vec<RulePart> = Vec::new();
     while let Some(t) = p.peek().cloned() {
         if t == Word::Close('}') {
             break;
@@ -281,15 +282,15 @@ fn parse_block(p: &mut P, categories: &[(String, String)]) -> (Vec<RuleAction>, 
                         // keeps folder paths in modified UTF-7. The path keeps the name as
                         // the server has it; only the words shown are cleaned.
                         actions.push(RuleAction::MoveTo(utf7::encode(&name)));
-                        then.push(format!("file into \"{}\"", clean(&name)));
+                        then.push(RulePart::FileInto(clean(&name)));
                     }
                     Some(Word::Str(name)) => {
                         ok = false;
-                        then.push(format!("file into \"{}\" with a tag Quatrelle can't do", clean(&name)));
+                        then.push(RulePart::FileIntoTagged(clean(&name)));
                     }
                     _ => {
                         ok = false;
-                        then.push("fileinto".into());
+                        then.push(RulePart::Word("fileinto".into()));
                     }
                 }
             }
@@ -298,40 +299,40 @@ fn parse_block(p: &mut P, categories: &[(String, String)]) -> (Vec<RuleAction>, 
                     // IMAP flags are case-insensitive; a category's keyword is the account's
                     // own and stays compared as it is.
                     let action = if kw.eq_ignore_ascii_case("\\Seen") {
-                        Some((RuleAction::MarkRead, "mark as read".to_string()))
+                        Some((RuleAction::MarkRead, RulePart::MarkRead))
                     } else if kw.eq_ignore_ascii_case("\\Flagged") {
-                        Some((RuleAction::Flag, "flag".to_string()))
+                        Some((RuleAction::Flag, RulePart::Flag))
                     } else if kw.eq_ignore_ascii_case(PINNED) {
-                        Some((RuleAction::Pin, "pin".to_string()))
+                        Some((RuleAction::Pin, RulePart::Pin))
                     } else {
-                        categories.iter().find(|(_, k)| k == &kw).map(|(n, _)| (RuleAction::Categorize(n.clone()), format!("categorise \"{n}\"")))
+                        categories.iter().find(|(_, k)| k == &kw).map(|(n, _)| (RuleAction::Categorize(n.clone()), RulePart::Categorise(n.clone())))
                     };
                     match action {
-                        Some((act, text)) => {
+                        Some((act, part)) => {
                             actions.push(act);
-                            then.push(text);
+                            then.push(part);
                         }
                         None => {
                             ok = false;
-                            then.push(format!("addflag \"{kw}\""));
+                            then.push(RulePart::AddFlag(clean(&kw)));
                         }
                     }
                 }
                 _ => {
                     ok = false;
-                    then.push("addflag".into());
+                    then.push(RulePart::Word("addflag".into()));
                 }
             },
             "discard" => {
                 actions.push(RuleAction::Delete);
-                then.push("delete".into());
+                then.push(RulePart::Delete);
             }
             "stop" => stop = true,
             // Keeping the message is what happens anyway.
             "keep" => {}
             other => {
                 ok = false;
-                then.push(other.to_string());
+                then.push(RulePart::Word(other.to_string()));
             }
         }
         if !p.eat(&Word::Semi) {
