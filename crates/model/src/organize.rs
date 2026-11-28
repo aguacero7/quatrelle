@@ -299,7 +299,10 @@ pub struct RuleSummary {
 /// script's own words (a subject, a folder's name, a header's name, an unknown command) are
 /// values, cleaned of what would only spoof the text shown — they aren't labels.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", tag = "kind")]
+// Not externally tagged on purpose: an internally tagged enum whose variants nest (Not, All,
+// Any) makes serde's derives recurse without end in the trait solver (E0275) once a test
+// serializes one to a Vec<u8>.
+#[serde(rename_all = "camelCase")]
 pub enum RulePart {
     /// An `if` with no test: every message.
     #[default]
