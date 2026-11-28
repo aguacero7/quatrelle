@@ -809,3 +809,47 @@ fn a_folder_without_an_id_is_left_out() {
     let f = rf.folders().into_iter().next().unwrap_or(&doc);
     assert!(super::mailbox::folder_of(f, None, &[]).is_none());
 }
+
+#[test]
+fn the_watch_reads_forward_targets_unsupported_and_nameless_rules() {
+    use quatrelle_model::rulewatch::{Action, Condition, Coverage, Reason, Severity};
+    let mut d = crate::fakes::fake_ews::Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.rules_raw = vec![
+        // Made over the web: forwards to an outside address, then deletes.
+        r#"<t:RuleId Id="R1"/><t:DisplayName>Cleanup</t:DisplayName><t:Priority>1</t:Priority><t:IsEnabled>true</t:IsEnabled><t:Conditions><t:ContainsSubjectStrings><t:String>facture</t:String></t:ContainsSubjectStrings></t:Conditions><t:Actions><t:ForwardToRecipients><t:Address><t:EmailAddress>x@evil.test</t:EmailAddress></t:Address></t:ForwardToRecipients><t:Delete>true</t:Delete></t:Actions>"#.into(),
+        // No name: still watched (the display's split drops it, the watch must not).
+        r#"<t:RuleId Id="R2"/><t:Priority>2</t:Priority><t:IsEnabled>true</t:IsEnabled><t:Actions><t:PermanentDelete>true</t:PermanentDelete></t:Actions>"#.into(),
+        // The server runs it but won't say how: unsupported, the watch is partial.
+        r#"<t:RuleId Id="R3"/><t:DisplayName>Odd</t:DisplayName><t:Priority>3</t:Priority><t:IsEnabled>true</t:IsEnabled><t:IsNotSupported>true</t:IsNotSupported><t:Actions><t:MarkAsRead>true</t:MarkAsRead></t:Actions>"#.into(),
+    ];
+    let server = crate::fakes::fake_ews::serve(d);
+    let user = format!("{}\\{}", crate::fakes::fake_ews::DOMAIN, crate::fakes::fake_ews::USER);
+    let c = Client::connect(&server.url, &user, crate::fakes::fake_ews::PASSWORD, "riley@contoso.example").unwrap();
+    let (all, watch) = c.inbox_rules_watch().unwrap();
+    assert_eq!(all.len(), 3);
+    assert_eq!(watch.len(), 3, "every rule the server listed, nameless ones included");
+    let w1 = watch.iter().find(|r| r.id == "R1").unwrap();
+    assert_eq!(w1.actions, vec![Action::Forward(vec!["x@evil.test".into()]), Action::Delete]);
+    assert_eq!(w1.conditions, vec![Condition::SubjectContains(vec!["facture".into()])]);
+    assert!(watch.iter().any(|r| r.id == "R2" && r.name.is_empty()));
+    assert!(watch.iter().find(|r| r.id == "R3").unwrap().unsupported);
+    assert_eq!(quatrelle_model::rulewatch::coverage(&watch), Coverage::Partial);
+    let findings = quatrelle_model::rulewatch::audit(&["contoso.example".to_string()], None, &watch);
+    let f1 = findings.iter().find(|f| f.rule_id == "R1").unwrap();
+    assert_eq!(f1.severity, Severity::Critical);
+    assert!(f1.reasons.contains(&Reason::ExternalForward { targets: vec!["x@evil.test".into()] }));
+    assert!(f1.reasons.contains(&Reason::Deletes));
+}
+
+#[test]
+fn a_refused_rules_read_is_an_error_never_an_empty_list() {
+    let mut d = crate::fakes::fake_ews::Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.refuse_rules = Some("ErrorAccessDenied".into());
+    let server = crate::fakes::fake_ews::serve(d);
+    let user = format!("{}\\{}", crate::fakes::fake_ews::DOMAIN, crate::fakes::fake_ews::USER);
+    let c = Client::connect(&server.url, &user, crate::fakes::fake_ews::PASSWORD, "riley@contoso.example").unwrap();
+    let err = c.inbox_rules_watch().unwrap_err();
+    assert!(err.to_string().contains("ErrorAccessDenied"), "{err}");
+}

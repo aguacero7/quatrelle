@@ -143,6 +143,59 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
     ForeignRule { account: String::new(), id, name, enabled, runnable, rule, summary }
 }
 
+/// One rule element as the rule watch reads it: the actions kept one by one — the forward and
+/// redirect targets above all, the classic exfiltration — an unknown action as `Other` (never
+/// taken as harmless), and the server's « not supported / in error » marks as `unsupported`.
+pub(super) fn watch_rule(r: &El) -> quatrelle_model::rulewatch::Rule {
+    use quatrelle_model::rulewatch::{Action, Condition, Rule};
+    let strings = |el: &El| -> Vec<String> { el.children("String").map(|s| s.text.trim().to_string()).filter(|s| !s.is_empty()).collect() };
+    let addresses = |el: &El| -> Vec<String> {
+        el.children("Address").filter_map(|a| a.text_of("EmailAddress").map(|e| e.trim().to_string())).filter(|e| e.contains('@')).collect()
+    };
+    let mut conditions = Vec::new();
+    if let Some(c) = r.child("Conditions") {
+        for k in &c.kids {
+            match k.name.as_str() {
+                "ContainsSubjectStrings" => conditions.push(Condition::SubjectContains(strings(k))),
+                "ContainsBodyStrings" => conditions.push(Condition::BodyContains(strings(k))),
+                "ContainsSenderStrings" | "FromAddresses" => conditions.push(Condition::FromContains(addresses(k))),
+                other => conditions.push(Condition::Other(other.to_string())),
+            }
+        }
+    }
+    let mut actions = Vec::new();
+    if let Some(a) = r.child("Actions") {
+        for k in &a.kids {
+            match k.name.as_str() {
+                "ForwardToRecipients" | "ForwardAsAttachmentToRecipients" => actions.push(Action::Forward(addresses(k))),
+                "RedirectToRecipients" => actions.push(Action::Redirect(addresses(k))),
+                "Delete" if k.text.trim() == "true" => actions.push(Action::Delete),
+                "PermanentDelete" if k.text.trim() == "true" => actions.push(Action::PermanentDelete),
+                "MarkAsRead" if k.text.trim() == "true" => actions.push(Action::MarkRead),
+                "MoveToFolder" => {
+                    // The folder by the id the server knows it by; the worker turns it into a path.
+                    let id = k.child("FolderId").and_then(|f| f.attr("Id")).unwrap_or("").to_string();
+                    if id.is_empty() {
+                        actions.push(Action::Other("MoveToFolder".into()));
+                    } else {
+                        actions.push(Action::MoveTo(format!("id:{id}")));
+                    }
+                }
+                "StopProcessingRules" if k.text.trim() == "true" => actions.push(Action::StopProcessing),
+                other => actions.push(Action::Other(other.to_string())),
+            }
+        }
+    }
+    Rule {
+        id: rule_id(r),
+        name: r.text_of("DisplayName").unwrap_or("").trim().to_string(),
+        enabled: r.text_of("IsEnabled") != Some("false"),
+        unsupported: ["IsNotSupported", "IsInError"].iter().any(|k| r.text_of(k) == Some("true") || r.attr(k) == Some("true")),
+        conditions,
+        actions,
+    }
+}
+
 /// An element as EWS XML, its names in the `t:` namespace (what a rule sent back must look like).
 fn xml_of(el: &El) -> String {
     let attrs: String = el.attrs.iter().filter(|(k, _)| *k != "xmlns" && !k.contains(':')).map(|(k, v)| format!(" {k}=\"{}\"", esc(v))).collect();
@@ -245,16 +298,25 @@ impl Client {
     /// elsewhere (Outlook, a web page), each with what it does — and whether Quatrelle knows
     /// every part of it (it can then run it here).
     pub fn inbox_rules(&self) -> Result<Vec<quatrelle_model::organize::ForeignRule>> {
+        Ok(self.inbox_rules_watch()?.0)
+    }
+
+    /// The same list twice: as the dialog shows them, and as the rule watch audits them — every
+    /// action kept, including the forward and redirect targets the display doesn't need, and
+    /// the server's own « not supported / in error » marks (which make the watch partial).
+    pub fn inbox_rules_watch(&self) -> Result<(Vec<quatrelle_model::organize::ForeignRule>, Vec<quatrelle_model::rulewatch::Rule>)> {
         let doc = self.call("<m:GetInboxRules/>")?;
         let m = operation(&doc, "GetInboxRulesResponse")?;
         check_message(m)?;
         let mut out = Vec::new();
+        let mut watch = Vec::new();
         if let Some(list) = m.find("InboxRules") {
             for r in list.children("Rule").take(MAX_RULES) {
+                watch.push(watch_rule(r));
                 out.push(server_rule(r));
             }
         }
-        Ok(out)
+        Ok((out, watch))
     }
 
     /// Turn one of the server's own rules on or off: the rule is sent back as the server keeps
