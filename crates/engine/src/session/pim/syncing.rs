@@ -271,6 +271,8 @@ impl Session {
             log::info!("{account}: {buried_all} items made on the server as they were deleted here, to delete there");
             self.ask_pim_sync(account);
         }
+        // Contacts moved here from another account: their originals go once their copies are made.
+        self.settle_moves_out(account);
     }
 }
 
@@ -436,8 +438,10 @@ fn merge_cards(p: &mut Pim, sync: &quatrelle_model::pim::DavSync) {
     let synced: HashSet<&str> = sync.synced_books.iter().map(String::as_str).collect();
     let kept: HashSet<&str> = sync.kept.iter().map(String::as_str).collect();
     let read: HashSet<&str> = sync.cards.iter().map(|x| x.card.uid.as_str()).collect();
-    // Deleted here, the server not told yet (a sync read it before it went): it stays deleted.
-    let deleting: HashSet<&str> = p.deleted.iter().map(|t| t.href.as_str()).filter(|h| !h.is_empty()).collect();
+    // Deleted here, the server not told yet (a sync read it before it went): it stays deleted;
+    // so does one moved to another account, its original kept there until the copy is made.
+    let deleting: HashSet<&str> =
+        p.deleted.iter().map(|t| t.href.as_str()).chain(p.moves_out.iter().map(|m| m.was.href.as_str())).filter(|h| !h.is_empty()).collect();
     p.cards.retain(|c| {
         !synced.contains(c.book.as_str()) || c.dirty || c.href.is_empty() || kept.contains(c.href.as_str()) || read.contains(c.card.uid.as_str())
     });

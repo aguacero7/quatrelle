@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{BookInfo, LOCAL, StoredCard};
+use super::{BookInfo, LOCAL, StoredCard, Tombstone};
 use crate::vcard::{Card, ContactFlag};
 
 /// What's put before the id of an address book made on this computer, besides the account's
@@ -70,6 +70,22 @@ pub struct BookDeleting {
     pub unsent: Vec<StoredCard>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub flags: BTreeMap<String, ContactFlag>,
+}
+
+/// The most contacts moved out of a server's book at once whose copy isn't made yet
+/// ([`super::Pim::moves_out`]): past it, the oldest is let go of (its original comes back
+/// where it was, nothing lost).
+pub const MAX_MOVES_OUT: usize = 2_000;
+
+/// A contact moved from a server's address book to another account's: the original, on its
+/// server, is deleted (`was`) only once the copy is made there, as the account `to` gives it
+/// the item of the card `uid` (a copy refused there, or a sync that fails, leaves the original
+/// where it was). Meanwhile it isn't read back where it was.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CardMoveOut {
+    pub was: Tombstone,
+    pub to: String,
+    pub uid: String,
 }
 
 #[cfg(test)]

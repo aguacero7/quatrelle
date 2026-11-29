@@ -256,3 +256,76 @@ fn flags_go_with_their_contacts_and_a_new_contact_finds_a_book() {
     assert_eq!(p.cards.iter().find(|c| c.card.uid == "new").map(|c| (c.book.as_str(), c.dirty)), Some((main, true)));
     done(s);
 }
+
+/// A contact moved from a CardDAV book to another account's server: the original isn't deleted
+/// before the copy is made there (a copy refused there was the contact lost), nor read back where
+/// it was meanwhile; once made, it goes. A copy deleted before it was made lets the original stay.
+#[test]
+fn a_card_moved_to_another_account_is_deleted_where_it_was_only_once_made_there() {
+    let mut s = Session::open(Some(temp("card-move-out")), quatrelle_model::dates::Clock::new(NOW, 0));
+    let add = |s: &mut Session, email: &str| {
+        s.run("account.add", &json!({"email": email, "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string()
+    };
+    let (zoe, ana) = (add(&mut s, "zoe@studio.example"), add(&mut s, "ana@lab.example"));
+    s.take_jobs();
+    let (home_z, book_z) = ("https://dav.studio.example/card/zoe/", "https://dav.studio.example/card/zoe/a/");
+    let (home_a, book_a) = ("https://dav.lab.example/card/ana/", "https://dav.lab.example/card/ana/b/");
+    let p = s.pim_mut(&zoe);
+    p.carddav_home = Some(home_z.into());
+    p.books = vec![BookInfo { id: book_z.into(), name: "A".into(), ..Default::default() }];
+    let original = |uid: &str| StoredCard {
+        book: book_z.into(),
+        href: format!("{book_z}{uid}.vcf"),
+        etag: "e1".into(),
+        card: Card { uid: uid.into(), name: uid.into(), ..Default::default() },
+        dirty: false,
+    };
+    p.cards = vec![original("bo"), original("cy")];
+    let p = s.pim_mut(&ana);
+    p.carddav_home = Some(home_a.into());
+    p.books = vec![BookInfo { id: book_a.into(), name: "B".into(), ..Default::default() }];
+    let moved = s.run("contact.move", &json!({"uid": "bo", "account": ana, "book": book_a})).unwrap();
+    let new_uid = moved["uid"].as_str().unwrap().to_string();
+    assert!(s.pim[&zoe].deleted.is_empty(), "not deleted before the copy is made");
+    assert_eq!(s.pim[&zoe].moves_out.len(), 1);
+    // Zoe's server read again: the original isn't brought back meanwhile.
+    s.apply_dav(
+        &zoe,
+        &DavSync {
+            carddav_home: Some(home_z.into()),
+            synced_books: vec![book_z.into()],
+            cards: vec![original("bo"), original("cy")],
+            ..Default::default()
+        },
+    );
+    assert!(!s.pim[&zoe].cards.iter().any(|c| c.card.uid == "bo"), "not read back where it was");
+    // Ana's server refused the copy: still nothing deleted.
+    s.apply_dav(&ana, &DavSync { carddav_home: Some(home_a.into()), errors: vec!["B: 507".into()], ..Default::default() });
+    assert!(s.pim[&zoe].deleted.is_empty() && s.pim[&zoe].moves_out.len() == 1);
+    // Made there: the original goes, at Zoe's next sync.
+    s.take_jobs();
+    let copy = s.pim[&ana].cards.iter().find(|c| c.card.uid == new_uid).cloned().unwrap();
+    let made = StoredCard { href: format!("{book_a}{new_uid}.vcf"), etag: "e9".into(), dirty: false, ..copy };
+    s.apply_dav(&ana, &DavSync { carddav_home: Some(home_a.into()), pushed_cards: vec![made], ..Default::default() });
+    let p = &s.pim[&zoe];
+    assert_eq!(p.deleted.iter().map(|t| t.href.as_str()).collect::<Vec<_>>(), [format!("{book_z}bo.vcf").as_str()]);
+    assert!(p.moves_out.is_empty());
+    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SyncDav { account } if *account == zoe)), "Zoe's server told");
+    // Another moved, its copy deleted before it was made: the original stays, read back.
+    let moved = s.run("contact.move", &json!({"uid": "cy", "account": ana, "book": book_a})).unwrap();
+    s.run("contact.delete", &json!({"uid": moved["uid"]})).unwrap();
+    s.apply_dav(&ana, &DavSync { carddav_home: Some(home_a.into()), ..Default::default() });
+    assert!(s.pim[&zoe].moves_out.is_empty() && !s.pim[&zoe].deleted.iter().any(|t| t.href.ends_with("cy.vcf")), "never deleted");
+    s.apply_dav(
+        &zoe,
+        &DavSync {
+            carddav_home: Some(home_z.into()),
+            books: Some(vec![BookInfo { id: book_z.into(), name: "A".into(), ..Default::default() }]),
+            synced_books: vec![book_z.into()],
+            cards: vec![original("cy")],
+            ..Default::default()
+        },
+    );
+    assert!(s.pim[&zoe].cards.iter().any(|c| c.card.uid == "cy"), "back where it was");
+    done(s);
+}

@@ -6,7 +6,8 @@
 //! with its item there: the next sync moves the item (Exchange's `MoveItem`, which keeps all of
 //! it), or makes the card in its new book and then deletes the old one (CardDAV, the deletion
 //! only once the copy is made). To another account, or between the server and a book kept here,
-//! it's made in the other and deleted from the first (under a uid of its own in another account)
+//! it's made in the other and deleted from the first (under a uid of its own in another account;
+//! from a server to another account's, the original deleted only once the copy is made there)
 //! — never for a contact Exchange has, of which Quatrelle doesn't read everything. Never out of a
 //! book shared with the user (it can't be deleted there).
 //!
@@ -14,7 +15,7 @@
 //! nothing is sent on its own, and what Quatrelle keeps beside the card (a flag kept on this
 //! computer, the files a `.pst` import kept with it) stays out.
 
-use quatrelle_model::pim::{HeldKind, is_local_book, plain_name};
+use quatrelle_model::pim::{CardMoveOut, HeldKind, MAX_MOVES_OUT, is_local_book, plain_name};
 use quatrelle_model::vcard;
 
 use super::*;
@@ -35,7 +36,45 @@ fn card_file_name(name: &str) -> String {
     format!("{}.vcf", if safe.is_empty() { "contact" } else { safe })
 }
 
+/// `m` kept until its copy is made; the oldest let go of past [`MAX_MOVES_OUT`] (its original
+/// comes back where it was).
+fn hold_move_out(moves: &mut Vec<CardMoveOut>, m: CardMoveOut) {
+    moves.retain(|x| x.was.href != m.was.href);
+    moves.push(m);
+    let over = moves.len().saturating_sub(MAX_MOVES_OUT);
+    moves.drain(..over);
+}
+
 impl Session {
+    /// Contacts moved to `to` from another account's server ([`Pim::moves_out`]), after a sync
+    /// of `to`: the original is deleted where it was once the copy is on `to`'s server; once
+    /// `to` no longer has the copy (deleted before it was made), it's let go of, and the original
+    /// is read back where it was at the next sync.
+    pub(crate) fn settle_moves_out(&mut self, to: &str) {
+        let made: HashMap<String, bool> =
+            self.pim.get(to).map(|p| p.cards.iter().map(|c| (c.card.uid.clone(), !c.href.is_empty())).collect()).unwrap_or_default();
+        let froms: Vec<String> = self.pim.iter().filter(|(_, p)| p.moves_out.iter().any(|m| m.to == to)).map(|(a, _)| a.clone()).collect();
+        for from in froms {
+            let p = self.pim_mut(&from);
+            let mut settled = false;
+            for m in std::mem::take(&mut p.moves_out) {
+                match made.get(&m.uid).filter(|_| m.to == to) {
+                    Some(true) => {
+                        if !p.deleted.iter().any(|t| t.href == m.was.href) {
+                            p.deleted.push(m.was);
+                        }
+                        settled = true;
+                    }
+                    None if m.to == to => settled = true,
+                    _ => p.moves_out.push(m),
+                }
+            }
+            if settled {
+                self.after_pim_change(&from, true);
+            }
+        }
+    }
+
     /// Why a contact can't be moved to `book` of `account` (`None`: it can).
     pub fn contact_move_refused(&self, uid: &str, account: &str, book: &str) -> Option<&'static str> {
         let Some(p) = self.find_person(uid) else { return Some("no such contact") };
@@ -86,6 +125,10 @@ impl Session {
         if from.account == account && !is_local_book(&from.book) && !is_local_book(book) {
             return self.move_contact_within(&account, uid, book);
         }
+        // Into the other book: made there at the next sync (a uid of its own in another account,
+        // where it mustn't meet the one it came from).
+        let new_uid = if from.account == account { uid.to_string() } else { self.new_uid() };
+        let remote = !is_local_book(book);
         let src = self.pim_mut(&from.account);
         let stored: Vec<StoredCard> = src.cards.iter().filter(|c| c.card.uid == uid).cloned().collect();
         let Some(first) = stored.first().cloned() else { return Err(CmdError::Params(format!("no contact `{uid}`"))) };
@@ -95,18 +138,21 @@ impl Session {
         for c in &stored {
             if !c.href.is_empty() {
                 src_remote = true;
-                src.deleted.push(Tombstone { href: c.href.clone(), etag: c.etag.clone(), ..Default::default() });
+                let was = Tombstone { href: c.href.clone(), etag: c.etag.clone(), ..Default::default() };
+                // To another account's server, made there by another sync: the original goes only
+                // once the copy is made (deleted first, a copy refused there was the contact lost).
+                if from.account != account && remote {
+                    hold_move_out(&mut src.moves_out, CardMoveOut { was, to: account.clone(), uid: new_uid.clone() });
+                } else {
+                    src.deleted.push(was);
+                }
             } else if !is_local_book(&c.book) && from.account != account {
                 deleting::hold_other(&mut src.held, HeldKind::Card, uid);
             }
         }
         src.cards.retain(|c| c.card.uid != uid);
-        // Into the other book: made there at the next sync (a uid of its own in another account,
-        // where it mustn't meet the one it came from).
-        let new_uid = if from.account == account { uid.to_string() } else { self.new_uid() };
         let mut card = first.card.clone();
         card.uid.clone_from(&new_uid);
-        let remote = !is_local_book(book);
         let dst_on_card = self.book_server(&account) == Some(BookServer::Exchange) && remote;
         card.flag = if dst_on_card { flag.clone() } else { None };
         let dst = self.pim_mut(&account);

@@ -21,7 +21,7 @@ pub mod task_lists;
 pub mod tasks;
 pub mod teams;
 
-pub use books::{BOOK_NAME_CHARS, BookChange, BookDeleting, CardBase, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
+pub use books::{BOOK_NAME_CHARS, BookChange, BookDeleting, CardBase, CardMoveOut, LOCAL_BOOK, MAX_BOOK_CHANGES, MAX_MOVES_OUT, is_local_book};
 pub use notes::{NOTE_COLORS, NOTE_MAX_SIDE, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, NOTE_YELLOW, Note, StoredNote, note_side};
 pub use others::{
     MAX_OTHERS_TASKS, MAX_SHARED_FOLDERS, shared_book_id, shared_book_owner, shared_calendar_id, shared_calendar_owner, shared_tasks_id,
@@ -353,6 +353,9 @@ pub struct Pim {
     /// them ([`CardBase`]): the next sync writes only what changed since, where it now goes.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub card_bases: BTreeMap<String, CardBase>,
+    /// Contacts moved from here to another account, their original deleted once the copy is made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves_out: Vec<CardMoveOut>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deleted: Vec<Tombstone>,
     /// Appointments, tasks, notes and contacts deleted here that the server hadn't stored yet as
