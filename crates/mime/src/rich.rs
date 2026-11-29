@@ -27,6 +27,10 @@ pub const SIGNATURE: char = '\u{E005}';
 pub const SIZES: [u8; 12] = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 /// The size text has unless set.
 pub const DEFAULT_SIZE: u8 = 11;
+/// A size text can be written in: one of [`SIZES`], else `None`.
+pub fn font_size(size: Option<u8>) -> Option<u8> {
+    size.filter(|z| SIZES.contains(z))
+}
 /// Most indent steps.
 const MAX_INDENT: u8 = 8;
 /// The light grey code is on, pasted from Markdown (inline and in blocks): a highlight, sent as
@@ -358,8 +362,8 @@ fn keep_spaces(escaped: &str, after_space: &mut bool) -> String {
     out
 }
 
-/// One paragraph's runs as HTML.
-fn para_html(line: &str, start: usize, styles: &Styles) -> String {
+/// One paragraph's runs as HTML, in a message whose text is `base` points where none is set.
+fn para_html(line: &str, start: usize, styles: &Styles, base: u8) -> String {
     let mut out = String::new();
     let chars: Vec<char> = line.chars().collect();
     let mut i = 0;
@@ -404,7 +408,7 @@ fn para_html(line: &str, start: usize, styles: &Styles) -> String {
         {
             css.push(format!("font-family:'{}',sans-serif", f.trim()));
         }
-        if let Some(sz) = st.size.filter(|s| *s != DEFAULT_SIZE) {
+        if let Some(sz) = st.size.filter(|s| *s != base) {
             css.push(format!("font-size:{sz}pt"));
         }
         if let Some(c) = st.color {
@@ -443,9 +447,16 @@ fn para_css(p: &Para) -> String {
 /// The message as HTML: a `<div>` per paragraph (as Outlook writes them), lists grouped, rules
 /// as `<hr>`, pictures by `cid:`.
 pub fn to_html(text: &str, styles: &Styles) -> String {
+    to_html_in(text, styles, None)
+}
+
+/// [`to_html`], its text in `size` points where none is set on it (issue #267: the size chosen
+/// for new messages), else in Quatrelle's own.
+pub fn to_html_in(text: &str, styles: &Styles, size: Option<u8>) -> String {
+    let base = font_size(size).unwrap_or(DEFAULT_SIZE);
     let mut st = styles.clone();
     st.fit(text);
-    let mut out = format!("<div style=\"font-family: Aptos, Calibri, 'Segoe UI', Arial, sans-serif; font-size: {DEFAULT_SIZE}pt\">\n");
+    let mut out = format!("<div style=\"font-family: Aptos, Calibri, 'Segoe UI', Arial, sans-serif; font-size: {base}pt\">\n");
     let mut open: Option<(List, u8)> = None;
     for (n, (line, start)) in paragraphs(text).into_iter().enumerate() {
         let p = st.para(n);
@@ -460,7 +471,7 @@ pub fn to_html(text: &str, styles: &Styles) -> String {
                 open = want;
             }
         }
-        let body = para_html(line, start, &st);
+        let body = para_html(line, start, &st, base);
         if p.rule {
             out.push_str("<hr style=\"border:none; border-top:1px solid #e1e1e1; margin:0.5em 0\">\n");
         } else if open.is_some() {

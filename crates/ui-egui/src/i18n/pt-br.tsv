@@ -2571,3 +2571,51 @@ presence	Offline	Offline
 	Ask the language model set in Options to translate this message into the interface's language	Pedir ao modelo de linguagem definido em Opções para traduzir esta mensagem para o idioma da interface
 	Ask the language model set in Options to translate this message	Pedir ao modelo de linguagem das Opções para traduzir esta mensagem
 	Ask the language model set in Options to translate it into the interface's language	Pedir ao modelo de linguagem das Opções para traduzi-lo para o idioma da interface
+	Create event	Criar evento
+	Create task	Criar tarefa
+	Attach messages	Anexar mensagens
+	Attach 1 message	Anexar 1 mensagem
+	Attach {n} messages	Anexar {n} mensagens
+	Text size	Tamanho do texto
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Tudo na janela, maior ou menor. Ctrl e + ou − também o mudam, e Ctrl+0 o restaura.
+	Text size: {percent}%	Tamanho do texto: {percent}%
+	Font size for new messages	Tamanho da fonte para novas mensagens
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Novas mensagens, respostas e encaminhamentos são escritos neste tamanho. O texto em que você define um tamanho mantém o dele.
+	Show the message in its folder	Mostrar a mensagem na pasta dela
+	Mailing list (List-Id) contains	A lista de e-mails (List-Id) contém
+	is from the list “{text}”	for da lista “{text}”
+	Buttons on a message in the list	Botões em uma mensagem da lista
+	Shown when the pointer is over a message, up to {n}.	Aparecem com o ponteiro sobre uma mensagem, até {n}.
+	Mark read or unread	Marcar como lida ou não lida
+	Choose a date…	Escolher uma data…
+	Pick a time in the future.	Escolha um horário futuro.
+	Invitation: {summary}	Convite: {summary}
+	Updated: {summary}	Atualizado: {summary}
+	Cancelled: {summary}	Cancelado: {summary}
+	Cancelled: {summary} ({when})	Cancelado: {summary} ({when})
+	{summary} has been cancelled.	{summary} foi cancelado.
+	{summary} on {when} has been cancelled.	{summary} em {when} foi cancelado.
+	When: {when}	Quando: {when}
+	Where: {place}	Onde: {place}
+	Fwd: {summary}	ENC: {summary}
+	{who} forwarded you this meeting, organized by {organizer}.	{who} encaminhou esta reunião para você. A reunião é organizada por {organizer}.
+	{who} asked you to go to this meeting in their place. It's organized by {organizer}.	{who} pediu que você vá a esta reunião em seu lugar. A reunião é organizada por {organizer}.
+	Accepted: {summary}	Aceito: {summary}
+	Tentative: {summary}	Provisório: {summary}
+	Declined: {summary}	Recusado: {summary}
+	Delegated: {summary}	Delegado: {summary}
+	{who} accepted the invitation to {summary}.	{who} aceitou o convite para {summary}.
+	{who} tentatively accepted the invitation to {summary}.	{who} aceitou provisoriamente o convite para {summary}.
+	{who} declined the invitation to {summary}.	{who} recusou o convite para {summary}.
+	{who} asked {delegate} to go to {summary} in their place.	{who} pediu a {delegate} que vá a {summary} em seu lugar.
+	New time proposed: {summary}	Novo horário proposto: {summary}
+	{who} proposes a new time for {summary}: {when}.	{who} propõe um novo horário para {summary}: {when}.
+	New time declined: {summary}	Novo horário recusado: {summary}
+	The proposed new time for {summary} was declined. The meeting stays as it was.	O novo horário proposto para {summary} foi recusado. A reunião continua como estava.
+	Cancel meeting	Cancelar reunião
+	Cancel this occurrence	Cancelar esta ocorrência
+	Send cancellation	Enviar cancelamento
+	Delete without sending	Excluir sem enviar
+	Message to your guests	Mensagem aos participantes
+	Your guests are sent a cancellation. Add a message to them, if you like.	Os participantes recebem um cancelamento. Se quiser, adicione uma mensagem para eles.
+	A table, as it will be sent. Backspace after it takes it out.	Uma tabela, como será enviada. Backspace logo depois a remove.

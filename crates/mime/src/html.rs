@@ -6,6 +6,7 @@
 use super::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 
+mod clipboard;
 mod deep;
 pub(crate) use deep::{attributes, tag_end, tags, void};
 mod entities;
@@ -14,6 +15,7 @@ mod footers;
 pub(crate) use footers::footers_last;
 pub(crate) mod links;
 mod markdown;
+pub use clipboard::windows_clipboard_html;
 pub use markdown::{MARKDOWN_HTML_MAX, MARKDOWN_MAX, code_block_markdown, looks_like_markdown, markdown_html, pasted_markdown, read_markdown};
 mod pairs;
 pub(crate) mod pictures;
@@ -463,15 +465,26 @@ fn html_to_rich_at(html: &str, width: usize, keep_box_lines: bool) -> RichText {
             && let Some(first) = spans.iter_mut().find(|s| !s.text.is_empty())
         {
             let marks = "#".repeat(usize::from(title));
-            let rest = first.text.trim_start().strip_prefix(marks.as_str()).filter(|r| r.is_empty() || r.starts_with(' '));
+            // In a quote, after its `> `.
+            let trimmed = first.text.trim_start();
+            let lead = first.text.len() - trimmed.trim_start_matches(['>', ' ']).len();
+            let body = first.text.get(lead..).unwrap_or("");
+            let rest = body.strip_prefix(marks.as_str()).filter(|r| r.is_empty() || r.starts_with(' '));
             if let Some(rest) = rest {
-                first.text = rest.trim_start().to_string();
+                let prefix = first.text.get(..lead).unwrap_or("");
+                first.text = format!("{prefix}{}", rest.trim_start());
                 level = title;
                 more_of_title = true;
             }
         }
         title = level;
         if more_of_title && spans.iter().all(|s| s.text.trim().is_empty() && s.image.is_none()) {
+            // The heading's empty line (`<br><br>` in an `<h3>`): blank, its level kept for the
+            // next — where it showed the heading's marks, `###` (issue #271).
+            blank += 1;
+            if blank <= 1 && !out.is_empty() {
+                out.push(Vec::new());
+            }
             continue;
         }
         if level > 0 {
@@ -518,6 +531,15 @@ fn html_to_rich_at(html: &str, width: usize, keep_box_lines: bool) -> RichText {
             spans.retain(|s| s.image.is_some() || !s.text.trim().is_empty());
         }
         if spans.is_empty() && only_marks {
+            // A heading's empty line carries its marks alone: blank, its level kept for the
+            // next, where it showed `###` (issue #271) — not dropped like a sized paragraph's.
+            if level > 0 {
+                blank += 1;
+                if blank <= 1 && !out.is_empty() {
+                    out.push(Vec::new());
+                }
+                title = level;
+            }
             continue;
         }
         if spans.is_empty() {

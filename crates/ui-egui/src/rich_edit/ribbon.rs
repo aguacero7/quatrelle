@@ -273,9 +273,11 @@ fn font(ui: &mut Ui, t: Tokens, ed: &Editor, c: &Compose, sel: &Range<usize>, op
                         }
                     }
                 });
-                egui::ComboBox::from_id_salt(("font-size", c.id)).width(48.0).selected_text(cur.size().to_string()).show_ui(ui, |ui| {
+                // Text with no size of its own is in the message's (issue #267).
+                let shown = cur.size.unwrap_or(c.base_size());
+                egui::ComboBox::from_id_salt(("font-size", c.id)).width(48.0).selected_text(shown.to_string()).show_ui(ui, |ui| {
                     for z in rich::SIZES {
-                        if ui.selectable_label(cur.size() == z, z.to_string()).clicked() {
+                        if ui.selectable_label(shown == z, z.to_string()).clicked() {
                             ops.push(Op::Size(z));
                         }
                     }

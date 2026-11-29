@@ -546,6 +546,7 @@ fn condition_test(c: &Condition) -> Option<String> {
         Condition::To(t) => format!("header :contains [\"to\", \"cc\"] {}", text(t)?),
         Condition::Subject(t) => format!("header :contains \"subject\" {}", text(t)?),
         Condition::AnyText(t) => format!("header :contains [\"subject\", \"from\", \"to\", \"cc\"] {}", text(t)?),
+        Condition::ListId(t) => format!("header :contains \"list-id\" {}", text(t)?),
         Condition::HasAttachment | Condition::Bulk => return None,
         // A list of values, any of which matches (`header :contains "from" ["a", "b"]`).
         Condition::FromAny(v) => format!("header :contains \"from\" {}", list(v)?),

@@ -18,6 +18,7 @@ use crate::theme::{self, Tokens};
 use crate::{Action, widgets};
 
 mod attendees;
+mod cancelling;
 mod contact;
 mod event;
 pub(crate) mod files;
@@ -26,6 +27,7 @@ pub(crate) mod pickers;
 pub(crate) mod recurrence;
 pub(crate) mod rooms;
 pub(crate) mod scheduling;
+mod snooze;
 pub(crate) mod teams_meeting;
 #[cfg(test)]
 mod tests;
@@ -33,6 +35,7 @@ pub(crate) mod webex;
 pub(crate) mod webex_rooms;
 
 pub use attendees::{AttendeesUi, Line, line_button_id};
+pub use cancelling::{CancelForm, cancel};
 pub use contact::{ContactForm, contact};
 pub(crate) use event::TeamsPrompt;
 pub use event::{EventForm, event};
@@ -41,6 +44,7 @@ pub use meeting::meeting;
 pub(crate) use meeting::{prepare, show_as_label};
 pub use rooms::RoomFinderUi;
 pub use scheduling::SchedDrag;
+pub use snooze::{SnoozeForm, snooze};
 
 /// A new event's reminder (Outlook's default for appointments).
 pub const DEFAULT_REMINDER: i64 = 15;
@@ -298,6 +302,15 @@ impl Dialog {
             }
         }
         f.guests = quatrelle_engine::model::addr::format_list(&guests);
+        f.description = p.text.chars().take(4000).collect();
+        Dialog::Event(Box::new(f))
+    }
+
+    /// An event from a message, inviting no one (Reply with meeting invites the people on it):
+    /// its subject the event's, its text the notes, as Outlook's message made into an appointment.
+    pub fn event_from(s: &Session, p: &quatrelle_engine::mime::Parsed) -> Dialog {
+        let mut f = EventForm::new(s, None);
+        f.summary = p.subject.clone();
         f.description = p.text.chars().take(4000).collect();
         Dialog::Event(Box::new(f))
     }

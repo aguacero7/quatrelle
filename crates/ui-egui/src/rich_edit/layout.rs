@@ -12,8 +12,8 @@ const DARK_CODE_SHADE: [u8; 3] = [0x37, 0x3A, 0x40];
 
 /// A look as text formatting (the person's colours adjusted to stay readable on the page), in
 /// its typeface when that's loaded (`typefaces`), the usual font otherwise.
-pub(super) fn format(s: &Style, t: &Tokens, typefaces: &BTreeSet<String>) -> TextFormat {
-    let px = f32::from(s.size()) * PX;
+pub(super) fn format(s: &Style, base: u8, t: &Tokens, typefaces: &BTreeSet<String>) -> TextFormat {
+    let px = f32::from(s.size.unwrap_or(base)) * PX;
     let font = if s.mono {
         FontId::monospace(px * 0.92)
     } else if let Some(family) = s.font.as_deref().and_then(|name| crate::look::typefaces::family(typefaces, name, s.bold)) {
@@ -79,6 +79,44 @@ pub(super) fn shown_size(size: Option<Vec2>, wrap: f32) -> Vec2 {
     vec2(size.x * scale, (size.y * scale).max(8.0))
 }
 
+/// A table pasted into the text, drawn in its place (issue #268): the characters its text
+/// stands for, which table it is in [`Compose::tables`](quatrelle_engine::Compose::tables), its
+/// code's stamp (its size as last drawn is kept by it), and its size as last drawn. Its letters
+/// are laid out too small to see; its last line is as tall as it's drawn, with that much room
+/// before it (the cursor after it is that tall, at its right, as after a picture).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct TableCard {
+    /// Which of the message's tables it is.
+    pub index: usize,
+    /// Its code's stamp, keeping its size as last drawn apart from another table's.
+    pub stamp: u64,
+    /// The characters it stands for.
+    pub range: std::ops::Range<usize>,
+    /// Its size as last drawn.
+    pub size: Option<Vec2>,
+}
+
+impl TableCard {
+    /// The character its last line starts at (its range's end, the line break after it or the
+    /// text's end).
+    pub fn last_line(&self, text: &str) -> usize {
+        self.range.end.min(text.chars().count())
+    }
+
+    /// The stamp of a table's code (what keeps its drawn size apart from another's).
+    pub fn stamp(code: &str) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        code.hash(&mut h);
+        h.finish()
+    }
+}
+
+/// Letters that take (next to) no room and aren't seen: a table card's text. `height`: its line's.
+fn hidden_format(height: f32) -> TextFormat {
+    TextFormat { font_id: theme::regular(1.0), line_height: Some(height), color: Color32::TRANSPARENT, ..Default::default() }
+}
+
 /// Each picture's room ([`shown_size`]); one not in `sizes` gets [`UNKNOWN_PICTURE`]'s (`""`
 /// in the map).
 pub(super) fn rooms(ui: &Ui, sizes: &HashMap<String, Vec2>, wrap: f32) -> HashMap<String, Room> {
@@ -114,8 +152,15 @@ pub(super) fn job(
     check: &Check,
     typefaces: &BTreeSet<String>,
     rooms: &HashMap<String, Room>,
+    base: u8,
+    cards: &[TableCard],
 ) -> LayoutJob {
     let unknown = rooms.get("").copied().unwrap_or(Room { height: PICTURE_PX, gap: PICTURE_PX });
+    // A table card's letter at `at`: how tall its line is, and the room before it (its last
+    // line's start). Cards are laid out as they come, in order.
+    let cards: Vec<(&TableCard, usize)> = if plain { Vec::new() } else { cards.iter().map(|c| (c, c.last_line(text))).collect() };
+    let card_at = |at: usize| cards.iter().find(|(c, _)| c.range.contains(&at));
+    let card_edge = |at: usize| cards.iter().any(|(c, last)| at == c.range.start || at == c.range.end || at == *last || at == *last + 1);
     let mut job = LayoutJob::default();
     job.wrap.max_width = wrap;
     // Where a paragraph goes is decided here (`layout_aligned`), against the editor's width;
@@ -125,7 +170,7 @@ pub(super) fn job(
     let mut i = 0usize;
     for (n, line) in text.split('\n').enumerate() {
         if n > 0 {
-            let f = if plain { plain_fmt.clone() } else { format(&st.style(i.saturating_sub(1)), t, typefaces) };
+            let f = if plain { plain_fmt.clone() } else { format(&st.style(i.saturating_sub(1)), base, t, typefaces) };
             job.append("\n", 0.0, f);
             i += 1;
         }
@@ -139,7 +184,7 @@ pub(super) fn job(
             // A picture, or a signature written in HTML, on a run of its own.
             let stands = |ch: &char| *ch == PICTURE || *ch == rich::SIGNATURE;
             let pic = chars.get(k).is_some_and(|(_, ch)| stands(ch)) || chars.get(k + 1).is_some_and(|(_, ch)| stands(ch));
-            if k + 1 == chars.len() || cur != next || pic {
+            if k + 1 == chars.len() || cur != next || pic || card_edge(i + k) || card_edge(i + k + 1) {
                 let from = chars.get(run_start).map_or(line.len(), |(b, _)| *b);
                 let to = chars.get(k + 1).map_or(line.len(), |(b, _)| *b);
                 let piece = line.get(from..to).unwrap_or("");
@@ -151,10 +196,17 @@ pub(super) fn job(
                     st.style(i + run_start).picture
                 };
                 let room = cid.as_ref().map(|c| rooms.get(c).copied().unwrap_or(unknown));
-                let f = match room {
-                    Some(r) => picture_format(r.height),
-                    None if plain => plain_fmt.clone(),
-                    None => format(&st.style(i + run_start), t, typefaces),
+                let card = card_at(i + run_start);
+                let f = match (room, card) {
+                    (Some(r), _) => picture_format(r.height),
+                    (None, Some((c, last))) => {
+                        // A table card's letters: too small to see, and its last line as tall as
+                        // the table drawn in its place.
+                        let at = i + run_start;
+                        hidden_format(if at >= *last { c.size.map_or(0.5, |s| s.y + 4.0) } else { 0.5 })
+                    }
+                    (None, None) if plain => plain_fmt.clone(),
+                    (None, None) => format(&st.style(i + run_start), base, t, typefaces),
                 };
                 job.append(piece, lead, f);
                 lead = 0.0;
@@ -162,11 +214,18 @@ pub(super) fn job(
                 if let Some(r) = room {
                     job.append("", r.gap, picture_format(r.height));
                 }
+                // A table card's room, at its last line's start: what's drawn is that wide.
+                if let Some((c, last)) = card
+                    && i + run_start == *last
+                {
+                    let wide = if wrap.is_finite() { c.size.map_or(0.0, |s| s.x).min((wrap - 40.0).max(0.0)) } else { c.size.map_or(0.0, |s| s.x) };
+                    job.append("", wide.max(0.0), hidden_format(0.5));
+                }
                 run_start = k + 1;
             }
         }
         if chars.is_empty() && lead > 0.0 {
-            let f = if plain { plain_fmt.clone() } else { format(&st.style(i), t, typefaces) };
+            let f = if plain { plain_fmt.clone() } else { format(&st.style(i), base, t, typefaces) };
             job.append("", lead, f);
         }
         i += chars.len();
@@ -219,8 +278,10 @@ pub(super) fn layout(
     wrap: f32,
     check: &Check,
     pictures: &HashMap<String, Vec2>,
+    base: u8,
+    cards: &[TableCard],
 ) -> Arc<Galley> {
-    indent_empty_rows(layout_aligned(ui, text, st, plain, t, wrap, check, pictures), st, plain)
+    indent_empty_rows(layout_aligned(ui, text, st, plain, t, wrap, check, pictures, base, cards), st, plain)
 }
 
 /// The text laid out, each row of a centred or right-aligned paragraph moved over by what's
@@ -234,10 +295,12 @@ pub(super) fn layout_aligned(
     wrap: f32,
     check: &Check,
     pictures: &HashMap<String, Vec2>,
+    base: u8,
+    cards: &[TableCard],
 ) -> Arc<Galley> {
     let typefaces = crate::look::typefaces::loaded(ui.ctx());
     let rooms = rooms(ui, pictures, wrap);
-    let first = ui.painter().layout_job(job(text, st, plain, t, wrap, check, &typefaces, &rooms));
+    let first = ui.painter().layout_job(job(text, st, plain, t, wrap, check, &typefaces, &rooms, base, cards));
     // A right-to-left paragraph left as it was sits against the right edge, in plain text too
     // (which has no alignment of its own).
     let lines: Vec<&str> = text.split('\n').collect();

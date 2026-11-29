@@ -15,6 +15,7 @@ mod gone;
 mod guests;
 mod huge_times;
 mod kept_files;
+mod mail_words;
 mod odd_uids;
 mod online;
 mod reminders;
@@ -381,7 +382,7 @@ fn exchange_tells_the_guests_itself_and_mail_tells_them_once() {
         let mut v: Vec<(String, u32)> = folder
             .messages
             .iter()
-            .filter(|m| m.subject == "Invitation: Trailer review")
+            .filter(|m| ["Invitation: Trailer review", "Updated: Trailer review"].contains(&m.subject.as_str()))
             .filter_map(|m| s.message_calendar(&m.key))
             .map(|c| (c.method.unwrap_or_default(), c.events.first().map_or(0, |e| e.sequence)))
             .collect();

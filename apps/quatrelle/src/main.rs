@@ -68,7 +68,7 @@ mod windows_manifest;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod xdnd;
 
-use desktop::{Desktop, drag_out, read_clipboard, system_fonts};
+use desktop::{Desktop, drag_out, system_fonts};
 use desktop::{appearance, keychain::Keychain, opening};
 
 struct PoolBackend(Pool);
@@ -325,7 +325,7 @@ fn main() -> eframe::Result {
     let cmd_args = args.clone();
     let sample = args.iter().any(|a| a == "--sample");
     // Text pasted from Outlook, Word or a web page keeps its look.
-    quatrelle_ui_egui::set_clipboard_html(|| read_clipboard(|c| c.get().html().ok()).filter(|h| !h.trim().is_empty()));
+    quatrelle_ui_egui::set_clipboard_html(desktop::clipboard_html);
     // And text copied from a message keeps its look for Outlook or Word to paste.
     quatrelle_ui_egui::set_clipboard_html_writer(|html, text| {
         if let Ok(mut c) = arboard::Clipboard::new() {
@@ -339,6 +339,9 @@ fn main() -> eframe::Result {
     let chosen = sample || args.iter().any(|a| a == "--data") || quatrelle_engine::store::env_data_dir().is_some();
     // Portable (issue #4): `portable.txt` beside the app keeps everything in QuatrelleData there.
     let portable = if chosen { portable::Portable::default() } else { portable::current().clone() };
+    // A notification clicked comes back to this Quatrelle (issue #273).
+    #[cfg(windows)]
+    toast::claim(portable.dir.is_some());
     let base = (!chosen && portable.dir.is_none()).then(location::base_root).flatten();
     let data = args
         .iter()
@@ -435,7 +438,8 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     let mut options = match main_place {
-        Some(p) => eframe::NativeOptions { viewport: p.apply(options.viewport), ..options },
+        // Opened before the text size is set: at the interface's own.
+        Some(p) => eframe::NativeOptions { viewport: p.apply(options.viewport, 1.0), ..options },
         None => options,
     };
     // Quatrelle's top bar is the window's title bar, unless File › Options asked for the system's
@@ -584,6 +588,8 @@ fn run(
                     style,
                     #[cfg(windows)]
                     portable: app_portable,
+                    // A notification clicked wakes the window, at the message it named.
+                    clicks: desktop::notified::Clicks::waking(&cc.egui_ctx),
                     updater: updater.clone(),
                     // File dialogs above the window, and modal to it where the system allows.
                     files: desktop::file_dialogs::FileDialogs::over(cc),

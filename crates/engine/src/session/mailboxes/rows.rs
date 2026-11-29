@@ -4,6 +4,7 @@
 //! The session: the rows the message list shows (date headings or groups, conversations,
 //! pinned mail first), built with the list and kept ([`Session::rows`]).
 
+pub mod row_buttons;
 use super::nav::NO_ROW;
 use super::*;
 

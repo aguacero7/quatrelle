@@ -23,6 +23,7 @@ pub(crate) mod file_dialogs;
 pub(crate) mod keychain;
 mod lanes;
 pub(crate) mod memory;
+pub(crate) use tray::notified;
 pub(crate) mod opening;
 mod printing;
 pub(crate) mod profiles;
@@ -58,6 +59,8 @@ pub(crate) struct Desktop {
     /// threads that wait on them for the window to take; and the window's waker, so it draws
     /// (and answers) as soon as one comes.
     pub(crate) reminder_answers: Arc<std::sync::Mutex<Vec<(String, ReminderAction)>>>,
+    /// A notification clicked, for the window's next frame (issue #273).
+    pub(crate) clicks: notified::Clicks,
     #[cfg(all(unix, not(target_os = "macos")))]
     pub(crate) waker: Option<Arc<dyn Fn() + Send + Sync>>,
     /// The reminder notifications up, by reminder: taken back when the reminder is answered
@@ -502,9 +505,11 @@ impl Services for Desktop {
     fn open_app_window(&mut self, program: &str, profile: Option<&str>, url: &str) -> Result<(), String> {
         browsers::launch(Path::new(program), profile, url)
     }
-    fn notify_mail(&mut self, title: &str, body: &str) {
+    fn notify_mail(&mut self, title: &str, body: &str, opens: Option<quatrelle_engine::model::MessageKey>) {
         #[cfg(all(unix, not(target_os = "macos")))]
         {
+            // A click here only raises the window (the desktop's own doing): no message to open.
+            let _ = &opens;
             let (title, body) = (title.to_string(), shown_as_text(body));
             let notes = self.mail_notes.clone();
             off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
@@ -522,7 +527,7 @@ impl Services for Desktop {
             });
         }
         #[cfg(not(all(unix, not(target_os = "macos"))))]
-        self.notify(title, body);
+        self.notify_about(title, body, opens);
     }
     fn withdraw_mail(&mut self) {
         #[cfg(all(unix, not(target_os = "macos")))]
@@ -538,9 +543,16 @@ impl Services for Desktop {
         }
     }
     fn notify(&mut self, title: &str, body: &str) {
+        self.notify_about(title, body, None);
+    }
+    fn notify_about(&mut self, title: &str, body: &str, opens: Option<quatrelle_engine::model::MessageKey>) {
         let (title, body) = (title.to_string(), shown_as_text(body));
         #[cfg(windows)]
         let portable = self.portable;
+        #[cfg(windows)]
+        let clicks = self.clicks.clone();
+        #[cfg(not(windows))]
+        let _ = &opens;
         // Off the UI thread: the notification service can be slow, or missing.
         off_thread(std::thread::Builder::new().name("notify".into()), "notification", move || {
             let mut n = notify_rust::Notification::new();
@@ -551,10 +563,28 @@ impl Services for Desktop {
             if (!portable && toast::registered()) || (portable && toast::installed()) {
                 n.app_id(toast::APP_ID);
             }
-            if let Err(e) = n.show() {
-                log::warn!("notification: {e}");
+            match n.show() {
+                // Clicked on Windows, Quatrelle comes forward at the message (issue #273): the
+                // toast tells this thread, which waits for that or the toast going away.
+                #[cfg(windows)]
+                Ok(shown) => {
+                    let _ = shown.wait_for_response(|r: &notify_rust::NotificationResponse| {
+                        if matches!(r, notify_rust::NotificationResponse::Default | notify_rust::NotificationResponse::Action(_)) {
+                            log::info!("notification clicked");
+                            clicks.clicked(opens);
+                        } else {
+                            log::info!("notification gone unclicked: {r:?}");
+                        }
+                    });
+                }
+                #[cfg(not(windows))]
+                Ok(_) => {}
+                Err(e) => log::warn!("notification: {e}"),
             }
         });
+    }
+    fn notification_clicked(&mut self) -> Option<Option<quatrelle_engine::model::MessageKey>> {
+        self.clicks.take()
     }
     /// A reminder on the desktop. On Linux (and the BSDs) it's one that stays until answered,
     /// sounding the alarm, with Snooze and Dismiss buttons and a click that brings the window
@@ -800,6 +830,25 @@ pub(crate) fn read_clipboard<T: Send + 'static>(read: fn(&mut arboard::Clipboard
 #[cfg(not(all(unix, not(target_os = "macos"))))]
 pub(crate) fn read_clipboard<T>(read: fn(&mut arboard::Clipboard) -> Option<T>) -> Option<T> {
     read(&mut arboard::Clipboard::new().ok()?)
+}
+
+/// HTML on the clipboard: what was copied with its look (`None`: none, or nothing in it).
+pub(crate) fn clipboard_html() -> Option<String> {
+    #[cfg(windows)]
+    let html = windows_html();
+    #[cfg(not(windows))]
+    let html = read_clipboard(|c| c.get().html().ok());
+    html.filter(|h| !h.trim().is_empty())
+}
+
+/// Windows' "HTML Format" as the program that copied wrote it, read
+/// ([`quatrelle_engine::mime::windows_clipboard_html`]) for what was copied: arboard reads its
+/// fragment alone, and cells copied in Excel lost the table they're in (issue #268).
+#[cfg(windows)]
+fn windows_html() -> Option<String> {
+    let format = clipboard_win::register_format("HTML Format")?;
+    let raw: Vec<u8> = clipboard_win::get_clipboard(clipboard_win::formats::RawData(format.get())).ok()?;
+    quatrelle_engine::mime::windows_clipboard_html(&raw)
 }
 
 #[cfg(test)]

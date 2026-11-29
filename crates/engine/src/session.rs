@@ -51,7 +51,8 @@ use listing::{Preview, arranged, flag_rank, person, size_group};
 pub(crate) use mailboxes::none_offered;
 pub use mailboxes::{
     ARCHIVE_READ_ONLY, CompactPhase, Compacted, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, FolderSizes, INDEX_MAX, MAX_SHOWN_MEMBERS,
-    MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, RecoverBlock, Recovered, Recovering, Sizes, Source, Suggestion, directory_people, fill_name,
+    MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, ROW_ACTIONS_MAX, RecoverBlock, Recovered, Recovering, RowAction, Sizes, Source, Suggestion,
+    directory_people, fill_name,
 };
 use mailboxes::{Contacts, bare_name, directory_key};
 pub use opening::SenderMarks;
@@ -64,8 +65,9 @@ pub use opening::{
 };
 pub use organize::{RulesScope, junk, quick_steps, search_folders};
 pub use prefs::{
-    CtrlEnter, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane, ReadingPane, SenderAddresses,
-    TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WebexRoom, is_profile_dir,
+    CtrlEnter, ListLayout, MEETINGS_PROFILE, NORMAL_TEXT, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane, ReadingPane,
+    SenderAddresses, TEXT_SIZE_RANGE, TEXT_SIZES, TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX,
+    WebexRoom, is_profile_dir, text_size_step,
 };
 use searching::SearchIndex;
 pub use searching::{IndexWork, SearchClock, SearchScope, ServerSearch};
@@ -439,6 +441,8 @@ pub struct Session {
     pub foreign_rules: Vec<quatrelle_model::organize::ForeignRule>,
     /// Snoozed messages and when they come back (`snoozes.json`).
     pub snoozes: Vec<quatrelle_model::organize::Snooze>,
+    /// What the meeting mail Quatrelle writes says, in the window's language (issue #235).
+    pub mail_words: invite::MailWords,
     /// The Other tab of a Focused/Other Inbox is showing.
     pub focus_other: bool,
     /// Pictures from the web, by address: downloaded only after the user asked.
@@ -662,6 +666,7 @@ impl Session {
             rules: Vec::new(),
             foreign_rules: Vec::new(),
             snoozes: Vec::new(),
+            mail_words: invite::MailWords::default(),
             focus_other: false,
             pictures: HashMap::new(),
             pictures_for: BTreeSet::new(),

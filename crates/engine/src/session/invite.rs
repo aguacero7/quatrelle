@@ -16,6 +16,9 @@ use quatrelle_model::pim::{LOCAL, Pim, StoredEvent, Tombstone, same_meeting};
 use super::*;
 
 mod tidy;
+mod words;
+
+pub use words::MailWords;
 
 /// The most occurrences one message can take out of a series.
 const MAX_EXDATES: usize = 1000;
@@ -552,19 +555,25 @@ impl Session {
         // No alarm in a REPLY (RFC 5546). Cutting an alarm at its first line left an
         // `END:VALARM` never begun; this takes it whole.
         ical::set_reminder(&mut reply, None);
-        let word = match stat {
-            "ACCEPTED" => "Accepted",
-            "TENTATIVE" => "Tentative",
-            _ => "Declined",
+        // In the window's language (issue #235).
+        let w = &self.mail_words;
+        let (head, said) = match stat {
+            "ACCEPTED" => (&w.accepted, &w.accepted_body),
+            "TENTATIVE" => (&w.tentative, &w.tentative_body),
+            _ => (&w.declined, &w.declined_body),
         };
         let who = if me.0.is_empty() { me.1.clone() } else { me.0.clone() };
-        let body = format!("{who} {} the invitation to {}.", word.to_ascii_lowercase(), event.summary);
+        let summary = event.summary.as_str();
+        let body = MailWords::fill(said, &[("who", &who), ("summary", summary)]);
         let to = vec![EmailAddress::new(organizer.name.clone(), organizer.email.clone())];
-        self.send_itip(account, to, "REPLY", &[reply], &format!("{word}: {}", event.summary), &body)
+        let subject = MailWords::fill(head, &[("summary", summary)]);
+        self.send_itip(account, to, "REPLY", &[reply], &subject, &body)
     }
 
-    /// Invite the guests of one of the user's events (or tell them of a change: `REQUEST`, or
-    /// that it's off: `CANCEL`).
+    /// Invite the guests of one of the user's events (`REQUEST`), tell them of a change
+    /// (`UPDATE`, sent as a `REQUEST` that says it's an update), or that it's off (`CANCEL`, with
+    /// the user's own words when they gave some: the event's notes then). In the window's
+    /// language (issue #235).
     pub fn send_invitations(&mut self, event: &CalEvent, account: &str, method: &str) -> Result<usize, CmdError> {
         let me = self.account(account).map(|a| a.config.email.to_ascii_lowercase()).unwrap_or_default();
         let to: Vec<EmailAddress> = event
@@ -577,13 +586,31 @@ impl Session {
             return Ok(0);
         }
         let mut e = event.clone();
+        let update = method == "UPDATE";
+        let method = if update { "REQUEST" } else { method };
+        let w = &self.mail_words;
+        let summary = event.summary.as_str();
         let (subject, body) = if method == "CANCEL" {
             e.status = "CANCELLED".into();
-            (format!("Cancelled: {}", event.summary), format!("{} has been cancelled.", event.summary))
+            let when = w.time(event.start, &self.clock);
+            let (subject, mut body) = if event.recurrence_id.is_some() {
+                // One occurrence of a series: which one, or it read as the whole series called off.
+                let v = [("summary", summary), ("when", when.as_str())];
+                (MailWords::fill(&w.cancelled_on, &v), MailWords::fill(&w.cancelled_on_body, &v))
+            } else {
+                (MailWords::fill(&w.cancelled, &[("summary", summary)]), MailWords::fill(&w.cancelled_body, &[("summary", summary)]))
+            };
+            // What the user wrote when asked to send it.
+            if !event.description.trim().is_empty() {
+                body.push_str("\n\n");
+                body.push_str(&event.description);
+            }
+            (subject, body)
         } else {
-            let when = quatrelle_model::dates::full_time(event.start, &self.clock);
-            let place = if event.location.is_empty() { String::new() } else { format!("\nWhere: {}", event.location) };
-            (format!("Invitation: {}", event.summary), format!("{}\nWhen: {when}{place}\n\n{}", event.summary, event.description))
+            let when = w.time(event.start, &self.clock);
+            let head = if update { &w.updated } else { &w.invitation };
+            let lines = w.when_where(&when, &event.location);
+            (MailWords::fill(head, &[("summary", summary)]), format!("{summary}\n{lines}\n\n{}", event.description))
         };
         let n = to.len();
         self.send_itip(account, to, method, &[e], &subject, &body)?;

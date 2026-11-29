@@ -124,3 +124,25 @@ fn styles_bold(t: &str) -> Styles {
     s.restyle(t, 0..t.len(), |_| bold());
     s
 }
+
+/// The size for new messages (issue #267) is the message's own: the text with none set on it
+/// is in it, a size set on text is written where it differs from it, and only a size the size
+/// box offers is taken.
+#[test]
+fn a_message_is_written_in_its_own_size() {
+    let text = "Big small same";
+    let mut s = Styles::plain(text);
+    s.restyle(text, 4..9, |st| Style { size: Some(11), ..st.clone() });
+    s.restyle(text, 10..14, |st| Style { size: Some(14), ..st.clone() });
+    let html = to_html_in(text, &s, Some(14));
+    assert!(html.starts_with("<div style=\"font-family: Aptos, Calibri, 'Segoe UI', Arial, sans-serif; font-size: 14pt\">"), "{html}");
+    assert!(html.contains("<span style=\"font-size:11pt\">small</span>"), "{html}");
+    assert!(!html.contains("font-size:14pt"), "the message's own size isn't written again: {html}");
+    // Quatrelle's own, as before.
+    let own = to_html(text, &s);
+    assert!(own.contains("font-size: 11pt\">") && own.contains("font-size:14pt") && !own.contains("font-size:11pt"), "{own}");
+    // A size the box doesn't offer is Quatrelle's own.
+    assert_eq!(to_html_in(text, &s, Some(13)), own);
+    assert_eq!(to_html_in(text, &s, Some(0)), own);
+    assert_eq!((font_size(Some(36)), font_size(Some(37)), font_size(None)), (Some(36), None, None));
+}

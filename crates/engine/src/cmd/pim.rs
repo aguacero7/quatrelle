@@ -112,7 +112,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.teams_meeting_follow(None, &e);
             // The guests are invited: by the server where it does that, else by mail.
             if let Some(uid) = r.get("uid").and_then(Value::as_str).map(str::to_string) {
-                s.tell_guests(&account, &uid, None, true)?;
+                s.tell_guests(&account, &uid, None, true, false)?;
             }
             Ok(r)
         })
@@ -180,7 +180,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.teams_meeting_follow(Some(&current), &e);
             // The user's own meeting: the guests hear of the change.
             if let Some((account, real)) = s.find_event(&uid).map(|(a, e)| (a.to_string(), e.event.uid.clone())) {
-                s.tell_guests(&account, &real, None, p::bool(v, "send").unwrap_or(true))?;
+                s.tell_guests(&account, &real, None, p::bool(v, "send").unwrap_or(true), true)?;
             }
             Ok(r)
         })
@@ -226,9 +226,16 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 s.webex_gone(e, occurrence);
                 s.teams_meeting_gone(e, occurrence);
             }
+            // The guests told unless asked not to (issue #235: as Outlook, the window asks first),
+            // with the user's own words when they wrote some.
+            let notify = p::bool(v, "notify") != Some(false);
             if let Some((account, mut e)) = before
                 && organized_by_me(s, &e)
+                && notify
             {
+                if let Some(m) = p::str(v, "message") {
+                    e.description = m.chars().take(10_000).collect();
+                }
                 let one = occurrence.filter(|_| e.rrule.is_some());
                 // The whole meeting, on Exchange: the server tells the guests it's off as it deletes
                 // it, under the meeting's own UID. Mailed from here, the cancellation carried a UID
@@ -249,7 +256,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             }
             Ok(r)
         })
-        .params(r#"{"uid": string, "occurrence"?: unix seconds (only that occurrence)}"#),
+        .params(r#"{"uid": string, "occurrence"?: unix seconds (only that occurrence), "notify"?: bool (the guests of one's own meeting told: default true; Exchange, through Graph, tells them itself), "message"?: string (said in the cancellation)}"#),
         CommandSpec::new("invite.respond", "Answer the invitation", "Reading pane › Invitation", |s, v| s.respond_to_invite(p::req_str(v, "answer")?))
             .params(r#"{"answer": "accepted"|"tentative"|"declined"}"#)
             .when(has_reading),

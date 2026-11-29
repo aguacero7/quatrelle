@@ -59,6 +59,7 @@ pub(crate) fn leaves_body_waiting(id: &str) -> bool {
             | "folder.unified"
             | "list.filter"
             | "list.focusTab"
+            | "message.reveal"
             | "list.messages"
             | "search.run"
             | "search.more"

@@ -64,7 +64,7 @@ fn an_appointment_with_only_the_user_has_no_guests_to_tell() {
         s.run("event.update", &json!({"uid": "test-1", "summary": "x"})).unwrap();
         let e = stored(&s, &id);
         assert!(e.dirty && !e.notify, "{name}: saved, but no one to tell: {e:?}");
-        assert_eq!(s.tell_guests(&id, "test-1", None, true).unwrap(), "none", "{name}");
+        assert_eq!(s.tell_guests(&id, "test-1", None, true, true).unwrap(), "none", "{name}");
         assert!(!stored(&s, &id).notify, "{name}");
         let shown = s.agenda(NOW, NOW + 86_400).into_iter().find(|i| i.uid == "test-1").unwrap();
         assert!(!shown.organized && shown.movable, "{name}: no update to offer");

@@ -92,10 +92,16 @@ fn write(blocks: &[Block], gone: &dyn Fn(&Block) -> bool, text: &mut dyn FnMut(u
                     if spacing == 0 { "collapse" } else { "separate" },
                     edges(&t.borders, t.radius),
                 ));
-                for row in &t.rows {
+                // Written collapsed: a line two cells share once, as it's read again.
+                let shared = (spacing == 0).then(|| super::collapse::shared_lines(&t.rows));
+                for (ri, row) in t.rows.iter().enumerate() {
                     out.push_str("<tr>");
-                    for c in row {
+                    for (ci, c) in row.iter().enumerate() {
                         let span = if c.span > 1 { format!(" colspan=\"{}\"", c.span) } else { String::new() };
+                        let borders = match &shared {
+                            Some(s) => Edges { top: s[ri][ci][0], right: s[ri][ci][1], bottom: s[ri][ci][2], left: s[ri][ci][3] },
+                            None => c.borders,
+                        };
                         // The reader's own room (6 pixels) where the message set none, as it was shown.
                         let [top, right, bottom, left] = c.padding.unwrap_or([6; 4]).map(|p| p.min(MAX_PADDING));
                         let valign = match c.valign {
@@ -109,7 +115,7 @@ fn write(blocks: &[Block], gone: &dyn Fn(&Block) -> bool, text: &mut dyn FnMut(u
                             c.background.map(|c| format!(" bgcolor=\"{}\"", hex(c))).unwrap_or_default(),
                             align(c.align),
                             behind(c.background_image.as_deref()),
-                            edges(&c.borders, c.radius),
+                            edges(&borders, c.radius),
                         ));
                         // Boxes placed over the cell's content: in a box of its own they're placed in.
                         if !c.overlays.is_empty() {

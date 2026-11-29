@@ -69,7 +69,9 @@ impl MailApp {
             };
             // Only the system notification and the title's unread count announce mail. No
             // RequestUserAttention: Windows keeps that highlight on the taskbar until focus returns.
-            self.services.notify_mail(&title, &body);
+            // Clicked, it shows the newest of them (issue #273).
+            let newest = news.iter().max_by_key(|m| m.date).map(|m| m.key.clone());
+            self.services.notify_mail(&title, &body, newest);
             self.ui.mail_noted.extend(news.iter().map(|m| m.key.clone()));
             let excess = self.ui.mail_noted.len().saturating_sub(200);
             self.ui.mail_noted.drain(..excess);
@@ -241,6 +243,16 @@ impl MailApp {
             // A message's source in its window, brought to the front (asked for again while open).
             Action::Run("message.source", p) => match self.session.run("message.source", &p) {
                 Ok(v) => self.ui.raise_source = v.get("key").and_then(Value::as_str).and_then(MessageKey::from_id),
+                Err(e) => self.session.notice(e.to_string(), true),
+            },
+            // A task made from a message (⋯ › Create task): made, then shown in Tasks.
+            Action::Run("task.create", p) => match self.session.run("task.create", &p) {
+                Ok(v) => {
+                    if let Some(uid) = v.get("uid").and_then(Value::as_str) {
+                        self.session.module = quatrelle_engine::Module::Tasks;
+                        self.ui.tasks.selected = Some(uid.to_string());
+                    }
+                }
                 Err(e) => self.session.notice(e.to_string(), true),
             },
             // An appointment dragged somewhere: said where, with the way back.

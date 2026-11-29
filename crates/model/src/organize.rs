@@ -89,6 +89,8 @@ pub enum Condition {
     HasAttachment,
     /// Newsletters, lists, automatic mail.
     Bulk,
+    /// The mailing list it came through (`List-Id`: its id, or its name, issue #288).
+    ListId(String),
     /// The sender is one of these (Exchange keeps "from these people" as a list).
     FromAny(Vec<String>),
     /// Sent to one of these addresses (Exchange's "sent to people or groups").
@@ -108,6 +110,7 @@ impl Condition {
             Condition::AnyText(t) => has(&m.subject, t) || has(&addr(&m.from), t) || m.to.iter().chain(&m.cc).any(|a| has(&addr(a), t)),
             Condition::HasAttachment => m.has_attachments,
             Condition::Bulk => m.bulk,
+            Condition::ListId(t) => has(&m.list_id, t),
             Condition::FromAny(any) => any.iter().any(|t| has(&addr(&m.from), t)),
             Condition::ToAny(any) => any.iter().any(|t| m.to.iter().chain(&m.cc).any(|a| has(&addr(a), t))),
             Condition::SubjectAny(any) => any.iter().any(|t| has(&m.subject, t)),
@@ -196,8 +199,10 @@ impl Rule {
             match c {
                 Condition::AnyText(_) if kind == ServerKind::Exchange => out.push("looking in the subject, sender and recipients at once"),
                 Condition::Bulk => out.push("newsletters and automatic mail"),
+                Condition::ListId(_) if kind == ServerKind::Exchange => out.push("telling a mailing list by its List-Id"),
                 Condition::HasAttachment if kind == ServerKind::Sieve => out.push("checking for attachments"),
                 Condition::From(_)
+                | Condition::ListId(_)
                 | Condition::To(_)
                 | Condition::Subject(_)
                 | Condition::AnyText(_)
@@ -472,6 +477,18 @@ mod tests {
         assert!(!subjects.matches(&m("x@y", "hello", false)));
         let to = Condition::ToAny(vec!["team@x.example".into()]);
         assert!(!to.matches(&m("x@y", "hello", false)), "the message goes to me@x.example, not to that list");
+    }
+
+    /// Issue #288: a rule can be for one mailing list, by its `List-Id`'s id or name, in any
+    /// case; mail from no list isn't.
+    #[test]
+    fn a_rule_can_be_for_one_mailing_list() {
+        let listed = Summary { list_id: "Debian developers <debian-devel.lists.debian.org>".into(), ..m("x@y", "", true) };
+        assert!(Condition::ListId("debian-devel.lists".into()).matches(&listed));
+        assert!(Condition::ListId("DEBIAN DEVELOPERS".into()).matches(&listed));
+        assert!(!Condition::ListId("debian-user".into()).matches(&listed));
+        assert!(!Condition::ListId("debian".into()).matches(&m("x@y", "", true)));
+        assert!(!Condition::ListId(" ".into()).matches(&listed), "nothing to look for");
     }
 
     #[test]

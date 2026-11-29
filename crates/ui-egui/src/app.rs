@@ -36,4 +36,4 @@ pub(crate) use keys::delete_from_window;
 pub(crate) use meetings::{PageOutcome, ProfileKind, page_line};
 pub(crate) use meetings::{meeting_browser, meeting_profile};
 pub use windows::{WindowPlace, after_open};
-pub(crate) use windows::{forget_open, title_bars_in};
+pub(crate) use windows::{at_zoom, forget_open, title_bars_in};

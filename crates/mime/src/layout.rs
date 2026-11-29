@@ -30,10 +30,13 @@ use crate::RichText;
 
 mod blocks;
 mod clean;
+mod collapse;
 mod edges;
 mod flat;
 mod lengths;
+mod row_spans;
 mod styling;
+mod tables;
 mod write;
 pub(crate) use blocks::{background_pictures, laid_out};
 pub use clean::{clean_html, quote_html};
@@ -44,11 +47,13 @@ pub(crate) use flat::each_span;
 pub use flat::{BlockAt, all_blocks, cell_text, flatten, text_blocks};
 pub use styling::inline_css;
 pub(crate) use styling::{font_attr_px, font_px};
+pub use tables::{Pasted, PastedTable, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
 pub use write::{to_html, to_html_without};
 
 /// Tables nested deeper than this are flattened into text.
 const MAX_DEPTH: usize = 12;
-/// More cells than this in a message: no layout (it flows as text).
+/// More cells than this in a message or pasted into one: no layout (it flows as text). This is
+/// the cap that stops a pasted table too ([`pasted_tables`]): past it, the paste is its text.
 const MAX_CELLS: usize = 1_500;
 /// Elements kept open at once while reading.
 const MAX_OPEN: usize = 256;
@@ -535,7 +540,8 @@ impl Node {
     }
 }
 
-/// `#rgb`, `#rrggbb`, `rgb(r, g, b)` or a colour's name.
+/// `#rgb`, `#rrggbb`, `rgb(r, g, b)`, or a colour's name: HTML's sixteen (Excel writes a fill of
+/// one of them by its name) and a few more, in any case.
 fn color(v: &str) -> Option<[u8; 3]> {
     let v = v.trim().trim_end_matches(';');
     if let Some(hex) = v.strip_prefix('#') {
@@ -554,7 +560,7 @@ fn color(v: &str) -> Option<[u8; 3]> {
             args.trim_end_matches(')').split(',').take(3).filter_map(|p| p.trim().parse::<f32>().ok()).map(|f| f.clamp(0.0, 255.0) as u8).collect();
         return Some([*parts.first()?, *parts.get(1)?, *parts.get(2)?]);
     }
-    named_color(v)
+    named_color(&v.to_ascii_lowercase())
 }
 
 /// Elements whose content is text taken as it is, not markup.

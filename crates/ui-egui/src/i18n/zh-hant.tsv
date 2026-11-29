@@ -2574,3 +2574,51 @@ presence	Offline	離線
 	Ask the language model set in Options to translate this message into the interface's language	讓選項中設定的語言模型把此郵件翻譯成介面語言
 	Ask the language model set in Options to translate this message	讓選項中的語言模型翻譯此郵件
 	Ask the language model set in Options to translate it into the interface's language	讓選項中的語言模型把它翻譯成介面語言
+	Create event	建立活動
+	Create task	建立任務
+	Attach messages	附加郵件
+	Attach 1 message	附加 1 封郵件
+	Attach {n} messages	附加 {n} 封郵件
+	Text size	文字大小
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	視窗中的一切變大或變小。Ctrl 加 + 或 − 也可以變更，Ctrl+0 恢復原樣。
+	Text size: {percent}%	文字大小：{percent}%
+	Font size for new messages	新郵件的字型大小
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	新郵件、回覆和轉寄都使用此字型大小書寫。你設定了字型大小的文字保留其自己的大小。
+	Show the message in its folder	在所在資料夾中顯示郵件
+	Mailing list (List-Id) contains	郵寄清單 (List-Id) 包含
+	is from the list “{text}”	來自郵寄清單「{text}」
+	Buttons on a message in the list	清單中郵件上的按鈕
+	Shown when the pointer is over a message, up to {n}.	指標停在郵件上時顯示，最多 {n} 個。
+	Mark read or unread	標示為已讀或未讀
+	Choose a date…	選擇日期…
+	Pick a time in the future.	請選擇未來的時間。
+	Invitation: {summary}	邀請: {summary}
+	Updated: {summary}	已更新: {summary}
+	Cancelled: {summary}	已取消: {summary}
+	Cancelled: {summary} ({when})	已取消: {summary} ({when})
+	{summary} has been cancelled.	{summary} 已取消。
+	{summary} on {when} has been cancelled.	{when} 的 {summary} 已取消。
+	When: {when}	時間: {when}
+	Where: {place}	地點: {place}
+	Fwd: {summary}	轉寄: {summary}
+	{who} forwarded you this meeting, organized by {organizer}.	{who} 已將此會議轉寄給你，召集人為 {organizer}。
+	{who} asked you to go to this meeting in their place. It's organized by {organizer}.	{who} 請你代其參加此會議，召集人為 {organizer}。
+	Accepted: {summary}	已接受: {summary}
+	Tentative: {summary}	暫定: {summary}
+	Declined: {summary}	已拒絕: {summary}
+	Delegated: {summary}	已委託: {summary}
+	{who} accepted the invitation to {summary}.	{who} 已接受 {summary} 的邀請。
+	{who} tentatively accepted the invitation to {summary}.	{who} 已暫定接受 {summary} 的邀請。
+	{who} declined the invitation to {summary}.	{who} 已拒絕 {summary} 的邀請。
+	{who} asked {delegate} to go to {summary} in their place.	{who} 已請 {delegate} 代其參加 {summary}。
+	New time proposed: {summary}	提議新時間: {summary}
+	{who} proposes a new time for {summary}: {when}.	{who} 為 {summary} 提議了新時間: {when}。
+	New time declined: {summary}	新時間遭拒絕: {summary}
+	The proposed new time for {summary} was declined. The meeting stays as it was.	為 {summary} 提議的新時間已遭拒絕。會議維持不變。
+	Cancel meeting	取消會議
+	Cancel this occurrence	取消這一次
+	Send cancellation	傳送取消通知
+	Delete without sending	刪除但不傳送
+	Message to your guests	給與會者的訊息
+	Your guests are sent a cancellation. Add a message to them, if you like.	與會者會收到取消通知。如有需要，可以附上一則訊息給他們。
+	A table, as it will be sent. Backspace after it takes it out.	表格，依傳送時的樣子顯示。在它後面按 Backspace 可將其刪除。
