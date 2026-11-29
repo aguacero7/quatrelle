@@ -40,6 +40,35 @@ pub(super) fn watch_card(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState,
             ui,
             t,
             true,
+            name(t, tl!("Watch the server's rules and the other signals")),
+            Some(note(
+                t,
+                tl!("Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off."),
+            )),
+            |ui| {
+                let mut on = s.prefs.watch_server_rules;
+                if widgets::switch(ui, t, &mut on, tl!("Watch the server's rules and the other signals")).changed() {
+                    acts.push(Action::Run("security.watch.rules", json!({"on": on})));
+                }
+            },
+        );
+        setting_row(
+            ui,
+            t,
+            false,
+            name(t, tl!("Watch bank account numbers and vanished messages")),
+            Some(note(t, tl!("Bank account numbers in mail and messages that vanish on their own; on by default."))),
+            |ui| {
+                let mut on = s.prefs.watch_fraud;
+                if widgets::switch(ui, t, &mut on, tl!("Watch bank account numbers and vanished messages")).changed() {
+                    acts.push(Action::Run("security.watch.fraud", json!({"on": on})));
+                }
+            },
+        );
+        setting_row(
+            ui,
+            t,
+            true,
             name(t, &tf!("Rules watch: {state}", state = state_label(snap["state"].as_str().unwrap_or("")))),
             snap["lastError"].as_str().map(|e| note(t, e)),
             |ui| {

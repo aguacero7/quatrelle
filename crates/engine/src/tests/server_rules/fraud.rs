@@ -88,3 +88,42 @@ fn vanished_messages_are_reported_unless_removed_locally() {
     s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
     assert_eq!(fraud_notices(&s).len(), 1, "the user's own move isn't a vanishing");
 }
+
+/// The watch switches (File › Info › Security): on by default; off, the periodic read stops but
+/// an explicit audit still works, and the fraud scan stops too.
+#[test]
+fn the_watch_switches_gate_the_periodic_reads_and_the_fraud_scan() {
+    let (mut s, account) = session_with_account("watch-switches");
+    // On by default.
+    assert_eq!(s.run("security.watch.rules", &json!({})).unwrap()["watchServerRules"], true);
+    assert_eq!(s.run("security.watch.fraud", &json!({})).unwrap()["watchFraud"], true);
+    // Rules off: the tick queues nothing, an explicit audit still does.
+    s.run("security.watch.rules", &json!({"on": false})).unwrap();
+    s.apply(Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
+    s.tick();
+    assert!(
+        !s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditRules { .. } | quatrelle_model::Job::AuditSignals { .. })),
+        "off: no periodic read"
+    );
+    s.run("security.rules.audit", &json!({"account": account.clone()})).unwrap();
+    assert!(s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditRules { .. })), "an explicit audit still works when off");
+    // Fraud off: no scan, no finding.
+    s.run("security.watch.fraud", &json!({"on": false})).unwrap();
+    s.iban_outgoing(&account, "Pay on FR7630006000011234567890189", "");
+    assert!(fraud_notices(&s).is_empty(), "off: nothing is scanned");
+    // Back on: the scan runs again.
+    s.run("security.watch.fraud", &json!({"on": true})).unwrap();
+    s.iban_outgoing(&account, "Pay on FR7630006000011234567890189", "");
+    assert_eq!(fraud_notices(&s).len(), 1);
+    // And the settings round-trip through the saved prefs: off is saved, on (the default) isn't.
+    s.run("security.watch.fraud", &json!({"on": false})).unwrap();
+    s.run("security.watch.rules", &json!({"on": false})).unwrap();
+    let saved = serde_json::to_string(&s.prefs).unwrap();
+    assert!(saved.contains("\"watchFraud\":false") && saved.contains("\"watchServerRules\":false"), "{saved}");
+    let fresh = serde_json::to_string(&crate::Prefs::default()).unwrap();
+    assert!(!fresh.contains("watchFraud") && !fresh.contains("watchServerRules"), "on by default isn't saved: {fresh}");
+    let back: crate::Prefs = serde_json::from_str(&saved).unwrap();
+    assert!(!back.watch_fraud && !back.watch_server_rules);
+    let back_default: crate::Prefs = serde_json::from_str(&fresh).unwrap();
+    assert!(back_default.watch_fraud && back_default.watch_server_rules, "a saved prefs without the fields reads as on");
+}

@@ -1793,6 +1793,10 @@ month	May	מאי
 	{severity} — {kind}	{severity} — {kind}
 	Journal	יומן
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	מעקב אחר כללי השרת והאותות
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	נקראות ונבדקות מעת לעת; מופעל כברירת מחדל
+	Watch bank account numbers and vanished messages	מעקב אחר מספרי חשבון והודעות שנעלמות
+	Bank account numbers in mail and messages that vanish on their own; on by default.	מספרי חשבון בהודעות והודעות שנעלמות מעצמן; מופעל כברירת מחדל
 	Clean Up moved 1 message to Deleted Items	הניקוי העביר הודעה אחת אל פריטים שנמחקו
 	Clean Up moved {n} messages to Deleted Items	הניקוי העביר {n} הודעות אל פריטים שנמחקו
 	Downloading {total} messages…	מתבצעת הורדה של {total} הודעות…

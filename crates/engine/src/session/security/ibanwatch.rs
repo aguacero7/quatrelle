@@ -161,6 +161,9 @@ impl Session {
     /// A message's source arrived: scan its text (plain and HTML-as-text) for bank account
     /// numbers under its sender.
     pub(crate) fn iban_body(&mut self, key: &MessageKey, raw: &[u8]) {
+        if !self.prefs.watch_fraud {
+            return;
+        }
         if raw.len() > SOURCE_MAX {
             return;
         }
@@ -186,6 +189,9 @@ impl Session {
     /// A message is going out: a bank account number never seen in sent mail is warned about
     /// (the message still goes out — the user confirms by phone).
     pub(crate) fn iban_outgoing(&mut self, account: &str, body: &str, html: &str) {
+        if !self.prefs.watch_fraud {
+            return;
+        }
         let mut text = body.to_string();
         if !html.is_empty() {
             text.push('\n');
@@ -211,7 +217,7 @@ impl Session {
 
     /// A sync removed `removed` from `folder`: those not removed locally vanished.
     pub(crate) fn iban_vanished(&mut self, account: &str, folder: &str, is_sent_items: bool, removed: &HashSet<u32>) {
-        if removed.is_empty() {
+        if !self.prefs.watch_fraud || removed.is_empty() {
             return;
         }
         let local = self.fraud.local_removals.entry(account.to_string()).or_default().entry(folder.to_string()).or_default().clone();
@@ -232,6 +238,15 @@ impl Session {
             iban::audit_vanished(doc, now, folder, is_sent_items, &gone, &local)
         };
         self.fraud_found(account, findings);
+    }
+
+    /// `security.watch.fraud`: turn the fraud watch (bank account numbers, vanished messages)
+    /// on or off (on by default).
+    pub fn set_watch_fraud(&mut self, on: Option<bool>) -> CmdResult {
+        if let Some(on) = on {
+            self.prefs.watch_fraud = on;
+        }
+        Ok(serde_json::json!({ "watchFraud": self.prefs.watch_fraud }))
     }
 
     /// The whole security watch for the interface, read-only: the rules and signals' snapshot

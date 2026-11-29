@@ -1796,6 +1796,10 @@ month	May	maggio
 	{severity} — {kind}	{severity} — {kind}
 	Journal	Registro
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	Monitora le regole del server e gli altri segnali
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Lette e controllate periodicamente per segni di una casella compromessa; attivo per impostazione predefinita. Un controllo esplicito funziona anche quando è disattivato.
+	Watch bank account numbers and vanished messages	Monitorare i numeri di conto e i messaggi che scompaiono
+	Bank account numbers in mail and messages that vanish on their own; on by default.	I numeri di conto nelle mail e i messaggi che scompaiono da soli; attivo per impostazione predefinita.
 	Clean Up moved 1 message to Deleted Items	Pulizia ha spostato 1 messaggio in Posta eliminata
 	Clean Up moved {n} messages to Deleted Items	Pulizia ha spostato {n} messaggi in Posta eliminata
 	Downloading {total} messages…	Download di {total} messaggi in corso…

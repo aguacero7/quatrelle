@@ -1793,6 +1793,10 @@ month	May	mei
 	{severity} — {kind}	{severity} — {kind}
 	Journal	Logboek
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	De serverregels en de andere signalen bewaken
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Worden periodiek gelezen en gecontroleerd op tekenen van een gecompromitteerd postvak; standaard aan. Een expliciete controle werkt ook als deze uit staat.
+	Watch bank account numbers and vanished messages	Rekeningnummers en verdwenen berichten bewaken
+	Bank account numbers in mail and messages that vanish on their own; on by default.	Rekeningnummers in mails en berichten die vanzelf verdwijnen; standaard aan.
 	Clean Up moved 1 message to Deleted Items	Opruimen heeft 1 bericht naar Verwijderde items verplaatst
 	Clean Up moved {n} messages to Deleted Items	Opruimen heeft {n} berichten naar Verwijderde items verplaatst
 	Downloading {total} messages…	{total} berichten downloaden…

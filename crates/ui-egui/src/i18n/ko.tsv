@@ -1796,6 +1796,10 @@ month	May	5월
 	{severity} — {kind}	{severity} — {kind}
 	Journal	저널
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	서버 규칙 및 기타 신호 감시
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	침해된 메일함의 징후를 정기적으로 읽고 감사합니다. 기본값은 켜짐. 꺼져 있어도 명시적 감사는 작동합니다.
+	Watch bank account numbers and vanished messages	은행 계좌 번호 및 사라진 메시지 감시
+	Bank account numbers in mail and messages that vanish on their own; on by default.	메일의 은행 계좌 번호와 저절로 사라지는 메시지; 기본값은 켜짐.
 	Clean Up moved 1 message to Deleted Items	정리에서 메시지 1개를 지운 편지함으로 옮겼습니다
 	Clean Up moved {n} messages to Deleted Items	정리에서 메시지 {n}개를 지운 편지함으로 옮겼습니다
 	Downloading {total} messages…	메시지 {total}개를 다운로드하는 중…

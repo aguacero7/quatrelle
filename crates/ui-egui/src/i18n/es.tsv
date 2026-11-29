@@ -1797,6 +1797,10 @@ month	May	mayo
 	{severity} — {kind}	{severity} — {kind}
 	Journal	Registro
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	Vigilar las reglas del servidor y las demás señales
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Se leen y auditan periódicamente en busca de señales de un buzón comprometido; activado de forma predeterminada. Una auditoría explícita sigue funcionando con él desactivado.
+	Watch bank account numbers and vanished messages	Vigilar los números de cuenta bancaria y los mensajes que desaparecen
+	Bank account numbers in mail and messages that vanish on their own; on by default.	Los números de cuenta en los correos y los mensajes que desaparecen solos; activado de forma predeterminada.
 	Clean Up moved 1 message to Deleted Items	Limpiar movió 1 mensaje a Elementos eliminados
 	Clean Up moved {n} messages to Deleted Items	Limpiar movió {n} mensajes a Elementos eliminados
 	Downloading {total} messages…	Descargando {total} mensajes…

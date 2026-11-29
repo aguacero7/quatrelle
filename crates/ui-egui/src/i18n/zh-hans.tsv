@@ -1794,6 +1794,10 @@ month	May	5月
 	{severity} — {kind}	{severity} — {kind}
 	Journal	日志
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	监控服务器规则和其他信号
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	定期读取并审计是否有邮箱被入侵的迹象；默认开启。关闭时仍可手动审计。
+	Watch bank account numbers and vanished messages	监控银行账号和消失的邮件
+	Bank account numbers in mail and messages that vanish on their own; on by default.	邮件中的银行账号和自行消失的邮件；默认开启。
 	Clean Up moved 1 message to Deleted Items	清理已将 1 封邮件移至已删除邮件
 	Clean Up moved {n} messages to Deleted Items	清理已将 {n} 封邮件移至已删除邮件
 	Downloading {total} messages…	正在下载 {total} 封邮件…

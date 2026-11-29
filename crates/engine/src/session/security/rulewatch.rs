@@ -88,6 +88,10 @@ impl Session {
     /// The watch's periodic pass: every account whose read is due is asked again. Called from
     /// `Session::tick`.
     pub(crate) fn watch_tick(&mut self) {
+        // Off in the settings: no periodic read (an explicit `security.rules.audit` still works).
+        if !self.prefs.watch_server_rules {
+            return;
+        }
         let now = self.clock.now;
         let mut due: Vec<String> = Vec::new();
         for a in self.accounts.iter().map(|a| a.config.id.clone()) {
@@ -407,6 +411,15 @@ impl Session {
     pub(crate) fn watch_journal_report(&mut self, account: &str) -> CmdResult {
         let journal = self.watch_journal(account);
         Ok(serde_json::json!({ "account": account, "entries": journal.entries }))
+    }
+
+    /// `security.watch.rules`: turn the periodic watch of the server's rules and the other
+    /// signals on or off (on by default; the account documents are kept either way).
+    pub fn set_watch_server_rules(&mut self, on: Option<bool>) -> CmdResult {
+        if let Some(on) = on {
+            self.prefs.watch_server_rules = on;
+        }
+        Ok(serde_json::json!({ "watchServerRules": self.prefs.watch_server_rules }))
     }
 
     /// `security.rules.associatedRules`: turn the experimental read of the Inbox's associated

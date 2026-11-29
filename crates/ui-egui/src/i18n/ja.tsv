@@ -1794,6 +1794,10 @@ month	May	5月
 	{severity} — {kind}	{severity} — {kind}
 	Journal	ジャーナル
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	サーバーのルールとその他のシグナルを監視する
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	侵害されたメールボックスの兆候を定期的に読み込んで監査します。デフォルトでオン。オフでも明示的な監査は機能します。
+	Watch bank account numbers and vanished messages	銀行口座番号と消えるメッセージを監視する
+	Bank account numbers in mail and messages that vanish on their own; on by default.	メール内の銀行口座番号と自然に消えるメッセージ。デフォルトでオン。
 	Clean Up moved 1 message to Deleted Items	クリーンアップで 1 件のメッセージを削除済みアイテムに移動しました
 	Clean Up moved {n} messages to Deleted Items	クリーンアップで {n} 件のメッセージを削除済みアイテムに移動しました
 	Downloading {total} messages…	{total} 件のメッセージをダウンロードしています…

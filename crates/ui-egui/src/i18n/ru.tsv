@@ -1796,6 +1796,10 @@ month	May	Май
 	{severity} — {kind}	{severity} — {kind}
 	Journal	Журнал
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	Следить за правилами сервера и другими сигналами
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Периодически читаются и проверяются на признаки скомпрометированного ящика; включено по умолчанию. Явная проверка работает и при выключенном.
+	Watch bank account numbers and vanished messages	Следить за номерами банковских счетов и исчезнувшими сообщениями
+	Bank account numbers in mail and messages that vanish on their own; on by default.	Номера счетов в письмах и сообщения, исчезающие сами; включено по умолчанию.
 	Clean Up moved 1 message to Deleted Items	Очистка переместила 1 письмо в «Удалённые»
 	Clean Up moved {n} messages to Deleted Items	Очистка переместила в «Удалённые» писем: {n}
 	Downloading {total} messages…	Загрузка писем: {total}…

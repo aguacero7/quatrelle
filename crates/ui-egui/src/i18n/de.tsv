@@ -1797,6 +1797,10 @@ month	May	Mai
 	{severity} — {kind}	{severity} — {kind}
 	Journal	Protokoll
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	Serverregeln und die anderen Signale überwachen
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Werden regelmäßig gelesen und auf Anzeichen eines kompromittierten Postfachs geprüft; standardmäßig an. Eine explizite Prüfung funktioniert auch im ausgeschalteten Zustand.
+	Watch bank account numbers and vanished messages	Bankkontonummern und verschwundene Nachrichten überwachen
+	Bank account numbers in mail and messages that vanish on their own; on by default.	Bankkontonummern in Mails und Nachrichten, die von allein verschwinden; standardmäßig an.
 	Clean Up moved 1 message to Deleted Items	Aufräumen hat 1 Nachricht nach „Gelöschte Elemente“ verschoben
 	Clean Up moved {n} messages to Deleted Items	Aufräumen hat {n} Nachrichten nach „Gelöschte Elemente“ verschoben
 	Downloading {total} messages…	{total} Nachrichten werden heruntergeladen…

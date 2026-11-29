@@ -1793,6 +1793,10 @@ month	May	مايو
 	{severity} — {kind}	{severity} — {kind}
 	Journal	السجل
 	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	مراقبة قواعد الخادم والإشارات الأخرى
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	تُقرأ وتُدقق دورياً بحثاً عن علامات صندوق مخترق؛ مفعّلة افتراضياً. التدقيق الصريح يعمل حتى وهو معطّل.
+	Watch bank account numbers and vanished messages	مراقبة أرقام الحسابات البنكية والرسائل المختفية
+	Bank account numbers in mail and messages that vanish on their own; on by default.	أرقام الحسابات في الرسائل والرسائل التي تختفي من تلقاء نفسها؛ مفعّلة افتراضياً.
 	Clean Up moved 1 message to Deleted Items	نقل التنظيف رسالة واحدة إلى العناصر المحذوفة
 	Clean Up moved {n} messages to Deleted Items	عدد الرسائل التي نقلها التنظيف إلى العناصر المحذوفة: {n}
 	Downloading {total} messages…	جارٍ تنزيل الرسائل: {total}…
