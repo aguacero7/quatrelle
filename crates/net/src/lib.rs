@@ -76,7 +76,7 @@ pub use exchange::ews_pim::{
 };
 pub use exchange::{ews, ews_sharing, graph, graph_pim, ntlm};
 #[cfg(feature = "fakes")]
-pub use fakes::{TeamsSample, teams_sample};
+pub use fakes::{EwsSample, TeamsSample, ews_sample, teams_sample};
 #[cfg(test)]
 use fakes::{fake, fake_graph, fake_webex};
 pub use protocols::{dav, imap, jmap, pop, sieve, smtp, web_calendar};

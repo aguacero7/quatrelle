@@ -142,7 +142,7 @@ impl Data {
                 let mut list: Vec<&It> = self.items.iter().filter(|i| wanted_folders.contains(&i.folder)).collect();
                 // A query: Exchange's own index (AQS words), over subjects, addresses and bodies.
                 if let Some(q) = op.child("QueryString") {
-                    list.retain(|i| crate::fake_graph::words_match(&q.text, &i.raw));
+                    list.retain(|i| crate::fakes::fake_graph::words_match(&q.text, &i.raw));
                 }
                 // A restriction the server knows: a message found by its `Message-ID`, or the
                 // read and flag state.

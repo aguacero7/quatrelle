@@ -207,7 +207,7 @@ pub fn authenticate(c: &Challenge, user: &str, password: &str, now_filetime: u64
 }
 
 /// Check an authenticate message against the password (for the test server).
-#[cfg(test)]
+#[cfg(any(test, feature = "fakes"))]
 pub fn verify(c: &Challenge, m: &[u8], user: &str, domain: &str, password: &str) -> bool {
     let field = |at: usize| -> Option<&[u8]> {
         let len = usize::from(u16_at(m, at)?);
@@ -224,7 +224,7 @@ pub fn verify(c: &Challenge, m: &[u8], user: &str, domain: &str, password: &str)
 }
 
 /// A challenge message (for the test server).
-#[cfg(test)]
+#[cfg(any(test, feature = "fakes"))]
 pub fn make_challenge(server_challenge: [u8; 8], target_info: &[u8]) -> Vec<u8> {
     let mut m = Vec::new();
     m.extend_from_slice(SIGNATURE);

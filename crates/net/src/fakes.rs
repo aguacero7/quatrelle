@@ -4,9 +4,9 @@
 //! Servers of the tests' own, in memory: IMAP, CalDAV/CardDAV, EWS, Graph, JMAP and Webex; and
 //! the log as the tests read it (`logs`).
 //!
-//! The fake Graph server is also built for other crates' tests with the `fakes` feature (a
-//! dev-dependency only, never in a build that ships): [`teams_sample`] starts it with a Teams
-//! account.
+//! The fake Graph and EWS servers are also built for other crates' tests with the `fakes`
+//! feature (a dev-dependency only, never in a build that ships): [`teams_sample`] starts the
+//! first with a Teams account, [`ews_sample`] the second with an on-premises Exchange mailbox.
 
 use std::sync::{Arc, Mutex};
 
@@ -14,7 +14,6 @@ use std::sync::{Arc, Mutex};
 pub(crate) mod fake;
 #[cfg(test)]
 pub(crate) mod fake_dav;
-#[cfg(test)]
 pub(crate) mod fake_ews;
 pub(crate) mod fake_graph;
 #[cfg(test)]
@@ -138,4 +137,49 @@ fn sample_team(me: &FakeUser, ana: &FakeUser, bruno: &FakeUser) -> FakeTeam {
         vec![thread, FakeThread::new(FakeMessage::new(&(T0 + 600_000).to_string(), Some(&me.id), &at(10), "<p>Jam aside</p>"), Vec::new())];
     let private = FakeChannel { membership: "private", ..FakeChannel::new("19:quixote-guild-crumble@thread.tacv2", "Crumble", members()) };
     FakeTeam::new("t-quixote-guild", "Marmalade Guild", vec![general, private])
+}
+
+/// A fake on-premises Exchange server (EWS), for other crates' tests.
+#[cfg_attr(test, allow(dead_code))]
+pub struct EwsSample {
+    /// Its EWS address (`http://127.0.0.1:…/EWS/Exchange.asmx`).
+    pub url: String,
+    /// The sign-in it takes (`DOMAIN\user`) and its password.
+    pub username: String,
+    pub password: &'static str,
+    /// The mailbox's address.
+    pub email: &'static str,
+    data: Arc<Mutex<fake_ews::Data>>,
+}
+
+#[cfg_attr(test, allow(dead_code))]
+impl EwsSample {
+    /// The folder permission sets written to it, as their XML came.
+    pub fn permissions_written(&self) -> Vec<String> {
+        self.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner).acl.written.clone()
+    }
+}
+
+/// Start a fake on-premises Exchange server with Riley's mailbox: an Inbox with a message, Sent
+/// Items, Deleted Items, a Calendar, Contacts and Tasks. It runs until the test process ends.
+#[cfg_attr(test, allow(dead_code))]
+pub fn ews_sample() -> EwsSample {
+    let mut d = fake_ews::Data::default();
+    let inbox = d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.folder("Sent Items", None, Some("sentitems"), "IPF.Note");
+    d.folder("Deleted Items", None, Some("deleteditems"), "IPF.Note");
+    d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+    d.folder("Contacts", None, Some("contacts"), "IPF.Contact");
+    d.folder("Tasks", None, Some("tasks"), "IPF.Task");
+    let hello =
+        b"From: Ana <ana@contoso.example>\r\nTo: riley@contoso.example\r\nSubject: Hello\r\nMessage-ID: <hello@contoso.example>\r\n\r\nHi.\r\n";
+    d.deliver(&inbox, hello, false, "2026-11-02T09:00:00Z");
+    let server = fake_ews::serve(d);
+    EwsSample {
+        url: server.url,
+        username: format!("{}\\{}", fake_ews::DOMAIN, fake_ews::USER),
+        password: fake_ews::PASSWORD,
+        email: "riley@contoso.example",
+        data: server.data,
+    }
 }
