@@ -116,13 +116,31 @@ fn findings_keys_are_stable() {
 
 #[test]
 fn the_documents_round_trip() {
-    let mut doc = Signals::default();
-    doc.oof = Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: false, text_hash: 42 });
-    doc.delegates = Maybe::err("no");
+    let doc = Signals {
+        oof: Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: false, text_hash: 42 }),
+        delegates: Maybe::err("no"),
+        ..Default::default()
+    };
     let json = serde_json::to_string(&doc).unwrap();
     assert_eq!(serde_json::from_str::<Signals>(&json).unwrap(), doc);
     let st = SignalStates::default();
     assert_eq!(st.get(SignalKind::Oof), super::super::WatchState::NeverRun);
     let json = serde_json::to_string(&st).unwrap();
     assert_eq!(serde_json::from_str::<SignalStates>(&json).unwrap(), st);
+}
+
+#[test]
+fn a_dangerous_auto_reply_is_reported_once_then_accepted_quiet() {
+    let mut cur = sig();
+    cur.oof = Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: true, text_hash: 9 });
+    let f = audit_signals(None, &cur);
+    assert!(f.iter().any(|x| matches!(x.reason, SignalReason::OofToEveryoneOutside) && x.change == Change::Existing));
+    // Accepted as baseline: not reported again until it changes.
+    let f = audit_signals(Some(&cur), &cur);
+    assert!(f.is_empty(), "an accepted unchanged auto-reply stays quiet: {f:?}");
+    // It changes: reported again as Modified.
+    let mut changed = cur.clone();
+    changed.oof = Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: false, text_hash: 10 });
+    let f = audit_signals(Some(&cur), &changed);
+    assert!(f.iter().any(|x| x.change == Change::Modified));
 }

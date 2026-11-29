@@ -189,11 +189,12 @@ pub fn audit_signals(prev: Option<&Signals>, cur: &Signals) -> Vec<SignalFinding
             }
             _ => Change::Existing,
         };
-        if prev.is_none() {
-            // First audit ever: report what is dangerous, as Existing.
-        }
-        for reason in reasons {
-            out.push(SignalFinding { signal: SignalKind::Oof, change, severity: severity_of(SignalKind::Oof, &reason), reason });
+        // First audit ever: report what is dangerous, as Existing. Once the baseline is
+        // accepted, an unchanged auto-reply is not reported again until it changes.
+        if prev.is_none() || change != Change::Existing {
+            for reason in reasons {
+                out.push(SignalFinding { signal: SignalKind::Oof, change, severity: severity_of(SignalKind::Oof, &reason), reason });
+            }
         }
     }
 
