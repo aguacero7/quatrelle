@@ -79,6 +79,10 @@ fn rows_are_the_calendars_shown_or_a_groups_members() {
         z["busy"].as_array().unwrap().iter().map(|b| (b["subject"].as_str().unwrap(), b["kind"].as_str().unwrap())).collect();
     assert_eq!(kinds, [("Producers' call", "busy"), ("Casting session", "tentative")]);
     assert_eq!(s.prefs.calendar_look.schedule_group, "Studio team", "kept for next time");
+    // The groups the view opens, and not the headings that only gather calendars on screen.
+    assert!(s.schedule_group_known("sample", "studio team") && !s.schedule_group_known("other", "Studio team"));
+    assert!(!s.schedule_group_known("sample", "My calendars") && !s.schedule_group_known("sample", "Shared calendars"));
+    assert!(s.run("calendar.schedule", &json!({"account": "sample", "group": "Shared calendars"})).is_err(), "refused, as the menu knows");
     // Wrong parameters: refused, the group as it was.
     for bad in [
         json!({"group": "Nobody's group"}),

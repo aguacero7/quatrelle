@@ -138,6 +138,13 @@ impl Session {
         out
     }
 
+    /// Whether `group` of `account` is one the Schedule view opens: a group the server keeps, or
+    /// one its calendars name. Not the headings that only gather calendars on screen (My
+    /// calendars, Shared calendars): `calendar.schedule` refuses them.
+    pub fn schedule_group_known(&self, account: &str, group: &str) -> bool {
+        self.schedule_groups().iter().any(|(a, g)| a == account && g.eq_ignore_ascii_case(group))
+    }
+
     /// The calendar group the Schedule view opened (account id, name), while it's still there.
     pub fn schedule_group(&self) -> Option<(&str, &str)> {
         let look = &self.prefs.calendar_look;
