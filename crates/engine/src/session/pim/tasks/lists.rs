@@ -192,7 +192,13 @@ impl Session {
         let p = self.pim_mut(&account);
         let gone = p.tasks.iter().filter(|t| t.list == own).count();
         p.task_lists.retain(|l| l.id != own);
-        // The server deletes them with it: none goes on its own.
+        // The server deletes them with it: none goes on its own — but those moved here into it,
+        // whose item is still where they were, go there.
+        for t in p.tasks.iter().filter(|t| t.list == own) {
+            if let Some(there) = p.task_moves.remove(&t.href) {
+                p.deleted.push(Tombstone { href: t.href.clone(), etag: t.etag.clone(), calendar: there, ..Default::default() });
+            }
+        }
         p.tasks.retain(|t| t.list != own);
         let remote = server != TaskListServer::Here;
         if remote {
@@ -202,6 +208,7 @@ impl Session {
         self.prefs.task_views.remove(id);
         self.prefs.task_arranges.remove(id);
         self.prefs.task_reversed.remove(id);
+        self.prefs.views.current.remove(&format!("tasks:{id}"));
         self.task_lists_changed();
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"account": account, "list": id, "tasks": gone}))
@@ -232,7 +239,12 @@ pub(super) fn after_sync(p: &mut Pim, sync: &DavSync) {
         }
     }
     let known: std::collections::HashSet<String> = p.task_lists.iter().map(|l| l.id.clone()).collect();
-    for t in p.tasks.iter_mut().filter(|t| !t.list.is_empty() && !known.contains(&t.list) && t.href.is_empty()) {
-        t.list.clear();
+    for t in p.tasks.iter_mut().filter(|t| !t.list.is_empty() && !known.contains(&t.list)) {
+        match p.task_moves.get(&t.href) {
+            _ if t.href.is_empty() => t.list.clear(),
+            // Moved here to a list gone since: back where the server has it.
+            Some(there) => t.list.clone_from(there),
+            None => {}
+        }
     }
 }

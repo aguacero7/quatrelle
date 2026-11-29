@@ -116,19 +116,21 @@ fn task_lists_on_exchange_wait_for_the_next_sync() {
     let names: Vec<String> = s.task_lists().iter().filter(|l| l.list.is_some()).map(|l| l.name.clone()).collect();
     assert_eq!(names, ["Garden", "Shops"], "by name, the name given here kept while it waits");
     assert_eq!(s.pim[&id].task_lists[0].state, "s2", "the state it was read up to kept");
-    // Moved to Errands: a uid of its own, made there at the next sync; the old item deleted,
-    // with the list it was in.
+    // Moved to Errands: the same task with its item, moved there at the next sync
+    // (`a_task_moved_on_exchange_keeps_its_item`).
     let moved = s.run("task.move", &json!({"uid": "task:T1", "list": errands})).unwrap();
     let new_uid = moved["uid"].as_str().unwrap().to_string();
-    assert_ne!(new_uid, "task:T1");
+    assert_eq!(new_uid, "task:T1");
     let t = s.pim[&id].tasks.iter().find(|t| t.task.uid == new_uid).unwrap();
-    assert!(t.dirty && t.href.is_empty() && t.list == "ews:tasks:F1" && t.task.subject == "Call the bank");
-    assert!(s.pim[&id].deleted.iter().any(|d| d.href == "task:T1" && d.calendar.is_empty()));
+    assert!(!t.dirty && t.href == "task:T1" && t.list == "ews:tasks:F1" && t.task.subject == "Call the bank");
+    assert!(s.pim[&id].deleted.is_empty() && s.pim[&id].task_moves.get("task:T1").is_some_and(String::is_empty));
     assert_eq!(syncs_asked(&mut s), 1);
-    // Deleted here with its tasks; a sync listing it still doesn't bring it back.
+    // Deleted here with its tasks; a sync listing it still doesn't bring it back. The task moved
+    // into it, still in the Tasks on the server, is deleted there.
     s.run("taskList.delete", &json!({"list": errands})).unwrap();
     assert_eq!(s.pim[&id].task_list_changes, [TaskListChange::Delete { list: "ews:tasks:F1".into() }], "its rename dropped");
     assert!(s.find_task("task:T2").is_none() && s.find_task(&new_uid).is_none());
+    assert!(s.pim[&id].deleted.iter().any(|d| d.href == "task:T1" && d.calendar.is_empty()) && s.pim[&id].task_moves.is_empty());
     s.apply_dav(&id, &DavSync { tasks: Some(server), task_lists: Some(listed), ..Default::default() });
     s.mail_stamp = s.mail_stamp.wrapping_add(1);
     assert!(s.find_task("task:T2").is_none() && s.task_list(&errands).is_none(), "not back while it waits");
@@ -212,4 +214,46 @@ fn reversed_lists_read_from_disk_are_capped() {
     let p: crate::Prefs = serde_json::from_value(json!({"taskReversed": many})).unwrap();
     assert_eq!(p.task_reversed.len(), 500);
     assert!(p.task_reversed.iter().all(|l| !l.is_empty() && l.len() <= 1024));
+}
+
+/// Moved between the mailbox's lists: the same task with its item, which the next sync moves
+/// (nothing deleted, nothing made again); a sync on its way with an earlier change doesn't take
+/// the move back; moved back before it went, nothing to move. To another account, refused.
+#[test]
+fn a_task_moved_on_exchange_keeps_its_item() {
+    let (mut s, id) = exchange("task-move-in-place");
+    let errands = format!("{id}|list:ews:tasks:F1");
+    let own = id.clone();
+    s.run("task.update", &json!({"uid": "task:T1", "importance": "high"})).unwrap();
+    let on_its_way = s.pim[&id].tasks.iter().find(|t| t.href == "task:T1").unwrap().clone();
+    s.run("task.move", &json!({"uid": "task:T1", "list": errands})).unwrap();
+    let p = &s.pim[&id];
+    assert!(p.deleted.is_empty(), "nothing deleted");
+    assert_eq!(p.tasks.iter().filter(|t| t.task.subject == "Call the bank").count(), 1, "nothing made again");
+    assert_eq!(p.task_moves.get("task:T1").map(String::as_str), Some(""), "where the server has it");
+    // That sync answers: the change made, in the Tasks still; the move still to make.
+    s.apply_dav(&id, &DavSync { pushed_tasks: vec![StoredTask { dirty: false, ..on_its_way }], ..Default::default() });
+    let t = s.pim[&id].tasks.iter().find(|t| t.href == "task:T1").unwrap();
+    assert_eq!((t.list.as_str(), t.dirty), ("ews:tasks:F1", false));
+    assert_eq!(s.pim[&id].task_moves.get("task:T1").map(String::as_str), Some(""));
+    // A read of the Tasks that still has it there doesn't bring it back to the Tasks.
+    let still = StoredTask { list: String::new(), ..t.clone() };
+    let stamps = s.pim[&id].tasks.iter().find(|t| t.href == "task:T2").unwrap().clone();
+    s.apply_dav(&id, &DavSync { tasks: Some(vec![still, stamps]), ..Default::default() });
+    assert_eq!(s.pim[&id].tasks.iter().find(|t| t.href == "task:T1").map(|t| t.list.as_str()), Some("ews:tasks:F1"));
+    // The next sync moved it, under the item Exchange gave it there.
+    let moved = StoredTask { href: "task:T9".into(), dirty: false, ..s.pim[&id].tasks.iter().find(|t| t.href == "task:T1").unwrap().clone() };
+    s.apply_dav(&id, &DavSync { pushed_tasks: vec![moved], ..Default::default() });
+    let t = s.pim[&id].tasks.iter().find(|t| t.task.uid == "task:T1").unwrap();
+    assert_eq!((t.href.as_str(), t.list.as_str()), ("task:T9", "ews:tasks:F1"));
+    assert!(s.pim[&id].task_moves.is_empty() && s.pim[&id].deleted.is_empty());
+    // Moved out and back before a sync: nothing to move.
+    s.run("task.move", &json!({"uid": "task:T2", "list": own})).unwrap();
+    s.run("task.move", &json!({"uid": "task:T2", "list": errands})).unwrap();
+    assert!(s.pim[&id].task_moves.is_empty());
+    // To another account: refused, with why.
+    let other = s.run("account.add", &json!({"email": "zoe@example.org", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    let e = s.run("task.move", &json!({"uid": "task:T2", "list": other})).unwrap_err();
+    assert!(e.to_string().contains("would be lost"), "{e}");
+    done(s);
 }

@@ -156,8 +156,9 @@ impl Session {
         for t in p.tasks.iter().filter(|t| t.task.uid == uid) {
             if !t.href.is_empty() {
                 remote = true;
-                // With the list it was in, for a refusal to read it back there.
-                p.deleted.push(Tombstone { href: t.href.clone(), etag: t.etag.clone(), calendar: t.list.clone(), ..Default::default() });
+                // With the list the server has it in, for a refusal to read it back there.
+                let there = p.task_moves.remove(&t.href).unwrap_or_else(|| t.list.clone());
+                p.deleted.push(Tombstone { href: t.href.clone(), etag: t.etag.clone(), calendar: there, ..Default::default() });
             } else if synced {
                 // Not on the server as far as this computer knows, but a sync may be making it
                 // there now: held until a result says where (see `Pim::held`).
@@ -232,14 +233,23 @@ pub(super) fn merge_tasks(p: &mut Pim, sync: &DavSync) -> usize {
             continue;
         }
         for t in p.tasks.iter_mut().filter(|t| t.task.uid == x.task.uid) {
-            t.href = x.href.clone();
+            let was = std::mem::replace(&mut t.href, x.href.clone());
             t.etag = x.etag.clone();
             t.dirty &= t.task != x.task;
+            // In the list the server now has it in; moved again here meanwhile (or a move the
+            // server didn't make), still to move there.
+            p.task_moves.remove(&was);
+            let listed = t.list.is_empty() || p.task_lists.iter().any(|l| l.id == t.list);
+            if t.list != x.list && listed && !x.href.is_empty() {
+                p.task_moves.insert(x.href.clone(), x.list.clone());
+            }
         }
     }
     if let Some(server) = &sync.tasks {
         p.tasks_state.clone_from(&sync.tasks_state);
-        p.tasks.retain(|t| t.dirty || t.href.is_empty());
+        // A task moved here, not yet there, stays in the list it went to.
+        let moving = &p.task_moves;
+        p.tasks.retain(|t| t.dirty || t.href.is_empty() || moving.contains_key(&t.href));
         for x in server {
             // Deleted here, the server not told yet (offline): it stays deleted.
             let deleting = p.deleted.iter().any(|d| d.href == x.href);
@@ -249,5 +259,7 @@ pub(super) fn merge_tasks(p: &mut Pim, sync: &DavSync) -> usize {
         }
     }
     lists::after_sync(p, sync);
+    let tasks = &p.tasks;
+    p.task_moves.retain(|href, there| tasks.iter().any(|t| t.href == *href && t.list != *there));
     buried.len()
 }

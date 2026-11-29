@@ -385,6 +385,11 @@ pub struct Pim {
     /// Task lists made, renamed or deleted here, for the next sync to do on the server.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub task_list_changes: Vec<TaskListChange>,
+    /// Tasks moved here to another list of the same Exchange mailbox, by their item there: the
+    /// list it's in on the server. The next sync moves the item (`MoveItem`), which keeps all of
+    /// it; meanwhile the task shows in the list it went to.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub task_moves: BTreeMap<String, String>,
     /// Where the server keeps the user's calendars and address books (found once); empty when
     /// it has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]

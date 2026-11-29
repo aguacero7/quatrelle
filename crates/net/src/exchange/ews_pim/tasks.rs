@@ -153,16 +153,37 @@ fn update_task(c: &Client, id: &str, t: &Task) -> Result<(String, String)> {
     })
 }
 
+/// Task `s`, item `id` on the server: changed field by field when it changed here, then moved to
+/// its list's folder when it was moved here ([`Pim::task_moves`]) — the item itself, with all of
+/// it (how it repeats, its files, the day it was done). Its item and the list it's in there: a
+/// move refused once it's changed is said in `errors` and waits for the next sync.
+fn send_task(c: &Client, pim: &Pim, s: &StoredTask, id: &str, errors: &mut Vec<String>) -> Result<(String, String, String)> {
+    let (mut id, mut etag) = (id.to_string(), s.etag.clone());
+    if s.dirty {
+        (id, etag) = update_task(c, &id, &s.task)?;
+    }
+    let Some(there) = pim.task_moves.get(&s.href).filter(|there| **there != s.list) else { return Ok((id, etag, s.list.clone())) };
+    match super::move_item(c, &id, &super::task_folders::folder_of(&s.list)) {
+        Ok((new, key)) if !new.is_empty() => Ok((new, key, s.list.clone())),
+        Ok(_) => Ok((id, etag, s.list.clone())),
+        Err(e) if s.dirty && !matches!(e, NetError::Gone(_)) => {
+            errors.push(format!("{}: {e}", s.task.subject));
+            Ok((id, etag, there.clone()))
+        }
+        Err(e) => Err(e),
+    }
+}
+
 /// Tasks: the lists made, renamed or deleted here first, then what changed here goes up (each
 /// new task into its list's folder), then the Tasks folder and the other lists are read by
 /// their changes (`refused`: deletions refused, to read again). A mailbox without a Tasks folder
 /// keeps tasks on this computer.
 pub(super) fn read_tasks(c: &Client, pim: &Pim, refused: &[Tombstone], out: &mut DavSync) {
     super::task_folders::apply_changes(c, pim, out);
-    for s in pim.tasks.iter().filter(|s| s.dirty) {
+    for s in pim.tasks.iter().filter(|s| s.dirty || pim.task_moves.contains_key(&s.href)) {
         let r = match s.href.strip_prefix("task:") {
-            Some(id) => update_task(c, id, &s.task),
-            None => create_task(c, &s.task, &super::task_folders::folder_of(&s.list)),
+            Some(id) => send_task(c, pim, s, id, &mut out.errors),
+            None => create_task(c, &s.task, &super::task_folders::folder_of(&s.list)).map(|(id, etag)| (id, etag, s.list.clone())),
         };
         match r {
             // Deleted in Outlook meanwhile: the server wins, as for appointments (the owner's
@@ -171,9 +192,7 @@ pub(super) fn read_tasks(c: &Client, pim: &Pim, refused: &[Tombstone], out: &mut
                 log::info!("{}: deleted on the server ({why}); the change made here is dropped", s.task.subject);
                 out.gone_tasks.push(s.href.clone());
             }
-            Ok((id, etag)) => {
-                out.pushed_tasks.push(StoredTask { href: format!("task:{id}"), etag, task: s.task.clone(), dirty: false, list: s.list.clone() })
-            }
+            Ok((id, etag, list)) => out.pushed_tasks.push(StoredTask { href: format!("task:{id}"), etag, task: s.task.clone(), dirty: false, list }),
             Err(x) => out.errors.push(format!("{}: {x}", s.task.subject)),
         }
     }

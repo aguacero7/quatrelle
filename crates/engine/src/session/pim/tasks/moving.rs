@@ -2,11 +2,12 @@
 // Copyright (c) 2026 Didier Gaudin
 //! A task moved to another list, and a category put on or taken off it.
 //!
-//! Between two lists kept on this computer, a move changes the list it's in, nothing more. Where
-//! a server keeps the tasks (Exchange), or to another account, the task is taken out of where it
-//! was (deleted there at the next sync, or held while a sync may be making it there) and made
-//! in the other list under a uid of its own: a sync under way, sending the task as it was, can
-//! never then give the copy moved its old place back.
+//! Between two lists of the same account, a move changes the list the task is in, nothing more:
+//! where Exchange keeps it, the next sync moves its item there (`MoveItem`, which keeps all of it:
+//! how it repeats, its files, the day it was done), and a sync answering late never takes the move
+//! back ([`Pim::task_moves`]). To another account, the task is taken out of where it was (deleted
+//! there at the next sync, or held while a sync may be making it there) and made in the other list
+//! under a uid of its own — never one Exchange has, of which Quatrelle doesn't read everything.
 
 use super::*;
 
@@ -33,6 +34,11 @@ impl Session {
         if account == t.account && list.list.as_deref().unwrap_or_default() == t.list {
             return Some("the task is in that list already");
         }
+        // Made again elsewhere, an Exchange task would lose what Quatrelle doesn't read of it.
+        let kept = self.pim.get(&t.account).and_then(|p| p.tasks.iter().find(|s| s.task.uid == uid)).is_some_and(|s| !s.href.is_empty());
+        if account != t.account && kept && self.tasks_sync(&t.account) {
+            return Some("an Exchange task moves only to another of its mailbox's lists: elsewhere, how it repeats and its files would be lost");
+        }
         None
     }
 
@@ -46,12 +52,20 @@ impl Session {
         let account = target.account.clone().unwrap_or_default();
         let list = target.list.clone().unwrap_or_default();
         let same = account == from.account;
-        if same && !self.tasks_sync(&account) {
+        if same {
+            let remote = self.tasks_sync(&account);
             let p = self.pim_mut(&account);
             for t in p.tasks.iter_mut().filter(|t| t.task.uid == uid) {
+                // Where the server has it, kept from the first move not yet made there.
+                if remote && !t.href.is_empty() && !p.task_moves.contains_key(&t.href) {
+                    p.task_moves.insert(t.href.clone(), t.list.clone());
+                }
                 t.list.clone_from(&list);
             }
-            self.after_pim_change(&account, false);
+            // Moved back to where the server has it: nothing to move.
+            let tasks = &p.tasks;
+            p.task_moves.retain(|href, there| tasks.iter().any(|t| t.href == *href && t.list != *there));
+            self.after_pim_change(&account, remote);
             return Ok(serde_json::json!({"uid": uid, "account": account, "list": to}));
         }
         let (src, was, src_remote) = self.take_task(uid)?;
@@ -62,10 +76,8 @@ impl Session {
         task.modified = self.clock.now;
         let p = self.pim_mut(&account);
         p.tasks.push(StoredTask { task, list, dirty: remote, ..Default::default() });
-        if !same {
-            self.after_pim_change(&src, src_remote);
-        }
-        self.after_pim_change(&account, remote || (same && src_remote));
+        self.after_pim_change(&src, src_remote);
+        self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"uid": new_uid, "account": account, "list": to}))
     }
 
