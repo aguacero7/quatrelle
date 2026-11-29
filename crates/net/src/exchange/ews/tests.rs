@@ -902,3 +902,45 @@ fn a_refused_signal_is_an_error_not_a_silent_empty_one() {
     // The others still read.
     assert!(s.permissions.ok.is_some());
 }
+
+/// A grommunio-flavoured rule list: `ContainsSenderStrings` is a list of strings (not addresses),
+/// grommunio writes them upper-case, the `RuleId` is plain text without an attribute, a rule with
+/// no `Conditions` at all, addresses carry a `RoutingType` attribute, and the destination
+/// `FolderId` comes with its `ChangeKey`.
+#[test]
+fn the_watch_reads_a_grommunio_rule_list() {
+    use quatrelle_model::organize::rulewatch::{Action, Condition, Reason};
+    let mut d = crate::fakes::fake_ews::Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.rules_raw = vec![
+        // "Essai factures": sender contains FACTURE (upper-case), forwards with a RoutingType
+        // attribute on the address, and deletes.
+        r#"<t:RuleId>gromo-1</t:RuleId><t:DisplayName>Essai factures</t:DisplayName><t:Priority>1</t:Priority><t:IsEnabled>true</t:IsEnabled><t:Conditions><t:ContainsSenderStrings><t:String>FACTURE</t:String><t:String>PAIEMENT</t:String></t:ContainsSenderStrings></t:Conditions><t:Actions><t:ForwardToRecipients><t:Address RoutingType="SMTP"><t:EmailAddress>collecte@dehors.test</t:EmailAddress></t:Address></t:ForwardToRecipients><t:Delete>true</t:Delete></t:Actions>"#.into(),
+        // "Essai transfert dehors": no Conditions at all (matches everything), moves to a folder
+        // whose FolderId carries a ChangeKey.
+        r#"<t:RuleId Id="gromo-2" ChangeKey="ck2"/><t:DisplayName>Essai transfert dehors</t:DisplayName><t:Priority>2</t:Priority><t:IsEnabled>true</t:IsEnabled><t:Actions><t:MoveToFolder><t:FolderId Id="fld-9" ChangeKey="ck9"/></t:MoveToFolder></t:Actions>"#.into(),
+    ];
+    let server = crate::fakes::fake_ews::serve(d);
+    let user = format!("{}\\{}", crate::fakes::fake_ews::DOMAIN, crate::fakes::fake_ews::USER);
+    let c = Client::connect(&server.url, &user, crate::fakes::fake_ews::PASSWORD, "riley@contoso.example").unwrap();
+    let (_all, watch) = c.inbox_rules_watch().unwrap();
+    assert_eq!(watch.len(), 2);
+    // The RuleId as plain text is read.
+    let w1 = watch.iter().find(|r| r.id == "gromo-1").unwrap();
+    // ContainsSenderStrings is a list of strings, upper-case as grommunio writes them.
+    assert_eq!(w1.conditions, vec![Condition::FromContains(vec!["FACTURE".into(), "PAIEMENT".into()])]);
+    // The address is read despite its RoutingType attribute.
+    assert!(w1.actions.contains(&Action::Forward(vec!["collecte@dehors.test".into()])));
+    assert!(w1.actions.contains(&Action::Delete));
+    // No Conditions: matches everything (the model says so).
+    let w2 = watch.iter().find(|r| r.id == "gromo-2").unwrap();
+    assert!(w2.conditions.is_empty());
+    // The FolderId is read despite its ChangeKey.
+    assert!(w2.actions.contains(&Action::MoveTo("id:fld-9".into())), "{:?}", w2.actions);
+    // And the audit sees the sensitive keywords regardless of case, and the match-all.
+    let findings = quatrelle_model::organize::rulewatch::audit(&["contoso.example".to_string()], None, &watch);
+    let f1 = findings.iter().find(|f| f.rule_id == "gromo-1").unwrap();
+    assert!(f1.reasons.contains(&Reason::SensitiveKeywords { keywords: vec!["facture".into(), "paiement".into()] }), "{:?}", f1.reasons);
+    let f2 = findings.iter().find(|f| f.rule_id == "gromo-2").unwrap();
+    assert!(f2.reasons.contains(&Reason::MatchesEverything), "{:?}", f2.reasons);
+}
