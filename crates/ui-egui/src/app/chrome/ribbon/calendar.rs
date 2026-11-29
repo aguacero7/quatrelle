@@ -17,7 +17,8 @@ pub(super) use folder::folder;
 pub(super) use view::view;
 
 /// Home: new appointments and meetings, the days to go to and how many are shown, the calendars
-/// opened and grouped, a calendar sent by mail, and someone found.
+/// opened and grouped, a calendar sent by mail, and someone found. Too narrow a window draws the
+/// last groups compact, then folds them, from the right, as Outlook's.
 pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let any = !s.accounts.is_empty();
@@ -55,31 +56,37 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
         });
     });
     groups.end(ui, &t, "New");
-    if widgets::big_button(ui, Icon::CalendarToday, "Today", &t, true).clicked() {
-        acts.push(Action::Run("calendar.goto", json!({"date": "today"})));
-    }
-    // Seven days from today, whatever day of the week it is.
-    if widgets::big_toggle(ui, Icon::DelayDelivery, "Next 7 days", &t, s.cal_mode == CalMode::SevenDays).clicked() {
-        acts.push(Action::Run("calendar.view", json!({"mode": "sevenDays", "date": "today"})));
-    }
+    groups.fold(ui, &t, "Go to", Icon::CalendarToday, |ui| {
+        if widgets::big_button(ui, Icon::CalendarToday, "Today", &t, true).clicked() {
+            acts.push(Action::Run("calendar.goto", json!({"date": "today"})));
+        }
+        // Seven days from today, whatever day of the week it is.
+        if widgets::big_toggle(ui, Icon::DelayDelivery, "Next 7 days", &t, s.cal_mode == CalMode::SevenDays).clicked() {
+            acts.push(Action::Run("calendar.view", json!({"mode": "sevenDays", "date": "today"})));
+        }
+    });
     groups.end(ui, &t, "Go to");
-    arrangement(s, &t, ui, acts);
+    groups.fold(ui, &t, "Arrange", Icon::CalendarWeek, |ui| arrangement(s, &t, ui, acts));
     groups.end(ui, &t, "Arrange");
-    open_calendar(s, &t, ui, acts);
-    calendar_groups(s, &t, ui, acts);
+    groups.fold(ui, &t, "Manage calendars", Icon::CalendarAdd, |ui| {
+        open_calendar(s, &t, ui, acts);
+        calendar_groups(s, &t, ui, acts);
+    });
     groups.end(ui, &t, "Manage calendars");
-    // A calendar of the user's own, over the days chosen, in a file on a new message.
-    let own = !mailable(s).is_empty();
-    let r = widgets::big_button(ui, Icon::Send, "Email calendar", &t, own);
-    let r = if own { r.on_hover_text(tl!("A file of your appointments on the days chosen, on a new message to address and send")) } else { r };
-    if r.clicked() {
-        acts.push(Action::Dialog(Dialog::send_calendar(s)));
-    }
-    let (items, why) = permission_calendars(s);
-    sharing::button(ui, &t, Icon::People, "Share calendar", &items, why, true, false, acts);
-    widgets::small_stack(ui, |ui| sharing::button(ui, &t, Icon::Lock, "Calendar permissions", &items, why, false, true, acts));
+    groups.fold(ui, &t, "Share", Icon::People, |ui| {
+        // A calendar of the user's own, over the days chosen, in a file on a new message.
+        let own = !mailable(s).is_empty();
+        let r = widgets::big_button(ui, Icon::Send, "Email calendar", &t, own);
+        let r = if own { r.on_hover_text(tl!("A file of your appointments on the days chosen, on a new message to address and send")) } else { r };
+        if r.clicked() {
+            acts.push(Action::Dialog(Dialog::send_calendar(s)));
+        }
+        let (items, why) = permission_calendars(s);
+        sharing::button(ui, &t, Icon::People, "Share calendar", &items, why, true, false, acts);
+        widgets::small_stack(ui, |ui| sharing::button(ui, &t, Icon::Lock, "Calendar permissions", &items, why, false, true, acts));
+    });
     groups.end(ui, &t, "Share");
-    widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    groups.fold(ui, &t, "Find", Icon::Search, |ui| widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts)));
     groups.last(ui, &t, "Find");
 }
 
@@ -102,8 +109,7 @@ fn arrangement(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Actio
         (CalMode::WorkWeek, Icon::CalendarWorkWeek, "Work week"),
         (CalMode::Week, Icon::CalendarWeek, "Week"),
         (CalMode::Month, Icon::CalendarMonth, "Month"),
-        // Shorter than the view's name: the Home tab fits 1100 points with it.
-        (CalMode::Schedule, Icon::DistributionList, "Schedule"),
+        (CalMode::Schedule, Icon::DistributionList, "Schedule view"),
     ] {
         let r = widgets::big_toggle(ui, icon, label, t, s.cal_mode == mode);
         let r = if mode == CalMode::Schedule { r.on_hover_text(tl!("Each calendar shown a row, the day across")) } else { r };

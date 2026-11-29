@@ -2973,7 +2973,6 @@ presence	Offline	غير متصل
 	A double click on free time prepares a meeting with that person	النقر المزدوج على وقت متاح يحضّر اجتماعًا مع ذلك الشخص
 	Show a calendar, or open a calendar group, to see its day here	اعرض تقويمًا، أو افتح مجموعة تقويمات، لترى يومه هنا
 	Each calendar shown a row, the day across	صف لكل تقويم معروض، واليوم بالعرض
-	Schedule	الجدولة
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	تُغيَّر مجموعة جهات الاتصال في Outlook: لا يقرأ Quatrelle أعضاءها
 	only the account's own folders are copied, not another mailbox's	تُنسخ مجلدات الحساب نفسه فقط، لا مجلدات صندوق بريد آخر
 	this server has no subfolders	لا توجد مجلدات فرعية على هذا الخادم

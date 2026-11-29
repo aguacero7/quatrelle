@@ -2980,7 +2980,6 @@ presence	Offline	離線
 	A double click on free time prepares a meeting with that person	按兩下空閒時間可準備與此人的會議
 	Show a calendar, or open a calendar group, to see its day here	顯示一個行事曆或開啟一個行事曆群組，即可在此查看其一天
 	Each calendar shown a row, the day across	每個已顯示的行事曆一列，一天橫向排列
-	Schedule	排程
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	連絡人群組請在 Outlook 中變更：Quatrelle 不讀取其成員
 	only the account's own folders are copied, not another mailbox's	只複製該帳戶自己的資料夾，不複製其他信箱的資料夾
 	this server has no subfolders	此伺服器沒有子資料夾

@@ -2977,7 +2977,6 @@ presence	Offline	离线
 	A double click on free time prepares a meeting with that person	双击空闲时间可准备与此人的会议
 	Show a calendar, or open a calendar group, to see its day here	显示一个日历或打开一个日历组，即可在此查看其一天
 	Each calendar shown a row, the day across	每个已显示的日历一行，一天横向排列
-	Schedule	日程安排
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	联系人组请在 Outlook 中更改：Quatrelle 不读取其成员
 	only the account's own folders are copied, not another mailbox's	只复制该帐户自己的文件夹，不复制其他邮箱的文件夹
 	this server has no subfolders	此服务器没有子文件夹

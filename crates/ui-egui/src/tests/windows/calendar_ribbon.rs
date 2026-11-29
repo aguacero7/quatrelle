@@ -40,7 +40,7 @@ fn calendar_home_tab_buttons_run_their_commands() {
         "Today",
         "Next 7 days",
         "Work week",
-        "Schedule",
+        "Schedule view",
         "Open calendar",
         "Calendar groups",
         "Email calendar",
@@ -65,7 +65,7 @@ fn calendar_home_tab_buttons_run_their_commands() {
     assert_eq!(a.session.cal_mode, CalMode::SevenDays);
     click(&ctx, &mut a, "Week");
     assert_eq!(a.session.cal_mode, CalMode::Week);
-    click(&ctx, &mut a, "Schedule");
+    click(&ctx, &mut a, "Schedule view");
     assert_eq!(a.session.cal_mode, CalMode::Schedule);
     click(&ctx, &mut a, "Week");
     assert_eq!(a.session.cal_mode, CalMode::Week);
@@ -184,19 +184,32 @@ fn calendar_view_tab_sets_the_scale_overlay_working_hours_and_tasks() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// Each of the Calendar's tabs fits a narrow window, its last groups drawn compact.
+/// Each of the Calendar's tabs fits a narrow window, its last groups drawn compact (Home's then
+/// folded where that isn't enough), and Home in French too, its longer names folding more.
 #[test]
 fn the_calendars_tabs_fit_a_narrow_window() {
     let (mut a, dir, ctx) = calendar("ribbon-calendar-fit", RibbonTab::Home);
+    let fits = |a: &mut MailApp, tab: RibbonTab, width: f32, lang: &str| {
+        for _ in 0..4 {
+            frame_sized(&ctx, a, vec![], egui::vec2(width, 800.0));
+        }
+        let f = crate::RibbonGroups::of(&a.ui, quatrelle_engine::Module::Calendar, tab).cloned().unwrap_or_default();
+        assert!(f.overflow <= 0.5, "{lang}: {tab:?} at {width} px: {} px past the window ({f:?})", f.overflow);
+        frame_sized(&ctx, a, vec![], egui::vec2(width, 800.0));
+        assert!(crate::RibbonGroups::of(&a.ui, quatrelle_engine::Module::Calendar, tab).is_some_and(|g| g.draws_as(&f, f.columns.len())), "steady");
+    };
     for tab in [RibbonTab::Home, RibbonTab::Folder, RibbonTab::View] {
         a.ui.tab = tab;
         for width in [1320.0, 1100.0] {
-            for _ in 0..3 {
-                frame_sized(&ctx, &mut a, vec![], egui::vec2(width, 800.0));
-            }
-            let f = crate::RibbonGroups::of(&a.ui, quatrelle_engine::Module::Calendar, tab).cloned().unwrap_or_default();
-            assert!(f.overflow <= 0.5, "{tab:?} at {width} px: {} px past the window", f.overflow);
+            fits(&mut a, tab, width, "en");
         }
     }
+    a.ui.language = "fr".into();
+    a.ui.tab = RibbonTab::Home;
+    for width in [1320.0, 1100.0] {
+        fits(&mut a, RibbonTab::Home, width, "fr");
+    }
+    assert!(texts(&ctx, &mut a).iter().any(|t| t == "Planification"), "Schedule view's own name in French");
+    crate::i18n::set_current(crate::i18n::Lang::EN);
     let _ = std::fs::remove_dir_all(dir);
 }
