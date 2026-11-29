@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! `quatrelle-cli run`: a password goes only to the account it was given for, a command that
+//! needs no server starts no account and asks for nothing, and work that wasn't done is said,
+//! with an exit code that isn't 0. Each account's server is a small IMAP server of the test's
+//! own, on this computer, that notes every connection and line and refuses every sign-in.
+
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// A server that greets, says what it can, refuses every sign-in and notes each line it's sent
+/// (`connected` once a connection is made).
+fn server() -> (u16, Arc<Mutex<Vec<String>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let heard: Arc<Mutex<Vec<String>>> = Arc::default();
+    let log = heard.clone();
+    std::thread::spawn(move || {
+        for conn in listener.incoming() {
+            let Ok(mut conn) = conn else { return };
+            let log = log.clone();
+            std::thread::spawn(move || {
+                log.lock().unwrap().push("connected".into());
+                let _ = conn.write_all(b"* OK [CAPABILITY IMAP4rev1] ready\r\n");
+                let mut lines = BufReader::new(conn.try_clone().unwrap());
+                let mut line = String::new();
+                while lines.read_line(&mut line).is_ok_and(|n| n > 0) {
+                    log.lock().unwrap().push(line.trim_end().to_string());
+                    let mut words = line.split_whitespace();
+                    let (tag, verb) = (words.next().unwrap_or("*").to_string(), words.next().unwrap_or("").to_ascii_uppercase());
+                    let answer = match verb.as_str() {
+                        "CAPABILITY" => format!("* CAPABILITY IMAP4rev1\r\n{tag} OK done\r\n"),
+                        "LOGIN" | "AUTHENTICATE" => format!("{tag} NO [AUTHENTICATIONFAILED] not here\r\n"),
+                        "LOGOUT" => format!("* BYE\r\n{tag} OK bye\r\n"),
+                        _ => format!("{tag} BAD not here\r\n"),
+                    };
+                    if conn.write_all(answer.as_bytes()).is_err() {
+                        return;
+                    }
+                    line.clear();
+                }
+            });
+        }
+    });
+    (port, heard)
+}
+
+struct Ran {
+    ok: bool,
+    stdout: String,
+    stderr: String,
+}
+
+/// The CLI on `data`, its input a pipe left open (as in a script), killed after `within`.
+fn cli(data: &std::path::Path, args: &[&str], password: Option<&str>, within: Duration) -> Ran {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_quatrelle-cli"));
+    c.arg("--data").arg(data).args(args).env_remove("QUATRELLE_DATA").env_remove("MAILCRAFT_DATA").env_remove("QUATRELLE_PASSWORD");
+    if let Some(p) = password {
+        c.env("QUATRELLE_PASSWORD", p);
+    }
+    let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let input = child.stdin.take();
+    let end = Instant::now() + within;
+    while child.try_wait().unwrap().is_none() {
+        if Instant::now() > end {
+            let _ = child.kill();
+            let out = child.wait_with_output().unwrap();
+            panic!("still running after {within:?} (reading its input?): {}", String::from_utf8_lossy(&out.stderr));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    drop(input);
+    let out = child.wait_with_output().unwrap();
+    Ran { ok: out.status.success(), stdout: String::from_utf8_lossy(&out.stdout).into(), stderr: String::from_utf8_lossy(&out.stderr).into() }
+}
+
+/// A data folder with an IMAP account on each of `ports`.
+fn accounts(name: &str, ports: &[u16]) -> std::path::PathBuf {
+    let data = std::env::temp_dir().join(format!("quatrelle-cli-run-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).unwrap();
+    for (i, port) in ports.iter().enumerate() {
+        let email = format!("person{i}@studio.example");
+        let imap = format!("127.0.0.1:{port}");
+        let r = cli(
+            &data,
+            &["add", "--email", &email, "--imap", &imap, "--imap-security", "none", "--smtp", "127.0.0.1:9"],
+            None,
+            Duration::from_secs(30),
+        );
+        assert!(r.ok, "{}", r.stderr);
+    }
+    data
+}
+
+fn reached(heard: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
+    heard.lock().unwrap().clone()
+}
+
+/// A command that needs no server (listing the accounts) starts none and asks for no password,
+/// with one in the environment or not: every `run` started every account, sent the password to
+/// each, and waited for one on its input, without end in a script.
+#[test]
+fn a_command_that_needs_no_server_reaches_none() {
+    let ((p1, h1), (p2, h2)) = (server(), server());
+    let data = accounts("local", &[p1, p2]);
+    let r = cli(&data, &["run", "account.list"], None, Duration::from_secs(20));
+    assert!(r.ok && r.stdout.contains("person0@studio.example"), "{} / {}", r.stdout, r.stderr);
+    assert!(!r.stderr.contains("Password for"), "asked: {}", r.stderr);
+    let r = cli(&data, &["run", "account.list"], Some("pw-of-person0"), Duration::from_secs(20));
+    assert!(r.ok, "{}", r.stderr);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(reached(&h1).is_empty() && reached(&h2).is_empty(), "{:?} / {:?}", reached(&h1), reached(&h2));
+    let _ = std::fs::remove_dir_all(&data);
+}
+
+/// Work for two accounts: the password in the environment is for one account only, so it goes
+/// to neither, and with no terminal to ask on the CLI refuses, saying so, without reading its
+/// input. With one account, it goes to that one alone; refused there, the work not done is said
+/// and the CLI ends in failure.
+#[test]
+fn a_password_goes_only_to_the_account_it_was_given_for() {
+    let ((p1, h1), (p2, h2)) = (server(), server());
+    let data = accounts("two", &[p1, p2]);
+    let r = cli(&data, &["run", "mail.sync"], Some("pw-of-person0"), Duration::from_secs(30));
+    assert!(!r.ok, "{}", r.stderr);
+    assert!(r.stderr.contains("QUATRELLE_PASSWORD") && r.stderr.contains("terminal"), "{}", r.stderr);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(reached(&h1).is_empty() && reached(&h2).is_empty(), "{:?} / {:?}", reached(&h1), reached(&h2));
+    let _ = std::fs::remove_dir_all(&data);
+
+    let ((p3, h3), (_, h4)) = (server(), server());
+    let data = accounts("one", &[p3]);
+    // No password, and no terminal to ask on: refused, nothing read, nothing reached.
+    let r = cli(&data, &["run", "mail.sync"], None, Duration::from_secs(30));
+    assert!(!r.ok && r.stderr.contains("terminal"), "{}", r.stderr);
+    assert!(reached(&h3).is_empty(), "{:?}", reached(&h3));
+    let r = cli(&data, &["run", "mail.sync"], Some("pw-of-person0"), Duration::from_secs(60));
+    let seen = reached(&h3);
+    assert!(seen.iter().any(|l| l.contains("LOGIN") && l.contains("pw-of-person0")), "{seen:?} / {}", r.stderr);
+    assert!(reached(&h4).is_empty());
+    assert!(!r.ok, "the sign-in was refused: {}", r.stderr);
+    assert!(r.stderr.contains("not done") && r.stderr.contains("sign-in failed"), "{}", r.stderr);
+    let _ = std::fs::remove_dir_all(&data);
+}

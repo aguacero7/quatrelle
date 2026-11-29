@@ -15,8 +15,11 @@ quatrelle-cli [--data DIR] <command>
       [--checked]            (send even if a check holds it: a lookalike address, many
                               strangers, something said attached and nothing attached)
   commands                       every engine command, as JSON
-  run ID [JSON]                  run an engine command against the cache (its changes
-                                 to mail go to the server with the next `sync`)
+  run ID [JSON] [--timeout SECS] run an engine command against the cache (its changes
+                                 to mail go to the server with the next `sync`); the
+                                 network work it queues runs on the accounts it's for
+                                 only, each followed to its answer (180 s at most);
+                                 what isn't done is said, and the exit code isn't 0
   teams check [--client ID] [--tenant ID] [--write CHAT] [--hour] [--call CHAT]
                                  sign in to Microsoft 365 and check what Graph gives of
                                  Teams chats: numbers only (docs/teams.md)

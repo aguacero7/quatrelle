@@ -19,8 +19,11 @@
 //!   search QUERY                   search the cache (from:, subject:, has:attachment…)
 //!   send --to ADDR --subject S --body TEXT [--account ID] [--attach FILE]
 //!   commands                       every engine command, as JSON
-//!   run ID [JSON]                  run an engine command against the cache (its changes
-//!                                  to mail go to the server with the next `sync`)
+//!   run ID [JSON] [--timeout SECS] run an engine command against the cache (its changes
+//!                                  to mail go to the server with the next `sync`); the
+//!                                  network work it queues runs on the accounts it's for
+//!                                  only, each followed to its answer (180 s at most);
+//!                                  what isn't done is said, and the exit code isn't 0
 //!   teams check [--client ID] [--tenant ID] [--write CHAT] [--files CHAT] [--hour] [--call CHAT]
 //!                                  sign in to Microsoft 365 and check what Graph gives of
 //!                                  Teams chats: numbers only (docs/teams.md)
@@ -29,7 +32,9 @@
 //! ```
 //!
 //! Passwords are read from `QUATRELLE_PASSWORD` or asked for on the terminal; the CLI never
-//! stores them.
+//! stores them. For `run`, `QUATRELLE_PASSWORD` is used only when one account is started (it
+//! never goes to another), each account's is asked for on the terminal otherwise, and without a
+//! terminal (a script's input) nothing is read: the work is said not done.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::io::{BufRead, Write};
@@ -134,6 +139,11 @@ fn password(prompt_for: &str) -> Result<String, String> {
     {
         return Ok(p);
     }
+    ask_password(prompt_for)
+}
+
+/// A password typed for `prompt_for` (the account's address, so it's known whose is asked).
+fn ask_password(prompt_for: &str) -> Result<String, String> {
     let _ = write!(std::io::stderr(), "{}", printable(&format!("Password for {prompt_for}: ")));
     let _ = std::io::stderr().flush();
     let mut line = String::new();
@@ -192,6 +202,14 @@ fn start(s: &mut Session, store: &Store, account: &str) -> Result<Pool, String> 
     let _ = s.take_jobs();
     pool.submit(Job::Start { account: config, password: Some(Secret(pw)) });
     Ok(pool)
+}
+
+/// The pool stopped, its accounts' threads waited for (30 s at most) before the CLI ends: one
+/// cut off as it writes the cache leaves it to be repaired at the next start.
+fn finish(pool: Pool) {
+    if !pool.shutdown_within(Duration::from_secs(30)) {
+        errln!("an account was still busy after 30 s, and was stopped as the CLI ended");
+    }
 }
 
 /// A message `compose.send` held to be looked at first: why, as an error (nothing was sent).
@@ -338,7 +356,7 @@ fn run() -> Result<(), String> {
             let test = cmd == "test";
             let timeout = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(if test { 60 } else { 900 }));
             let mut folders_seen = false;
-            drive(&mut s, &mut pool, timeout, |e| match e {
+            let r = drive(&mut s, &mut pool, timeout, |e| match e {
                 Event::Folders { folders, .. } if test && !folders_seen => {
                     folders_seen = true;
                     outln!("signed in; {} folders:", folders.len());
@@ -352,7 +370,9 @@ fn run() -> Result<(), String> {
                 // Waits for an answer, as for a password: nothing more comes until then.
                 Event::Status { status: SyncStatus::NeedsTrust { site }, .. } => Some(Err(format!("{site} isn't allowed for this account"))),
                 _ => None,
-            })?;
+            });
+            finish(pool);
+            r?;
             if !test {
                 print(&s.run("account.list", &json!({})).map_err(|e| e.to_string())?);
             }
@@ -403,11 +423,13 @@ fn run() -> Result<(), String> {
                 // Not cached: download it.
                 let mut pool = start(&mut s, &store, &k.account)?;
                 pool.submit(Job::FetchBody { key: k.clone() });
-                drive(&mut s, &mut pool, Duration::from_secs(120), |e| match e {
+                let got = drive(&mut s, &mut pool, Duration::from_secs(120), |e| match e {
                     Event::Body { key, .. } if *key == k => Some(Ok(())),
                     Event::BodyFailed { key, error } if *key == k => Some(Err(error.clone())),
                     _ => None,
-                })?;
+                });
+                finish(pool);
+                got?;
                 r = s.run("message.read", &json!({})).map_err(|e| e.to_string())?;
             }
             let external = if r["external"].as_bool() == Some(true) { " [External]" } else { "" };
@@ -437,11 +459,13 @@ fn run() -> Result<(), String> {
                 // Not cached: download it, whole (Exchange's text first comes as another event).
                 let mut pool = start(&mut s, &store, &k.account)?;
                 pool.submit(Job::FetchBody { key: k.clone() });
-                drive(&mut s, &mut pool, Duration::from_secs(300), |e| match e {
+                let got = drive(&mut s, &mut pool, Duration::from_secs(300), |e| match e {
                     Event::Body { key, .. } if *key == k => Some(Ok(())),
                     Event::BodyFailed { key, error } if *key == k => Some(Err(error.clone())),
                     _ => None,
-                })?;
+                });
+                finish(pool);
+                got?;
                 r = s.run("message.source", &params).map_err(|e| e.to_string())?;
             }
             if let Some(e) = r["error"].as_str() {
@@ -485,45 +509,58 @@ fn run() -> Result<(), String> {
                 print(&sent);
                 return Ok(());
             }
-            let mut pool = start(&mut s, &store, &account)?;
-            let sending = s.run("compose.send", &send).map_err(|e| e.to_string())?;
-            // Held to be looked at: said at once, nothing sent (it waited for a send that never came).
-            held(&sending)?;
-            let me = sending["sending"].as_u64();
-            // This message's word only: one waiting in the Outbox goes out as the account connects,
-            // and its word ended the wait before this one was sent (issue #19's testing).
-            drive(&mut s, &mut pool, Duration::from_secs(180), |e| match e {
-                Event::Sent { id, .. } if Some(*id) == me => Some(Ok(())),
-                Event::SendFailed { id, error, .. } if Some(*id) == me => Some(Err(error.clone())),
-                // Kept in the Outbox to go later (it waited there unsaid until the time ran out).
-                Event::Queued { id, error, .. } if Some(*id) == me => Some(Err(format!("not sent yet, kept in the Outbox: {error}"))),
-                _ => None,
-            })?;
-            outln!("sent");
-            // The copy in Sent Items is filed after the message goes (issue #19: the CLI stopped
-            // before, and none was kept): wait for it, or for word it couldn't be.
-            let mut sent = s.account(&account).and_then(|a| a.folder(quatrelle_engine::model::FolderRole::Sent)).map(|f| f.path.clone());
-            let filed = drive(&mut s, &mut pool, Duration::from_secs(60), |e| match e {
-                Event::Folders { folders, .. } => {
-                    if let Some(f) = folders.iter().find(|f| f.role == quatrelle_engine::model::FolderRole::Sent) {
-                        sent = Some(f.path.clone());
-                    }
-                    None
-                }
-                Event::FolderChanged { folder, .. } | Event::FolderSynced { folder, .. } if sent.as_deref() == Some(folder.as_str()) => Some(Ok(())),
-                Event::Notice { message, .. } if message.contains("no copy was saved") => Some(Err(message.clone())),
-                _ => None,
-            });
-            match (filed, s.account(&account).and_then(|a| a.folder(quatrelle_engine::model::FolderRole::Sent))) {
-                (Ok(()), Some(f)) => outln!("a copy is in {}", quatrelle_engine::model::utf7::decode(&f.path)),
-                (Ok(()), None) => {}
-                (Err(e), _) => errln!("note: {e}"),
-            }
+            let pool = start(&mut s, &store, &account)?;
+            return send_and_file(&mut s, pool, &account, &send);
         }
         "run" => running::run_command(&mut s, &store, &args)?,
         _ => {
             outln!("{}", include_str!("help.txt"));
         }
+    }
+    Ok(())
+}
+
+/// The message being written sent from `account` (started in `pool`), waited for, then its copy
+/// in Sent Items; the pool finished either way.
+fn send_and_file(s: &mut Session, mut pool: Pool, account: &str, send: &Value) -> Result<(), String> {
+    let r = sent_and_filed(s, &mut pool, account, send);
+    finish(pool);
+    r
+}
+
+fn sent_and_filed(s: &mut Session, pool: &mut Pool, account: &str, send: &Value) -> Result<(), String> {
+    let sending = s.run("compose.send", send).map_err(|e| e.to_string())?;
+    // Held to be looked at: said at once, nothing sent (it waited for a send that never came).
+    held(&sending)?;
+    let me = sending["sending"].as_u64();
+    // This message's word only: one waiting in the Outbox goes out as the account connects,
+    // and its word ended the wait before this one was sent (issue #19's testing).
+    drive(s, pool, Duration::from_secs(180), |e| match e {
+        Event::Sent { id, .. } if Some(*id) == me => Some(Ok(())),
+        Event::SendFailed { id, error, .. } if Some(*id) == me => Some(Err(error.clone())),
+        // Kept in the Outbox to go later (it waited there unsaid until the time ran out).
+        Event::Queued { id, error, .. } if Some(*id) == me => Some(Err(format!("not sent yet, kept in the Outbox: {error}"))),
+        _ => None,
+    })?;
+    outln!("sent");
+    // The copy in Sent Items is filed after the message goes (issue #19: the CLI stopped
+    // before, and none was kept): wait for it, or for word it couldn't be.
+    let mut sent = s.account(account).and_then(|a| a.folder(quatrelle_engine::model::FolderRole::Sent)).map(|f| f.path.clone());
+    let filed = drive(s, pool, Duration::from_secs(60), |e| match e {
+        Event::Folders { folders, .. } => {
+            if let Some(f) = folders.iter().find(|f| f.role == quatrelle_engine::model::FolderRole::Sent) {
+                sent = Some(f.path.clone());
+            }
+            None
+        }
+        Event::FolderChanged { folder, .. } | Event::FolderSynced { folder, .. } if sent.as_deref() == Some(folder.as_str()) => Some(Ok(())),
+        Event::Notice { message, .. } if message.contains("no copy was saved") => Some(Err(message.clone())),
+        _ => None,
+    });
+    match (filed, s.account(account).and_then(|a| a.folder(quatrelle_engine::model::FolderRole::Sent))) {
+        (Ok(()), Some(f)) => outln!("a copy is in {}", quatrelle_engine::model::utf7::decode(&f.path)),
+        (Ok(()), None) => {}
+        (Err(e), _) => errln!("note: {e}"),
     }
     Ok(())
 }

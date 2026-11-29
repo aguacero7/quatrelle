@@ -655,24 +655,34 @@ impl Pool {
             self.stop(&id);
         }
     }
-}
 
-#[cfg(test)]
-impl Pool {
-    /// Shut down as [`Pool::shutdown`] does, then wait for every account's threads to end (by a
-    /// deadline): nothing writes in the test's folder after, when it's removed.
-    pub(crate) fn shutdown_and_wait(mut self) {
+    /// Shut down as [`Pool::shutdown`] does, then wait for every account's threads to end,
+    /// `within` at most: a program about to end (the CLI) doesn't cut one off in the middle of
+    /// writing the cache. Whether they all ended.
+    pub fn shutdown_within(mut self, within: Duration) -> bool {
         drop(self.edits.take());
         if let Some(t) = self.edits_thread.take() {
             let _ = t.join();
         }
         let ids: Vec<String> = self.workers.keys().cloned().collect();
         let threads: Vec<JoinHandle<()>> = ids.iter().flat_map(|id| self.stopping(id)).collect();
-        let deadline = Instant::now() + Duration::from_secs(60);
+        let deadline = Instant::now() + within;
         while threads.iter().any(|t| !t.is_finished()) {
-            assert!(Instant::now() < deadline, "the pool's account threads didn't end");
+            if Instant::now() >= deadline {
+                return false;
+            }
             std::thread::sleep(Duration::from_millis(20));
         }
+        true
+    }
+}
+
+#[cfg(test)]
+impl Pool {
+    /// Shut down, waiting for every account's threads to end (by a deadline): nothing writes in
+    /// the test's folder after, when it's removed.
+    pub(crate) fn shutdown_and_wait(self) {
+        assert!(self.shutdown_within(Duration::from_secs(60)), "the pool's account threads didn't end");
     }
 }
 

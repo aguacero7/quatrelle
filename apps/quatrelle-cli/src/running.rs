@@ -5,8 +5,7 @@
 //! changes to mail kept for the next `sync`, calendars subscribed to by their links read, and
 //! the network jobs run on their accounts.
 
-use std::collections::HashSet;
-use std::io::Write;
+use std::io::{IsTerminal, Write};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -18,7 +17,7 @@ use quatrelle_net::worker::{MemoryCredentials, Pool};
 use serde_json::{Value, json};
 
 use crate::output::progress;
-use crate::{Args, password, print};
+use crate::{Args, print};
 
 /// `run ID [JSON]`.
 pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result<(), String> {
@@ -27,6 +26,9 @@ pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result
         Some(p) => serde_json::from_str(&p).map_err(|e| format!("params: {e}"))?,
         None => json!({}),
     };
+    // Session::open queued a start for each account with a server (and Teams'): not this
+    // command's work. What the command queues itself is all that runs.
+    let _ = s.take_jobs();
     print(&s.run(&id, &params).map_err(|e| e.to_string())?);
     // Calendars subscribed to by their links (issue #7) are read now, needing no account's
     // sign-in: what came of each is said.
@@ -64,94 +66,369 @@ pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result
     if queued > 0 {
         errln!("{queued} change(s) queued for the server: `sync` sends them");
     }
-    // Imports, exports and data-file work run in the app, as before: a PST that isn't
-    // there would fail here and take the account it opened with it.
-    let (other, skipped): (Vec<Job>, Vec<Job>) = other.into_iter().partition(|j| {
-        !matches!(
-            j,
-            Job::ImportPst { .. }
-                | Job::StopImport { .. }
-                | Job::ResumeImport { .. }
-                | Job::ExportPst { .. }
-                | Job::CompactDataFile { .. }
-                | Job::ReadMessageFile { .. }
-        )
-    });
-    if !skipped.is_empty() {
-        errln!("{} import/export job(s) skipped: they run in the app", skipped.len());
+    let mut app: Vec<&'static str> = Vec::new();
+    let mut work: Vec<(Job, Work)> = Vec::new();
+    for j in other {
+        match work_of(&j) {
+            Work::App(what) => {
+                if !app.contains(&what) {
+                    app.push(what);
+                }
+            }
+            Work::Nothing => {}
+            w => work.push((j, w)),
+        }
     }
-    if !other.is_empty() {
-        run_network_jobs(s, store, other);
+    if !app.is_empty() {
+        errln!("left to the app, where they run: {}", app.join(", "));
     }
-    Ok(())
+    if work.is_empty() {
+        return Ok(());
+    }
+    let within = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(180));
+    let undone = run_network_jobs(s, store, work, within);
+    if undone.is_empty() {
+        return Ok(());
+    }
+    for (account, what, why) in &undone {
+        errln!("not done: {what} for {account}: {why}");
+    }
+    Err(format!("{} job(s) not done (see above)", undone.len()))
 }
 
-/// Run the network jobs a command queued (an event made pushed to its calendar, an answer to an
-/// invitation sent): each account they belong to is started with its password and waited for
-/// until it's online, or 45 s, since the pool drops a DAV job whose account has no worker yet;
-/// then the jobs go, and what comes back is applied (90 s at most, or 10 s without news).
-fn run_network_jobs(s: &mut Session, store: &Store, jobs: Vec<Job>) {
-    errln!("running {} network job(s)…", jobs.len());
+/// What `run` does with a job a command queued.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Work {
+    /// Run on the account's own connection, which is started for it: what it is.
+    Account(&'static str),
+    /// A start of the account asked for by the command (its settings changed, a password given).
+    Start,
+    /// Run by the pool itself, no account started (an update check, a language model's answer, a
+    /// draft kept on this computer): what it is.
+    Pool(&'static str),
+    /// Left to the app, where it runs: an import or an export, a folder copied a step at a time
+    /// (its plan lives in the app's memory), a sign-in in the browser, a secret or a key for the
+    /// system's keychain (the CLI's is in memory, and would lose it as it ends).
+    App(&'static str),
+    /// Nothing to do in a run that ends now (an option of the pool, an account's worker stopped).
+    Nothing,
+}
+
+/// What `run` does with `j`. Every kind of job is named: a new one has to be decided here.
+fn work_of(j: &Job) -> Work {
+    use Work::{Account, App, Nothing, Pool};
+    match j {
+        Job::Start { .. } => Work::Start,
+        Job::SyncAll { .. } => Account("the sync"),
+        Job::SyncFolder { .. } | Job::MoreMail { .. } => Account("a folder's sync"),
+        Job::Older { .. } => Account("older mail"),
+        Job::SyncDav { .. } | Job::SyncCalendars { .. } => Account("the calendars' and contacts' sync"),
+        Job::Send { .. } => Account("sending a message"),
+        Job::SearchServer { .. } | Job::Search { .. } => Account("a search on the server"),
+        Job::FetchBody { .. } | Job::FetchTextFirst { .. } | Job::ReadOnline { .. } => Account("a message's download"),
+        Job::ReadArchiveTag { .. } => Account("a message's archive tag"),
+        Job::GetVacation { .. } | Job::SetVacation { .. } => Account("the automatic replies"),
+        Job::SetServerRules { .. }
+        | Job::GetServerRules { .. }
+        | Job::SetServerRuleEnabled { .. }
+        | Job::SetServerRule { .. }
+        | Job::DeleteServerRule { .. } => Account("the server's rules"),
+        Job::FolderPermissions { .. } => Account("a folder's permissions"),
+        Job::GetAvailability { .. } => Account("availability"),
+        Job::GetRooms { .. } => Account("the rooms"),
+        Job::GetMailTips { .. } => Account("mail tips"),
+        Job::ServerFolderSizes { .. } => Account("the server's folder sizes"),
+        Job::ListRecoverable { .. } | Job::RestoreRecoverable { .. } => Account("recovering deleted items"),
+        Job::FindCertificates { .. } => Account("certificates from the directory"),
+        Job::SearchDirectory { .. } | Job::ExpandList { .. } => Account("the directory"),
+        Job::Archive { .. } | Job::PutBack { .. } => Account("archiving"),
+        Job::FileMessages { .. } => Account("messages filed from files"),
+        Job::Vote { .. } => Account("a vote"),
+        Job::FetchPhoto { .. } => Account("a picture"),
+        Job::FetchEventFile { .. } => Account("an appointment's file"),
+        Job::FetchUrl { .. } => Pool("a picture"),
+        Job::Discover { .. } => Pool("finding an address's servers"),
+        Job::CheckUpdates => Pool("the update check"),
+        Job::AskLlm { .. } | Job::ListLlmModels { .. } => Pool("the language model"),
+        Job::CheckRevocation { .. } => Pool("a certificate's revocation"),
+        Job::LocalFolderSizes { .. } => Pool("this computer's folder sizes"),
+        // Kept on this computer, saved to Drafts at the next sync (never lost with the run).
+        Job::KeepDraft { .. } | Job::SaveDraft { .. } => Pool("a draft kept on this computer"),
+        Job::ImportPst { .. } | Job::StopImport { .. } | Job::ResumeImport { .. } | Job::ReadMessageFile { .. } => App("imports"),
+        Job::ExportPst { .. } | Job::CompactDataFile { .. } => App("data files"),
+        Job::CopyFolder { .. } => App("copying a folder"),
+        Job::FlushOutbox { .. } => App("the Outbox (`sync` sends it too)"),
+        Job::ReplaceOutlookRules { .. } => App("the server's rules"),
+        Job::SignIn { .. } | Job::WebexSignIn { .. } | Job::WebexSignOut | Job::Teams { .. } => App("signing in"),
+        Job::WebexCreate { .. } | Job::WebexUpdate { .. } | Job::WebexDelete { .. } => App("Webex meetings"),
+        Job::SmtpPassword { .. } | Job::SetLlmKey { .. } | Job::SetWebexSecret { .. } => App("secrets for the keychain"),
+        Job::ImportIdentity { .. }
+        | Job::ForgetIdentity { .. }
+        | Job::ForgetOlderIdentity { .. }
+        | Job::UseOlderIdentity { .. }
+        | Job::UseHeldKey { .. }
+        | Job::FindHeldKeys { .. }
+        | Job::Protect { .. }
+        | Job::Decrypt { .. }
+        | Job::SealDraft { .. }
+        | Job::Pgp { .. } => App("keys and certificates"),
+        Job::Apply { .. } | Job::FetchCalendar { .. } => Nothing,
+        Job::Remove { .. } | Job::WorkOffline { .. } | Job::SetSync { .. } | Job::StopSearch => Nothing,
+    }
+}
+
+/// Whether `e` answers `j`, and how: `Ok`, or what went wrong. `None`: it's about something else.
+fn answer(j: &Job, e: &Event) -> Option<Result<(), String>> {
+    let said = |error: &Option<String>| error.clone().map_or(Ok(()), Err);
+    match (j, e) {
+        (Job::SyncAll { account } | Job::SyncFolder { account, .. } | Job::MoreMail { account, .. }, Event::Status { account: a, status })
+            if a == account && matches!(status, SyncStatus::Online { .. }) =>
+        {
+            Some(Ok(()))
+        }
+        (Job::SyncFolder { account, folder } | Job::MoreMail { account, folder, .. }, Event::FolderSynced { account: a, folder: f, .. })
+            if a == account && f == folder =>
+        {
+            Some(Ok(()))
+        }
+        (Job::Older { account, folder, .. }, Event::Older { account: a, folder: f, error, .. }) if a == account && f == folder => Some(said(error)),
+        (Job::SyncDav { account } | Job::SyncCalendars { account, .. }, Event::DavSynced { account: a, sync }) if a == account => {
+            Some(if sync.errors.is_empty() { Ok(()) } else { Err(sync.errors.join("; ")) })
+        }
+        (Job::Send { id, .. }, Event::Sent { id: i, .. }) if i == id => Some(Ok(())),
+        (Job::Send { id, .. }, Event::SendFailed { id: i, error, .. }) if i == id => Some(Err(error.clone())),
+        (Job::Send { id, .. }, Event::Queued { id: i, error, .. }) if i == id => Some(Err(format!("kept in the Outbox: {error}"))),
+        (Job::SearchServer { account, .. }, Event::ServerSearched { account: a, error, done: true, .. }) if a == account => Some(said(error)),
+        (Job::Search { account, query, .. }, Event::Found { account: a, query: q, error, .. }) if a == account && q == query => Some(said(error)),
+        (Job::FetchBody { key } | Job::FetchTextFirst { key } | Job::ReadOnline { key }, Event::Body { key: k, .. }) if k == key => Some(Ok(())),
+        (Job::FetchBody { key } | Job::FetchTextFirst { key } | Job::ReadOnline { key }, Event::BodyFailed { key: k, error }) if k == key => {
+            Some(Err(error.clone()))
+        }
+        (Job::ReadArchiveTag { key }, Event::ArchiveTagRead { key: k, .. }) if k == key => Some(Ok(())),
+        (Job::GetVacation { account } | Job::SetVacation { account, .. }, Event::Vacation { account: a, error, .. }) if a == account => {
+            Some(said(error))
+        }
+        (
+            Job::SetServerRules { account, .. }
+            | Job::GetServerRules { account, .. }
+            | Job::SetServerRuleEnabled { account, .. }
+            | Job::SetServerRule { account, .. }
+            | Job::DeleteServerRule { account, .. },
+            Event::ServerRules { account: a, error, .. },
+        ) if a == account => Some(said(error)),
+        (Job::FolderPermissions { account, ask, .. }, Event::FolderPermissions { account: a, ask: k, error, .. }) if a == account && k == ask => {
+            Some(said(error))
+        }
+        (Job::GetAvailability { account, from, to, .. }, Event::Availability { account: a, from: f, to: t, error, .. })
+            if a == account && f == from && t == to =>
+        {
+            Some(said(error))
+        }
+        (Job::GetRooms { account }, Event::Rooms { account: a, error, .. }) if a == account => Some(said(error)),
+        (Job::GetMailTips { account, ask, .. }, Event::MailTips { account: a, ask: k, error, .. }) if a == account && k == ask => Some(said(error)),
+        (Job::ServerFolderSizes { account }, Event::FolderSizes { account: a, server: true, error, .. }) if a == account => Some(said(error)),
+        (Job::LocalFolderSizes { account }, Event::FolderSizes { account: a, server: false, error, .. }) if a == account => Some(said(error)),
+        (Job::ListRecoverable { account, ask, .. }, Event::Recoverable { account: a, ask: k, error, .. }) if a == account && k == ask => {
+            Some(said(error))
+        }
+        (Job::RestoreRecoverable { account, ask, .. }, Event::RecoverableDone { account: a, ask: k, error, .. }) if a == account && k == ask => {
+            Some(said(error))
+        }
+        (Job::FindCertificates { account, .. }, Event::DirectoryCertificates { account: a, error, .. }) if a == account => Some(said(error)),
+        (Job::SearchDirectory { account, query }, Event::DirectoryPeople { account: a, query: q, error, .. }) if a == account && q == query => {
+            Some(said(error))
+        }
+        (Job::ExpandList { account, address, .. }, Event::ListExpanded { account: a, address: x, error, .. }) if a == account && x == address => {
+            Some(said(error))
+        }
+        (Job::Archive { account, .. }, Event::Archived { account: a, kept, .. })
+        | (Job::PutBack { account, .. }, Event::PutBack { account: a, kept, .. })
+            if a == account =>
+        {
+            Some(if kept.is_empty() { Ok(()) } else { Err(format!("{} message(s) stayed where they were", kept.len())) })
+        }
+        (Job::FileMessages { account, folder, .. }, Event::MessagesFiled { account: a, folder: f, failed, .. }) if a == account && f == folder => {
+            Some(if failed.is_empty() { Ok(()) } else { Err(format!("{} file(s) weren't filed", failed.len())) })
+        }
+        (Job::Vote { key, .. }, Event::Voted { key: k, error, .. }) if k == key => Some(said(error)),
+        (Job::FetchPhoto { email, .. }, Event::Photo { email: m, error, .. }) if m == email => Some(said(error)),
+        (Job::FetchEventFile { ask, .. }, Event::EventFile { ask: k, error, .. }) if k == ask => Some(said(error)),
+        (Job::FetchUrl { url }, Event::Fetched { url: u, error, .. }) if u == url => Some(said(error)),
+        (Job::Discover { email }, Event::Discovered { email: m, .. }) if m == email => Some(Ok(())),
+        (Job::CheckUpdates, Event::Releases { error, .. }) => Some(said(error)),
+        (Job::AskLlm { id, .. }, Event::LlmAnswered { id: i, error, .. }) if i == id => Some(said(error)),
+        (Job::ListLlmModels { url }, Event::LlmModels { url: u, error, .. }) if u == url => Some(said(error)),
+        (Job::CheckRevocation { .. }, Event::Revocation { .. }) => Some(Ok(())),
+        (Job::SaveDraft { account, .. }, Event::Notice { account: a, .. }) if a == account => Some(Ok(())),
+        (Job::SaveDraft { account, .. }, Event::DraftReturned { account: a, error, .. }) if a == account => Some(Err(error.clone())),
+        _ => None,
+    }
+}
+
+/// Whether the pool answers `j` with an event (`KeepDraft` is written before `submit` returns).
+fn answered_later(j: &Job) -> bool {
+    !matches!(j, Job::KeepDraft { .. })
+}
+
+/// A job handed to the pool, waiting for its answer.
+struct Waiting {
+    job: Job,
+    account: String,
+    what: &'static str,
+}
+
+/// Why no account's password can come from the environment or the terminal here, or `None`:
+/// `QUATRELLE_PASSWORD` is one account's (it never goes to another), and the terminal is asked
+/// only when there's one (a script's input is never read: it may never end).
+fn password_refusal(starting: usize, from_env: bool, terminal: bool) -> Option<&'static str> {
+    match (from_env, terminal) {
+        (true, _) if starting == 1 => None,
+        (_, true) => None,
+        (true, false) => Some("QUATRELLE_PASSWORD is used only when one account is started, and there's no terminal to ask each one's on"),
+        (false, false) => Some("no password: set QUATRELLE_PASSWORD (for one account) or run this from a terminal"),
+    }
+}
+
+/// Run the network jobs a command queued (an event pushed to its calendar, an answer to an
+/// invitation sent): only the accounts they belong to are started, each with its own password,
+/// and each job is followed to its answer (`within` at most). What wasn't done, and why: the
+/// account, what the job was, the reason.
+fn run_network_jobs(s: &mut Session, store: &Store, work: Vec<(Job, Work)>, within: Duration) -> Vec<(String, &'static str, String)> {
+    let mut undone: Vec<(String, &'static str, String)> = Vec::new();
+    // The accounts to start: those the jobs need, each with the password the command was given
+    // for it when it was (a start asked for alone starts nothing: the run ends at once).
+    let mut given: Vec<(String, Secret)> = Vec::new();
+    let mut needed: Vec<String> = Vec::new();
+    for (j, w) in &work {
+        let a = j.account().to_string();
+        match (j, w) {
+            (Job::Start { password: Some(p), .. }, Work::Start) if !given.iter().any(|(x, _)| *x == a) => given.push((a, p.clone())),
+            (_, Work::Account(_)) if !needed.contains(&a) => needed.push(a),
+            _ => {}
+        }
+    }
+    let mut starting: Vec<(quatrelle_engine::model::AccountConfig, Option<Secret>)> = Vec::new();
+    let mut not_started: Vec<(String, String)> = Vec::new();
+    for a in needed {
+        match s.account(&a).map(|x| x.config.clone()) {
+            None => not_started.push((a, "no such account".into())),
+            Some(c) if c.is_local() => not_started.push((a, "this account has no server".into())),
+            Some(c) if c.oauth.is_some() => not_started.push((a, "it signs in through the browser: run this in the app".into())),
+            Some(c) => {
+                let pw = given.iter().find(|(x, _)| *x == a).map(|(_, p)| p.clone());
+                starting.push((c, pw));
+            }
+        }
+    }
+    let env = std::env::var("QUATRELLE_PASSWORD").ok().filter(|p| !p.is_empty());
+    let terminal = std::io::stdin().is_terminal();
+    let asking = starting.iter().filter(|(_, p)| p.is_none()).count();
+    let refusal = if asking == 0 { None } else { password_refusal(starting.len(), env.is_some(), terminal) };
+    let one = starting.len() == 1;
+    let mut started: Vec<String> = Vec::new();
     let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
     pool.opts.parallel = 4;
-    let (mut seen, mut waiting) = (HashSet::new(), HashSet::new());
-    for j in &jobs {
-        let a = j.account().to_string();
-        if !seen.insert(a.clone()) {
+    for (c, pw) in starting {
+        let pw = match (pw, &env, refusal) {
+            (Some(p), _, _) => Ok(p),
+            (None, _, Some(why)) => Err(why.to_string()),
+            (None, Some(p), None) if one => Ok(Secret(p.clone())),
+            (None, _, None) => crate::ask_password(&c.email).map(Secret),
+        };
+        match pw {
+            Ok(p) => {
+                started.push(c.id.clone());
+                pool.submit(Job::Start { account: c, password: Some(p) });
+            }
+            Err(why) => not_started.push((c.id.clone(), why)),
+        }
+    }
+    let mut waiting: Vec<Waiting> = Vec::new();
+    for (j, w) in work {
+        let account = j.account().to_string();
+        let what = match w {
+            Work::Account(what) => what,
+            Work::Pool(what) => what,
+            _ => continue,
+        };
+        if let Work::Account(_) = w
+            && let Some((_, why)) = not_started.iter().find(|(a, _)| *a == account)
+        {
+            undone.push((account, what, why.clone()));
             continue;
         }
-        let Some(cfg) = s.account(&a).map(|x| x.config.clone()) else { continue };
-        if cfg.is_local() {
-            continue;
+        let later = answered_later(&j);
+        pool.submit(j.clone());
+        if later {
+            waiting.push(Waiting { job: j, account, what });
         }
-        match password(&cfg.email) {
-            Ok(pw) => {
-                pool.submit(Job::Start { account: cfg, password: Some(Secret(pw)) });
-                waiting.insert(a);
+    }
+    if !waiting.is_empty() {
+        errln!("running {} network job(s)…", waiting.len());
+    }
+    let end = Instant::now() + within;
+    while !waiting.is_empty() && Instant::now() < end {
+        let Some(e) = pool.wait(Duration::from_millis(250)) else { continue };
+        // An account that won't come online: what waits on it isn't done.
+        let failed = match &e {
+            Event::Status { account, status: SyncStatus::NeedsPassword { error } } => Some((account.clone(), format!("sign-in failed: {error}"))),
+            Event::Status { account, status: SyncStatus::NeedsTrust { site } } => {
+                Some((account.clone(), format!("{site} isn't allowed for this account (allow it in the app)")))
             }
-            Err(e) => errln!("no password for {a}: {e}"),
-        }
-    }
-    // An account online, or one that won't be (a refused password, a site not trusted), is
-    // waited for no longer.
-    let started = Instant::now() + Duration::from_secs(45);
-    while Instant::now() < started && !waiting.is_empty() {
-        let Some(e) = pool.wait(Duration::from_millis(500)) else { continue };
-        if let Event::Status { account, status: SyncStatus::Online { .. } | SyncStatus::NeedsPassword { .. } | SyncStatus::NeedsTrust { .. } } = &e {
-            waiting.remove(account);
-        }
-        applied(s, store, &mut pool, e);
-    }
-    for j in jobs {
-        pool.submit(j);
-    }
-    let end = Instant::now() + Duration::from_secs(90);
-    let mut quiet = 0;
-    while Instant::now() < end && quiet <= 20 {
-        match pool.wait(Duration::from_millis(500)) {
-            Some(e) => {
-                quiet = 0;
-                applied(s, store, &mut pool, e);
+            Event::Status { account, status: SyncStatus::Error { error } } => Some((account.clone(), format!("the connection failed: {error}"))),
+            _ => None,
+        };
+        let mut i = 0;
+        while let Some(w) = waiting.get(i) {
+            let outcome = answer(&w.job, &e).or_else(|| failed.as_ref().filter(|(a, _)| *a == w.account).map(|(_, why)| Err(why.clone())));
+            match outcome {
+                Some(r) => {
+                    let w = waiting.remove(i);
+                    if let Err(why) = r {
+                        undone.push((w.account, w.what, why));
+                    }
+                }
+                None => i += 1,
             }
-            None => quiet += 1,
+        }
+        applied(s, store, &mut pool, &started, e);
+    }
+    for w in waiting {
+        undone.push((w.account, w.what, format!("no answer within {} s (--timeout SECS waits longer)", within.as_secs())));
+    }
+    // Every account's threads end before the CLI does: one cut off while it writes the cache
+    // would leave it to be repaired at the next start.
+    if !pool.shutdown_within(Duration::from_secs(30)) {
+        errln!("an account was still busy after 30 s, and was stopped as the CLI ended");
+    }
+    // An account not started whose jobs were all said already isn't said again.
+    for (a, why) in not_started {
+        if !undone.iter().any(|(x, ..)| *x == a) {
+            undone.push((a, "starting the account", why));
         }
     }
+    undone
 }
 
 /// An event from the pool: said when it says something, applied to the session, and the jobs
-/// that brings handed on (changes to mail kept for `sync`, as `run` keeps them).
-fn applied(s: &mut Session, store: &Store, pool: &mut Pool, e: Event) {
+/// that brings handed on: changes to mail kept for `sync`, as `run` keeps them; the work of an
+/// account started for the command on its connection. Nothing else: no account is started or
+/// signed in again (its worker would be stopped and started over), and none that wasn't started
+/// is reached.
+fn applied(s: &mut Session, store: &Store, pool: &mut Pool, started: &[String], e: Event) {
     if let Some(p) = progress(&e) {
         errln!("{p}");
     }
     s.apply(e);
     for j in s.take_jobs() {
-        if matches!(j, Job::Apply { .. }) {
-            if let Err(e) = keep_changes(store, vec![j]) {
-                errln!("a change couldn't be kept: {e}");
+        match (&j, work_of(&j)) {
+            (Job::Apply { .. }, _) => {
+                if let Err(e) = keep_changes(store, vec![j]) {
+                    errln!("a change couldn't be kept: {e}");
+                }
             }
-        } else {
-            pool.submit(j);
+            (_, Work::Account(_)) if started.iter().any(|a| a == j.account()) => pool.submit(j),
+            _ => {}
         }
     }
 }
@@ -180,6 +457,65 @@ mod tests {
     use super::*;
     use quatrelle_engine::model::job::Op;
     use quatrelle_engine::model::{Flag, MessageKey};
+
+    /// A folder copied a step at a time, an import, a secret or a key for the keychain and a
+    /// sign-in are left to the app; a start asked for alone and an option of the pool do nothing;
+    /// a calendars' sync runs on its account, an update check on the pool alone.
+    #[test]
+    fn each_job_is_run_here_or_left_to_the_app() {
+        let copy = Job::CopyFolder {
+            account: "a1".into(),
+            ask: 1,
+            from: "Plans".into(),
+            to: "Clients/Plans".into(),
+            after: 0,
+            validity: 0,
+            expect: 0,
+            made: false,
+            retry: false,
+            whole: false,
+            messages: true,
+        };
+        assert_eq!(work_of(&copy), Work::App("copying a folder"));
+        assert_eq!(work_of(&Job::ImportPst { account: "a1".into(), path: "x.pst".into() }), Work::App("imports"));
+        assert_eq!(work_of(&Job::SetLlmKey { key: Secret("k".into()) }), Work::App("secrets for the keychain"));
+        assert_eq!(work_of(&Job::SignIn { account: Default::default() }), Work::App("signing in"));
+        assert_eq!(work_of(&Job::Start { account: Default::default(), password: None }), Work::Start);
+        assert_eq!(work_of(&Job::WorkOffline { on: true }), Work::Nothing);
+        assert_eq!(work_of(&Job::SyncDav { account: "a1".into() }), Work::Account("the calendars' and contacts' sync"));
+        assert_eq!(work_of(&Job::CheckUpdates), Work::Pool("the update check"));
+    }
+
+    /// QUATRELLE_PASSWORD is for one account started; past that each is asked on the terminal,
+    /// and with none (a script's input) nothing is read and nothing is started.
+    #[test]
+    fn a_password_comes_from_the_environment_for_one_account_only() {
+        assert_eq!(password_refusal(1, true, false), None);
+        assert!(password_refusal(2, true, false).is_some_and(|w| w.contains("QUATRELLE_PASSWORD") && w.contains("terminal")));
+        assert_eq!(password_refusal(2, true, true), None, "each asked on the terminal");
+        assert!(password_refusal(1, false, false).is_some_and(|w| w.contains("terminal")));
+        assert_eq!(password_refusal(1, false, true), None);
+    }
+
+    /// A job's answer is told from another's: its account, its number; an error in it is a job
+    /// not done.
+    #[test]
+    fn a_job_is_answered_by_its_own_event() {
+        let dav = Job::SyncDav { account: "a1".into() };
+        let synced = |account: &str, errors: Vec<String>| Event::DavSynced {
+            account: account.into(),
+            sync: Box::new(quatrelle_engine::model::pim::DavSync { errors, ..Default::default() }),
+        };
+        assert_eq!(answer(&dav, &synced("a2", Vec::new())), None);
+        assert_eq!(answer(&dav, &synced("a1", Vec::new())), Some(Ok(())));
+        assert_eq!(answer(&dav, &synced("a1", vec!["refused".into()])), Some(Err("refused".into())));
+        let send = Job::Send { account: "a1".into(), id: 7, raw: Vec::new(), from: String::new(), recipients: Vec::new(), sent_folder: None };
+        assert_eq!(answer(&send, &Event::Sent { account: "a1".into(), id: 8 }), None);
+        assert_eq!(answer(&send, &Event::Sent { account: "a1".into(), id: 7 }), Some(Ok(())));
+        assert!(
+            matches!(answer(&send, &Event::Queued { account: "a1".into(), id: 7, error: "offline".into() }), Some(Err(e)) if e.contains("Outbox"))
+        );
+    }
 
     /// A change made with `run` waits for `sync` instead of being dropped.
     #[test]
