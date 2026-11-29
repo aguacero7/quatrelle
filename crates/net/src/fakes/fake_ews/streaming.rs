@@ -113,16 +113,25 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         d.calls.push("GetStreamingEvents".into());
         d.stream_cookies.push(cookie.to_string());
         let scope = d.subscriptions.iter().find(|(id, _)| *id == sub).map(|(_, scope)| scope.clone());
-        scope.map(|scope| (d.told.get(&sub).cloned().unwrap_or_else(|| d.seen(&scope)), scope, d.stream_for))
+        scope.map(|scope| (d.told.get(&sub).cloned().unwrap_or_else(|| d.seen(&scope)), scope, d.stream_for, d.stream_head_held))
     };
-    let Some((mut before, scope, stream_for)) = found else {
+    let Some((mut before, scope, stream_for, held)) = found else {
         respond(s, false, 200, &[], gone().as_bytes());
         return;
     };
-    let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/xml; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n");
+    // The status and headers, and the first word: at once, or (held) with the first thing told.
+    let mut opened = false;
+    let mut open = |s: &mut TcpStream| {
+        if !std::mem::replace(&mut opened, true) {
+            let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/xml; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n");
+        }
+    };
     let chunk = |s: &mut TcpStream, text: &str| s.write_all(format!("{:x}\r\n{text}\r\n", text.len()).as_bytes()).is_ok();
-    if !chunk(s, &status("OK", "")) {
-        return;
+    if !held {
+        open(s);
+        if !chunk(s, &status("OK", "")) {
+            return;
+        }
     }
     let end = Instant::now() + stream_for;
     while Instant::now() < end {
@@ -132,6 +141,7 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
             (d.seen(&scope), d.subscriptions.iter().any(|(id, _)| *id == sub))
         };
         if !still {
+            open(s);
             let _ = chunk(s, &gone());
             let _ = s.write_all(b"0\r\n\r\n");
             return;
@@ -140,6 +150,7 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         if !events.is_empty() {
             let told =
                 format!("<m:Notifications><m:Notification><t:SubscriptionId>{sub}</t:SubscriptionId>{events}</m:Notification></m:Notifications>");
+            open(s);
             if !chunk(s, &status("OK", &told)) {
                 return;
             }
@@ -147,6 +158,7 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         shared.lock().unwrap().told.insert(sub.clone(), now.clone());
         before = now;
     }
+    open(s);
     let _ = chunk(s, &status("Closed", ""));
     let _ = s.write_all(b"0\r\n\r\n");
 }

@@ -19,7 +19,7 @@ mod events;
 mod redirect;
 mod streamed;
 mod within;
-pub use events::{BodyStream, EventStream, Sse, Streamed, open_events};
+pub use events::{BodyStream, EventStream, Opening, Sse, Streamed, open_events};
 use redirect::Chain;
 pub use streamed::{exchange_into, get_into};
 pub use within::{get_public_within, send_within};
@@ -421,8 +421,9 @@ impl Conn {
     }
 
     /// Send a request whose answer stays open (notifications sent as they happen), giving the
-    /// connection up to it: its status and headers, and its body to read as it comes.
-    pub fn stream(mut self, req: &Request) -> Result<Streamed> {
+    /// connection up to it: the answer, its status and headers waited for a slice at a time
+    /// ([`Opening::head`]), then its body read as it comes.
+    pub fn stream(mut self, req: &Request) -> Result<Opening> {
         if self.closing {
             return Err(NetError::Closed("the server closed the connection".into()));
         }
@@ -431,9 +432,7 @@ impl Conn {
             return Err(NetError::Protocol("a request for another server".into()));
         }
         write_request(&mut self.s, req, &url, true).map_err(timed_out)?;
-        let (status, headers, rest) = read_head(&mut self.s).map_err(timed_out)?;
-        let chunked = headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("transfer-encoding") && v.to_ascii_lowercase().contains("chunked"));
-        Ok(Streamed { status, headers, body: BodyStream::new(self.s, chunked, rest) })
+        Ok(Opening::new(self.s))
     }
 }
 
@@ -513,24 +512,33 @@ fn write_request<S: Write>(s: &mut S, req: &Request, url: &Url, keep: bool) -> R
 fn read_head<S: Read>(s: &mut S) -> Result<(u16, Vec<(String, String)>, Vec<u8>)> {
     let mut buf: Vec<u8> = Vec::with_capacity(8 << 10);
     let mut tmp = [0u8; 16 << 10];
-    let head_end = loop {
-        if let Some(p) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-            break p;
-        }
-        if buf.len() > MAX_HEAD {
-            return Err(NetError::Protocol("response headers too long".into()));
+    loop {
+        if let Some(head) = parsed_head(&mut buf)? {
+            return Ok(head);
         }
         let n = s.read(&mut tmp)?;
         if n == 0 {
             return Err(NetError::Closed("the server closed the connection before answering".into()));
         }
         buf.extend_from_slice(tmp.get(..n).unwrap_or_default());
-        // Empty lines before the status line are skipped (RFC 9112 §2.2): the end of an earlier
-        // answer's chunked body, left on a kept connection, read as "bad status line" here.
-        let blank = buf.iter().take_while(|b| matches!(b, b'\r' | b'\n')).count();
-        if blank > 0 {
-            buf.drain(..blank);
+    }
+}
+
+/// The status, headers and the rest of `buf`, once `buf` holds a whole head; `None` while it
+/// doesn't.
+#[allow(clippy::type_complexity)]
+fn parsed_head(buf: &mut Vec<u8>) -> Result<Option<(u16, Vec<(String, String)>, Vec<u8>)>> {
+    // Empty lines before the status line are skipped (RFC 9112 §2.2): the end of an earlier
+    // answer's chunked body, left on a kept connection, read as "bad status line" here.
+    let blank = buf.iter().take_while(|b| matches!(b, b'\r' | b'\n')).count();
+    if blank > 0 {
+        buf.drain(..blank);
+    }
+    let Some(head_end) = buf.windows(4).position(|w| w == b"\r\n\r\n") else {
+        if buf.len() > MAX_HEAD {
+            return Err(NetError::Protocol("response headers too long".into()));
         }
+        return Ok(None);
     };
     let head = String::from_utf8_lossy(buf.get(..head_end).unwrap_or_default()).to_string();
     let mut rest: Vec<u8> = buf.get(head_end + 4..).map(<[u8]>::to_vec).unwrap_or_default();
@@ -548,7 +556,8 @@ fn read_head<S: Read>(s: &mut S) -> Result<(u16, Vec<(String, String)>, Vec<u8>)
     }
     let headers: Vec<(String, String)> =
         lines.filter_map(|l| l.split_once(':')).map(|(k, v)| (k.trim().to_string(), v.trim().to_string())).take(200).collect();
-    Ok((status, headers, std::mem::take(&mut rest)))
+    buf.clear();
+    Ok(Some((status, headers, std::mem::take(&mut rest))))
 }
 
 fn read_response<S: Read>(s: &mut S, max: usize, head_only: bool) -> Result<Response> {

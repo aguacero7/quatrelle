@@ -200,3 +200,30 @@ fn new_mail_is_read_during_a_full_sync() {
     drop(pool);
     let _ = std::fs::remove_dir_all(store.root());
 }
+
+/// An answer of notifications whose status and headers come only with the first thing it tells
+/// (EWS doesn't say when they come): the account stops at once when asked to, and is told of new
+/// mail as before. Its connection waited for them for up to a minute, deaf to the stop: the CLI
+/// gave up on it after 30 s at the end of each `send`.
+#[test]
+fn an_answer_whose_head_comes_late_is_heard_and_stopped_at_once() {
+    let mut d = Data { streaming: true, stream_head_held: true, stream_for: Duration::from_secs(40), ..Default::default() };
+    let inbox = d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.deliver(&inbox, &mail("Before", "b1"), false, "2026-10-20T08:00:00Z");
+    let server = serve(d);
+    let store = crate::fake::tests_store("ews-head-held");
+    // Stopped while the server keeps the head.
+    let pool = start(&server, &store);
+    eventually("listening", || count(&server, "GetStreamingEvents") >= 1);
+    std::thread::sleep(Duration::from_millis(300));
+    let asked = std::time::Instant::now();
+    assert!(pool.shutdown_within(Duration::from_secs(10)), "stopped while the server keeps its answer's head");
+    assert!(asked.elapsed() < Duration::from_secs(5), "at once: {:?}", asked.elapsed());
+    // Told of new mail with the head.
+    let pool = start(&server, &store);
+    eventually("listening again", || count(&server, "GetStreamingEvents") >= 2);
+    server.data.lock().unwrap().deliver(&inbox, &mail("Told late", "t1"), false, "2026-10-20T09:00:00Z");
+    eventually("read as it was told", || store.load_folder("a1", "INBOX").is_ok_and(|f| f.messages.len() == 2));
+    assert!(pool.shutdown_within(Duration::from_secs(10)));
+    let _ = std::fs::remove_dir_all(store.root());
+}

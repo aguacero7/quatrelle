@@ -303,6 +303,9 @@ pub struct Data {
     pub subscriptions: Vec<(String, Option<Vec<String>>)>,
     /// How long one answer of notifications stays open.
     pub stream_for: std::time::Duration,
+    /// An answer of notifications says nothing, not even its status and headers, until it has
+    /// something to tell or its time is up: EWS doesn't say when they come.
+    pub stream_head_held: bool,
     /// The `Cookie` each answer of notifications was asked with.
     pub stream_cookies: Vec<String>,
     /// Outlook's master category list (the `CategoryList` configuration's XML), when it made one.
@@ -459,6 +462,7 @@ impl Default for Data {
             streaming: false,
             subscriptions: Vec::new(),
             stream_for: std::time::Duration::from_secs(2),
+            stream_head_held: false,
             stream_cookies: Vec::new(),
             category_list: None,
             hosts: Vec::new(),

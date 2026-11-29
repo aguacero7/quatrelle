@@ -40,6 +40,8 @@ pub struct Listener {
     /// answer is asked of the same one.
     cookie: Option<String>,
     body: Option<http::BodyStream<Stream>>,
+    /// The answer asked for, its status and headers not in yet.
+    opening: Option<http::Opening>,
     /// When the answer was opened, and when something last came on it.
     opened: Instant,
     last: Instant,
@@ -99,7 +101,7 @@ impl Client {
             .ok_or_else(|| NetError::Protocol("the server gave no subscription".into()))?
             .to_string();
         let now = Instant::now();
-        Ok(Listener { mailbox: mailbox.map(str::to_string), subscription, cookie, body: None, opened: now, last: now })
+        Ok(Listener { mailbox: mailbox.map(str::to_string), subscription, cookie, body: None, opening: None, opened: now, last: now })
     }
 
     /// The ids of the account's own calendar, contacts and tasks, each with its distinguished
@@ -128,9 +130,9 @@ impl Client {
             .collect()
     }
 
-    /// The answer carrying a subscription's notifications, on a connection of its own, signed in
-    /// for it.
-    fn open_stream(&self, l: &Listener) -> Result<http::BodyStream<Stream>> {
+    /// The answer carrying a subscription's notifications asked for, on a connection of its own,
+    /// signed in for it: its status and headers come later ([`answered`]).
+    fn open_stream(&self, l: &Listener) -> Result<http::Opening> {
         let body = envelope(&format!(
             "<m:GetStreamingEvents><m:SubscriptionIds><t:SubscriptionId>{}</t:SubscriptionId></m:SubscriptionIds>\
              <m:ConnectionTimeout>{STREAM_MINUTES}</m:ConnectionTimeout></m:GetStreamingEvents>",
@@ -164,12 +166,16 @@ impl Client {
             }
             Scheme::Unknown => req,
         };
-        let answer = conn.stream(&req)?;
-        match answer.status {
-            200 => Ok(answer.body),
-            401 | 403 => Err(NetError::Auth("the server refused to sign in its notifications".into())),
-            s => Err(NetError::Protocol(super::requests::answered_http(s))),
-        }
+        conn.stream(&req)
+    }
+}
+
+/// The body of an answer of notifications, from its status.
+fn answered(answer: http::Streamed) -> Result<http::BodyStream<Stream>> {
+    match answer.status {
+        200 => Ok(answer.body),
+        401 | 403 => Err(NetError::Auth("the server refused to sign in its notifications".into())),
+        s => Err(NetError::Protocol(super::requests::answered_http(s))),
     }
 }
 
@@ -178,16 +184,35 @@ impl Listener {
     /// asked for again when the server ended it (it does every few minutes) or it went silent;
     /// an error when the subscription is gone (it's made again then) or the server won't.
     pub fn heard(&mut self, c: &Client, wait: Duration) -> Result<Heard> {
-        if self.body.is_some() && self.last.elapsed() > SILENT_MAX {
+        if (self.body.is_some() || self.opening.is_some()) && self.last.elapsed() > SILENT_MAX {
             self.body = None;
+            self.opening = None;
         }
-        if self.body.is_none() {
-            self.body = Some(c.open_stream(self)?);
+        if self.body.is_none() && self.opening.is_none() {
+            self.opening = Some(c.open_stream(self)?);
             self.opened = Instant::now();
             self.last = self.opened;
         }
         let mut heard = Heard::default();
         let mut wait = wait;
+        // Its status and headers, which a server may keep until it has something to tell: waited
+        // for a slice at a time, as what comes after, so the account can stop meanwhile.
+        if let Some(opening) = self.opening.as_mut() {
+            let began = Instant::now();
+            match opening.head(wait) {
+                Ok(None) => return Ok(heard),
+                Ok(Some(answer)) => {
+                    self.opening = None;
+                    self.body = Some(answered(answer)?);
+                    self.last = Instant::now();
+                    wait = wait.saturating_sub(began.elapsed());
+                }
+                Err(e) => {
+                    self.opening = None;
+                    return Err(e);
+                }
+            }
+        }
         loop {
             let Some(body) = self.body.as_mut() else { return Ok(heard) };
             while let Some(doc) = take_envelope(body.text()) {

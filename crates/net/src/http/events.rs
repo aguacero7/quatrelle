@@ -126,6 +126,42 @@ pub struct Streamed {
     pub body: BodyStream<Stream>,
 }
 
+/// A request whose answer stays open, sent ([`Conn::stream`]): the answer's status and headers
+/// waited for a slice at a time, as its body is. A server may keep them until it has something
+/// to tell, or till the answer's time is up: whoever waits can stop meanwhile (an account that
+/// closes).
+pub struct Opening {
+    s: Option<Stream>,
+    /// What came of the head so far.
+    buf: Vec<u8>,
+}
+
+impl Opening {
+    pub(super) fn new(s: Stream) -> Opening {
+        Opening { s: Some(s), buf: Vec::new() }
+    }
+
+    /// The answer, once its status and headers came within `wait`; `None` while they haven't.
+    /// Once given, the connection is the answer's: asked again, an error.
+    pub fn head(&mut self, wait: Duration) -> Result<Option<Streamed>> {
+        if super::parsed_head(&mut self.buf)?.is_none() {
+            let s = self.s.as_mut().ok_or_else(|| NetError::Closed("the answer was taken".into()))?;
+            let mut tmp = [0u8; 16 << 10];
+            stream::Timeouts::set_read_timeout(s, Some(wait.max(Duration::from_millis(1))))?;
+            match s.read(&mut tmp) {
+                Ok(0) => return Err(NetError::Closed("the server closed the connection before answering".into())),
+                Ok(n) => self.buf.extend_from_slice(tmp.get(..n).unwrap_or_default()),
+                Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => return Ok(None),
+                Err(e) => return Err(e.into()),
+            }
+        }
+        let Some((status, headers, rest)) = super::parsed_head(&mut self.buf)? else { return Ok(None) };
+        let s = self.s.take().ok_or_else(|| NetError::Closed("the answer was taken".into()))?;
+        let chunked = headers.iter().any(|(k, v)| k.eq_ignore_ascii_case("transfer-encoding") && v.to_ascii_lowercase().contains("chunked"));
+        Ok(Some(Streamed { status, headers, body: BodyStream::new(s, chunked, rest) }))
+    }
+}
+
 /// A response that stays open and carries server-sent events, read an event at a time.
 pub struct EventStream<S> {
     body: BodyStream<S>,
