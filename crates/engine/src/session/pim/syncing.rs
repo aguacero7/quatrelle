@@ -216,7 +216,7 @@ impl Session {
         let changed: HashSet<&str> = p.cards.iter().filter(|c| c.dirty).map(|c| c.href.as_str()).collect();
         p.card_bases.retain(|h, _| changed.contains(h.as_str()));
         // The changes to books the server did; those still waiting kept as made here.
-        Session::books_after_sync(p, sync);
+        let flags = Session::books_after_sync(p, sync);
         // Other people's opened here: one closed meanwhile doesn't come back with a sync already on
         // its way; their tasks as read.
         let (books_open, tasks_open) = (p.shared_books.clone(), p.shared_tasks.clone());
@@ -230,6 +230,8 @@ impl Session {
             p.others_tasks = tasks.iter().filter(theirs).cloned().collect();
         }
         p.ensure_defaults();
+        self.put_flags_back(account, flags);
+        let p = self.pim_mut(account);
         // Kept by a version from before (see `Pim::version`): now as this one keeps them, once
         // nothing changed then waits to go.
         if p.version < quatrelle_model::pim::PIM_VERSION && !p.events.iter().any(|e| e.dirty && !e.href.is_empty()) {

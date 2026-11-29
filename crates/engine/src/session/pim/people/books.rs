@@ -7,7 +7,8 @@
 //! other contact folders aren't read here, so none is made there. The book new contacts go to
 //! (the account's Contacts) is never renamed or deleted from here, nor one shared with the user.
 
-use quatrelle_model::pim::{BOOK_NAME_CHARS, BookChange, BookInfo, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book, plain_name};
+use quatrelle_model::pim::{BOOK_NAME_CHARS, BookChange, BookDeleting, BookInfo, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book, plain_name};
+use quatrelle_model::vcard::ContactFlag;
 
 use super::*;
 
@@ -167,23 +168,29 @@ impl Session {
         Ok(serde_json::json!({"account": account, "book": book, "name": name}))
     }
 
-    /// Delete one of the account's address books with its contacts: here at once (what this
-    /// computer keeps of them goes too), on its server at the next sync (Exchange: into Deleted
-    /// Items). The interface always asks first.
+    /// Delete one of the account's address books with its contacts: here at once, on its server
+    /// at the next sync (Exchange: into Deleted Items). The interface always asks first. What only
+    /// this computer has of it (contacts changed here and not sent, the flags kept here) is kept
+    /// until the server has deleted it, and put back if it refuses ([`Pim::books_deleting`]).
     pub fn delete_book(&mut self, account: &str, book: &str) -> CmdResult {
         let server = self.book_change(account, Some(book)).map_err(|r| CmdError::Disabled(r.reason().into()))?;
+        let gone: Vec<String> =
+            self.pim.get(account).map(|p| p.cards.iter().filter(|c| c.book == book).map(|c| c.card.uid.clone()).collect()).unwrap_or_default();
+        let flags: std::collections::BTreeMap<String, ContactFlag> =
+            gone.iter().filter_map(|uid| self.prefs.contact_flags.remove(&super::marks::flag_key(account, uid)).map(|f| (uid.clone(), f))).collect();
+        let remote = server != BookServer::Here;
         let p = self.pim_mut(account);
-        let gone: Vec<String> = p.cards.iter().filter(|c| c.book == book).map(|c| c.card.uid.clone()).collect();
+        if remote && let Some(info) = p.books.iter().find(|b| b.id == book).cloned() {
+            let unsent: Vec<StoredCard> = p.cards.iter().filter(|c| c.book == book && (c.dirty || c.href.is_empty())).cloned().collect();
+            p.books_deleting.retain(|d| d.book.id != book);
+            p.books_deleting.push(BookDeleting { book: info, unsent, flags });
+        }
         p.books.retain(|b| b.id != book);
         // The server deletes them with it: none goes on its own.
         p.cards.retain(|c| c.book != book);
-        let remote = server != BookServer::Here;
         if remote {
             p.book_changes.retain(|c| c.book() != Some(book));
             p.book_changes.push(BookChange::Delete { book: book.to_string() });
-        }
-        for uid in &gone {
-            self.prefs.contact_flags.remove(&super::marks::flag_key(account, uid));
         }
         if self.prefs.address_book == format!("book:{account}:{book}") {
             self.prefs.address_book = "all".into();
@@ -212,13 +219,33 @@ impl Session {
         }))
     }
 
-    /// The book changes a sync did (or that its server refused for good): no longer waiting. The
-    /// books it read are taken as their server has them, less those deleted here still waiting
-    /// to go, and with the names given here still waiting.
-    pub(crate) fn books_after_sync(p: &mut Pim, sync: &quatrelle_model::pim::DavSync) {
-        p.book_changes.retain(|c| !sync.book_changes_done.contains(c));
+    /// The book changes a sync did (or that its server refused for good): no longer waiting. A
+    /// book deleted here that its server refused to delete comes back, with what only this
+    /// computer had of it: read whole again, its contacts changed here, and its flags kept here
+    /// (handed back, for [`Session::put_flags_back`]). The books it read are taken as their server
+    /// has them, less those deleted here still waiting to go, and with the names given here still
+    /// waiting.
+    pub(crate) fn books_after_sync(p: &mut Pim, sync: &quatrelle_model::pim::DavSync) -> Vec<(String, ContactFlag)> {
+        p.book_changes.retain(|c| !sync.book_changes_done.contains(c) && !sync.book_changes_refused.contains(c));
+        let mut flags = Vec::new();
+        for c in &sync.book_changes_refused {
+            let BookChange::Delete { book } = c else { continue };
+            let Some(at) = p.books_deleting.iter().position(|d| d.book.id == *book) else { continue };
+            let mut kept = p.books_deleting.remove(at);
+            if !p.books.iter().any(|b| b.id == kept.book.id) {
+                kept.book.ctag.clear();
+                p.books.push(kept.book);
+            }
+            for card in kept.unsent {
+                p.cards.retain(|c| c.card.uid != card.card.uid);
+                p.cards.push(card);
+            }
+            flags.extend(kept.flags);
+        }
         let deleting: Vec<String> =
             p.book_changes.iter().filter_map(|c| if let BookChange::Delete { book } = c { Some(book.clone()) } else { None }).collect();
+        // Deleted on the server (or no longer waiting to be): nothing more to keep of it.
+        p.books_deleting.retain(|d| deleting.contains(&d.book.id));
         p.books.retain(|b| !deleting.contains(&b.id));
         p.cards.retain(|c| !deleting.contains(&c.book));
         for c in &p.book_changes {
@@ -227,6 +254,14 @@ impl Session {
             {
                 b.name.clone_from(name);
             }
+        }
+        flags
+    }
+
+    /// The flags kept here for contacts of a book that came back (its deletion refused).
+    pub(crate) fn put_flags_back(&mut self, account: &str, flags: Vec<(String, ContactFlag)>) {
+        for (uid, f) in flags {
+            self.prefs.contact_flags.insert(super::marks::flag_key(account, &uid), f);
         }
     }
 }

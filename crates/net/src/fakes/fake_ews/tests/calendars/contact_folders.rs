@@ -86,7 +86,8 @@ fn other_address_books_are_read_written_made_renamed_and_deleted() {
         BookChange::Delete { book: crate::ews_pim::CONTACTS.into() },
     ];
     let third = crate::ews_pim::sync(&c, &pim, 1_792_000_200).unwrap();
-    assert_eq!(third.book_changes_done, pim.book_changes, "each done or given up");
+    assert_eq!(third.book_changes_done, pim.book_changes[..2], "done");
+    assert_eq!(third.book_changes_refused, pim.book_changes[2..], "given up");
     assert_eq!(third.errors.len(), 2, "the Contacts is never changed from here: {:?}", third.errors);
     let names: Vec<String> = third.books.clone().unwrap().iter().map(|b| b.name.clone()).collect();
     assert!(names.contains(&"Suppliers".to_string()) && names.contains(&"Customers".to_string()), "{names:?}");
@@ -99,4 +100,50 @@ fn other_address_books_are_read_written_made_renamed_and_deleted() {
     let data = server.data.lock().unwrap();
     let bin = data.folders.iter().find(|f| f.known.as_deref() == Some("deleteditems")).map(|f| f.id.clone());
     assert_eq!(data.folders.iter().find(|f| format!("{}{}", crate::ews_pim::BOOK, f.id) == suppliers.id).map(|f| Some(f.parent.clone())), Some(bin));
+}
+
+/// A book or a task list holding another (Outlook nests folders): deleting it would take the one
+/// inside without its having been named, so it's refused, with the name of what's inside, and
+/// the folders stay; one holding none goes. One made again (a sync that made it didn't get to say
+/// so) is as good as made.
+#[test]
+fn a_folder_holding_another_is_not_deleted() {
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    let bin = d.folder("Deleted Items", None, Some("deleteditems"), "IPF.Note");
+    d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+    let contacts = d.folder("Contacts", None, Some("contacts"), "IPF.Contact");
+    let clients = d.folder("Clients", Some(&contacts), None, "IPF.Contact");
+    let france = d.folder("France", Some(&clients), None, "IPF.Contact");
+    let tasks = d.folder("Tasks", None, Some("tasks"), "IPF.Task");
+    let errands = d.folder("Errands", Some(&tasks), None, "IPF.Task");
+    d.folder("Shops", Some(&errands), None, "IPF.Task");
+    let server = serve(d);
+    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "zoe@contoso.example").unwrap();
+    let book = |id: &str| format!("{}{id}", crate::ews_pim::BOOK);
+    let list = |id: &str| format!("{}{id}", crate::ews_pim::TASK_LIST);
+    let pim = Pim {
+        book_changes: vec![BookChange::Delete { book: book(&clients) }, BookChange::Create { name: "Clients".into() }],
+        task_list_changes: vec![quatrelle_model::pim::TaskListChange::Delete { list: list(&errands) }],
+        ..Default::default()
+    };
+    let sync = crate::ews_pim::sync(&c, &pim, 1_792_000_000).unwrap();
+    assert_eq!(sync.book_changes_refused, pim.book_changes[..1], "refused: {:?}", sync.errors);
+    assert_eq!(sync.book_changes_done, pim.book_changes[1..], "a name there already is as good as made");
+    assert!(sync.errors.iter().any(|e| e.contains("France")), "what's inside named: {:?}", sync.errors);
+    assert!(sync.errors.iter().any(|e| e.contains("Shops")), "{:?}", sync.errors);
+    assert_eq!(sync.task_list_changes_done, pim.task_list_changes, "given up, said");
+    {
+        let data = server.data.lock().unwrap();
+        let parent = |id: &str| data.folders.iter().find(|f| f.id == id).map(|f| f.parent.clone());
+        assert_eq!((parent(&clients), parent(&errands)), (Some(contacts.clone()), Some(tasks.clone())), "both still there");
+    }
+    let books = sync.books.clone().unwrap();
+    assert!(books.iter().any(|b| b.id == book(&clients)) && books.iter().any(|b| b.id == book(&france)), "listed as they are");
+    // The one inside holds none: it goes.
+    let pim = Pim { book_changes: vec![BookChange::Delete { book: book(&france) }], ..Default::default() };
+    let again = crate::ews_pim::sync(&c, &pim, 1_792_000_100).unwrap();
+    assert_eq!((again.book_changes_done.clone(), again.errors.len()), (pim.book_changes.clone(), 0), "{:?}", again.errors);
+    let data = server.data.lock().unwrap();
+    assert_eq!(data.folders.iter().find(|f| f.id == france).map(|f| f.parent.clone()), Some(bin));
 }

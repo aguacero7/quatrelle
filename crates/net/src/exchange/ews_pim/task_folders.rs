@@ -105,13 +105,14 @@ pub(super) fn apply_changes(c: &Client, pim: &Pim, out: &mut DavSync) {
     let only = || NetError::No("only the account's other task lists are changed from here".into());
     for change in &pim.task_list_changes {
         let asked = match change {
-            TaskListChange::Create { name } => c
-                .call_one(&format!(
+            TaskListChange::Create { name } => super::contact_folders::create_folder(
+                c,
+                &format!(
                     "<m:CreateFolder><m:ParentFolderId><t:DistinguishedFolderId Id=\"tasks\"/></m:ParentFolderId><m:Folders><t:TasksFolder>\
                      <t:FolderClass>{PLAIN}</t:FolderClass><t:DisplayName>{}</t:DisplayName></t:TasksFolder></m:Folders></m:CreateFolder>",
                     esc(&plain_name(name))
-                ))
-                .map(drop),
+                ),
+            ),
             TaskListChange::Rename { list, name } => match task_list_folder(list) {
                 Some(id) => c
                     .call_one(&format!(
@@ -124,15 +125,10 @@ pub(super) fn apply_changes(c: &Client, pim: &Pim, out: &mut DavSync) {
                     .map(drop),
                 None => Err(only()),
             },
-            // Into Deleted Items with its tasks, as Outlook deletes one. Gone already: done.
+            // Into Deleted Items with its tasks, as Outlook deletes one (never with other lists
+            // inside it).
             TaskListChange::Delete { list } => match task_list_folder(list) {
-                Some(id) => match c.call_one(&format!(
-                    "<m:DeleteFolder DeleteType=\"MoveToDeletedItems\"><m:FolderIds><t:FolderId Id=\"{}\"/></m:FolderIds></m:DeleteFolder>",
-                    esc(id)
-                )) {
-                    Err(e) if crate::gone(&e) => Ok(()),
-                    r => r.map(drop),
-                },
+                Some(id) => super::contact_folders::delete_folder(c, id),
                 None => Err(only()),
             },
         };

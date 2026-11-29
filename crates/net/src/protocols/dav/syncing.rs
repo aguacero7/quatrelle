@@ -74,24 +74,48 @@ impl Dav {
     }
 }
 
+/// Whether `book` is a collection in the account's home `home`: on the same site, under its path
+/// (not the home itself), with no way up in it.
+fn in_home(book: &str, home: &str) -> bool {
+    let (Ok(b), Ok(h)) = (Url::parse(book), Url::parse(home)) else { return false };
+    let home_path = if h.path.ends_with('/') { h.path.clone() } else { format!("{}/", h.path) };
+    let up = b.path.split('/').any(|seg| matches!(seg.to_ascii_lowercase().as_str(), "." | ".." | "%2e" | "%2e%2e" | ".%2e" | "%2e."));
+    !b.host.is_empty()
+        && b.host.eq_ignore_ascii_case(&h.host)
+        && (b.port, b.https) == (h.port, h.https)
+        && b.path.len() > home_path.len()
+        && b.path.starts_with(&home_path)
+        && !b.path.contains('?')
+        && !up
+}
+
 /// The address books made, renamed or deleted here, done on the server (RFC 5689's extended
 /// MKCOL, PROPPATCH of the name, DELETE). One the server refuses is given up, said in the
 /// errors; one it couldn't be asked about (offline, busy) waits for the next sync. Only the
-/// account's own books are changed: one not read from this account's home is given up.
-fn book_changes(dav: &Dav, home: &str, pim: &Pim, now: i64, out: &mut DavSync) -> Result<()> {
+/// account's own books are changed: one not in this account's home is given up. A book deleted
+/// here is no longer among the account's books (the engine takes it off at once): it's known by
+/// its place in the home.
+fn book_changes(dav: &Dav, home: &str, pim: &Pim, out: &mut DavSync) -> Result<()> {
     for change in &pim.book_changes {
         // One of the account's books read from its server (an address it can be asked at).
         let own = |book: &str| {
             pim.books.iter().any(|b| b.id == book && !b.read_only) && !is_local_book(book) && Url::parse(book).is_ok_and(|u| !u.host.is_empty())
         };
+        let deletable = |book: &str| !is_local_book(book) && in_home(book, home) && !pim.books.iter().any(|b| b.id == book && b.read_only);
         let asked = match change {
             BookChange::Create { name } => {
-                let url = format!("{}/quatrelle-{:016x}/", home.trim_end_matches('/'), quatrelle_store::fnv64(&format!("{name}\u{1f}{now}")));
+                // Named after its name alone: a sync that made it and didn't get to say so asks
+                // again for the same collection, then there already.
+                let url = format!("{}/quatrelle-{:016x}/", home.trim_end_matches('/'), quatrelle_store::fnv64(&name.to_lowercase()));
                 let body = format!(
                     "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:mkcol xmlns:d=\"{DAV}\" xmlns:card=\"{CARDDAV}\"><d:set><d:prop><d:resourcetype><d:collection/><card:addressbook/></d:resourcetype><d:displayname>{}</d:displayname></d:prop></d:set></d:mkcol>",
                     xml_escape(name)
                 );
-                dav.book_request("MKCOL", &url, &body)
+                match dav.book_request("MKCOL", &url, &body) {
+                    // Something there already (RFC 4918 §9.3.1): made, when it's that address book.
+                    Ok(405) if dav.is_address_book(&url) => Ok(201),
+                    r => r,
+                }
             }
             BookChange::Rename { book, name } if own(book) => {
                 let body = format!(
@@ -100,11 +124,14 @@ fn book_changes(dav: &Dav, home: &str, pim: &Pim, now: i64, out: &mut DavSync) -
                 );
                 dav.book_request("PROPPATCH", book, &body)
             }
-            BookChange::Delete { book } if own(book) => match dav.book_request("DELETE", book, "") {
+            BookChange::Delete { book } if deletable(book) => match dav.book_request("DELETE", book, "") {
                 Ok(404 | 410) => Ok(204),
                 r => r,
             },
-            BookChange::Rename { .. } | BookChange::Delete { .. } => Ok(403),
+            // Never asked: said as what it is, not as a refusal of the server's.
+            BookChange::Rename { .. } | BookChange::Delete { .. } => {
+                Err(NetError::No("only the account's own address books are changed from here".into()))
+            }
         };
         match asked {
             Ok(200..=299) => out.book_changes_done.push(change.clone()),
@@ -112,13 +139,17 @@ fn book_changes(dav: &Dav, home: &str, pim: &Pim, now: i64, out: &mut DavSync) -
             Ok(s) if s >= 500 => out.errors.push(format!("address books: the server answered HTTP {s}; tried again next time")),
             Ok(s) => {
                 out.errors.push(format!("address books: the server refused the change (HTTP {s})"));
-                out.book_changes_done.push(change.clone());
+                out.book_changes_refused.push(change.clone());
             }
             Err(e @ NetError::Auth(_)) => return Err(e),
+            Err(e @ NetError::No(_)) => {
+                out.errors.push(format!("address books: {e}"));
+                out.book_changes_refused.push(change.clone());
+            }
             // Somewhere the account doesn't trust (nothing went there): never to be sent.
             Err(NetError::Untrusted { site }) => {
                 out.errors.push(format!("address books: {site} isn't one of the account's sites; the change isn't sent"));
-                out.book_changes_done.push(change.clone());
+                out.book_changes_refused.push(change.clone());
             }
             Err(e) => out.errors.push(format!("address books: {e}")),
         }
@@ -127,6 +158,11 @@ fn book_changes(dav: &Dav, home: &str, pim: &Pim, now: i64, out: &mut DavSync) -
 }
 
 impl Dav {
+    /// Whether there's an address book at `url` (asked of the server; none when it can't say).
+    fn is_address_book(&self, url: &str) -> bool {
+        self.propfind(url, "0", "<d:resourcetype/>").is_ok_and(|(items, _)| items.iter().any(|i| i.kinds.iter().any(|k| k == "addressbook")))
+    }
+
     /// A change to a collection (`MKCOL`, `PROPPATCH`, `DELETE`), signed in as every request is:
     /// its status, the password refused (401) an `Auth` error, a refusal (403) the caller's.
     fn book_request(&self, method: &str, url: &str, body: &str) -> Result<u16> {
@@ -201,7 +237,7 @@ pub(super) fn sync_from(dav: &Dav, starts: &dyn Fn(Kind) -> Vec<String>, pim: &P
 
     // 0. Address books made, renamed or deleted here (read again below, as the server has them).
     if let Some(home) = out.carddav_home.clone().filter(|h| !h.is_empty()) {
-        book_changes(dav, &home, pim, now, &mut out)?;
+        book_changes(dav, &home, pim, &mut out)?;
     }
 
     // 1. Deletions made here.

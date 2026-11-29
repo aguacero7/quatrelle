@@ -21,7 +21,7 @@ pub mod task_lists;
 pub mod tasks;
 pub mod teams;
 
-pub use books::{BOOK_NAME_CHARS, BookChange, CardBase, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
+pub use books::{BOOK_NAME_CHARS, BookChange, BookDeleting, CardBase, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
 pub use notes::{NOTE_COLORS, NOTE_MAX_SIDE, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, NOTE_YELLOW, Note, StoredNote, note_side};
 pub use others::{
     MAX_OTHERS_TASKS, MAX_SHARED_FOLDERS, shared_book_id, shared_book_owner, shared_calendar_id, shared_calendar_owner, shared_tasks_id,
@@ -345,6 +345,10 @@ pub struct Pim {
     /// Address books made, renamed or deleted here, for the next sync to do on the server.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub book_changes: Vec<BookChange>,
+    /// What only this computer has of the address books deleted here, until their server has
+    /// deleted them ([`BookDeleting`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub books_deleting: Vec<BookDeleting>,
     /// Contacts changed here that their server has, by their item there (`href`), as it last had
     /// them ([`CardBase`]): the next sync writes only what changed since, where it now goes.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -502,10 +506,14 @@ pub struct DavSync {
     pub cards: Vec<StoredCard>,
     pub synced_books: Vec<String>,
     pub unchanged_books: Vec<String>,
-    /// The changes to address books done on the server ([`Pim::book_changes`]), or that it
-    /// refused for good (said in `errors`): no longer waiting.
+    /// The changes to address books done on the server ([`Pim::book_changes`]): no longer
+    /// waiting.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub book_changes_done: Vec<BookChange>,
+    /// Those it refused for good (said in `errors`): no longer waiting either, and a book deleted
+    /// here comes back with what only this computer had of it ([`Pim::books_deleting`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub book_changes_refused: Vec<BookChange>,
     /// Items read again unchanged (their etag matched).
     pub kept: Vec<String>,
     /// Changes stored on the server, with their new addresses and etags.

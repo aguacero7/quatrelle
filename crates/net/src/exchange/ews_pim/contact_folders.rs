@@ -130,19 +130,69 @@ pub(super) fn read_all(c: &Client, pim: &Pim, books: &mut Vec<BookInfo>, out: &m
     Ok(())
 }
 
+/// A folder made (`body`, a `CreateFolder`): one of that name there already — made by a sync
+/// that didn't get to say so, or in Outlook meanwhile — is as good as made.
+pub(super) fn create_folder(c: &Client, body: &str) -> Result<()> {
+    let doc = c.call(body)?;
+    let m = crate::ews::messages(&doc).first().map(|m| (*m).clone()).ok_or_else(|| NetError::Protocol("an empty answer".into()))?;
+    if m.attr("ResponseClass") == Some("Error") && m.text_of("ResponseCode").map(str::trim) == Some("ErrorFolderExists") {
+        return Ok(());
+    }
+    crate::ews::check_message(&m)
+}
+
+/// A folder (`id`) deleted into Deleted Items with what it holds, as Outlook deletes one —
+/// unless it holds other folders, which would go with it without having been named: refused,
+/// with their names. Gone already: done.
+pub(super) fn delete_folder(c: &Client, id: &str) -> Result<()> {
+    let inside = c.call_one(&format!(
+        "<m:FindFolder Traversal=\"Shallow\"><m:FolderShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
+         <t:FieldURI FieldURI=\"folder:DisplayName\"/></t:AdditionalProperties></m:FolderShape>\
+         <m:IndexedPageFolderView MaxEntriesReturned=\"4\" Offset=\"0\" BasePoint=\"Beginning\"/>\
+         <m:ParentFolderIds><t:FolderId Id=\"{}\"/></m:ParentFolderIds></m:FindFolder>",
+        esc(id)
+    ));
+    match inside {
+        Ok(m) => {
+            let root = m.child("RootFolder");
+            let found = root.and_then(|r| r.child("Folders")).map(|f| f.kids.as_slice()).unwrap_or_default();
+            let total = root.and_then(|r| r.attr("TotalItemsInView")).and_then(|t| t.trim().parse::<usize>().ok()).unwrap_or(0).max(found.len());
+            if total > 0 {
+                let names: Vec<String> =
+                    found.iter().take(3).map(|f| plain_name(f.text_of("DisplayName").unwrap_or("")).chars().take(NAME_CHARS).collect()).collect();
+                let more = if total > names.len() { ", …" } else { "" };
+                return Err(NetError::No(format!(
+                    "not deleted, as the folders inside it ({}{more}) would go with it: delete those first, or delete it in Outlook",
+                    names.join(", ")
+                )));
+            }
+        }
+        Err(e) if crate::gone(&e) => return Ok(()),
+        Err(e) => return Err(e),
+    }
+    match c.call_one(&format!(
+        "<m:DeleteFolder DeleteType=\"MoveToDeletedItems\"><m:FolderIds><t:FolderId Id=\"{}\"/></m:FolderIds></m:DeleteFolder>",
+        esc(id)
+    )) {
+        Err(e) if crate::gone(&e) => Ok(()),
+        r => r.map(drop),
+    }
+}
+
 /// The changes to address books made here, done on the server: those done, or that it refused
 /// for good (said in the errors), noted in `out`; one it couldn't be asked about waits for the
 /// next sync. Only what stops the whole sync is returned.
 pub(super) fn apply_changes(c: &Client, pim: &Pim, out: &mut DavSync) -> Result<()> {
     for change in &pim.book_changes {
         let asked = match change {
-            BookChange::Create { name } => c
-                .call_one(&format!(
+            BookChange::Create { name } => create_folder(
+                c,
+                &format!(
                     "<m:CreateFolder><m:ParentFolderId><t:DistinguishedFolderId Id=\"contacts\"/></m:ParentFolderId><m:Folders><t:ContactsFolder>\
                      <t:FolderClass>{PLAIN}</t:FolderClass><t:DisplayName>{}</t:DisplayName></t:ContactsFolder></m:Folders></m:CreateFolder>",
                     esc(&plain_name(name))
-                ))
-                .map(drop),
+                ),
+            ),
             BookChange::Rename { book, name } => match book_folder(book) {
                 Some(id) => c
                     .call_one(&format!(
@@ -155,15 +205,10 @@ pub(super) fn apply_changes(c: &Client, pim: &Pim, out: &mut DavSync) -> Result<
                     .map(drop),
                 None => Err(NetError::No("only the account's other address books are changed from here".into())),
             },
-            // Into Deleted Items with its contacts, as Outlook deletes one. Gone already: done.
+            // Into Deleted Items with its contacts, as Outlook deletes one (never with other
+            // books inside it).
             BookChange::Delete { book } => match book_folder(book) {
-                Some(id) => match c.call_one(&format!(
-                    "<m:DeleteFolder DeleteType=\"MoveToDeletedItems\"><m:FolderIds><t:FolderId Id=\"{}\"/></m:FolderIds></m:DeleteFolder>",
-                    esc(id)
-                )) {
-                    Err(e) if crate::gone(&e) => Ok(()),
-                    r => r.map(drop),
-                },
+                Some(id) => delete_folder(c, id),
                 None => Err(NetError::No("only the account's other address books are changed from here".into())),
             },
         };
@@ -172,7 +217,7 @@ pub(super) fn apply_changes(c: &Client, pim: &Pim, out: &mut DavSync) -> Result<
             Err(e) if e.is_fatal() => return Err(e),
             Err(e @ NetError::No(_)) => {
                 out.errors.push(format!("address books: {e}"));
-                out.book_changes_done.push(change.clone());
+                out.book_changes_refused.push(change.clone());
             }
             Err(e) => out.errors.push(format!("address books: {e}")),
         }

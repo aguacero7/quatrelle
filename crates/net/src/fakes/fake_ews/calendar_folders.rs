@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Didier Gaudin
 //! The fake EWS server's calendar folders under the account's Calendar, its contacts folders
 //! under its Contacts and its task folders under its Tasks, as Exchange keeps them: listed
-//! (`FindFolder`, deep), made (`CreateFolder` of a `CalendarFolder`, a `ContactsFolder` or a
+//! (`FindFolder`, deep; those right inside one, shallow), made (`CreateFolder` of a `CalendarFolder`, a `ContactsFolder` or a
 //! `TasksFolder`, a name taken refused), renamed (`UpdateFolder`), deleted into Deleted Items with
 //! their items (`DeleteFolder`, the Calendar, the Contacts and the Tasks themselves refused); and
 //! those the server refuses to read (`Data::refused_folders`).
@@ -57,6 +57,23 @@ impl Data {
             "SyncFolderItems" | "FindItem" | "GetFolder" => {
                 let named = first("SyncFolderId").or_else(|| first("ParentFolderIds")).or_else(|| first("FolderIds"))?;
                 self.refused_folders.contains(&named).then(|| vec![err("ErrorAccessDenied")])
+            }
+            // The folders right inside one of the account's contacts or task folders.
+            "FindFolder"
+                if op.attr("Traversal") == Some("Shallow")
+                    && first("ParentFolderIds")
+                        .is_some_and(|p| [&contacts, &tasks].into_iter().flatten().any(|root| self.under(root).iter().any(|f| f.id == p))) =>
+            {
+                let parent = first("ParentFolderIds").unwrap_or_default();
+                let inside: Vec<&Fo> = self.folders.iter().filter(|f| f.parent == parent).collect();
+                let listed: String = inside
+                    .iter()
+                    .map(|f| format!("<t:Folder><t:FolderId Id=\"{}\"/><t:DisplayName>{}</t:DisplayName></t:Folder>", f.id, esc(&f.name)))
+                    .collect();
+                Some(vec![ok(format!(
+                    "<m:RootFolder TotalItemsInView=\"{}\" IncludesLastItemInRange=\"true\"><t:Folders>{listed}</t:Folders></m:RootFolder>",
+                    inside.len()
+                ))])
             }
             "FindFolder" if op.attr("Traversal") == Some("Deep") && parent_of("ParentFolderIds").is_some() => {
                 let max: usize =

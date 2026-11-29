@@ -4,10 +4,12 @@
 //! calendars and address books until a sync does the same on its server; and the books kept on
 //! this computer alone.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
-use super::LOCAL;
-use crate::vcard::Card;
+use super::{BookInfo, LOCAL, StoredCard};
+use crate::vcard::{Card, ContactFlag};
 
 /// What's put before the id of an address book made on this computer, besides the account's
 /// first one ([`LOCAL`]).
@@ -56,6 +58,18 @@ impl BookChange {
 pub struct CardBase {
     pub book: String,
     pub card: Card,
+}
+
+/// An address book deleted here that its server hasn't deleted yet ([`super::Pim::books_deleting`]):
+/// what only this computer has of it, put back if the server refuses — its entry, its contacts
+/// changed here and not sent yet, and the flags kept here for its contacts (by uid).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BookDeleting {
+    pub book: BookInfo,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unsent: Vec<StoredCard>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub flags: BTreeMap<String, ContactFlag>,
 }
 
 #[cfg(test)]

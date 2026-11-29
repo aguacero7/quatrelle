@@ -204,7 +204,8 @@ pub fn serve() -> Server {
                     respond(&mut s, "204 No Content", &[], "");
                 }
                 ("PROPFIND", p) if p == CAL || p == BOOK || d.books.contains_key(p) => {
-                    let mut rs = vec![response(p, "<d:resourcetype><d:collection/></d:resourcetype>")];
+                    let kind = if p == CAL { "<c:calendar/>" } else { "<card:addressbook/>" };
+                    let mut rs = vec![response(p, &format!("<d:resourcetype><d:collection/>{kind}</d:resourcetype>"))];
                     for (href, (etag, _)) in d.items.iter().filter(|(h, _)| h.starts_with(p)) {
                         rs.push(response(href, &format!("<d:getetag>{}</d:getetag><d:resourcetype/>", esc(etag))));
                     }
@@ -532,11 +533,13 @@ mod tests {
         assert!(second.errors.is_empty(), "{:?}", second.errors);
         assert!(second.pushed_cards.iter().any(|c| c.href.starts_with(&made.id)), "{:?}", second.pushed_cards);
         assert!(second.books.as_ref().is_some_and(|b| b.iter().any(|b| b.id == made.id && b.name == "Clients")));
-        // Deleted with its contacts.
+        // Deleted with its contacts: as the engine leaves it, no longer among the account's books.
         pim.book_changes = vec![BookChange::Delete { book: made.id.clone() }];
+        pim.books.retain(|b| b.id != made.id);
         pim.cards.clear();
         let third = sync(&dav, USER, "imap.example", &pim, 300, Zone::UTC).unwrap();
         assert!(third.errors.is_empty(), "{:?}", third.errors);
+        assert_eq!(third.book_changes_done, pim.book_changes);
         assert!(third.books.as_ref().is_some_and(|b| !b.iter().any(|b| b.id == made.id)));
         {
             let d = data.lock().unwrap();
@@ -557,7 +560,7 @@ mod tests {
         ];
         let before = data.lock().unwrap().log.len();
         let fourth = sync(&dav, USER, "imap.example", &pim, 400, Zone::UTC).unwrap();
-        assert_eq!(fourth.book_changes_done, pim.book_changes, "each given up");
+        assert_eq!((fourth.book_changes_refused.clone(), fourth.book_changes_done.len()), (pim.book_changes.clone(), 0), "each given up");
         assert_eq!(fourth.errors.len(), 3, "{:?}", fourth.errors);
         let log = data.lock().unwrap().log[before..].to_vec();
         assert_eq!(log.iter().filter(|l| l.starts_with("MKCOL")).count(), 1, "{log:?}");
@@ -567,5 +570,76 @@ mod tests {
         pim.book_changes = vec![BookChange::Create { name: "Golf".into() }];
         let fifth = sync(&dav, USER, "imap.example", &pim, 500, Zone::UTC).unwrap();
         assert!(fifth.book_changes_done.is_empty() && fifth.errors.len() == 1, "{:?}", fifth.errors);
+    }
+
+    /// The probe of a book deleted here: the engine takes it off the account's books at once, and
+    /// the sync still deletes it on the server (it was never asked: the change was given up as a
+    /// refusal). A refusal of the server's says so, and is told apart from what was done; a book
+    /// outside the account's home, or with a way up in its address, is never asked about.
+    #[test]
+    fn a_book_deleted_here_is_deleted_on_the_server() {
+        use quatrelle_model::pim::{BookChange, StoredCard};
+        let server = serve();
+        let data = server.data.clone();
+        let dav = session(&server, PASSWORD);
+        let home = format!("{}/dav/card/", server.base);
+        let mut pim = Pim { carddav_home: Some(home.clone()), caldav_home: Some(String::new()), dav_checked: Some(100), ..Default::default() };
+        pim.book_changes.push(BookChange::Create { name: "Clients".into() });
+        let first = sync(&dav, USER, "imap.example", &pim, 100, Zone::UTC).unwrap();
+        let clients = first.books.clone().unwrap().into_iter().find(|b| b.name == "Clients").expect("made");
+        pim.books = first.books.clone().unwrap();
+        pim.book_changes.clear();
+        let card = Card { uid: "c1".into(), name: "Chloé".into(), ..Default::default() };
+        pim.cards.push(StoredCard { book: clients.id.clone(), card, dirty: true, ..Default::default() });
+        let second = sync(&dav, USER, "imap.example", &pim, 200, Zone::UTC).unwrap();
+        assert!(second.errors.is_empty() && second.pushed_cards.len() == 1, "{:?}", second.errors);
+        // Deleted here: off the books and its contacts gone, as `Session::delete_book` leaves them.
+        pim.books.retain(|b| b.id != clients.id);
+        pim.cards.clear();
+        pim.book_changes = vec![BookChange::Delete { book: clients.id.clone() }];
+        let third = sync(&dav, USER, "imap.example", &pim, 300, Zone::UTC).unwrap();
+        assert!(third.errors.is_empty(), "{:?}", third.errors);
+        assert_eq!((third.book_changes_done.clone(), third.book_changes_refused.len()), (pim.book_changes.clone(), 0));
+        assert!(data.lock().unwrap().books.is_empty(), "deleted on the server, with its card");
+        assert!(third.books.unwrap().iter().all(|b| b.id != clients.id) && !third.cards.iter().any(|c| c.card.uid == "c1"));
+        // Refused by the server: said, given up as refused.
+        pim.book_changes = vec![BookChange::Create { name: "Golf".into() }];
+        let fourth = sync(&dav, USER, "imap.example", &pim, 400, Zone::UTC).unwrap();
+        let golf = fourth.books.unwrap().into_iter().find(|b| b.name == "Golf").expect("made");
+        data.lock().unwrap().refuse_books = Some("403 Forbidden".into());
+        pim.book_changes = vec![BookChange::Delete { book: golf.id.clone() }];
+        let fifth = sync(&dav, USER, "imap.example", &pim, 500, Zone::UTC).unwrap();
+        assert_eq!((fifth.book_changes_refused.clone(), fifth.book_changes_done.len()), (pim.book_changes.clone(), 0));
+        assert!(fifth.errors.iter().any(|e| e.contains("403")), "{:?}", fifth.errors);
+        // Outside the home, or a way up out of it: never asked.
+        data.lock().unwrap().refuse_books = None;
+        let before = data.lock().unwrap().log.len();
+        pim.book_changes = vec![
+            BookChange::Delete { book: format!("{}/dav/cal/", server.base) },
+            BookChange::Delete { book: format!("{home}../cal/") },
+            BookChange::Delete { book: home.clone() },
+        ];
+        let sixth = sync(&dav, USER, "imap.example", &pim, 600, Zone::UTC).unwrap();
+        assert_eq!(sixth.book_changes_refused, pim.book_changes);
+        assert!(!data.lock().unwrap().log[before..].iter().any(|l| l.starts_with("DELETE")));
+    }
+
+    /// A book made, the sync then failing before it could say so: asked again, it's the same
+    /// collection, there already — made once, not twice, and no refusal said.
+    #[test]
+    fn a_book_made_again_is_made_once() {
+        use quatrelle_model::pim::BookChange;
+        let server = serve();
+        let data = server.data.clone();
+        let dav = session(&server, PASSWORD);
+        let home = format!("{}/dav/card/", server.base);
+        let mut pim = Pim { carddav_home: Some(home), caldav_home: Some(String::new()), dav_checked: Some(100), ..Default::default() };
+        pim.book_changes.push(BookChange::Create { name: "Clients".into() });
+        let first = sync(&dav, USER, "imap.example", &pim, 100, Zone::UTC).unwrap();
+        assert!(first.errors.is_empty(), "{:?}", first.errors);
+        let again = sync(&dav, USER, "imap.example", &pim, 900, Zone::UTC).unwrap();
+        assert!(again.errors.is_empty(), "{:?}", again.errors);
+        assert_eq!((again.book_changes_done.clone(), again.book_changes_refused.len()), (pim.book_changes.clone(), 0));
+        assert_eq!(data.lock().unwrap().books.len(), 1, "made once");
     }
 }

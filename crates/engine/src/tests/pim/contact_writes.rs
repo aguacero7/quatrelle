@@ -149,3 +149,73 @@ fn a_card_moved_on_carddav_is_deleted_where_it_was_only_once_made() {
     assert_eq!(card(&s, &id, "ana").href, format!("{b}ana.vcf"));
     done(s);
 }
+
+/// A CardDAV book deleted here: off the books at once, but what only this computer has of it
+/// (a contact changed here, one never sent, a flag kept here) is kept until the server has
+/// deleted it; refused, all of it comes back; done, nothing more is kept.
+#[test]
+fn a_book_deleted_here_comes_back_whole_when_its_server_refuses() {
+    use quatrelle_model::pim::BookChange;
+    let mut s = Session::open(Some(temp("book-delete-refused")), quatrelle_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let (home, main, a) =
+        ("https://dav.studio.example/card/zoe/", "https://dav.studio.example/card/zoe/main/", "https://dav.studio.example/card/zoe/a/");
+    let p = s.pim_mut(&id);
+    p.carddav_home = Some(home.into());
+    p.books = vec![
+        BookInfo { id: main.into(), name: "Main".into(), ..Default::default() },
+        BookInfo { id: a.into(), name: "A".into(), ctag: "c1".into(), ..Default::default() },
+    ];
+    let card = |uid: &str, href: &str, dirty: bool| StoredCard {
+        book: a.into(),
+        href: href.into(),
+        etag: "e".into(),
+        card: Card { uid: uid.into(), name: uid.to_uppercase(), ..Default::default() },
+        dirty,
+    };
+    p.cards = vec![card("kept", &format!("{a}kept.vcf"), false), card("changed", &format!("{a}changed.vcf"), true), card("new", "", true)];
+    s.run("contact.flag", &json!({"uid": "kept", "due": "2026-12-04"})).unwrap();
+    s.run("book.delete", &json!({"account": id, "book": a})).unwrap();
+    assert!(s.find_person("kept").is_none() && s.find_person("new").is_none() && s.contact_flag("kept").is_none(), "gone from here");
+    let waiting = &s.pim[&id].books_deleting;
+    assert_eq!(waiting.len(), 1);
+    assert_eq!(waiting[0].unsent.iter().map(|c| c.card.uid.as_str()).collect::<Vec<_>>(), ["changed", "new"]);
+    assert!(waiting[0].flags.contains_key("kept"));
+    // The server refuses: the book comes back, as it has it, and what only this computer had.
+    let server_copy = StoredCard {
+        dirty: false,
+        card: Card { uid: "changed".into(), name: "Old".into(), ..Default::default() },
+        ..card("changed", &format!("{a}changed.vcf"), false)
+    };
+    let refused = DavSync {
+        carddav_home: Some(home.into()),
+        books: Some(vec![
+            BookInfo { id: main.into(), name: "Main".into(), ..Default::default() },
+            BookInfo { id: a.into(), name: "A".into(), ctag: "c2".into(), ..Default::default() },
+        ]),
+        cards: vec![card("kept", &format!("{a}kept.vcf"), false), server_copy],
+        synced_books: vec![a.into()],
+        book_changes_refused: vec![BookChange::Delete { book: a.into() }],
+        errors: vec!["address books: the server refused the change (HTTP 403)".into()],
+        ..Default::default()
+    };
+    s.apply_dav(&id, &refused);
+    let p = &s.pim[&id];
+    assert!(p.books.iter().any(|b| b.id == a) && p.book_changes.is_empty() && p.books_deleting.is_empty());
+    assert!(s.find_person("kept").is_some() && s.find_person("new").is_some_and(|x| x.book == a));
+    let changed = p.cards.iter().filter(|c| c.card.uid == "changed").collect::<Vec<_>>();
+    assert!(changed.len() == 1 && changed[0].dirty && changed[0].card.name == "CHANGED", "the change made here, still to send");
+    assert_eq!(s.contact_flag("kept").map(|f| f.due), Some("2026-12-04".into()), "its flag back");
+    // Deleted again, and done this time: nothing more kept.
+    s.run("book.delete", &json!({"account": id, "book": a})).unwrap();
+    let done_sync = DavSync {
+        carddav_home: Some(home.into()),
+        books: Some(vec![BookInfo { id: main.into(), name: "Main".into(), ..Default::default() }]),
+        book_changes_done: vec![BookChange::Delete { book: a.into() }],
+        ..Default::default()
+    };
+    s.apply_dav(&id, &done_sync);
+    assert!(s.pim[&id].books_deleting.is_empty() && s.contact_flag("kept").is_none() && s.find_person("new").is_none());
+    done(s);
+}
