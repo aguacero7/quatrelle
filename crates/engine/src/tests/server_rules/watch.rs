@@ -7,7 +7,7 @@
 use super::*;
 use quatrelle_model::organize::rulewatch::{Action, Condition, Rule};
 
-fn session_with_account(name: &str) -> (Session, String) {
+pub(super) fn session_with_account(name: &str) -> (Session, String) {
     let mut s = Session::open(Some(temp(name)), quatrelle_model::dates::Clock::new(NOW, 0));
     let id = s
         .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))

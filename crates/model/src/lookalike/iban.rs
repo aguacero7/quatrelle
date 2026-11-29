@@ -38,13 +38,75 @@ pub const BURST_WINDOW_SECS: i64 = 3600;
 /// IBAN total length per country (ISO 13616), for the countries seen in mail. A country not
 /// listed is accepted when its length is 15..=34 and the mod-97 check passes.
 const LENGTHS: &[(&str, usize)] = &[
-    ("AD", 24), ("AE", 23), ("AL", 28), ("AT", 20), ("AZ", 28), ("BA", 20), ("BE", 16), ("BG", 22), ("BH", 22), ("BR", 29),
-    ("BY", 28), ("CH", 21), ("CR", 22), ("CY", 28), ("CZ", 24), ("DE", 22), ("DK", 18), ("DO", 28), ("EE", 20), ("EG", 29),
-    ("ES", 24), ("FI", 18), ("FR", 27), ("GB", 22), ("GE", 22), ("GI", 23), ("GR", 27), ("GT", 28), ("HR", 21), ("HU", 28),
-    ("IE", 22), ("IL", 23), ("IQ", 23), ("IS", 26), ("IT", 27), ("JO", 30), ("KW", 30), ("KZ", 20), ("LB", 28), ("LI", 21),
-    ("LT", 20), ("LU", 20), ("LV", 21), ("MC", 27), ("MD", 24), ("ME", 22), ("MK", 19), ("MR", 27), ("MT", 31), ("MU", 30),
-    ("NL", 18), ("NO", 15), ("PK", 24), ("PL", 28), ("PS", 29), ("PT", 25), ("QA", 29), ("RO", 24), ("RS", 22), ("SA", 24),
-    ("SE", 24), ("SI", 19), ("SK", 24), ("SM", 27), ("TN", 24), ("TR", 26), ("UA", 29), ("VG", 24), ("XK", 20),
+    ("AD", 24),
+    ("AE", 23),
+    ("AL", 28),
+    ("AT", 20),
+    ("AZ", 28),
+    ("BA", 20),
+    ("BE", 16),
+    ("BG", 22),
+    ("BH", 22),
+    ("BR", 29),
+    ("BY", 28),
+    ("CH", 21),
+    ("CR", 22),
+    ("CY", 28),
+    ("CZ", 24),
+    ("DE", 22),
+    ("DK", 18),
+    ("DO", 28),
+    ("EE", 20),
+    ("EG", 29),
+    ("ES", 24),
+    ("FI", 18),
+    ("FR", 27),
+    ("GB", 22),
+    ("GE", 22),
+    ("GI", 23),
+    ("GR", 27),
+    ("GT", 28),
+    ("HR", 21),
+    ("HU", 28),
+    ("IE", 22),
+    ("IL", 23),
+    ("IQ", 23),
+    ("IS", 26),
+    ("IT", 27),
+    ("JO", 30),
+    ("KW", 30),
+    ("KZ", 20),
+    ("LB", 28),
+    ("LI", 21),
+    ("LT", 20),
+    ("LU", 20),
+    ("LV", 21),
+    ("MC", 27),
+    ("MD", 24),
+    ("ME", 22),
+    ("MK", 19),
+    ("MR", 27),
+    ("MT", 31),
+    ("MU", 30),
+    ("NL", 18),
+    ("NO", 15),
+    ("PK", 24),
+    ("PL", 28),
+    ("PS", 29),
+    ("PT", 25),
+    ("QA", 29),
+    ("RO", 24),
+    ("RS", 22),
+    ("SA", 24),
+    ("SE", 24),
+    ("SI", 19),
+    ("SK", 24),
+    ("SM", 27),
+    ("TN", 24),
+    ("TR", 26),
+    ("UA", 29),
+    ("VG", 24),
+    ("XK", 20),
 ];
 
 /// The mod-97 check (ISO 7064): the IBAN with its first four characters moved to the end,
@@ -101,7 +163,7 @@ pub fn extract(text: &str) -> Vec<String> {
     // …" reads the IBAN, and a lone word does too).
     let mut words: Vec<String> = Vec::new();
     let mut word = String::new();
-    let mut flush_run = |words: &mut Vec<String>, word: &mut String, out: &mut Vec<String>| {
+    let flush_run = |words: &mut Vec<String>, word: &mut String, out: &mut Vec<String>| {
         if !word.is_empty() {
             words.push(std::mem::take(word));
         }
@@ -323,7 +385,8 @@ pub fn audit_incoming(doc: &mut FraudDoc, now: i64, from: &str, text: &str) -> V
         let h = hash(doc.salt, &iban);
         let last4 = iban[iban.len() - 4..].to_string();
         let fresh = !doc.correspondents.contains_key(&who);
-        let rec = doc.correspondents.entry(who.clone()).or_insert(Correspondent { hashes: Vec::new(), last4: last4.clone(), first_seen: now, seen: 0 });
+        let rec =
+            doc.correspondents.entry(who.clone()).or_insert(Correspondent { hashes: Vec::new(), last4: last4.clone(), first_seen: now, seen: 0 });
         rec.seen = rec.seen.saturating_add(1);
         if fresh {
             rec.hashes.push(h);
@@ -393,11 +456,7 @@ pub fn audit_vanished(
     }
     if n > 0 {
         out.push(FraudFinding::Vanished { folder: folder.to_string(), count: n });
-        let in_window = doc
-            .vanished
-            .iter()
-            .filter(|v| v.folder == folder && now - v.at <= BURST_WINDOW_SECS)
-            .count() as u32;
+        let in_window = doc.vanished.iter().filter(|v| v.folder == folder && now - v.at <= BURST_WINDOW_SECS).count() as u32;
         if is_sent_items && in_window >= BURST_COUNT {
             out.push(FraudFinding::VanishedBurst { folder: folder.to_string(), count: in_window });
         }

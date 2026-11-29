@@ -74,13 +74,21 @@ pub enum Change {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Reason {
-    ExternalForward { targets: Vec<String> },
+    ExternalForward {
+        targets: Vec<String>,
+    },
     Deletes,
-    MovedToLowTrafficFolder { folder: String },
+    MovedToLowTrafficFolder {
+        folder: String,
+    },
     SilentMove,
     MatchesEverything,
-    SensitiveKeywords { keywords: Vec<String> },
+    SensitiveKeywords {
+        keywords: Vec<String>,
+    },
     SuspiciousName,
+    /// Anything else the audit wants to say (the fraud watch's findings, as their key).
+    Other(String),
 }
 
 /// One rule worth telling the user about.
@@ -360,6 +368,8 @@ fn severity_of(reason: &Reason) -> Severity {
         | Reason::MatchesEverything
         | Reason::SensitiveKeywords { .. }
         | Reason::SuspiciousName => Severity::Warning,
+        // Set by the caller for its own findings (the fraud watch's): kept as it came.
+        Reason::Other(_) => Severity::Warning,
     }
 }
 

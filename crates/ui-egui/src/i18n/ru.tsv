@@ -1751,6 +1751,11 @@ month	May	Май
 	This account's Inbox grants access to {who} ({level})	Входящие этого аккаунта дают доступ {who} ({level})
 	A hidden folder was found on this account: {name}	В этом аккаунте найдена скрытая папка: {name}
 	A hidden rule item was found in this account's Inbox: {id}	В папке «Входящие» этого аккаунта найден скрытый элемент правила: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	Письмо от {who} просит изменить банковские реквизиты (новый счёт оканчивается на {last4}) — подтвердите по телефону, по уже известному вам номеру, прежде чем платить
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	В письме от {who} новый номер банковского счёта (оканчивается на {last4}) — подтвердите по телефону перед оплатой
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	В этом сообщении номер счёта, который вы никогда не отправляли (оканчивается на {last4}) — подтвердите по телефону перед оплатой
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} сообщений исчезло из {folder} без вашего удаления — почтовый ящик, возможно, скомпрометирован
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} сообщений исчезло из {folder} за последний час — почтовый ящик, возможно, скомпрометирован
 	Clean Up moved 1 message to Deleted Items	Очистка переместила 1 письмо в «Удалённые»
 	Clean Up moved {n} messages to Deleted Items	Очистка переместила в «Удалённые» писем: {n}
 	Downloading {total} messages…	Загрузка писем: {total}…

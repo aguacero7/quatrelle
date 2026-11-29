@@ -1748,6 +1748,11 @@ month	May	mei
 	This account's Inbox grants access to {who} ({level})	De inbox van dit account geeft {who} toegang ({level})
 	A hidden folder was found on this account: {name}	Er is een verborgen map gevonden in dit account: {name}
 	A hidden rule item was found in this account's Inbox: {id}	Er is een verborgen regelitem gevonden in de inbox van dit account: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	Een bericht van {who} vraagt om een wijziging van bankgegevens (nieuwe rekening eindigend op {last4}) — bevestig telefonisch via een nummer dat u al kent voordat u betaalt
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Een bericht van {who} bevat een nieuw rekeningnummer (eindigend op {last4}) — bevestig telefonisch voordat u betaalt
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Dit bericht bevat een rekeningnummer dat u nooit heeft verzonden (eindigend op {last4}) — bevestig telefonisch voordat u betaalt
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} bericht(en) zijn uit {folder} verdwenen zonder dat u ze heeft verwijderd — het postvak is mogelijk gecompromitteerd
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} berichten zijn in het afgelopen uur uit {folder} verdwenen — het postvak is mogelijk gecompromitteerd
 	Clean Up moved 1 message to Deleted Items	Opruimen heeft 1 bericht naar Verwijderde items verplaatst
 	Clean Up moved {n} messages to Deleted Items	Opruimen heeft {n} berichten naar Verwijderde items verplaatst
 	Downloading {total} messages…	{total} berichten downloaden…

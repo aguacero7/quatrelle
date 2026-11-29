@@ -39,6 +39,18 @@ impl Session {
     /// Apply a change: to the in-memory list at once, then to the cache and server (through a
     /// job), or straight to the cache for local accounts.
     pub fn apply_op(&mut self, account: &str, op: Op) {
+        // A move or expunge by the user is remembered, so the sync that reports the message gone
+        // isn't read as a vanishing (the fraud watch).
+        match &op {
+            Op::Move { keys, .. } | Op::Expunge { keys, .. } => {
+                for k in keys {
+                    if k.account == account {
+                        self.note_local_removal(account, &k.folder, k.uid);
+                    }
+                }
+            }
+            _ => {}
+        }
         // Only an op that touches messages or folders moves the To-Do stamp: an empty one (all
         // its keys in the Outbox, or none) changes nothing.
         if op.is_folder_op() || op.keys().iter().any(|k| k.folder != OUTBOX) {

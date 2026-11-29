@@ -47,7 +47,7 @@ impl Session {
     }
 
     /// The account's audit journal, read from `rulewatch-journal.json` the first time.
-    fn watch_journal(&mut self, account: &str) -> &mut rw::Journal {
+    pub(crate) fn watch_journal(&mut self, account: &str) -> &mut rw::Journal {
         if !self.watch.journals.contains_key(account) {
             let journal = match self.store.as_ref().map(|s| s.load_account_doc::<rw::Journal>(account, rw::WATCH_JOURNAL)) {
                 Some(Ok(j)) => j,

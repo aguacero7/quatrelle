@@ -131,6 +131,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.watch_journal_report(&account)
         })
         .params(r#"{"account"?: string}"#),
+        CommandSpec::new("security.fraud.report", "The fraud watch's findings (bank account numbers, vanished messages)", "File › Info › Security", |s, v| {
+            let account = account_param(s, v)?;
+            Ok(s.fraud_snapshot(&account))
+        })
+        .params(r#"{"account"?: string} (the findings and vanishings kept for the account; nothing is queued)"#),
         CommandSpec::new("security.rules.associatedRules", "Read the Inbox's hidden rule items (experimental)", "File › Info › Security", |s, v| {
             let account = account_param(s, v)?;
             let on = p::bool(v, "on").unwrap_or(true);

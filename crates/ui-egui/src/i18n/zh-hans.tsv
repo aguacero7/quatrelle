@@ -1749,6 +1749,11 @@ month	May	5月
 	This account's Inbox grants access to {who} ({level})	此账户的收件箱授予 {who} 访问权限 ({level})
 	A hidden folder was found on this account: {name}	在此账户中发现了一个隐藏文件夹: {name}
 	A hidden rule item was found in this account's Inbox: {id}	在此账户的收件箱中发现了一个隐藏的规则项: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	来自 {who} 的邮件要求更改银行信息（新账户末尾 {last4}）—付款前请用您已知的电话号码电话确认
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	来自 {who} 的邮件中有一个新的银行账号（末尾 {last4}）—付款前请电话确认
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	此邮件包含一个您从未发送过的银行账号（末尾 {last4}）—付款前请电话确认
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} 封邮件在您未删除的情况下从 {folder} 消失 — 邮箱可能已被入侵
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	过去一小时内 {count} 封邮件从 {folder} 消失 — 邮箱可能已被入侵
 	Clean Up moved 1 message to Deleted Items	清理已将 1 封邮件移至已删除邮件
 	Clean Up moved {n} messages to Deleted Items	清理已将 {n} 封邮件移至已删除邮件
 	Downloading {total} messages…	正在下载 {total} 封邮件…

@@ -1752,6 +1752,11 @@ month	May	mayo
 	This account's Inbox grants access to {who} ({level})	La bandeja de entrada de esta cuenta da acceso a {who} ({level})
 	A hidden folder was found on this account: {name}	Se ha encontrado una carpeta oculta en esta cuenta: {name}
 	A hidden rule item was found in this account's Inbox: {id}	Se ha encontrado un elemento de regla oculto en la bandeja de entrada de esta cuenta: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	Un mensaje de {who} pide un cambio de datos bancarios (cuenta nueva terminada en {last4}) — confírmelo por teléfono, con un número que ya conozca, antes de pagar
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Un mensaje de {who} trae un número de cuenta bancaria nuevo (terminado en {last4}) — confírmelo por teléfono antes de pagar
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Este mensaje trae un número de cuenta que usted nunca ha enviado (terminado en {last4}) — confírmelo por teléfono antes de pagar
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} mensaje(s) han desaparecido de {folder} sin que usted los borrara — el buzón puede estar comprometido
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} mensajes han desaparecido de {folder} en la última hora — el buzón puede estar comprometido
 	Clean Up moved 1 message to Deleted Items	Limpiar movió 1 mensaje a Elementos eliminados
 	Clean Up moved {n} messages to Deleted Items	Limpiar movió {n} mensajes a Elementos eliminados
 	Downloading {total} messages…	Descargando {total} mensajes…

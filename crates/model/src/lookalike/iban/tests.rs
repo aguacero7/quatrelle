@@ -25,10 +25,7 @@ fn a_valid_iban_passes_and_a_tampered_one_fails() {
 
 #[test]
 fn extraction_reads_ibans_with_spaces_and_a_label_and_caps_them() {
-    let text = format!(
-        "Bonjour,\nveuillez virer sur le IBAN: {} 3000 6000 0112 3456 7890 189 merci.\nAutre: {}.",
-        &FR_IBAN[..4], FR_IBAN_2
-    );
+    let text = format!("Bonjour,\nveuillez virer sur le IBAN: {} 3000 6000 0112 3456 7890 189 merci.\nAutre: {}.", &FR_IBAN[..4], FR_IBAN_2);
     let found = extract(&text);
     assert!(found.contains(&FR_IBAN.to_string()), "spaced IBAN found: {found:?}");
     assert!(found.contains(&FR_IBAN_2.to_string()), "labelled IBAN found: {found:?}");
@@ -71,7 +68,7 @@ fn a_new_iban_for_a_known_correspondent_is_a_finding_the_first_one_is_not() {
     let f = audit_incoming(&mut doc, 4000, "billing@supplier.example", &format!("Nouveau RIB: {}", FR_IBAN_2));
     assert!(f.is_empty());
     // Another correspondent is independent.
-    let f = audit_incoming(&mut doc, 5000, "other@supplier.example", &format!("{}", FR_IBAN));
+    let f = audit_incoming(&mut doc, 5000, "other@supplier.example", FR_IBAN);
     assert!(f.is_empty(), "a new correspondent's first IBAN is its baseline");
     // The full IBAN is nowhere in the document.
     let json = serde_json::to_string(&doc).unwrap();

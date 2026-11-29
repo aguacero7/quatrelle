@@ -1748,6 +1748,11 @@ month	May	مايو
 	This account's Inbox grants access to {who} ({level})	صندوق الوارد لهذا الحساب يمنح {who} صلاحية {level}
 	A hidden folder was found on this account: {name}	تم العثور على مجلد مخفي في هذا الحساب: {name}
 	A hidden rule item was found in this account's Inbox: {id}	تم العثور على عنصر قاعدة مخفي في صندوق الوارد لهذا الحساب: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	رسالة من {who} تطلب تغيير البيانات البنكية (حساب جديد ينتهي بـ {last4}) —أكد هاتفياً برقم تعرفه بالفعل قبل الدفع
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	رسالة من {who} تحمل رقم حساب بنكي جديداً (ينتهي بـ {last4}) —أكد هاتفياً قبل الدفع
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	هذه الرسالة تحمل رقم حساب بنكي لم ترسله من قبل أبداً (ينتهي بـ {last4}) —أكد هاتفياً قبل الدفع
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} رسالة اختفت من {folder} دون أن تحذفها — قد يكون صندوق البريد مخترقاً
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} رسائل اختفت من {folder} خلال الساعة الأخيرة — قد يكون صندوق البريد مخترقاً
 	Clean Up moved 1 message to Deleted Items	نقل التنظيف رسالة واحدة إلى العناصر المحذوفة
 	Clean Up moved {n} messages to Deleted Items	عدد الرسائل التي نقلها التنظيف إلى العناصر المحذوفة: {n}
 	Downloading {total} messages…	جارٍ تنزيل الرسائل: {total}…

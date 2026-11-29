@@ -1751,6 +1751,11 @@ month	May	5월
 	This account's Inbox grants access to {who} ({level})	이 계정의 받은편지함이 {who}에게 접근 권한을 부여합니다 ({level})
 	A hidden folder was found on this account: {name}	이 계정에서 숨겨진 폴더가 발견되었습니다: {name}
 	A hidden rule item was found in this account's Inbox: {id}	이 계정의 받은편지함에서 숨겨진 규칙 항목이 발견되었습니다: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	{who}의 메시지가 은행 계좌 변경을 요청합니다(새 계좌 끝자리 {last4}) — 지불 전에 이미 아는 번호로 전화하여 확인하세요
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	{who}의 메시지에 새 은행 계좌 번호가 있습니다(끝자리 {last4}) — 지불 전에 전화로 확인하세요
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	이 메시지에는 한 번도 보내지 않은 계좌 번호가 있습니다(끝자리 {last4}) — 지불 전에 전화로 확인하세요
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count}개의 메시지가 사용자가 삭제하지 않았는데 {folder}에서 사라졌습니다 — 메일함이 해킹되었을 수 있습니다
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	지난 1시간 동안 {count}개의 메시지가 {folder}에서 사라졌습니다 — 메일함이 해킹되었을 수 있습니다
 	Clean Up moved 1 message to Deleted Items	정리에서 메시지 1개를 지운 편지함으로 옮겼습니다
 	Clean Up moved {n} messages to Deleted Items	정리에서 메시지 {n}개를 지운 편지함으로 옮겼습니다
 	Downloading {total} messages…	메시지 {total}개를 다운로드하는 중…

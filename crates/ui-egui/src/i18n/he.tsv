@@ -1748,6 +1748,11 @@ month	May	מאי
 	This account's Inbox grants access to {who} ({level})	תיבת הדואר הנכנס של חשבון זה מעניקה גישה ל־{who} ({level})
 	A hidden folder was found on this account: {name}	נמצאה תיקייה נסתרת בחשבון זה: {name}
 	A hidden rule item was found in this account's Inbox: {id}	נמצא פריט כלל נסתר בתיבת הדואר הנכנס של חשבון זה: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	הודעה מ־{who} מבקשת שינוי בפרטי הבנק (חשבון חדש שמסתיים ב־{last4}) — אמתו בטלפון, במספר שכבר מכיר, לפני התשלום
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	הודעה מ־{who} נושאת מספר חשבון בנק חדש (מסתיים ב־{last4}) — אמתו בטלפון לפני התשלום
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	ההודעה מכילה מספר חשבון שלא שלחת מעולם (מסתיים ב־{last4}) — אמתו בטלפון לפני התשלום
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} הודעות נעלמו מ־{folder} מבלי שמחקת אותן — ייתכן שתיבת הדואר נפרצה
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} הודעות נעלמו מ־{folder} בשעה האחרונה — ייתכן שתיבת הדואר נפרצה
 	Clean Up moved 1 message to Deleted Items	הניקוי העביר הודעה אחת אל פריטים שנמחקו
 	Clean Up moved {n} messages to Deleted Items	הניקוי העביר {n} הודעות אל פריטים שנמחקו
 	Downloading {total} messages…	מתבצעת הורדה של {total} הודעות…

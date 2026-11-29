@@ -24,37 +24,37 @@ pub(crate) mod rules;
 impl Client {
     /// All the watch's signals in one pass.
     pub fn watch_signals(&self, associated_rules: bool) -> Signals {
-        let mut s = Signals::default();
-        s.oof = match self.vacation() {
-            Ok(v) => Maybe::ok(OofSignal {
-                enabled: v.enabled,
-                // `outside` empty is Exchange's "All": every outside sender gets a reply.
-                outside_all: v.outside.is_empty(),
-                external_reply: v.external.is_some(),
-                text_hash: fnv(&format!("{}\u{1}{}", v.text, v.external.unwrap_or_default())),
-            }),
-            Err(e) => Maybe::err(e.to_string()),
-        };
-        s.delegates = match self.delegate_list() {
-            Ok(list) => Maybe::ok(list),
-            Err(e) => Maybe::err(e.to_string()),
-        };
-        s.permissions = match self.inbox_permissions() {
-            Ok(list) => Maybe::ok(list),
-            Err(e) => Maybe::err(e.to_string()),
-        };
-        s.hidden_folders = match self.hidden_folders() {
-            Ok(list) => Maybe::ok(list),
-            Err(e) => Maybe::err(e.to_string()),
-        };
-        s.associated_rules = if associated_rules {
-            match self.associated_rule_items() {
+        Signals {
+            oof: match self.vacation() {
+                Ok(v) => Maybe::ok(OofSignal {
+                    enabled: v.enabled,
+                    // `outside` empty is Exchange's "All": every outside sender gets a reply.
+                    outside_all: v.outside.is_empty(),
+                    external_reply: v.external.is_some(),
+                    text_hash: fnv(&format!("{}\u{1}{}", v.text, v.external.unwrap_or_default())),
+                }),
+                Err(e) => Maybe::err(e.to_string()),
+            },
+            delegates: match self.delegate_list() {
                 Ok(list) => Maybe::ok(list),
                 Err(e) => Maybe::err(e.to_string()),
-            }
-        } else {
-            Maybe::default() // not asked: no value, no error
-        };
-        s
+            },
+            permissions: match self.inbox_permissions() {
+                Ok(list) => Maybe::ok(list),
+                Err(e) => Maybe::err(e.to_string()),
+            },
+            hidden_folders: match self.hidden_folders() {
+                Ok(list) => Maybe::ok(list),
+                Err(e) => Maybe::err(e.to_string()),
+            },
+            associated_rules: if associated_rules {
+                match self.associated_rule_items() {
+                    Ok(list) => Maybe::ok(list),
+                    Err(e) => Maybe::err(e.to_string()),
+                }
+            } else {
+                Maybe::default() // not asked: no value, no error
+            },
+        }
     }
 }

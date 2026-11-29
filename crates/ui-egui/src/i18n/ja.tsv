@@ -1749,6 +1749,11 @@ month	May	5月
 	This account's Inbox grants access to {who} ({level})	このアカウントの受信トレイは {who} にアクセスを許可しています ({level})
 	A hidden folder was found on this account: {name}	このアカウントで非表示のフォルダが見つかりました: {name}
 	A hidden rule item was found in this account's Inbox: {id}	このアカウントの受信トレイで非表示のルール アイテムが見つかりました: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	{who} からのメッセージが銀行口座の変更を求めています（新しい口座番号の末尾は {last4}）— お支払いの前に、すでにご存じの番号へお電話でご確認ください
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	{who} からのメッセージに新しい銀行口座番号があります（末尾は {last4}）— お支払いの前にお電話でご確認ください
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	このメッセージには、あなたが一度も送信したことのない銀行口座番号があります（末尾は {last4}）— お支払いの前にお電話でご確認ください
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} 件のメッセージがあなたの削除なしに {folder} から消えました — メールボックスが侵害されている可能性があります
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	過去1時間で {count} 件のメッセージが {folder} から消えました — メールボックスが侵害されている可能性があります
 	Clean Up moved 1 message to Deleted Items	クリーンアップで 1 件のメッセージを削除済みアイテムに移動しました
 	Clean Up moved {n} messages to Deleted Items	クリーンアップで {n} 件のメッセージを削除済みアイテムに移動しました
 	Downloading {total} messages…	{total} 件のメッセージをダウンロードしています…

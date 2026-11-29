@@ -259,10 +259,10 @@ impl Worker {
             // associated rule items when asked): each signal carries its own error, so one
             // refused operation doesn't hide the others — and none is read as "all is well".
             Job::AuditSignals { associated_rules, .. } => {
-                if self.conn.is_none() {
-                    if let Err(e) = self.connect() {
-                        log::warn!("{}: rule watch signals: {e}", self.id());
-                    }
+                if self.conn.is_none()
+                    && let Err(e) = self.connect()
+                {
+                    log::warn!("{}: rule watch signals: {e}", self.id());
                 }
                 let signals = match self.conn.as_ref() {
                     Some(Conn::Ews(c)) => c.watch_signals(associated_rules),

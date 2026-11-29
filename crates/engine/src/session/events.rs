@@ -356,6 +356,7 @@ impl Session {
                 self.index_body(&key, &raw);
                 self.downloaded(&key, true);
                 self.scam_body(&key, Some(&raw));
+                self.iban_body(&key, &raw);
             }
             Event::Filled { summary } => self.filled(*summary),
             Event::TextFirst { key, raw } => self.show_text_first(&key, &raw),

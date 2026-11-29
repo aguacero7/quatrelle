@@ -1752,6 +1752,11 @@ month	May	Mai
 	This account's Inbox grants access to {who} ({level})	Der Posteingang dieses Kontos gewährt {who} Zugriff ({level})
 	A hidden folder was found on this account: {name}	Auf diesem Konto wurde ein versteckter Ordner gefunden: {name}
 	A hidden rule item was found in this account's Inbox: {id}	Im Posteingang dieses Kontos wurde ein verstecktes Regelelement gefunden: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	Eine Nachricht von {who} bittet um geänderte Bankdaten (neues Konto endet auf {last4}) — bestätigen Sie telefonisch über eine Ihnen bekannte Nummer, bevor Sie zahlen
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Eine Nachricht von {who} enthält eine neue Kontonummer (endet auf {last4}) — bestätigen Sie telefonisch, bevor Sie zahlen
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Diese Nachricht enthält eine Kontonummer, die Sie noch nie gesendet haben (endet auf {last4}) — bestätigen Sie telefonisch, bevor Sie zahlen
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} Nachricht(en) sind aus {folder} verschwunden, ohne dass Sie sie gelöscht haben — das Postfach ist möglicherweise kompromittiert
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} Nachrichten sind in der letzten Stunde aus {folder} verschwunden — das Postfach ist möglicherweise kompromittiert
 	Clean Up moved 1 message to Deleted Items	Aufräumen hat 1 Nachricht nach „Gelöschte Elemente“ verschoben
 	Clean Up moved {n} messages to Deleted Items	Aufräumen hat {n} Nachrichten nach „Gelöschte Elemente“ verschoben
 	Downloading {total} messages…	{total} Nachrichten werden heruntergeladen…

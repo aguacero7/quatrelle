@@ -409,9 +409,23 @@ fn run() -> Result<(), String> {
                     outln!("  no finding");
                 }
             }
+            // The fraud watch's findings (bank account numbers, vanished messages) too.
+            let fraud = s.run("security.fraud.report", &json!({"account": account})).map_err(|e| e.to_string())?;
+            if args.flag("--json") {
+                let mut report = report.clone();
+                report["fraud"] = fraud.clone();
+                print(&report);
+            } else {
+                for f in fraud["findings"].as_array().into_iter().flatten() {
+                    outln!("  {} fraud: {}", f["severity"].as_str().unwrap_or("?"), f["kind"]);
+                }
+                for v in fraud["vanished"].as_array().into_iter().flatten() {
+                    outln!("  vanished: {} from {}", v["at"], v["folder"]);
+                }
+            }
             // A Critical finding means a non-zero exit, for scripts.
             let critical = |fs: &serde_json::Value| fs.as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical"));
-            if critical(&report["findings"]) || critical(&report["signalFindings"]) {
+            if critical(&report["findings"]) || critical(&report["signalFindings"]) || critical(&fraud["findings"]) {
                 std::process::exit(2);
             }
         }
