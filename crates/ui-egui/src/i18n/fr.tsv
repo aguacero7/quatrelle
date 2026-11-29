@@ -1744,6 +1744,8 @@ month	May	mai
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	Un message n’a pas pu être envoyé : {error}
 	Back from snooze: {subject}	Le report est terminé : {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Une règle de ce compte ressemble à celle d'un intrus — elle transfère le courrier dehors ou le supprime : {rule}
+	A rule on this account looks suspicious: {rule}	Une règle de ce compte paraît suspecte : {rule}
 	Clean Up moved 1 message to Deleted Items	Le nettoyage a déplacé 1 message dans Éléments supprimés
 	Clean Up moved {n} messages to Deleted Items	Le nettoyage a déplacé {n} messages dans Éléments supprimés
 	Downloading {total} messages…	Téléchargement en cours : {total} messages…

@@ -15,19 +15,26 @@ impl Data {
         let mut out = Vec::new();
         match op.name.as_str() {
             "GetInboxRules" => {
-                let list: String = self
-                    .rules
-                    .iter()
-                    .enumerate()
-                    .map(|(i, (id, name))| {
-                        format!(
-                            "<t:Rule><t:RuleId Id=\"{}\"/><t:DisplayName>{}</t:DisplayName><t:Priority>{}</t:Priority><t:IsEnabled>true</t:IsEnabled></t:Rule>",
-                            esc(id),
-                            esc(name),
-                            i + 1
-                        )
-                    })
-                    .collect();
+                if let Some(why) = &self.refuse_rules {
+                    out.push(err(why));
+                    return Some(out);
+                }
+                let list: String = if self.rules_raw.is_empty() {
+                    self.rules
+                        .iter()
+                        .enumerate()
+                        .map(|(i, (id, name))| {
+                            format!(
+                                "<t:Rule><t:RuleId Id=\"{}\"/><t:DisplayName>{}</t:DisplayName><t:Priority>{}</t:Priority><t:IsEnabled>true</t:IsEnabled></t:Rule>",
+                                esc(id),
+                                esc(name),
+                                i + 1
+                            )
+                        })
+                        .collect()
+                } else {
+                    self.rules_raw.iter().map(|r| format!("<t:Rule>{r}</t:Rule>")).collect()
+                };
                 out.push(ok(format!("<m:OutlookRuleBlobExists>false</m:OutlookRuleBlobExists><m:InboxRules>{list}</m:InboxRules>")));
             }
             "UpdateInboxRules" if self.outlook_rules && op.text_of("RemoveOutlookRuleBlob") != Some("true") => {

@@ -711,6 +711,7 @@ fn jumps_queue(j: &Job) -> bool {
             | Job::FetchPhoto { .. }
             | Job::FetchEventFile { .. }
             | Job::GetServerRules { .. }
+            | Job::AuditRules { .. }
             | Job::GetVacation { .. }
             | Job::SetVacation { .. }
             | Job::ServerFolderSizes { .. }

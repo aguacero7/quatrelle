@@ -120,6 +120,7 @@ impl Session {
             cards: Default::default(),
             pgp: Default::default(),
             scam: Default::default(),
+            watch: Default::default(),
             seen_uid: HashMap::new(),
             new_mail: Vec::new(),
             envelope: Default::default(),

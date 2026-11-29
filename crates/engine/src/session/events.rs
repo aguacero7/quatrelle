@@ -288,7 +288,9 @@ impl Session {
                     self.notice_with("automatic replies weren't changed: {error}", &[("error", &e)], true);
                 }
             }
-            Event::ServerRules { account, ids, others, cleared, error } => {
+            Event::ServerRules { account, ids, others, cleared, error, watch } => {
+                // The rule watch audits every rule the server listed (or says the read failed).
+                self.rulewatch_audit(&account, watch, error.clone());
                 // The rules the server keeps that Quatrelle didn't make (or no longer does):
                 // listed as they are, whoever made them owns them.
                 // A refusal says nothing of the rules the server keeps: the list stays as it was

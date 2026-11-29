@@ -1743,6 +1743,8 @@ month	May	5月
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	有一封郵件無法傳送: {error}
 	Back from snooze: {subject}	延後提醒已結束: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	此帳戶的這條規則像是入侵者所為——它會把郵件轉寄到外部或刪除：{rule}
+	A rule on this account looks suspicious: {rule}	此帳戶的這條規則看起來可疑：{rule}
 	Clean Up moved 1 message to Deleted Items	清理已將 1 封郵件移至刪除的郵件
 	Clean Up moved {n} messages to Deleted Items	清理已將 {n} 封郵件移至刪除的郵件
 	Downloading {total} messages…	正在下載 {total} 封郵件…

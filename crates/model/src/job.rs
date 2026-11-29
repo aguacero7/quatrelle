@@ -246,6 +246,17 @@ pub enum Job {
         #[allow(clippy::type_complexity)]
         categories: Vec<(String, String)>,
     },
+    /// Read the rules the account's server keeps for the rule watch (the audit of them): as
+    /// `GetServerRules`, but a failure is answered too — the watch must be able to say
+    /// « unavailable », and must never look like « no rules ».
+    AuditRules {
+        account: String,
+        ours: Vec<String>,
+        /// As `GetServerRules`' own: the account's categories (name, keyword).
+        #[serde(default)]
+        #[allow(clippy::type_complexity)]
+        categories: Vec<(String, String)>,
+    },
     /// Turn one of the server's own rules on or off (one Quatrelle didn't make: its id is
     /// enough, everything else stays as the server keeps it).
     SetServerRuleEnabled {
@@ -519,6 +530,7 @@ impl Job {
             | Job::SetVacation { account, .. }
             | Job::SetServerRules { account, .. }
             | Job::GetServerRules { account, .. }
+            | Job::AuditRules { account, .. }
             | Job::SetServerRuleEnabled { account, .. }
             | Job::SetServerRule { account, .. }
             | Job::DeleteServerRule { account, .. }

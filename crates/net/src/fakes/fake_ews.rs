@@ -192,6 +192,10 @@ pub struct Data {
     pub pf_hierarchy: Option<String>,
     /// The Inbox rules Exchange keeps, as (id, name).
     pub rules: Vec<(String, String)>,
+    /// Whole rule elements, emitted as-is by GetInboxRules when any (tests of the raw parse).
+    pub rules_raw: Vec<String>,
+    /// GetInboxRules is refused with this message (EWS disabled, server down…).
+    pub refuse_rules: Option<String>,
     /// The request's `X-PublicFolderMailbox` header.
     routed: String,
     /// Other mailboxes on the server.
@@ -406,6 +410,8 @@ impl Default for Data {
             pf_mailbox: None,
             pf_hierarchy: None,
             rules: Vec::new(),
+            rules_raw: Vec::new(),
+            refuse_rules: None,
             routed: String::new(),
             shared: Vec::new(),
             anchors: Vec::new(),

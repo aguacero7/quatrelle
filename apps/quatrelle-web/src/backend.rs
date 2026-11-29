@@ -373,6 +373,7 @@ async fn job(sh: &Rcs, id: &str, j: Job) {
         // Rules on Exchange's server need the desktop app (the browser reaches JMAP accounts).
         Job::SetServerRules { account, .. }
         | Job::GetServerRules { account, .. }
+        | Job::AuditRules { account, .. }
         | Job::SetServerRule { account, .. }
         | Job::SetServerRuleEnabled { account, .. }
         | Job::DeleteServerRule { account, .. } => emit(
@@ -383,6 +384,7 @@ async fn job(sh: &Rcs, id: &str, j: Job) {
                 others: Vec::new(),
                 cleared: Vec::new(),
                 error: Some("rules can only be put on Exchange from the desktop app".into()),
+                watch: Vec::new(),
             },
         ),
         // A directory picture comes from Exchange, which the browser doesn't reach.

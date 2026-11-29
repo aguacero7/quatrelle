@@ -1740,6 +1740,8 @@ month	May	מאי
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	לא ניתן היה לשלוח הודעה: {error}
 	Back from snooze: {subject}	הנודניק הסתיים: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	כלל בחשבון זה נראה כמו של תוקף — הוא מעביר דואר החוצה או מוחק אותו: {rule}
+	A rule on this account looks suspicious: {rule}	כלל בחשבון זה נראה חשוד: {rule}
 	Clean Up moved 1 message to Deleted Items	הניקוי העביר הודעה אחת אל פריטים שנמחקו
 	Clean Up moved {n} messages to Deleted Items	הניקוי העביר {n} הודעות אל פריטים שנמחקו
 	Downloading {total} messages…	מתבצעת הורדה של {total} הודעות…

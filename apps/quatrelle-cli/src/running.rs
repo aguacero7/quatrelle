@@ -130,6 +130,7 @@ fn work_of(j: &Job) -> Work {
         Job::GetVacation { .. } | Job::SetVacation { .. } => Account("the automatic replies"),
         Job::SetServerRules { .. }
         | Job::GetServerRules { .. }
+        | Job::AuditRules { .. }
         | Job::SetServerRuleEnabled { .. }
         | Job::SetServerRule { .. }
         | Job::DeleteServerRule { .. } => Account("the server's rules"),

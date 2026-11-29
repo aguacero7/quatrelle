@@ -107,5 +107,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params("{}"),
         CommandSpec::new("compose.attachPublicKey", "Attach my public key", "Message › Options", |s, _| s.attach_public_key()).params("{}"),
+        CommandSpec::new("security.rules.audit", "Audit the server's mail rules", "File › Info › Security", |s, v| {
+            let account = account_param(s, v)?;
+            s.watch_report(&account)
+        })
+        .params(r#"{"account"?: string} (default: the current one; a fresh read is queued, the answer is the last audit's state and findings)"#),
+        CommandSpec::new("security.rules.accept", "Accept the rules as they are", "File › Info › Security", |s, v| {
+            let account = account_param(s, v)?;
+            s.watch_accept(&account)
+        })
+        .params(r#"{"account"?: string} (« this is me »: the rules as last read become the baseline the audit compares to)"#),
+        CommandSpec::new("security.rules.trustedDomains", "Trusted domains of the account", "File › Info › Security", |s, v| {
+            let account = account_param(s, v)?;
+            let domains = v
+                .get("domains")
+                .and_then(|d| serde_json::from_value::<Vec<String>>(d.clone()).ok())
+                .ok_or_else(|| CmdError::Params("`domains` is required: a list of domains".into()))?;
+            s.watch_set_trusted(&account, domains)
+        })
+        .params(r#"{"domains": [string], "account"?: string} (extra domains of the organisation, so a rule forwarding within them isn't reported)"#),
     ]
 }

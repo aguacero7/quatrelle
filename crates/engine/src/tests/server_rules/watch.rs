@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! Engine tests: the rule watch — the audit of the rules the account's server keeps, the
+//! baseline only `security.rules.accept` moves, one notice per finding, an error never read
+//! as « no rules ».
+
+use super::*;
+use quatrelle_model::organize::rulewatch::{Action, Condition, Rule};
+
+fn session_with_account(name: &str) -> (Session, String) {
+    let mut s = Session::open(Some(temp(name)), quatrelle_model::dates::Clock::new(NOW, 0));
+    let id = s
+        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.take_jobs();
+    (s, id)
+}
+
+fn forward_rule(id: &str, name: &str, target: &str) -> Rule {
+    Rule {
+        id: id.into(),
+        name: name.into(),
+        enabled: true,
+        unsupported: false,
+        conditions: vec![Condition::SubjectContains(vec!["facture".into()])],
+        actions: vec![Action::Forward(vec![target.into()]), Action::Delete],
+    }
+}
+
+/// How many notices the rule watch itself emitted.
+fn watch_notices(s: &Session) -> usize {
+    s.notices.iter().filter(|n| n.template.contains("rule on this account")).count()
+}
+
+fn server_rules(s: &mut Session, account: &str, watch: Vec<Rule>, error: Option<String>) {
+    s.apply(quatrelle_model::Event::ServerRules { account: account.into(), ids: Vec::new(), others: Vec::new(), cleared: Vec::new(), error, watch });
+}
+
+/// The full cycle: first audit, rule added, modified to an outside target, unchanged, removed,
+/// accepted, then a read that fails.
+#[test]
+fn the_watch_audits_and_only_accept_moves_the_baseline() {
+    let (mut s, account) = session_with_account("rulewatch-cycle");
+
+    // The command queues a fresh read and answers with the last audit.
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["state"], "neverRun");
+    assert!(s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditRules { .. })), "the audit queues a read");
+
+    // First read: the dangerous rule was already there — Existing, Critical, one notice.
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "x@evil.test")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["state"], "complete");
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["severity"], "critical");
+    assert_eq!(findings[0]["change"], "existing");
+    assert_eq!(watch_notices(&s), 1, "one notice for the finding");
+
+    // The same read again: still reported (the baseline didn't move), but not notified twice.
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "x@evil.test")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1);
+    assert_eq!(watch_notices(&s), 1, "the same finding is notified once");
+
+    // The rule is modified to another outside target: the baseline hasn't moved (only accept
+    // does), so it's still Existing — but a new fingerprint, so a new notice.
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["findings"][0]["change"], "existing");
+    assert_eq!(watch_notices(&s), 2);
+
+    // Accepted: the baseline moves, the findings go.
+    let accepted = s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    assert_eq!(accepted["accepted"], 1);
+    assert_eq!(accepted["findings"], 0);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert!(report["findings"].as_array().unwrap().is_empty(), "accepted rules aren't reported");
+
+    // A new rule appears, forwarding outside: Added, Critical, notified.
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test"), forward_rule("R2", "News", "z@evil.test")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["ruleId"], "R2");
+    assert_eq!(findings[0]["change"], "added");
+    assert_eq!(watch_notices(&s), 3);
+
+    // The rule is gone: not reported.
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert!(report["findings"].as_array().unwrap().is_empty());
+
+    // A read that fails (EWS disabled): the state says unavailable, the baseline and the
+    // findings of the last good read stay, nothing is notified.
+    server_rules(&mut s, &account, Vec::new(), Some("ErrorAccessDenied: EWS is disabled for this account".into()));
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["state"], "unavailable");
+    assert_eq!(report["lastError"], "ErrorAccessDenied: EWS is disabled for this account");
+    assert_eq!(watch_notices(&s), 3, "an error is never notified as a finding");
+    // The baseline survived: the accepted rule is still not reported afterwards.
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["state"], "complete");
+    assert!(report["findings"].as_array().unwrap().is_empty(), "the error didn't wipe the baseline");
+}
+
+/// An account's own rules are watched too (the split for the dialog drops them, the watch
+/// must not), and a rule the server won't describe makes the watch partial.
+#[test]
+fn the_watch_sees_our_own_rules_and_says_partial_when_it_cant_read_all() {
+    let (mut s, account) = session_with_account("rulewatch-partial");
+    let mut ours = forward_rule("R-OURS", "Mine", "colleague@contoso.example");
+    ours.actions = vec![Action::Forward(vec!["colleague@contoso.example".into()])];
+    ours.conditions = vec![Condition::SubjectContains(vec!["newsletter".into()])];
+    let odd = Rule {
+        id: "R-ODD".into(),
+        name: "Odd".into(),
+        enabled: true,
+        unsupported: true,
+        conditions: vec![Condition::SubjectContains(vec!["newsletter".into()])],
+        actions: vec![Action::MarkRead],
+    };
+    server_rules(&mut s, &account, vec![ours, odd], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["state"], "partial", "an unsupported rule makes the watch partial, never 'all is well'");
+    assert_eq!(report["rules"], 2, "every rule the server listed, ours included");
+    // The internal forward isn't reported; the unsupported one has no external target either.
+    assert!(report["findings"].as_array().unwrap().is_empty());
+}
+
+/// Trusted domains: a forward within the organisation's other domain isn't external.
+#[test]
+fn trusted_domains_keep_an_internal_forward_quiet() {
+    let (mut s, account) = session_with_account("rulewatch-trusted");
+    let set = s.run("security.rules.trustedDomains", &json!({"account": account, "domains": ["Billing.Corp.Example ", "@corp.example"]})).unwrap();
+    assert_eq!(set["trustedDomains"], 2);
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Pay", "ap@billing.corp.example")], None);
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    // Still reported: the rule deletes too. Check the forward reason is gone.
+    let reasons = report["findings"][0]["reasons"].to_string();
+    assert!(!reasons.contains("externalForward"), "{reasons}");
+    assert!(reasons.contains("deletes"), "{reasons}");
+}
+
+/// The tick reads each account's rules again after its interval.
+#[test]
+fn the_tick_reads_the_rules_again_after_the_interval() {
+    let (mut s, account) = session_with_account("rulewatch-tick");
+    // Not before the account is connected: a tick with no server signed in asks nothing.
+    s.tick();
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, quatrelle_model::Job::AuditRules { .. })), "nothing to ask before signing in");
+    s.apply(quatrelle_model::Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
+    s.tick();
+    assert_eq!(
+        s.take_jobs().iter().filter(|j| matches!(j, quatrelle_model::Job::AuditRules { account: a, .. } if a == &account)).count(),
+        1,
+        "due now the first time"
+    );
+    s.tick();
+    assert_eq!(s.take_jobs().iter().filter(|j| matches!(j, quatrelle_model::Job::AuditRules { .. })).count(), 0, "not again before the interval");
+}
+
+/// The journal keeps the findings, capped; the documents survive a reopen.
+#[test]
+fn the_journal_and_the_documents_survive_a_reopen() {
+    let store = temp("rulewatch-reopen");
+    let (mut s, account) = {
+        let mut s = Session::open(Some(store.clone()), quatrelle_model::dates::Clock::new(NOW, 0));
+        let id = s
+            .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+            .unwrap()["account"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        s.take_jobs();
+        (s, id)
+    };
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "x@evil.test")], None);
+    s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    drop(s);
+    let mut s = Session::open(Some(Store::open(store.root()).unwrap()), quatrelle_model::dates::Clock::new(NOW + 1, 0));
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["rules"], 1, "the last list was kept");
+    // The baseline survived too: the same rule isn't reported again.
+    assert!(report["findings"].as_array().unwrap().is_empty());
+}

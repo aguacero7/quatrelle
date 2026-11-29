@@ -1743,6 +1743,8 @@ month	May	5월
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	메시지를 보내지 못했습니다: {error}
 	Back from snooze: {subject}	다시 알림 시간입니다: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	이 계정의 규칙이 침입자의 것 같습니다 — 메일을 외부로 전달하거나 삭제합니다: {rule}
+	A rule on this account looks suspicious: {rule}	이 계정의 규칙이 의심스러워 보입니다: {rule}
 	Clean Up moved 1 message to Deleted Items	정리에서 메시지 1개를 지운 편지함으로 옮겼습니다
 	Clean Up moved {n} messages to Deleted Items	정리에서 메시지 {n}개를 지운 편지함으로 옮겼습니다
 	Downloading {total} messages…	메시지 {total}개를 다운로드하는 중…

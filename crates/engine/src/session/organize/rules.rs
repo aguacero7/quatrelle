@@ -102,7 +102,7 @@ impl Session {
 
     /// The categories by name, with the keyword each is kept as (a rule run by a server adds
     /// the keyword of the category it files mail in).
-    pub(super) fn rule_keywords(&self) -> Vec<(String, String)> {
+    pub(crate) fn rule_keywords(&self) -> Vec<(String, String)> {
         self.prefs.categories.iter().map(|c| (c.name.clone(), c.keyword.clone())).collect()
     }
 
