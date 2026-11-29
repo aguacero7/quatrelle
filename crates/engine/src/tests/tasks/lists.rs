@@ -259,3 +259,24 @@ fn a_task_moved_on_exchange_keeps_its_item() {
     assert!(e.to_string().contains("would be lost"), "{e}");
     done(s);
 }
+
+/// A move answered in the same sync as a read of the list it went to that still names it by the
+/// item it left (a server's read of that list by its changes, as kept before the move): the task
+/// is shown once, under its new item; the old one isn't taken for another task.
+#[test]
+fn a_task_moved_and_read_in_one_sync_is_shown_once() {
+    let (mut s, id) = exchange("task-move-once");
+    let errands = format!("{id}|list:ews:tasks:F1");
+    s.run("task.move", &json!({"uid": "task:T1", "list": errands})).unwrap();
+    let t = s.pim[&id].tasks.iter().find(|t| t.href == "task:T1").unwrap().clone();
+    let moved = StoredTask { href: "task:T9".into(), etag: "k9".into(), dirty: false, ..t.clone() };
+    let stamps = s.pim[&id].tasks.iter().find(|t| t.href == "task:T2").unwrap().clone();
+    let read = vec![StoredTask { dirty: false, ..t }, moved.clone(), stamps];
+    s.apply_dav(&id, &DavSync { pushed_tasks: vec![moved], tasks: Some(read), ..Default::default() });
+    let p = &s.pim[&id];
+    let listed: Vec<&str> = p.tasks.iter().filter(|t| t.task.subject == "Call the bank").map(|t| t.href.as_str()).collect();
+    assert_eq!(listed, ["task:T9"], "once, under its new item");
+    assert_eq!(subjects(&s, &errands).iter().filter(|x| *x == "Call the bank").count(), 1);
+    assert!(s.pim[&id].task_moves.is_empty());
+    done(s);
+}

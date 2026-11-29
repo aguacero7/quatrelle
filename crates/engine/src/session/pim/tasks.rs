@@ -228,12 +228,18 @@ fn apply(t: &mut Task, c: TaskChange, today: i64) {
 pub(super) fn merge_tasks(p: &mut Pim, sync: &DavSync) -> usize {
     let buried =
         deleting::settle_held_other(p, HeldKind::Task, sync.pushed_tasks.iter().map(|x| (x.task.uid.as_str(), x.href.as_str(), x.etag.as_str())));
+    // The items a task sent left for another (a move gives the item another id): the server's
+    // list can't still name the task by them.
+    let mut left = std::collections::HashSet::new();
     for (at, x) in sync.pushed_tasks.iter().enumerate() {
         if buried.contains(&at) {
             continue;
         }
         for t in p.tasks.iter_mut().filter(|t| t.task.uid == x.task.uid) {
             let was = std::mem::replace(&mut t.href, x.href.clone());
+            if !was.is_empty() && was != x.href {
+                left.insert(was.clone());
+            }
             t.etag = x.etag.clone();
             t.dirty &= t.task != x.task;
             // In the list the server now has it in; moved again here meanwhile (or a move the
@@ -253,7 +259,7 @@ pub(super) fn merge_tasks(p: &mut Pim, sync: &DavSync) -> usize {
         for x in server {
             // Deleted here, the server not told yet (offline): it stays deleted.
             let deleting = p.deleted.iter().any(|d| d.href == x.href);
-            if !deleting && !p.tasks.iter().any(|t| !t.href.is_empty() && t.href == x.href) {
+            if !deleting && !left.contains(&x.href) && !p.tasks.iter().any(|t| !t.href.is_empty() && t.href == x.href) {
                 p.tasks.push(x.clone());
             }
         }

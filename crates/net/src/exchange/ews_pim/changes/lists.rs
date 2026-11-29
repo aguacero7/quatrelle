@@ -84,7 +84,12 @@ pub(in crate::exchange::ews_pim) fn tasks_read_in(
         })
         .collect();
     if let Some(touched) = touched {
-        let keep = |t: &&StoredTask| mine(t) && t.href.strip_prefix("task:").is_some_and(|id| !touched.contains(id)) && !t.dirty;
+        // Not one moved here (`Pim::task_moves`): it was still in another folder as the sync
+        // began, and the move sent before this read gave it another id, read here if it's there.
+        // Kept, its old id came back beside the new one.
+        let keep = |t: &&StoredTask| {
+            mine(t) && t.href.strip_prefix("task:").is_some_and(|id| !touched.contains(id)) && !t.dirty && !pim.task_moves.contains_key(&t.href)
+        };
         out.extend(pim.tasks.iter().filter(keep).cloned());
     }
     Ok((out, state))

@@ -61,6 +61,10 @@ fn a_task_moved_to_another_list_keeps_what_quatrelle_doesnt_read() {
         let pushed = second.pushed_tasks.first().expect("moved");
         assert_eq!((pushed.href.clone(), pushed.list.as_str()), (format!("task:{id}"), errands_list.as_str()));
     }
+    // Errands, read by its changes (its state kept, the task moved there already in it here),
+    // gives the task once: under the id it has there, not also under the one it had before.
+    let listed: Vec<String> = second.tasks.clone().unwrap().iter().filter(|t| t.task.subject == "Weekly report").map(|t| t.href.clone()).collect();
+    assert_eq!(listed, [second.pushed_tasks[0].href.clone()], "once, as it is there");
     assert!(second.tasks.clone().unwrap().iter().any(|t| t.list == errands_list && t.task.subject == "Weekly report"));
 
     // Changed and moved back at once: the change written, then the item moved.
