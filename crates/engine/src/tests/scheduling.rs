@@ -9,6 +9,8 @@ use quatrelle_model::scheduling::{Availability, BusyKind, BusySlot, MailTip, Roo
 
 use super::*;
 
+mod schedule;
+
 /// The sample's rooms: the calendars in Outlook's Rooms group and the room booked in a
 /// meeting; a meeting made with one carries it as a resource and is held there; a room is
 /// changed apart from the guests, and a place typed stays.

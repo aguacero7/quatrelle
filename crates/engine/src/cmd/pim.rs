@@ -67,10 +67,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if let Some(d) = date.map(str::trim).filter(|d| !d.is_empty() && *d != "today") {
                 parse_local(d, &quatrelle_model::dates::Clock::default()).ok_or_else(|| CmdError::Params(format!("`{d}` is not a date (YYYY-MM-DD)")))?;
             }
-            s.cal_mode = mode;
+            s.set_cal_mode(mode);
             s.cal_goto(date, 0)
         })
-        .params(r#"{"mode": "day"|"workWeek"|"week"|"month"|"sevenDays" (seven days from the day shown), "date"?: "YYYY-MM-DD"|"today" (the day to show)}"#),
+        .params(r#"{"mode": "day"|"workWeek"|"week"|"month"|"sevenDays" (seven days from the day shown)|"schedule" (the day across, a row a calendar: calendar.schedule), "date"?: "YYYY-MM-DD"|"today" (the day to show)} (kept for next time)"#),
         CommandSpec::new("calendar.goto", "Go to a date", "Calendar › Go to", |s, v| s.cal_goto(p::str(v, "date"), p::i64(v, "step").unwrap_or(0)))
             .params(r#"{"date"?: "YYYY-MM-DD"|"today", "step"?: number (days, weeks or months, as on screen)}"#),
         CommandSpec::new("calendar.events", "Events", "Calendar", |s, v| {

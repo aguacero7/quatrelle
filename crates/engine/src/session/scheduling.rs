@@ -10,11 +10,15 @@
 use quatrelle_model::ical::{self, CalEvent};
 use quatrelle_model::pim::{StoredEvent, shared_calendar_id, shared_calendar_owner};
 use quatrelle_model::scheduling::{
-    Availability, BusyKind, BusySlot, MAX_PEOPLE, MAX_ROOMS, MAX_SLOTS, MAX_WINDOW, Room, RoomList, is_rooms_group, merge_slots,
+    Availability, BusyKind, BusySlot, MAX_PEOPLE, MAX_ROOMS, MAX_SLOTS, MAX_WINDOW, REFUSAL_MAX, Room, RoomList, is_rooms_group, merge_slots,
+    short_line, within_window,
 };
 
 use super::mailboxes::people::{ROOMS_EVERY, ROOMS_RETRY};
 use super::*;
+
+mod schedule;
+pub use schedule::{Lane, RowSource, SCHEDULE_DAYS_MAX, SCHEDULE_ROWS_MAX, SCHEDULE_WAIT, ScheduleRow, busy_kind};
 
 /// Something asked of the server: on its way, here, or refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -221,10 +225,12 @@ impl Session {
         if !wanted.is_empty() {
             if self.free_busy.len() + wanted.len() > FREE_BUSY_MAX {
                 self.free_busy.clear();
+                self.free_busy_asked.clear();
             }
             if self.server_schedules(account) {
                 for e in &wanted {
                     self.free_busy.insert(key(account, e, from, to), Fetched::Loading);
+                    self.free_busy_asked.insert(key(account, e, from, to), self.clock.now);
                 }
                 self.jobs.push(Job::GetAvailability { account: account.to_string(), emails: wanted, from, to });
             } else {
@@ -261,11 +267,14 @@ impl Session {
         v
     }
 
-    /// The server's answer about a window: each address it names takes its entry (the one
-    /// waiting, or a new one). Those it doesn't name are left as they are: two requests can be
-    /// out for one window (a guest added while the first is on its way), each answered on its
-    /// own. An answer that names no one and failed fails everyone still waiting on the window.
+    /// The server's answer about a window: each address it names that was asked about takes
+    /// its entry, its stretches kept within the window ([`within_window`]); one never asked
+    /// about (or forgotten since: asked again as needed) is let go, so a server can't fill the
+    /// memory. Those it doesn't name are left as they are: two requests can be out for one
+    /// window (a guest added while the first is on its way), each answered on its own. An
+    /// answer that names no one and failed fails everyone still waiting on the window.
     pub(crate) fn availability_answered(&mut self, account: &str, from: i64, to: i64, people: Vec<Availability>, error: Option<String>) {
+        let error = error.map(|e| short_line(&e, REFUSAL_MAX));
         if people.is_empty() {
             let Some(e) = error else { return };
             let waiting: Vec<(String, String, i64, i64)> = self
@@ -275,15 +284,18 @@ impl Session {
                 .map(|(k, _)| k.clone())
                 .collect();
             for k in waiting {
+                self.free_busy_asked.remove(&k);
                 self.free_busy.insert(k, Fetched::Failed(e.clone()));
             }
             return;
         }
         for p in people.into_iter().take(MAX_PEOPLE) {
-            if !p.email.contains('@') {
+            let k = key(account, &p.email, from, to);
+            if !p.email.contains('@') || !self.free_busy.contains_key(&k) {
                 continue;
             }
-            let k = key(account, &p.email, from, to);
+            self.free_busy_asked.remove(&k);
+            let p = within_window(p, from, to);
             let v = match (&p.error, &error) {
                 // Refused as a whole: a failure, to be asked again on purpose.
                 (Some(_), Some(e)) => Fetched::Failed(e.clone()),

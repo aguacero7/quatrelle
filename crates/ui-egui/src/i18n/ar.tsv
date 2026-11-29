@@ -2959,3 +2959,17 @@ presence	Offline	غير متصل
 	Standard	قياسي
 	One line	سطر واحد
 	Sort by	الفرز حسب
+	Schedule view	عرض الجدولة
+	Calendars shown	التقويمات المعروضة
+	Whose time the rows show	من يظهر في الصفوف
+	Ask the servers again when everyone is busy	سؤال الخوادم مجددًا عن أوقات انشغال الجميع
+	{n} more not shown	{n} أخرى غير معروضة
+	Double-click to prepare a meeting	انقر نقرًا مزدوجًا لتحضير اجتماع
+	Double-click to prepare a meeting with {name}	انقر نقرًا مزدوجًا لتحضير اجتماع مع {name}
+	No answer from the server yet	لا رد من الخادم بعد
+	This account can't ask its server who is free	لا يمكن لهذا الحساب أن يسأل خادمه عمّن هو متاح
+	Whose calendar this is can't be told	لا يمكن معرفة صاحب هذا التقويم
+	A double click on free time prepares a meeting with that person	النقر المزدوج على وقت متاح يحضّر اجتماعًا مع ذلك الشخص
+	Show a calendar, or open a calendar group, to see its day here	اعرض تقويمًا، أو افتح مجموعة تقويمات، لترى يومه هنا
+	Each calendar shown a row, the day across	صف لكل تقويم معروض، واليوم بالعرض
+	Schedule	الجدولة

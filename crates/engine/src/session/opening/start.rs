@@ -157,6 +157,7 @@ impl Session {
             accounts_unread: None,
             rooms: HashMap::new(),
             free_busy: HashMap::new(),
+            free_busy_asked: HashMap::new(),
             mail_tips: HashMap::new(),
             mail_tips_ask: 0,
             webex: pim::WebexState::default(),

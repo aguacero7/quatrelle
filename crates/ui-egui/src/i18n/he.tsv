@@ -2959,3 +2959,17 @@ presence	Offline	לא מחובר
 	Standard	רגיל
 	One line	שורה אחת
 	Sort by	מיון לפי
+	Schedule view	תצוגת תזמון
+	Calendars shown	לוחות שנה מוצגים
+	Whose time the rows show	מי מופיע בשורות
+	Ask the servers again when everyone is busy	לשאול שוב את השרתים מתי כולם עסוקים
+	{n} more not shown	עוד {n} לא מוצגים
+	Double-click to prepare a meeting	לחיצה כפולה להכנת פגישה
+	Double-click to prepare a meeting with {name}	לחיצה כפולה להכנת פגישה עם {name}
+	No answer from the server yet	עדיין אין תשובה מהשרת
+	This account can't ask its server who is free	חשבון זה אינו יכול לשאול את השרת שלו מי פנוי
+	Whose calendar this is can't be told	אי אפשר לדעת של מי לוח השנה הזה
+	A double click on free time prepares a meeting with that person	לחיצה כפולה על זמן פנוי מכינה פגישה עם אותו אדם
+	Show a calendar, or open a calendar group, to see its day here	הציגו לוח שנה, או פתחו קבוצת לוחות שנה, כדי לראות כאן את היום שלו
+	Each calendar shown a row, the day across	שורה לכל לוח שנה מוצג, היום לרוחב
+	Schedule	תזמון

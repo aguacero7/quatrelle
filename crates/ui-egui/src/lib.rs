@@ -664,6 +664,7 @@ impl MailApp {
             }
             let offline = p.work_offline;
             self.session.prefs = p;
+            self.session.cal_mode = self.session.prefs.calendar_look.mode();
             self.session.prefs.carry_over_webex_rooms();
             self.session.follow_public_favorites();
             spellcheck::set_personal(self.session.prefs.spelling.clone());

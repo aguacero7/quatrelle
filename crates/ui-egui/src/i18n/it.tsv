@@ -2962,3 +2962,17 @@ presence	Offline	Offline
 	Standard	Standard
 	One line	Una riga
 	Sort by	Ordina per
+	Schedule view	Vista Pianificazione
+	Calendars shown	Calendari visualizzati
+	Whose time the rows show	Chi compare nelle righe
+	Ask the servers again when everyone is busy	Chiedi di nuovo ai server quando sono tutti occupati
+	{n} more not shown	Altri {n} non visualizzati
+	Double-click to prepare a meeting	Fai doppio clic per preparare una riunione
+	Double-click to prepare a meeting with {name}	Fai doppio clic per preparare una riunione con {name}
+	No answer from the server yet	Ancora nessuna risposta dal server
+	This account can't ask its server who is free	Questo account non può chiedere al suo server chi è libero
+	Whose calendar this is can't be told	Non si sa di chi sia questo calendario
+	A double click on free time prepares a meeting with that person	Un doppio clic su un momento libero prepara una riunione con quella persona
+	Show a calendar, or open a calendar group, to see its day here	Visualizza un calendario, o apri un gruppo di calendari, per vederne qui la giornata
+	Each calendar shown a row, the day across	Una riga per ogni calendario visualizzato, la giornata in orizzontale
+	Schedule	Pianificazione

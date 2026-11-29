@@ -2964,3 +2964,17 @@ presence	Offline	Не в сети
 	Standard	Обычный
 	One line	В одну строку
 	Sort by	Сортировать по
+	Schedule view	Планирование
+	Calendars shown	Показанные календари
+	Whose time the rows show	Кто показан в строках
+	Ask the servers again when everyone is busy	Снова спросить серверы, когда все заняты
+	{n} more not shown	Ещё {n} не показано
+	Double-click to prepare a meeting	Дважды щёлкните, чтобы подготовить собрание
+	Double-click to prepare a meeting with {name}	Дважды щёлкните, чтобы подготовить собрание с {name}
+	No answer from the server yet	Ответа от сервера пока нет
+	This account can't ask its server who is free	Эта учётная запись не может спросить у своего сервера, кто свободен
+	Whose calendar this is can't be told	Нельзя определить, чей это календарь
+	A double click on free time prepares a meeting with that person	Двойной щелчок по свободному времени готовит собрание с этим человеком
+	Show a calendar, or open a calendar group, to see its day here	Покажите календарь или откройте группу календарей, чтобы увидеть здесь его день
+	Each calendar shown a row, the day across	Строка на каждый показанный календарь, день по горизонтали
+	Schedule	Планирование

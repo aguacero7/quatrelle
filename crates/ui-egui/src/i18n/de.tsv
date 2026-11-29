@@ -2964,3 +2964,17 @@ presence	Offline	Offline
 	Standard	Standard
 	One line	Einzeilig
 	Sort by	Sortieren nach
+	Schedule view	Zeitplanansicht
+	Calendars shown	Angezeigte Kalender
+	Whose time the rows show	Wer in den Zeilen steht
+	Ask the servers again when everyone is busy	Die Server erneut fragen, wann alle beschäftigt sind
+	{n} more not shown	{n} weitere nicht angezeigt
+	Double-click to prepare a meeting	Doppelklicken, um eine Besprechung vorzubereiten
+	Double-click to prepare a meeting with {name}	Doppelklicken, um eine Besprechung mit {name} vorzubereiten
+	No answer from the server yet	Noch keine Antwort vom Server
+	This account can't ask its server who is free	Dieses Konto kann seinen Server nicht fragen, wer frei ist
+	Whose calendar this is can't be told	Es lässt sich nicht sagen, wem dieser Kalender gehört
+	A double click on free time prepares a meeting with that person	Ein Doppelklick auf freie Zeit bereitet eine Besprechung mit dieser Person vor
+	Show a calendar, or open a calendar group, to see its day here	Zeigen Sie einen Kalender an oder öffnen Sie eine Kalendergruppe, um hier seinen Tag zu sehen
+	Each calendar shown a row, the day across	Eine Zeile je angezeigtem Kalender, der Tag in der Breite
+	Schedule	Zeitplan

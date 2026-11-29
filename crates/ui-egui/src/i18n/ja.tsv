@@ -2960,3 +2960,17 @@ presence	Offline	オフライン
 	Standard	標準
 	One line	1 行
 	Sort by	並べ替え
+	Schedule view	スケジュール表示
+	Calendars shown	表示中の予定表
+	Whose time the rows show	行に表示する人
+	Ask the servers again when everyone is busy	全員の予定をサーバーにもう一度問い合わせる
+	{n} more not shown	ほかに {n} 件 (非表示)
+	Double-click to prepare a meeting	ダブルクリックで会議を準備
+	Double-click to prepare a meeting with {name}	ダブルクリックで {name} との会議を準備
+	No answer from the server yet	サーバーからまだ応答がありません
+	This account can't ask its server who is free	このアカウントは、誰が空いているかをサーバーに問い合わせられません
+	Whose calendar this is can't be told	この予定表が誰のものか分かりません
+	A double click on free time prepares a meeting with that person	空き時間をダブルクリックすると、その人との会議を準備します
+	Show a calendar, or open a calendar group, to see its day here	予定表を表示するか予定表グループを開くと、ここにその日が表示されます
+	Each calendar shown a row, the day across	表示中の予定表ごとに 1 行、1 日を横方向に
+	Schedule	スケジュール

@@ -2964,3 +2964,17 @@ presence	Offline	Desconectado
 	Standard	Estándar
 	One line	Una línea
 	Sort by	Ordenar por
+	Schedule view	Vista de programación
+	Calendars shown	Calendarios mostrados
+	Whose time the rows show	Quién aparece en las filas
+	Ask the servers again when everyone is busy	Volver a preguntar a los servidores cuándo están todos ocupados
+	{n} more not shown	{n} más sin mostrar
+	Double-click to prepare a meeting	Haga doble clic para preparar una reunión
+	Double-click to prepare a meeting with {name}	Haga doble clic para preparar una reunión con {name}
+	No answer from the server yet	Aún no hay respuesta del servidor
+	This account can't ask its server who is free	Esta cuenta no puede preguntar a su servidor quién está libre
+	Whose calendar this is can't be told	No se puede saber de quién es este calendario
+	A double click on free time prepares a meeting with that person	Un doble clic en un tiempo libre prepara una reunión con esa persona
+	Show a calendar, or open a calendar group, to see its day here	Muestre un calendario, o abra un grupo de calendarios, para ver aquí su día
+	Each calendar shown a row, the day across	Una fila por calendario mostrado, el día a lo ancho
+	Schedule	Programación

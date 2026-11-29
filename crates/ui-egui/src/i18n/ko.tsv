@@ -2962,3 +2962,17 @@ presence	Offline	오프라인
 	Standard	표준
 	One line	한 줄
 	Sort by	정렬 기준
+	Schedule view	일정 보기
+	Calendars shown	표시된 일정
+	Whose time the rows show	행에 표시되는 사람
+	Ask the servers again when everyone is busy	모두가 바쁜 시간을 서버에 다시 묻기
+	{n} more not shown	{n}개 더 표시되지 않음
+	Double-click to prepare a meeting	두 번 클릭하여 모임 준비
+	Double-click to prepare a meeting with {name}	두 번 클릭하여 {name}님과의 모임 준비
+	No answer from the server yet	아직 서버의 응답이 없습니다
+	This account can't ask its server who is free	이 계정은 누가 한가한지 서버에 물을 수 없습니다
+	Whose calendar this is can't be told	이 일정의 주인을 알 수 없습니다
+	A double click on free time prepares a meeting with that person	빈 시간을 두 번 클릭하면 그 사람과의 모임을 준비합니다
+	Show a calendar, or open a calendar group, to see its day here	일정을 표시하거나 일정 그룹을 열면 여기에서 그날을 볼 수 있습니다
+	Each calendar shown a row, the day across	표시된 일정마다 한 행, 하루는 가로로
+	Schedule	일정표

@@ -2966,3 +2966,17 @@ presence	Offline	離線
 	Standard	標準
 	One line	單行
 	Sort by	排序依據
+	Schedule view	排程檢視
+	Calendars shown	已顯示的行事曆
+	Whose time the rows show	各列顯示的人
+	Ask the servers again when everyone is busy	再次向伺服器詢問大家何時忙碌
+	{n} more not shown	另有 {n} 個未顯示
+	Double-click to prepare a meeting	按兩下以準備會議
+	Double-click to prepare a meeting with {name}	按兩下以準備與 {name} 的會議
+	No answer from the server yet	尚未收到伺服器的回覆
+	This account can't ask its server who is free	此帳戶無法向其伺服器詢問誰有空
+	Whose calendar this is can't be told	無法得知這是誰的行事曆
+	A double click on free time prepares a meeting with that person	按兩下空閒時間可準備與此人的會議
+	Show a calendar, or open a calendar group, to see its day here	顯示一個行事曆或開啟一個行事曆群組，即可在此查看其一天
+	Each calendar shown a row, the day across	每個已顯示的行事曆一列，一天橫向排列
+	Schedule	排程

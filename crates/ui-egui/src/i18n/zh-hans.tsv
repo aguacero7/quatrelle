@@ -2963,3 +2963,17 @@ presence	Offline	离线
 	Standard	标准
 	One line	单行
 	Sort by	排序依据
+	Schedule view	日程安排视图
+	Calendars shown	已显示的日历
+	Whose time the rows show	各行显示的人
+	Ask the servers again when everyone is busy	再次向服务器询问大家何时忙碌
+	{n} more not shown	另有 {n} 个未显示
+	Double-click to prepare a meeting	双击以准备会议
+	Double-click to prepare a meeting with {name}	双击以准备与 {name} 的会议
+	No answer from the server yet	尚未收到服务器的回复
+	This account can't ask its server who is free	此帐户无法向其服务器询问谁有空
+	Whose calendar this is can't be told	无法得知这是谁的日历
+	A double click on free time prepares a meeting with that person	双击空闲时间可准备与此人的会议
+	Show a calendar, or open a calendar group, to see its day here	显示一个日历或打开一个日历组，即可在此查看其一天
+	Each calendar shown a row, the day across	每个已显示的日历一行，一天横向排列
+	Schedule	日程安排

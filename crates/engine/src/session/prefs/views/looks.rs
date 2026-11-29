@@ -221,7 +221,7 @@ impl Session {
             }
             ViewModule::Calendar => {
                 if let Some(mode) = text("mode").and_then(pim::CalMode::from_code) {
-                    self.cal_mode = mode;
+                    self.set_cal_mode(mode);
                     // The days shown as the arrangement shows them, from the day in place.
                     let _ = self.cal_goto(None, 0);
                 }

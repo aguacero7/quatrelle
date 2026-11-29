@@ -113,7 +113,7 @@ fn calendar_views_follow_the_arrangement() {
     let mut s = sample_session("views-calendar");
     let cal = json!({"module": "calendar"});
     let v = views(&mut s, cal.clone());
-    assert_eq!(listed(&v), ["day", "workWeek", "week", "month", "sevenDays"]);
+    assert_eq!(listed(&v), ["day", "workWeek", "week", "month", "sevenDays", "schedule"]);
     assert_eq!(v["current"], json!({"view": "week"}));
     s.run("view.apply", &json!({"module": "calendar", "view": "month"})).unwrap();
     assert_eq!(s.cal_mode, crate::CalMode::Month);

@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Didier Gaudin
 //! How the calendar's Day and Week views are drawn (Calendar › View): the time scale, the whole
 //! day or only the working hours, the tasks due listed under each day; and the working hours
-//! themselves (File › Options › Calendar). The settings file may say anything: what isn't one of
-//! the choices reads as the choice at first.
+//! themselves (File › Options › Calendar). The arrangement shown (Day… Schedule view) and the
+//! calendar group the Schedule view opened are kept too. The settings file may say anything:
+//! what isn't one of the choices reads as the choice at first.
 
 use super::*;
 
@@ -31,11 +32,29 @@ pub struct CalendarLook {
     pub work_end: u16,
     /// The tasks and the flagged mail due on a day listed under it (Outlook's Daily Task List).
     pub daily_tasks: bool,
+    /// The arrangement shown ([`crate::CalMode::code`]); empty, or not one: a week.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mode: String,
+    /// The calendar group whose members are the Schedule view's rows: its account and its
+    /// name (empty: the calendars shown are).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schedule_account: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schedule_group: String,
 }
 
 impl Default for CalendarLook {
     fn default() -> Self {
-        CalendarLook { time_scale: TIME_SCALE, working_hours_only: false, work_start: WORK_HOURS.0, work_end: WORK_HOURS.1, daily_tasks: false }
+        CalendarLook {
+            time_scale: TIME_SCALE,
+            working_hours_only: false,
+            work_start: WORK_HOURS.0,
+            work_end: WORK_HOURS.1,
+            daily_tasks: false,
+            mode: String::new(),
+            schedule_account: String::new(),
+            schedule_group: String::new(),
+        }
     }
 }
 
@@ -44,6 +63,11 @@ impl CalendarLook {
     /// says something that isn't offered.
     pub fn scale(&self) -> u8 {
         if TIME_SCALES.contains(&self.time_scale) { self.time_scale } else { TIME_SCALE }
+    }
+
+    /// The arrangement kept: the one shown last, or a week.
+    pub fn mode(&self) -> crate::CalMode {
+        crate::CalMode::from_code(&self.mode).unwrap_or_default()
     }
 
     /// The working hours, in minutes from local midnight: the ones set, or the ones at first
@@ -91,6 +115,12 @@ mod tests {
         assert!(work_hours_valid(0, 1440) && work_hours_valid(450, 1050));
         let read: CalendarLook = serde_json::from_value(serde_json::json!({"timeScale": 15, "workStart": 450})).unwrap_or_default();
         assert_eq!((read.scale(), read.work_hours()), (15, (450, WORK_HOURS.1)));
+        // The arrangement: one of them, or a week.
+        assert_eq!(read.mode(), crate::CalMode::Week);
+        let read: CalendarLook = serde_json::from_value(serde_json::json!({"mode": "schedule"})).unwrap_or_default();
+        assert_eq!(read.mode(), crate::CalMode::Schedule);
+        let read: CalendarLook = serde_json::from_value(serde_json::json!({"mode": "sideways"})).unwrap_or_default();
+        assert_eq!(read.mode(), crate::CalMode::Week);
     }
 
     #[test]

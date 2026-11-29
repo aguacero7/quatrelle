@@ -2,7 +2,7 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Commands: the rooms to book and when people and rooms are free, for a meeting being written
-//! (Outlook's Room Finder and Scheduling Assistant).
+//! (Outlook's Room Finder and Scheduling Assistant), and the calendar's Schedule view.
 
 use super::*;
 
@@ -39,6 +39,33 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(
             r#"{"emails": [string] | "a@x, Name <b@y>" (people and rooms), "from": "YYYY-MM-DD[THH:MM]" | Unix seconds, "to"?: … (default: a day after from; two months at most), "account"?: string, "refresh"?: bool} → each one's state (loading|ready|failed) and busy stretches [{"start", "end", "kind": "busy"|"tentative"|"outOfOffice"|"workingElsewhere"|"noData", "subject"}]; asked once per window, the answer kept"#,
+        ),
+        CommandSpec::new("calendar.schedule", "Schedule view", "Calendar › View › Schedule view", |s, v| {
+            // Everything checked before anything changes.
+            let group = match v.get("group") {
+                None => None,
+                Some(Value::Null) => Some(None),
+                Some(Value::String(g)) if g.trim().is_empty() => Some(None),
+                Some(Value::String(g)) => Some(Some(g.as_str())),
+                Some(_) => return Err(CmdError::Params("`group` is a calendar group's name, or null for the calendars shown".into())),
+            };
+            let days = match v.get("days") {
+                None => 1,
+                Some(n) => n
+                    .as_i64()
+                    .filter(|n| (1..=crate::SCHEDULE_DAYS_MAX).contains(n))
+                    .ok_or_else(|| CmdError::Params(format!("`days` is 1 to {}", crate::SCHEDULE_DAYS_MAX)))?,
+            };
+            if let Some(d) = p::str(v, "date").map(str::trim).filter(|d| !d.is_empty() && *d != "today") {
+                parse_local(d, &quatrelle_model::dates::Clock::default()).ok_or_else(|| CmdError::Params(format!("`{d}` is not a date (YYYY-MM-DD)")))?;
+            }
+            if let Some(group) = group {
+                s.open_schedule_group(group.map(|g| (p::str(v, "account"), g)))?;
+            }
+            s.request_schedule(p::str(v, "date"), days, p::bool(v, "refresh").unwrap_or(false))
+        })
+        .params(
+            r#"{"group"?: string (a calendar group: its members are the rows; kept for next time) | null (the calendars shown are), "account"?: string (whose group; default: the first with it), "date"?: "YYYY-MM-DD"|"today" (default: the day shown), "days"?: 1 to 31 (default 1), "refresh"?: bool (free/busy asked again)} → {"date", "days", "from", "to", "group": {"account", "name"}|null, "more": rows past the 50 drawn, "rows": [{"name", "account", "calendar", "email", "own", "room", "source": "events"|"freeBusy", "state": "ready"|"loading"|"late"|"failed"|"cantAsk"|"noAddress", "error"?, "busy": [{"start", "end", "kind", "subject"?, "uid"?, "allDay"?}]}]}; the free/busy of rows whose appointments aren't here asked of their server; nothing opened (calendar.view {"mode": "schedule"} shows it)"#,
         ),
     ]
 }

@@ -93,6 +93,9 @@ pub enum CalMode {
     Month,
     /// Seven days from the day shown, whatever day of the week it is (Outlook's Next 7 Days).
     SevenDays,
+    /// The day shown across, a row for each calendar shown or each member of the calendar group
+    /// opened (Outlook's Schedule View): see `scheduling/schedule.rs`.
+    Schedule,
 }
 
 impl CalMode {
@@ -104,6 +107,7 @@ impl CalMode {
             "week" => CalMode::Week,
             "month" => CalMode::Month,
             "sevenDays" => CalMode::SevenDays,
+            "schedule" => CalMode::Schedule,
             _ => return None,
         })
     }
@@ -115,6 +119,7 @@ impl CalMode {
             CalMode::Week => "week",
             CalMode::Month => "month",
             CalMode::SevenDays => "sevenDays",
+            CalMode::Schedule => "schedule",
         }
     }
 }
@@ -250,7 +255,7 @@ impl Session {
         let d = self.cal_day();
         let monday = |x: i64| x - (x + 3).rem_euclid(7);
         match self.cal_mode {
-            CalMode::Day => (d, d + 1),
+            CalMode::Day | CalMode::Schedule => (d, d + 1),
             CalMode::SevenDays => (d, d + 7),
             CalMode::WorkWeek => (monday(d), monday(d) + 5),
             CalMode::Week => (monday(d), monday(d) + 7),
@@ -260,6 +265,12 @@ impl Session {
                 (first, first + 42)
             }
         }
+    }
+
+    /// Show the calendar arranged so (Day… Schedule view), kept in the settings for next time.
+    pub fn set_cal_mode(&mut self, mode: CalMode) {
+        self.cal_mode = mode;
+        self.prefs.calendar_look.mode = mode.code().to_string();
     }
 
     /// The Unix time a local day starts.
@@ -281,7 +292,7 @@ impl Session {
         }
         let step = step.clamp(-1200, 1200);
         d = match self.cal_mode {
-            CalMode::Day => d + step,
+            CalMode::Day | CalMode::Schedule => d + step,
             CalMode::Week | CalMode::WorkWeek | CalMode::SevenDays => d + 7 * step,
             CalMode::Month => {
                 let (y, m, day) = civil_from_days(d);
@@ -391,12 +402,17 @@ impl Session {
     /// The occurrences overlapping `[from, to)`, by start, from every calendar that's shown.
     /// (Each with its calendar's colour: [`Session::calendar_color`].)
     pub fn agenda(&self, from: i64, to: i64) -> Vec<AgendaItem> {
+        self.agenda_of(from, to, &|account, calendar| self.calendar_shown(account, calendar))
+    }
+
+    /// [`Session::agenda`] of the calendars `wanted` takes (account, calendar id), shown or not.
+    pub fn agenda_of(&self, from: i64, to: i64, wanted: &dyn Fn(&str, &str) -> bool) -> Vec<AgendaItem> {
         let mine: Vec<String> =
             self.accounts.iter().flat_map(|a| [a.config.email.to_ascii_lowercase(), a.config.username.to_ascii_lowercase()]).collect();
         let mut out = Vec::new();
         for (account, p) in &self.pim {
             let Some(acc) = self.account(account) else { continue };
-            for cal in p.calendars.iter().filter(|c| self.calendar_shown(account, &c.id)) {
+            for cal in p.calendars.iter().filter(|c| wanted(account, &c.id)) {
                 let stored: Vec<&StoredEvent> = p.events.iter().filter(|e| e.calendar == cal.id).collect();
                 // Borrowed, not copied: this runs each frame the calendar is drawn, and an
                 // imported event can carry files.

@@ -488,6 +488,8 @@ pub struct Session {
     /// When people and rooms are busy, by (account, address, from, to), once asked for (the
     /// Scheduling Assistant's free/busy).
     pub free_busy: HashMap<(String, String, i64, i64), scheduling::Fetched<quatrelle_model::scheduling::Availability>>,
+    /// When each free/busy on its way was asked for (an answer long awaited is said late).
+    pub(crate) free_busy_asked: HashMap<(String, String, i64, i64), i64>,
     /// What the server said about each message being written's recipients (Outlook's MailTips),
     /// by message id, once asked for.
     pub mail_tips: HashMap<u64, MailTipsState>,

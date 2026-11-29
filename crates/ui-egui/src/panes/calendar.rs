@@ -83,7 +83,7 @@ pub fn heading(s: &Session) -> String {
                 tf!("{from} {month_from} – {to} {month} {year}", from = a, month_from = month(m0), to = b, month = month(m1), year = y1)
             }
         }
-        CalMode::Day => long_date(d0),
+        CalMode::Day | CalMode::Schedule => long_date(d0),
     }
 }
 
@@ -154,7 +154,8 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     let found = began.elapsed();
     match s.cal_mode {
         CalMode::Month => month(s, st, ui, &items, d0, acts),
-        CalMode::Day | CalMode::WorkWeek | CalMode::Week | CalMode::SevenDays => days(s, st, ui, &items, d0, d1, acts),
+        // The Schedule view's own drawing comes with its interface: a day until then.
+        CalMode::Day | CalMode::WorkWeek | CalMode::Week | CalMode::SevenDays | CalMode::Schedule => days(s, st, ui, &items, d0, d1, acts),
     }
     pick::enter(s, st, ui, &items, acts);
     pick::delete(s, st, ui, &items, acts);

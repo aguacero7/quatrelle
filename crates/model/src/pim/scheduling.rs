@@ -182,6 +182,35 @@ pub fn is_rooms_group(name: &str) -> bool {
     !n.is_empty() && NAMES.contains(&n.as_str())
 }
 
+/// The longest subject kept for a stretch of someone's time, in characters, and the longest
+/// reason kept for a refusal.
+pub const SLOT_SUBJECT_MAX: usize = 200;
+pub const REFUSAL_MAX: usize = 300;
+
+/// A server's answer about one person kept to what was asked: the stretches within the window
+/// `from`..`to` (cut at its edges, none the wrong way round), merged, [`MAX_SLOTS`] at most; a
+/// subject or a reason on one line and short. A server can say anything: this is what's kept.
+pub fn within_window(mut a: Availability, from: i64, to: i64) -> Availability {
+    let one_line = short_line;
+    let slots: Vec<BusySlot> = std::mem::take(&mut a.slots)
+        .into_iter()
+        .filter_map(|s| {
+            let (start, end) = (s.start.max(from), s.end.min(to));
+            (end > start).then(|| BusySlot { start, end, kind: s.kind, subject: one_line(&s.subject, SLOT_SUBJECT_MAX) })
+        })
+        .collect();
+    a.slots = merge_slots(slots);
+    a.error = a.error.map(|e| one_line(&e, REFUSAL_MAX));
+    a
+}
+
+/// A server's text on one line (each run of whitespace or control characters one space), `max`
+/// characters at most.
+pub fn short_line(text: &str, max: usize) -> String {
+    let flat: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    flat.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(max).collect()
+}
+
 /// Merge the stretches of time that touch or overlap, by kind, so a day of back-to-back
 /// meetings is drawn as one block (and the list stays small); sorted by start.
 pub fn merge_slots(mut slots: Vec<BusySlot>) -> Vec<BusySlot> {
@@ -222,6 +251,23 @@ mod tests {
     fn rooms_groups_by_name() {
         assert!(is_rooms_group("Salles") && is_rooms_group(" rooms ") && is_rooms_group("Räume"));
         assert!(!is_rooms_group("Équipe : Studio") && !is_rooms_group(""));
+    }
+
+    /// A hostile answer: stretches outside the window, the wrong way round, astride its
+    /// edges, by the thousand, with long subjects on several lines: kept within the window,
+    /// merged and capped.
+    #[test]
+    fn an_answer_is_kept_within_its_window() {
+        let s = |a: i64, b: i64, subject: &str| BusySlot { start: a, end: b, kind: BusyKind::Busy, subject: subject.into() };
+        let mut slots = vec![s(-500, 50, "astride\nthe start"), s(5000, 9000, ""), s(300, 200, ""), s(990, 2000, ""), s(-90, -10, "")];
+        slots.extend((0..10_000).map(|n| BusySlot { kind: BusyKind::Tentative, ..s(100 + n % 400, 101 + n % 400, &"x".repeat(5000)) }));
+        let a = within_window(Availability { email: "a@x".into(), slots, error: Some("a\nreason ".repeat(100)) }, 0, 1000);
+        assert!(a.slots.len() <= MAX_SLOTS);
+        assert!(a.slots.iter().all(|x| x.start >= 0 && x.end <= 1000 && x.end > x.start), "{:?}", &a.slots[..3]);
+        assert_eq!((a.slots[0].start, a.slots[0].end, a.slots[0].subject.as_str()), (0, 50, "astride the start"));
+        assert!(a.slots.iter().any(|x| (x.start, x.end) == (990, 1000)), "cut at the window's end");
+        assert!(a.slots.iter().all(|x| x.subject.chars().count() <= SLOT_SUBJECT_MAX));
+        assert!(a.error.as_deref().is_some_and(|e| e.chars().count() <= REFUSAL_MAX && !e.contains('\n')));
     }
 
     #[test]

@@ -62,7 +62,7 @@ pub use session::{
     quatrelle_views,
     quick_steps::{QuickStep, StepWrite},
     same_name,
-    scheduling::{Fetched, RoomFinder},
+    scheduling::{Fetched, Lane, RoomFinder, RowSource, SCHEDULE_DAYS_MAX, SCHEDULE_ROWS_MAX, SCHEDULE_WAIT, ScheduleRow, busy_kind},
     search_folders::SearchFolder,
     text_size_step, time_of_day_text, view_name, work_hours_valid,
 };

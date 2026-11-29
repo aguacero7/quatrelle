@@ -266,12 +266,13 @@ pub struct QuatrelleView {
 }
 
 /// The calendar's arrangements, in the ribbon's order, with their names.
-const CALENDAR_VIEWS: [(pim::CalMode, &str); 5] = [
+const CALENDAR_VIEWS: [(pim::CalMode, &str); 6] = [
     (pim::CalMode::Day, "Day"),
     (pim::CalMode::WorkWeek, "Work week"),
     (pim::CalMode::Week, "Week"),
     (pim::CalMode::Month, "Month"),
     (pim::CalMode::SevenDays, "Next 7 days"),
+    (pim::CalMode::Schedule, "Schedule view"),
 ];
 
 /// Quatrelle's views of module `m`, in the order Change view lists them; the first is the one

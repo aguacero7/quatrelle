@@ -2960,3 +2960,17 @@ presence	Offline	Offline
 	Standard	Standaard
 	One line	Eén regel
 	Sort by	Sorteren op
+	Schedule view	Planningweergave
+	Calendars shown	Weergegeven agenda's
+	Whose time the rows show	Wie in de rijen staat
+	Ask the servers again when everyone is busy	De servers opnieuw vragen wanneer iedereen bezet is
+	{n} more not shown	Nog {n} niet weergegeven
+	Double-click to prepare a meeting	Dubbelklik om een vergadering voor te bereiden
+	Double-click to prepare a meeting with {name}	Dubbelklik om een vergadering met {name} voor te bereiden
+	No answer from the server yet	Nog geen antwoord van de server
+	This account can't ask its server who is free	Dit account kan zijn server niet vragen wie vrij is
+	Whose calendar this is can't be told	Van wie deze agenda is, valt niet te zeggen
+	A double click on free time prepares a meeting with that person	Dubbelklikken op vrije tijd bereidt een vergadering met die persoon voor
+	Show a calendar, or open a calendar group, to see its day here	Geef een agenda weer, of open een agendagroep, om de dag ervan hier te zien
+	Each calendar shown a row, the day across	Eén rij per weergegeven agenda, de dag in de breedte
+	Schedule	Planning
