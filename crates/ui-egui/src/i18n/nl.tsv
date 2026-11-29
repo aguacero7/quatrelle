@@ -2548,6 +2548,17 @@ presence	Offline	Offline
 	Managed on the server	Beheerd op de server
 	These rules are managed on the server; change them where they were made.	Deze regels worden op de server beheerd; wijzig ze waar ze zijn aangemaakt.
 	a Sieve script	een Sieve-script
+	every message	elk bericht
+	otherwise	anders
+	not {part}	niet {part}
+	header {fields} {values}	kop {fields} {values}
+	file into “{name}”	naar “{name}” verplaatsen
+	file into “{name}” with a tag Quatrelle can't do	naar “{name}” met een tag die Quatrelle niet kan
+	addflag “{flag}”	vlag “{flag}” toevoegen
+	{when} → {then}	{when} → {then}
+	then stops	en stopt dan
+	nothing	niets
+	a rule Microsoft 365 runs	een regel die Microsoft 365 uitvoert
 	Run this rule on this computer's Inbox	Deze regel uitvoeren op het Postvak IN van deze computer
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Typ het onderwerp van de taak en druk op Enter: de datums, herinnering en notities volgen
 	Translate	Vertalen

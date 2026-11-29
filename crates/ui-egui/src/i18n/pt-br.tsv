@@ -2551,6 +2551,17 @@ presence	Offline	Offline
 	Managed on the server	Gerenciada no servidor
 	These rules are managed on the server; change them where they were made.	Essas regras são gerenciadas no servidor; altere-as onde foram criadas.
 	a Sieve script	um script do Sieve
+	every message	cada mensagem
+	otherwise	caso contrário
+	not {part}	não {part}
+	header {fields} {values}	cabeçalho {fields} {values}
+	file into “{name}”	mover para “{name}”
+	file into “{name}” with a tag Quatrelle can't do	para “{name}” com uma marca que o Quatrelle não consegue fazer
+	addflag “{flag}”	adicionar a marca “{flag}”
+	{when} → {then}	{when} → {then}
+	then stops	e então para
+	nothing	nada
+	a rule Microsoft 365 runs	uma regra que o Microsoft 365 executa
 	Run this rule on this computer's Inbox	Executar esta regra na Caixa de entrada deste computador
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Digite o assunto da tarefa e pressione Enter: as datas, o lembrete e as notas vêm em seguida
 	Translate	Traduzir

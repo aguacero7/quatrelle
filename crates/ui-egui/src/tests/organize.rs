@@ -4,7 +4,7 @@
 //! UI tests: rules, junk lists, Search Folders and Quick Steps.
 
 use quatrelle_engine::FieldId;
-use quatrelle_engine::model::organize::{Condition, Rule, RuleAction};
+use quatrelle_engine::model::organize::{Condition, HeaderField, Rule, RuleAction, RulePart, RuleSummary};
 
 use super::*;
 use crate::dialogs::people_field::{dialog_field, egui_id};
@@ -101,7 +101,11 @@ fn organising_renders_and_rules_save() {
         enabled: true,
         runnable: false,
         rule: None,
-        summary: "subject \"x\" → delete".into(),
+        summary: RuleSummary {
+            when: RulePart::Field { field: HeaderField::Subject, values: vec!["x".into()], list: false },
+            then: vec![RulePart::Delete],
+            stop: false,
+        },
     });
     a.ui.dialog = Some(Dialog::Rules);
     frame(&ctx, &mut a, vec![]);
@@ -130,7 +134,11 @@ fn a_long_rule_stays_inside_the_rules_dialog() {
         enabled: true,
         runnable: false,
         rule: None,
-        summary: "from robots → move".into(),
+        summary: RuleSummary {
+            when: RulePart::Field { field: HeaderField::From, values: vec!["robots".into()], list: false },
+            then: vec![RulePart::Word("move".into())],
+            stop: false,
+        },
     });
     a.ui.dialog = Some(Dialog::Rules);
     let size = egui::vec2(1280.0, 800.0);
@@ -850,7 +858,7 @@ fn a_sieve_rule_is_shown_as_managed_on_the_server() {
         enabled: true,
         runnable: true,
         rule: Some(rule),
-        summary: String::new(),
+        summary: RuleSummary::default(),
     });
     a.session.foreign_rules.push(quatrelle_engine::model::organize::ForeignRule {
         account: "sample".into(),
@@ -859,7 +867,11 @@ fn a_sieve_rule_is_shown_as_managed_on_the_server() {
         enabled: true,
         runnable: true,
         rule: Some(Rule { remote_id: Some("R3".into()), ..a.session.foreign_rules[0].rule.clone().unwrap() }),
-        summary: "subject \"x\" → mark as read".into(),
+        summary: RuleSummary {
+            when: RulePart::Field { field: HeaderField::Subject, values: vec!["x".into()], list: false },
+            then: vec![RulePart::MarkRead],
+            stop: false,
+        },
     });
     open(&ctx, &mut a, Dialog::Rules);
     let shapes = frame_shapes(&ctx, &mut a, vec![], SIZE);
@@ -925,5 +937,52 @@ fn the_follow_up_dialog_edits_the_flags_title() {
     // Add Reminder… sends no title.
     let r = crate::dialogs::FollowUpForm::of(&a.session, false, None);
     assert!(r.params().get("title").is_none());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A foreign rule Quatrelle can't run shows its hover in the interface's language, from the
+/// parts the parser kept (issue: a French window got the script's English words): subject "x"
+/// with discard reads in French as « l’objet » and « supprimer ».
+#[test]
+fn a_foreign_rules_hover_is_in_the_interfaces_language() {
+    let (mut a, dir) = app("foreign-rule-hover-fr");
+    let ctx = egui::Context::default();
+    a.ui.language = "fr".into();
+    frame(&ctx, &mut a, vec![]);
+    a.session.foreign_rules.push(quatrelle_engine::model::organize::ForeignRule {
+        account: "sample".into(),
+        id: "sieve:filters#0".into(),
+        name: "filters #0".into(),
+        enabled: true,
+        runnable: false,
+        rule: None,
+        summary: RuleSummary {
+            when: RulePart::Field { field: HeaderField::Subject, values: vec!["x".into()], list: false },
+            then: vec![RulePart::Delete],
+            stop: false,
+        },
+    });
+    a.ui.dialog = Some(Dialog::Rules);
+    let size = egui::vec2(1280.0, 800.0);
+    for _ in 0..3 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let at = settled_text_at(&ctx, &mut a, "filters #0", size).expect("the rule's name");
+    frame_shapes(&ctx, &mut a, vec![Event::PointerMoved(at)], size);
+    let texts = |a: &mut MailApp| -> Vec<String> {
+        frame_shapes(&ctx, a, vec![], size)
+            .iter()
+            .filter_map(|s| match s {
+                egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+                _ => None,
+            })
+            .collect()
+    };
+    let hovered = (0..60).any(|_| {
+        let ts = texts(&mut a);
+        ts.iter().any(|t| t.contains("objet") && t.contains("supprimer"))
+    });
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    assert!(hovered, "the hover says it in French");
     let _ = std::fs::remove_dir_all(dir);
 }

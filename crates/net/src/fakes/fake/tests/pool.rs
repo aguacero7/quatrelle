@@ -4,6 +4,7 @@
 //! The worker pool over the fake IMAP server: settings and rules, working offline, the Outbox, connections, end to end over TCP.
 
 use super::*;
+use quatrelle_model::organize::RulePart;
 
 #[test]
 fn mailbox_settings_over_imap_and_managesieve() {
@@ -25,6 +26,7 @@ x"
         active: None,
         sieve: "fileinto vacation date relational include",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("mailbox");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -75,6 +77,7 @@ fn rules_reach_an_imap_accounts_sieve_script() {
         active: None,
         sieve: "fileinto imap4flags vacation include",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("sieve-rules");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -127,7 +130,7 @@ fn rules_reach_an_imap_accounts_sieve_script() {
     }
     // What the server keeps is read back: our rule by the id the script holds for it, and
     // the user's own script as a rule Quatrelle didn't make.
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: vec!["sieve:Invoices".into()] });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: vec!["sieve:Invoices".into()], categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. } if ids_of(e).len() == 1));
     let read = seen.into_iter().find_map(|e| match e {
         Event::ServerRules { ids, others, cleared, error: None, .. } => Some((ids, others, cleared)),
@@ -580,6 +583,7 @@ fn a_foreign_sieve_script_is_listed_as_its_rules() {
         active: Some("filters".into()),
         sieve: "fileinto imap4flags",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("sieve-foreign");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -594,7 +598,7 @@ fn a_foreign_sieve_script_is_listed_as_its_rules() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { others, error: None, .. } if !others.is_empty()));
     let (_, others, _) = seen
         .into_iter()
@@ -614,11 +618,11 @@ fn a_foreign_sieve_script_is_listed_as_its_rules() {
     assert_eq!(rule.conditions, vec![Condition::Subject("invoice".into())]);
     assert_eq!(rule.actions, vec![RuleAction::MoveTo("Archive".into()), RuleAction::MarkRead]);
     assert!(rule.stop);
-    assert!(r.summary.contains("file into \"Archive\""), "{}", r.summary);
+    assert!(r.summary.then.contains(&RulePart::FileInto("Archive".into())), "{:?}", r.summary);
     // The body test Quatrelle can't say: listed, not runnable, said in words.
     let r1 = &others[1];
     assert!(!r1.runnable && r1.rule.is_none(), "{r1:?}");
-    assert!(r1.summary.contains("body"), "{}", r1.summary);
+    assert!(matches!(&r1.summary.when, RulePart::Word(w) if w == "body"), "{:?}", r1.summary);
     let _ = std::fs::remove_dir_all(store.root());
 }
 
@@ -642,6 +646,7 @@ fn an_included_script_is_on_when_ours_is_active() {
         active: Some(crate::sieve::SCRIPT.into()),
         sieve: "fileinto imap4flags include",
         log: Vec::new(),
+        ..Default::default()
     });
     let store = store("sieve-included");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
@@ -656,7 +661,7 @@ fn an_included_script_is_on_when_ours_is_active() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { others, error: None, .. } if others.len() >= 3));
     let (_, others, _) = seen
         .into_iter()
@@ -679,7 +684,8 @@ fn the_foreign_scripts_read_are_capped() {
     let st = State::new();
     let imap_port = serve_tcp(&st);
     let scripts: Vec<(String, String)> = (0..100).map(|i| (format!("s{i:02}"), "require \"fileinto\";\r\n".to_string())).collect();
-    let (sieve_port, sieve) = crate::sieve::tests::serve(crate::sieve::tests::Fake { scripts, active: None, sieve: "fileinto", log: Vec::new() });
+    let (sieve_port, sieve) =
+        crate::sieve::tests::serve(crate::sieve::tests::Fake { scripts, active: None, sieve: "fileinto", log: Vec::new(), ..Default::default() });
     let store = store("sieve-capped");
     let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
     pool.sieve_port = sieve_port;
@@ -693,7 +699,7 @@ fn the_foreign_scripts_read_are_capped() {
     };
     pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
-    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new() });
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
     let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { others, error: None, .. } if others.len() == 100));
     let (_, others, _) = seen
         .into_iter()
@@ -712,6 +718,101 @@ fn the_foreign_scripts_read_are_capped() {
         .count();
     assert!(gets <= 64, "the foreign scripts read are capped: GETSCRIPT x{gets}");
     // The ones past the cap are one named entry each, with no summary of their own.
-    assert!(others.iter().all(|r| r.summary.is_empty()), "{others:?}");
+    assert!(others.iter().all(|r| matches!(&r.summary.when, RulePart::Word(w) if w.is_empty()) && r.summary.then.is_empty()), "{others:?}");
+    let _ = std::fs::remove_dir_all(store.root());
+}
+
+/// A foreign script the server lists but won't give (GETSCRIPT refused, or past the read cap)
+/// is listed as one entry: its name is cleaned where it's shown (no bidi override or control
+/// character reaches the screen), and its id keeps the name exactly as the server has it.
+#[test]
+fn an_unread_foreign_scripts_name_is_cleaned() {
+    let st = State::new();
+    let imap_port = serve_tcp(&st);
+    let evil = "evil\u{202E}scr\u{7}ipt";
+    let (sieve_port, _sieve) = crate::sieve::tests::serve(crate::sieve::tests::Fake {
+        scripts: vec![(evil.to_string(), "require \"fileinto\";".into())],
+        refuse: vec![evil.to_string()],
+        active: None,
+        sieve: "fileinto imap4flags",
+        log: Vec::new(),
+    });
+    let store = store("sieve-unread-script");
+    let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
+    pool.sieve_port = sieve_port;
+    let account = AccountConfig {
+        id: "a1".into(),
+        email: "me@studio.example".into(),
+        username: "me@studio.example".into(),
+        imap: ServerConfig { host: "127.0.0.1".into(), port: imap_port, security: Security::None },
+        smtp: ServerConfig { host: "127.0.0.1".into(), port: 1, security: Security::None },
+        ..Default::default()
+    };
+    pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
+    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: Vec::new() });
+    let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. }));
+    let others = seen
+        .into_iter()
+        .find_map(|e| match e {
+            Event::ServerRules { others, .. } => Some(others),
+            _ => None,
+        })
+        .unwrap_or_default();
+    assert_eq!(others.len(), 1, "{others:?}");
+    let is_spoof = |c: char| c.is_control() || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+    assert!(!others[0].name.chars().any(is_spoof), "the name shown is clean: {:?}", others[0].name);
+    assert_eq!(others[0].name, "evilscript", "cleaned and capped as shown");
+    assert_eq!(others[0].id, format!("sieve:{evil}"), "the id keeps the server's exact name");
+    pool.submit(Job::Remove { account: "a1".into() });
+    let _ = std::fs::remove_dir_all(store.root());
+}
+
+/// The account's categories go to the read too: a foreign script's `addflag` of one of their
+/// keywords is read as the category it is, and the rule is runnable here (the write path
+/// already had them).
+#[test]
+fn foreign_rules_read_with_the_accounts_categories() {
+    let st = State::new();
+    let imap_port = serve_tcp(&st);
+    let (sieve_port, _sieve) = crate::sieve::tests::serve(crate::sieve::tests::Fake {
+        scripts: vec![("work".into(), "if header :contains \"subject\" \"invoice\" { addflag \"Work\"; }".into())],
+        active: Some("work".into()),
+        sieve: "fileinto imap4flags",
+        log: Vec::new(),
+        ..Default::default()
+    });
+    let store = store("sieve-rules-categories");
+    let mut pool = crate::worker::Pool::new(store.clone(), std::sync::Arc::new(crate::worker::MemoryCredentials::default()));
+    pool.sieve_port = sieve_port;
+    let account = AccountConfig {
+        id: "a1".into(),
+        email: "me@studio.example".into(),
+        username: "me@studio.example".into(),
+        imap: ServerConfig { host: "127.0.0.1".into(), port: imap_port, security: Security::None },
+        smtp: ServerConfig { host: "127.0.0.1".into(), port: 1, security: Security::None },
+        ..Default::default()
+    };
+    pool.submit(Job::Start { account, password: Some(Secret("pw".into())) });
+    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
+    pool.submit(Job::GetServerRules { account: "a1".into(), ours: Vec::new(), categories: vec![("Work".to_string(), "Work".to_string())] });
+    let seen = until(&pool, "rules read", |e| matches!(e, Event::ServerRules { error: None, .. }));
+    let others = seen
+        .into_iter()
+        .find_map(|e| match e {
+            Event::ServerRules { others, .. } => Some(others),
+            _ => None,
+        })
+        .unwrap_or_default();
+    assert_eq!(others.len(), 1, "{others:?}");
+    let r = &others[0];
+    assert!(r.runnable, "the keyword is a category of the account, so Quatrelle can say the rule: {r:?}");
+    assert!(
+        r.rule
+            .as_ref()
+            .is_some_and(|rule| rule.actions.iter().any(|a| matches!(a, quatrelle_model::organize::RuleAction::Categorize(c) if c == "Work"))),
+        "{r:?}"
+    );
+    pool.submit(Job::Remove { account: "a1".into() });
     let _ = std::fs::remove_dir_all(store.root());
 }

@@ -140,7 +140,7 @@ impl Session {
             return;
         }
         let ours: Vec<String> = self.rules.iter().filter(|r| r.account.as_deref() == Some(account)).filter_map(|r| r.remote_id.clone()).collect();
-        self.jobs.push(Job::GetServerRules { account: account.to_string(), ours });
+        self.jobs.push(Job::GetServerRules { account: account.to_string(), ours, categories: self.rule_keywords() });
     }
 
     /// The server wouldn't change its rules: said once per account and reason a session (not
@@ -201,7 +201,13 @@ impl Session {
             return Err(e);
         }
         let ours = self.our_server_ids(account);
-        self.jobs.push(Job::SetServerRuleEnabled { account: account.to_string(), id: id.to_string(), enabled, ours });
+        self.jobs.push(Job::SetServerRuleEnabled {
+            account: account.to_string(),
+            id: id.to_string(),
+            enabled,
+            ours,
+            categories: self.rule_keywords(),
+        });
         Ok(serde_json::json!({ "enabled": enabled }))
     }
 
@@ -215,7 +221,7 @@ impl Session {
             return Err(e);
         }
         let ours = self.our_server_ids(account);
-        self.jobs.push(Job::DeleteServerRule { account: account.to_string(), id: id.to_string(), ours });
+        self.jobs.push(Job::DeleteServerRule { account: account.to_string(), id: id.to_string(), ours, categories: self.rule_keywords() });
         Ok(serde_json::json!({ "deleted": id }))
     }
 
@@ -243,7 +249,7 @@ impl Session {
         rule.server = true;
         rule.account = Some(account.to_string());
         let ours = self.our_server_ids(account);
-        self.jobs.push(Job::SetServerRule { account: account.to_string(), id: id.to_string(), rule, ours });
+        self.jobs.push(Job::SetServerRule { account: account.to_string(), id: id.to_string(), rule, ours, categories: self.rule_keywords() });
         Ok(serde_json::json!({ "saved": id }))
     }
 

@@ -84,7 +84,11 @@ impl Client {
                             enabled: r.get("isEnabled").and_then(Value::as_bool).unwrap_or(true),
                             runnable: false,
                             rule: None,
-                            summary: "a rule Microsoft 365 runs".into(),
+                            summary: quatrelle_model::organize::RuleSummary {
+                                when: quatrelle_model::organize::RulePart::Unsaid,
+                                then: Vec::new(),
+                                stop: false,
+                            },
                         })
                     })
                     .collect()

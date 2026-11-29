@@ -2551,6 +2551,17 @@ presence	Offline	离线
 	Managed on the server	在服务器上管理
 	These rules are managed on the server; change them where they were made.	这些规则由服务器管理；请在创建它们的地方进行修改。
 	a Sieve script	一个 Sieve 脚本
+	every message	每封邮件
+	otherwise	否则
+	not {part}	非{part}
+	header {fields} {values}	标头 {fields} {values}
+	file into “{name}”	移至“{name}”
+	file into “{name}” with a tag Quatrelle can't do	移至“{name}”（Quatrelle 无法处理的标记）
+	addflag “{flag}”	添加标记“{flag}”
+	{when} → {then}	{when} → {then}
+	then stops	然后停止
+	nothing	不执行操作
+	a rule Microsoft 365 runs	由 Microsoft 365 执行的规则
 	Run this rule on this computer's Inbox	在此计算机的收件箱上运行此规则
 	Type the task's subject, then Enter: its dates, reminder and notes follow	输入任务的主题，然后按 Enter：日期、提醒和备注随后设置
 	Translate	翻译

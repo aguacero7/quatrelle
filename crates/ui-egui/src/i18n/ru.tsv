@@ -2552,6 +2552,17 @@ presence	Offline	Не в сети
 	Managed on the server	Управляется на сервере
 	These rules are managed on the server; change them where they were made.	Эти правила управляются на сервере; изменяйте их там, где они были созданы.
 	a Sieve script	скрипт Sieve
+	every message	каждое сообщение
+	otherwise	иначе
+	not {part}	не {part}
+	header {fields} {values}	заголовок {fields} {values}
+	file into “{name}”	переместить в «{name}»
+	file into “{name}” with a tag Quatrelle can't do	в «{name}» с меткой, которую Quatrelle не ставит
+	addflag “{flag}”	поставить метку «{flag}»
+	{when} → {then}	{when} → {then}
+	then stops	и затем останавливается
+	nothing	ничего
+	a rule Microsoft 365 runs	правило, которое выполняет Microsoft 365
 	Run this rule on this computer's Inbox	Выполнить это правило для папки «Входящие» на этом компьютере
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Введите тему задачи и нажмите Enter: даты, напоминание и заметки — следом
 	Translate	Перевести
