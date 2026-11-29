@@ -13,6 +13,30 @@ pub(crate) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     let t = st.tokens;
     views::current_view(s, st, ui, quatrelle_engine::ViewModule::Calendar, acts);
     groups.end(ui, &t, "Current view");
+    // Too narrow a window draws the last groups compact, then folds them, from the right, as
+    // Outlook's (Current view stays as it is).
+    groups.fold(ui, &t, "Arrangement", Icon::CalendarWeek, |ui| arrangement_and_scale(s, &t, ui, acts));
+    groups.end(ui, &t, "Arrangement");
+    groups.fold(ui, &t, "Color", Icon::Color, |ui| color(s, &t, ui, acts));
+    groups.end(ui, &t, "Color");
+    groups.fold(ui, &t, "Layout", Icon::Layout, |ui| {
+        let look = &s.prefs.calendar_look;
+        if widgets::big_toggle(ui, Icon::Tasks, "Daily task list", &t, look.daily_tasks)
+            .on_hover_text(tl!("The tasks and flagged mail due on each day, under it"))
+            .clicked()
+        {
+            acts.push(Action::Run("calendar.dailyTasks", json!({"on": !look.daily_tasks})));
+        }
+        shared::layout(s, st, ui, acts);
+    });
+    groups.end(ui, &t, "Layout");
+    groups.fold(ui, &t, "Window", Icon::PopOut, |ui| shared::window(s, st, ui, acts));
+    groups.last(ui, &t, "Window");
+}
+
+/// Arrangement: Day to Month, then the time scale, the calendars overlaid, the working hours.
+fn arrangement_and_scale(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let t = *t;
     arrangement(s, &t, ui, acts);
     let look = &s.prefs.calendar_look;
     widgets::small_stack(ui, |ui| {
@@ -45,19 +69,6 @@ pub(crate) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
             acts.push(Action::Run("calendar.workHours", json!({"only": !look.working_hours_only})));
         }
     });
-    groups.end(ui, &t, "Arrangement");
-    color(s, &t, ui, acts);
-    groups.end(ui, &t, "Color");
-    if widgets::big_toggle(ui, Icon::Tasks, "Daily task list", &t, look.daily_tasks)
-        .on_hover_text(tl!("The tasks and flagged mail due on each day, under it"))
-        .clicked()
-    {
-        acts.push(Action::Run("calendar.dailyTasks", json!({"on": !look.daily_tasks})));
-    }
-    shared::layout(s, st, ui, acts);
-    groups.end(ui, &t, "Layout");
-    shared::window(s, st, ui, acts);
-    groups.last(ui, &t, "Window");
 }
 
 /// Color: a calendar's colour on this computer, as its right-click menu in the side pane sets

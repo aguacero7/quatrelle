@@ -81,7 +81,8 @@ fn every_module_draws_each_of_its_tabs() {
                 (T::Home, "New mail"),
                 (T::SendReceive, "Send all"),
                 (T::Folder, "Mark all as read"),
-                (T::View, "Close all items"),
+                // Its first group: those on the right fold at 1600 points in English.
+                (T::View, "Change view"),
                 (T::Search, "Has Attachments"),
             ],
         ),
@@ -241,9 +242,10 @@ fn close_all_items_closes_the_windows_of_messages_and_sources() {
     // From the ribbon: greyed with nothing open, then it closes what's open.
     a.ui.tab = RibbonTab::View;
     a.run("message.popOut", json!({"key": k.to_id()}));
-    let shapes = frame_shapes(&ctx, &mut a, vec![], size());
-    assert!(text_at(&shapes, "Close all items").is_some());
-    click(&ctx, &mut a, "Close all items");
+    // In a window wide enough for all of Mail's View (at 1600 points its Window group folds).
+    let wide = egui::vec2(2200.0, 900.0);
+    let at = settled_text_at(&ctx, &mut a, "Close all items", wide).expect("Close all items is drawn");
+    click_at(&ctx, &mut a, at, 1, wide);
     assert!(a.session.windows.is_empty(), "closed from the ribbon");
     let _ = std::fs::remove_dir_all(dir);
 }

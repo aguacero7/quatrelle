@@ -165,7 +165,7 @@ pub(super) fn layout(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Acti
             }
         });
         // Narrower spacing in the list, as Outlook's.
-        widgets::stack(ui, |ui| {
+        widgets::small_stack(ui, |ui| {
             let mut v = s.prefs.compact;
             if ui.checkbox(&mut v, tl!("Compact")).clicked() {
                 acts.push(Action::Run("view.compact", json!({})));

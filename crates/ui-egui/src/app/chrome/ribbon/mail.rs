@@ -17,6 +17,8 @@ pub(super) use view::view;
 /// Folder: the folder open, acted on with the commands and dialogs of its right-click menu in the
 /// folder pane (`nav.rs`), and greyed out as that menu leaves them out. A new folder (in the
 /// account shown) and a new Search Folder are there whatever is open; the rest wants a folder.
+/// Too narrow a window draws the last groups compact, then folds them, from the right, as
+/// Outlook's (New stays as it is).
 pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let enabled = |id: &str| can_run(s, id);
@@ -42,130 +44,139 @@ pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
         acts.push(Action::Dialog(Dialog::SearchFolder(Box::new(crate::dialogs::SearchFolderForm::new()))));
     }
     groups.end(ui, &t, "New");
-    if widgets::big_button(ui, Icon::Rename, "Rename folder", &t, own.is_some()).clicked()
-        && let Some(f) = own
-    {
-        acts.push(Action::Dialog(Dialog::rename_folder(f)));
-    }
-    // Copied with every folder in it, on its server: greyed, saying why, where it isn't offered.
-    let refused = own.and_then(|f| s.folder_copy_refused(&f.account));
-    let r = widgets::big_button(ui, Icon::Copy, "Copy folder", &t, own.is_some() && refused.is_none());
-    let r = match refused {
-        Some(why) => r.on_disabled_hover_text(crate::i18n::error(why)),
-        None => r,
-    };
-    if r.clicked()
-        && let Some(f) = own
-    {
-        acts.push(Action::Dialog(Dialog::copy_folder(f)));
-    }
-    if widgets::big_button(ui, Icon::Move, "Move folder", &t, own.is_some()).clicked()
-        && let Some(f) = own
-    {
-        acts.push(Action::Dialog(Dialog::move_folder(f)));
-    }
-    if widgets::big_button(ui, Icon::Delete, "Delete folder", &t, own.is_some()).clicked()
-        && let Some(f) = own
-    {
-        acts.push(Action::Dialog(Dialog::delete_folder(s, f)));
-    }
+    groups.fold(ui, &t, "Actions", Icon::Rename, |ui| {
+        if widgets::big_button(ui, Icon::Rename, "Rename folder", &t, own.is_some()).clicked()
+            && let Some(f) = own
+        {
+            acts.push(Action::Dialog(Dialog::rename_folder(f)));
+        }
+        // Copied with every folder in it, on its server: greyed, saying why, where it isn't offered.
+        let refused = own.and_then(|f| s.folder_copy_refused(&f.account));
+        let r = widgets::big_button(ui, Icon::Copy, "Copy folder", &t, own.is_some() && refused.is_none());
+        let r = match refused {
+            Some(why) => r.on_disabled_hover_text(crate::i18n::error(why)),
+            None => r,
+        };
+        if r.clicked()
+            && let Some(f) = own
+        {
+            acts.push(Action::Dialog(Dialog::copy_folder(f)));
+        }
+        if widgets::big_button(ui, Icon::Move, "Move folder", &t, own.is_some()).clicked()
+            && let Some(f) = own
+        {
+            acts.push(Action::Dialog(Dialog::move_folder(f)));
+        }
+        if widgets::big_button(ui, Icon::Delete, "Delete folder", &t, own.is_some()).clicked()
+            && let Some(f) = own
+        {
+            acts.push(Action::Dialog(Dialog::delete_folder(s, f)));
+        }
+    });
     groups.end(ui, &t, "Actions");
-    let mail = open.filter(|f| f.selectable);
-    // The folder's own list, as its menu does it (the list may hold a search's results).
-    if widgets::big_button(ui, Icon::Read, "Mark all as read", &t, mail.is_some() && enabled("mail.markAllRead")).clicked()
-        && let Some(f) = mail
-    {
-        acts.push(Action::Run("folder.open", json!({"account": f.account, "folder": f.path})));
-        acts.push(Action::Run("mail.markAllRead", json!({})));
-    }
-    // Delete All, as Outlook's: Deleted Items and Junk are emptied for good, any other folder's
-    // mail goes to Deleted Items; asked first.
-    let changeable = mail.filter(|f| !f.archive);
-    if widgets::big_button(ui, Icon::Delete, "Delete all", &t, changeable.is_some()).clicked()
-        && let Some(f) = changeable
-    {
-        acts.push(Action::Dialog(Dialog::ConfirmEmpty {
-            account: f.account.clone(),
-            folder: f.path.clone(),
-            name: crate::i18n::folder(f),
-            for_good: matches!(f.look(), FolderRole::Trash | FolderRole::Junk),
-            exchange: crate::dialogs::is_exchange(s, &f.account),
-        }));
-    }
-    // The rules that are on, over the mail already in this folder: one, or all of them.
-    let rules_on = s.rules.iter().any(|r| r.enabled);
-    let r = widgets::big_button(ui, Icon::MailRules, "Run rules", &t, rules_on && changeable.is_some())
-        .on_hover_text(tl!("Run the rules that are on over the mail already in this folder"));
-    if let Some(f) = changeable {
-        egui::Popup::menu(&r).show(|ui| {
-            for (i, rule) in s.rules.iter().enumerate().filter(|(_, r)| r.enabled) {
-                let name = if rule.name.trim().is_empty() { tl!("Untitled") } else { rule.name.as_str() };
-                if ui.button(name).clicked() {
-                    acts.push(Action::Run("rules.run", json!({"index": i, "account": f.account, "folder": f.path})));
+    groups.fold(ui, &t, "Clean up", Icon::Ignore, |ui| {
+        let mail = open.filter(|f| f.selectable);
+        // The folder's own list, as its menu does it (the list may hold a search's results).
+        if widgets::big_button(ui, Icon::Read, "Mark all as read", &t, mail.is_some() && enabled("mail.markAllRead")).clicked()
+            && let Some(f) = mail
+        {
+            acts.push(Action::Run("folder.open", json!({"account": f.account, "folder": f.path})));
+            acts.push(Action::Run("mail.markAllRead", json!({})));
+        }
+        // Delete All, as Outlook's: Deleted Items and Junk are emptied for good, any other folder's
+        // mail goes to Deleted Items; asked first.
+        let changeable = mail.filter(|f| !f.archive);
+        if widgets::big_button(ui, Icon::Delete, "Delete all", &t, changeable.is_some()).clicked()
+            && let Some(f) = changeable
+        {
+            acts.push(Action::Dialog(Dialog::ConfirmEmpty {
+                account: f.account.clone(),
+                folder: f.path.clone(),
+                name: crate::i18n::folder(f),
+                for_good: matches!(f.look(), FolderRole::Trash | FolderRole::Junk),
+                exchange: crate::dialogs::is_exchange(s, &f.account),
+            }));
+        }
+        // The rules that are on, over the mail already in this folder: one, or all of them.
+        let rules_on = s.rules.iter().any(|r| r.enabled);
+        let r = widgets::big_button(ui, Icon::MailRules, "Run rules", &t, rules_on && changeable.is_some())
+            .on_hover_text(tl!("Run the rules that are on over the mail already in this folder"));
+        if let Some(f) = changeable {
+            egui::Popup::menu(&r).show(|ui| {
+                for (i, rule) in s.rules.iter().enumerate().filter(|(_, r)| r.enabled) {
+                    let name = if rule.name.trim().is_empty() { tl!("Untitled") } else { rule.name.as_str() };
+                    if ui.button(name).clicked() {
+                        acts.push(Action::Run("rules.run", json!({"index": i, "account": f.account, "folder": f.path})));
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                if ui.button(tl!("Run all")).clicked() {
+                    acts.push(Action::Run("rules.run", json!({"account": f.account, "folder": f.path})));
                     ui.close();
                 }
-            }
-            ui.separator();
-            if ui.button(tl!("Run all")).clicked() {
-                acts.push(Action::Run("rules.run", json!({"account": f.account, "folder": f.path})));
-                ui.close();
-            }
-        });
-    }
-    // Show All Folders A to Z: the folder pane's order, the top four staying first.
-    let az = s.prefs.folders_a_to_z;
-    if widgets::big_toggle(ui, Icon::ListBullet, "Show all folders A to Z", &t, az)
-        .on_hover_text(tl!("Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z"))
-        .clicked()
-    {
-        acts.push(Action::Run("view.foldersAToZ", json!({"on": !az})));
-    }
-    let tip = tl!("Messages quoted in full by a later reply go to Deleted Items");
-    if widgets::big_button(ui, Icon::Ignore, "Clean up folder", &t, enabled("folder.cleanUp") && !s.view_read_only()).on_hover_text(tip).clicked() {
-        acts.push(Action::Run("folder.cleanUp", json!({})));
-    }
-    // What the server keeps of the mail deleted for good, for the account's mailbox.
-    let blocked = account.as_deref().and_then(|a| crate::dialogs::recover_blocked(s, a));
-    let r = widgets::big_button(ui, Icon::Undo, "Recover deleted items", &t, account.is_some() && blocked.is_none());
-    let r = match blocked {
-        Some(why) => r.on_hover_text(why),
-        None => r,
-    };
-    if r.clicked()
-        && let Some(account) = &account
-    {
-        crate::dialogs::open_recovery(account, acts);
-    }
-    groups.end(ui, &t, "Clean up");
-    let favorite = open.is_some_and(|f| s.favorites().iter().any(|r| r.account == f.account && r.folder == f.path));
-    if widgets::big_button(ui, Icon::Star, if favorite { "Remove from Favorites" } else { "Show in Favorites" }, &t, open.is_some()).clicked()
-        && let Some(f) = open
-    {
-        acts.push(Action::Run("folder.favorite", json!({"account": f.account, "folder": f.path, "on": !favorite})));
-    }
-    groups.end(ui, &t, "Favorites");
-    // Exchange's archive and retention policies, where the server offers them for this folder.
-    let policy = open.filter(|f| owner(f).is_none() && f.mailbox.is_none() && f.selectable && s.offers_policy(&f.account, &f.path));
-    let r = widgets::big_button(ui, Icon::Clock, "Policy", &t, policy.is_some());
-    if let Some(f) = policy {
-        egui::Popup::menu(&r).show(|ui| {
-            crate::panes::policy::policy_parts(ui, s, acts, crate::panes::policy::PolicyFor::Folder(&f.account, &f.path));
-        });
-    }
-    // Who may see or change it, on its Exchange server.
-    let candidates = open.map(|f| sharing::Offered {
-        account: f.account.clone(),
-        folder: quatrelle_engine::model::job::PermissionFolder::Mail { path: f.path.clone() },
-        name: f.name.clone().unwrap_or_else(|| f.path.clone()),
+            });
+        }
+        // Show All Folders A to Z: the folder pane's order, the top four staying first.
+        let az = s.prefs.folders_a_to_z;
+        if widgets::big_toggle(ui, Icon::ListBullet, "Show all folders A to Z", &t, az)
+            .on_hover_text(tl!("Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z"))
+            .clicked()
+        {
+            acts.push(Action::Run("view.foldersAToZ", json!({"on": !az})));
+        }
+        let tip = tl!("Messages quoted in full by a later reply go to Deleted Items");
+        if widgets::big_button(ui, Icon::Ignore, "Clean up folder", &t, enabled("folder.cleanUp") && !s.view_read_only()).on_hover_text(tip).clicked()
+        {
+            acts.push(Action::Run("folder.cleanUp", json!({})));
+        }
+        // What the server keeps of the mail deleted for good, for the account's mailbox.
+        let blocked = account.as_deref().and_then(|a| crate::dialogs::recover_blocked(s, a));
+        let r = widgets::big_button(ui, Icon::Undo, "Recover deleted items", &t, account.is_some() && blocked.is_none());
+        let r = match blocked {
+            Some(why) => r.on_hover_text(why),
+            None => r,
+        };
+        if r.clicked()
+            && let Some(account) = &account
+        {
+            crate::dialogs::open_recovery(account, acts);
+        }
     });
-    let (items, why) = sharing::offered(s, candidates.into_iter().collect());
-    sharing::button(ui, &t, Icon::Lock, "Folder permissions", &items, why.filter(|_| open.is_some()), false, false, acts);
-    // Its size and how many items it holds.
-    if widgets::big_button(ui, Icon::Info, "Folder properties", &t, open.is_some()).clicked()
-        && let Some(f) = open
-    {
-        acts.push(Action::Dialog(Dialog::folder_properties(s, f)));
-    }
+    groups.end(ui, &t, "Clean up");
+    groups.fold(ui, &t, "Favorites", Icon::Star, |ui| {
+        let favorite = open.is_some_and(|f| s.favorites().iter().any(|r| r.account == f.account && r.folder == f.path));
+        if widgets::big_button(ui, Icon::Star, if favorite { "Remove from Favorites" } else { "Show in Favorites" }, &t, open.is_some()).clicked()
+            && let Some(f) = open
+        {
+            acts.push(Action::Run("folder.favorite", json!({"account": f.account, "folder": f.path, "on": !favorite})));
+        }
+    });
+    groups.end(ui, &t, "Favorites");
+    groups.fold(ui, &t, "Properties", Icon::Info, |ui| {
+        // Exchange's archive and retention policies, where the server offers them for this folder.
+        let policy = open.filter(|f| owner(f).is_none() && f.mailbox.is_none() && f.selectable && s.offers_policy(&f.account, &f.path));
+        let r = widgets::big_button(ui, Icon::Clock, "Policy", &t, policy.is_some());
+        if let Some(f) = policy {
+            egui::Popup::menu(&r).show(|ui| {
+                crate::panes::policy::policy_parts(ui, s, acts, crate::panes::policy::PolicyFor::Folder(&f.account, &f.path));
+            });
+        }
+        // Who may see or change it, on its Exchange server.
+        let candidates = open.map(|f| sharing::Offered {
+            account: f.account.clone(),
+            folder: quatrelle_engine::model::job::PermissionFolder::Mail { path: f.path.clone() },
+            name: f.name.clone().unwrap_or_else(|| f.path.clone()),
+        });
+        let (items, why) = sharing::offered(s, candidates.into_iter().collect());
+        sharing::button(ui, &t, Icon::Lock, "Folder permissions", &items, why.filter(|_| open.is_some()), false, false, acts);
+        // Its size and how many items it holds.
+        if widgets::big_button(ui, Icon::Info, "Folder properties", &t, open.is_some()).clicked()
+            && let Some(f) = open
+        {
+            acts.push(Action::Dialog(Dialog::folder_properties(s, f)));
+        }
+    });
     groups.last(ui, &t, "Properties");
 }
 
@@ -175,7 +186,7 @@ pub(super) fn search(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut wi
     let query = s.search.as_ref().map(|(q, _)| q.clone()).unwrap_or_else(|| st.search_text.clone());
     let current = s.search.as_ref().map_or(s.prefs.search_scope, |(_, scope)| *scope);
     for pair in [[SearchScope::All, SearchScope::Mailbox], [SearchScope::Current, SearchScope::Subfolders]] {
-        widgets::stack(ui, |ui| {
+        widgets::small_stack(ui, |ui| {
             for scope in pair {
                 if ui.radio(scope == current, scope_label(scope)).clicked() && scope != current {
                     acts.push(Action::Run("search.run", json!({"query": query, "scope": scope.code()})));

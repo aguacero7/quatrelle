@@ -5,7 +5,8 @@
 //! own groups:
 //! its messages (conversations and their setting, Focused Inbox, plain text), their arrangement
 //! (a gallery of every way to arrange them, the order reversed, the table's columns, the headings
-//! collapsed or expanded, the preview line) and the theme.
+//! collapsed or expanded, the preview line) and the theme. Too narrow a window draws the last
+//! groups compact, then folds them, from the right, as Outlook's.
 
 use quatrelle_engine::Arrange;
 
@@ -34,20 +35,24 @@ pub(crate) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     let t = st.tokens;
     views::current_view(s, st, ui, quatrelle_engine::ViewModule::Mail, acts);
     groups.end(ui, &t, "Current view");
-    shared::layout(s, st, ui, acts);
+    // Too narrow a window draws the last groups compact, then folds them, from the right, as
+    // Outlook's (Current view stays as it is).
+    groups.fold(ui, &t, "Layout", Icon::Layout, |ui| shared::layout(s, st, ui, acts));
     groups.end(ui, &t, "Layout");
-    messages_group(s, &t, ui, acts);
+    groups.fold(ui, &t, "Messages", Icon::Conversations, |ui| messages_group(s, &t, ui, acts));
     groups.end(ui, &t, "Messages");
-    arrangement_group(s, &t, ui, acts);
+    groups.fold(ui, &t, "Arrangement", Icon::ListNumber, |ui| arrangement_group(s, &t, ui, acts));
     groups.end(ui, &t, "Arrangement");
-    shared::window(s, st, ui, acts);
+    groups.fold(ui, &t, "Window", Icon::PopOut, |ui| shared::window(s, st, ui, acts));
     groups.end(ui, &t, "Window");
-    widgets::stack(ui, |ui| {
-        for (v, label) in [(None, "System"), (Some(false), "Light"), (Some(true), "Dark")] {
-            if ui.radio(st.dark == v, tl!(label)).clicked() {
-                acts.push(Action::SetDark(v));
+    groups.fold(ui, &t, "Theme", Icon::Sun, |ui| {
+        widgets::small_stack(ui, |ui| {
+            for (v, label) in [(None, "System"), (Some(false), "Light"), (Some(true), "Dark")] {
+                if ui.radio(st.dark == v, tl!(label)).clicked() {
+                    acts.push(Action::SetDark(v));
+                }
             }
-        }
+        });
     });
     groups.last(ui, &t, "Theme");
 }
@@ -76,7 +81,7 @@ fn messages_group(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Ac
             acts.push(Action::Run("view.focused", json!({})));
         }
     });
-    widgets::stack(ui, |ui| {
+    widgets::small_stack(ui, |ui| {
         // All mail without its formatting; one message's More actions (⋯)
         // switch that message alone.
         let mut plain = !s.prefs.show_html;

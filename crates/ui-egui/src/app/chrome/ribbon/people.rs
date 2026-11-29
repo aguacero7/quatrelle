@@ -50,50 +50,66 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     let picked = st.person.as_deref().and_then(|u| s.find_person(u));
     // Someone in a shared (read-only) address book can't be changed here.
     let changeable = picked.as_ref().filter(|p| !s.person_read_only(&p.card.uid));
-    if widgets::big_button(ui, Icon::Delete, "Delete", &t, changeable.is_some()).clicked()
-        && let Some(p) = changeable
-    {
-        acts.push(Action::Dialog(Dialog::ConfirmDeleteContact { uid: p.card.uid.clone(), name: p.card.display() }));
-    }
-    groups.end(ui, &t, "Delete");
-    communicate(s, &t, ui, picked.as_ref(), acts);
-    groups.end(ui, &t, "Communicate");
-    // Outlook's Change View: the list with a card, business cards, a phone list.
-    for v in crate::people::PeopleView::ALL {
-        use crate::people::ViewIcon;
-        if widgets::big_toggle(ui, v.icon(), v.label(), &t, s.prefs.people_view == v).clicked() && s.prefs.people_view != v {
-            acts.push(Action::Run("contacts.view", json!({"view": v.code()})));
+    // Too narrow a window draws the last groups compact, then folds them, from the right, as
+    // Outlook's (New stays as it is).
+    groups.fold(ui, &t, "Delete", Icon::Delete, |ui| {
+        if widgets::big_button(ui, Icon::Delete, "Delete", &t, changeable.is_some()).clicked()
+            && let Some(p) = changeable
+        {
+            acts.push(Action::Dialog(Dialog::ConfirmDeleteContact { uid: p.card.uid.clone(), name: p.card.display() }));
         }
-    }
+    });
+    groups.end(ui, &t, "Delete");
+    groups.fold(ui, &t, "Communicate", Icon::People, |ui| {
+        communicate(s, &t, ui, picked.as_ref(), acts);
+    });
+    groups.end(ui, &t, "Communicate");
+    groups.fold(ui, &t, "Current view", Icon::Bcc, |ui| {
+        // Outlook's Change View: the list with a card, business cards, a phone list.
+        for v in crate::people::PeopleView::ALL {
+            use crate::people::ViewIcon;
+            if widgets::big_toggle(ui, v.icon(), v.label(), &t, s.prefs.people_view == v).clicked() && s.prefs.people_view != v {
+                acts.push(Action::Run("contacts.view", json!({"view": v.code()})));
+            }
+        }
+    });
     groups.end(ui, &t, "Current view");
-    move_button(s, &t, ui, picked.as_ref(), acts);
-    // An Exchange contact group isn't changed here either.
-    let refused = picked.as_ref().and_then(|p| s.card_change_refused(&p.card.uid));
-    let editable = changeable.filter(|_| refused.is_none());
-    let r = widgets::big_button(ui, Icon::Edit, "Edit", &t, editable.is_some());
-    let r = match refused {
-        Some(why) => r.on_disabled_hover_text(tl!(why)),
-        None => r,
-    };
-    if r.clicked()
-        && let Some(p) = editable
-    {
-        acts.push(Action::Dialog(Dialog::edit_contact(&p.card)));
-    }
+    groups.fold(ui, &t, "Actions", Icon::Edit, |ui| {
+        move_button(s, &t, ui, picked.as_ref(), acts);
+        // An Exchange contact group isn't changed here either.
+        let refused = picked.as_ref().and_then(|p| s.card_change_refused(&p.card.uid));
+        let editable = changeable.filter(|_| refused.is_none());
+        let r = widgets::big_button(ui, Icon::Edit, "Edit", &t, editable.is_some());
+        let r = match refused {
+            Some(why) => r.on_disabled_hover_text(tl!(why)),
+            None => r,
+        };
+        if r.clicked()
+            && let Some(p) = editable
+        {
+            acts.push(Action::Dialog(Dialog::edit_contact(&p.card)));
+        }
+    });
     groups.end(ui, &t, "Actions");
-    let r = widgets::big_button(ui, Icon::Forward, "Forward contact", &t, picked.is_some());
-    if r.on_hover_text(tl!("Their card as a file on a new message, to address and send")).clicked()
-        && let Some(p) = &picked
-    {
-        acts.push(Action::Run("contact.forward", json!({"uid": p.card.uid})));
-    }
-    let (items, why) = permission_books(s);
-    sharing::button(ui, &t, Icon::People, "Share contacts", &items, why, true, false, acts);
-    widgets::small_stack(ui, |ui| open_shared_contacts(s, &t, ui, true, acts));
+    groups.fold(ui, &t, "Share", Icon::Forward, |ui| {
+        let r = widgets::big_button(ui, Icon::Forward, "Forward contact", &t, picked.is_some());
+        if r.on_hover_text(tl!("Their card as a file on a new message, to address and send")).clicked()
+            && let Some(p) = &picked
+        {
+            acts.push(Action::Run("contact.forward", json!({"uid": p.card.uid})));
+        }
+        let (items, why) = permission_books(s);
+        sharing::button(ui, &t, Icon::People, "Share contacts", &items, why, true, false, acts);
+        widgets::small_stack(ui, |ui| open_shared_contacts(s, &t, ui, true, acts));
+    });
     groups.end(ui, &t, "Share");
-    tags(s, &t, ui, changeable, acts);
+    groups.fold(ui, &t, "Tags", Icon::Tag, |ui| {
+        tags(s, &t, ui, changeable, acts);
+    });
     groups.end(ui, &t, "Tags");
-    widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    groups.fold(ui, &t, "Find", Icon::Search, |ui| {
+        widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    });
     groups.last(ui, &t, "Find");
 }
 

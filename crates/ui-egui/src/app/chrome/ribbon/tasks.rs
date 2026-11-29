@@ -33,26 +33,40 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     let picked = crate::tasks::picked(s, st);
     new_group(s, st, ui, acts);
     groups.end(ui, &t, "New");
-    let task = picked.as_ref().and_then(TodoRef::task).cloned();
-    let r = widgets::big_button(ui, Icon::Delete, "Delete", &t, task.is_some());
-    let r = if matches!(picked, Some(TodoRef::Mail(_))) { r.on_disabled_hover_text(tl!(FOR_TASKS)) } else { r };
-    if r.clicked()
-        && let Some(p) = &task
-    {
-        acts.push(Action::Dialog(Dialog::ConfirmDeleteTask { uid: p.task.uid.clone(), subject: p.task.subject.clone() }));
-    }
-    move_button(s, &t, ui, picked.as_ref(), acts);
+    // Too narrow a window draws the last groups compact, then folds them, from the right, as
+    // Outlook's (New stays as it is).
+    groups.fold(ui, &t, "Actions", Icon::Delete, |ui| {
+        let task = picked.as_ref().and_then(TodoRef::task).cloned();
+        let r = widgets::big_button(ui, Icon::Delete, "Delete", &t, task.is_some());
+        let r = if matches!(picked, Some(TodoRef::Mail(_))) { r.on_disabled_hover_text(tl!(FOR_TASKS)) } else { r };
+        if r.clicked()
+            && let Some(p) = &task
+        {
+            acts.push(Action::Dialog(Dialog::ConfirmDeleteTask { uid: p.task.uid.clone(), subject: p.task.subject.clone() }));
+        }
+        move_button(s, &t, ui, picked.as_ref(), acts);
+    });
     groups.end(ui, &t, "Actions");
-    respond(s, &t, ui, picked.as_ref(), acts);
+    groups.fold(ui, &t, "Respond", Icon::Reply, |ui| {
+        respond(s, &t, ui, picked.as_ref(), acts);
+    });
     groups.end(ui, &t, "Respond");
-    manage(&t, ui, picked.as_ref(), acts);
-    follow_up(s, &t, ui, picked.as_ref(), acts);
+    groups.fold(ui, &t, "Manage Task", Icon::Complete, |ui| {
+        manage(&t, ui, picked.as_ref(), acts);
+        follow_up(s, &t, ui, picked.as_ref(), acts);
+    });
     groups.end(ui, &t, "Manage Task");
-    current_view(s, st, ui, acts);
+    groups.fold(ui, &t, "Current View", Icon::Bcc, |ui| {
+        current_view(s, st, ui, acts);
+    });
     groups.end(ui, &t, "Current View");
-    tags(s, &t, ui, picked.as_ref(), acts);
+    groups.fold(ui, &t, "Tags", Icon::Tag, |ui| {
+        tags(s, &t, ui, picked.as_ref(), acts);
+    });
     groups.end(ui, &t, "Tags");
-    widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    groups.fold(ui, &t, "Find", Icon::Search, |ui| {
+        widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
+    });
     groups.last(ui, &t, "Find");
 }
 
