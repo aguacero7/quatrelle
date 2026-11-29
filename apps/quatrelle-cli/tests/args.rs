@@ -106,3 +106,57 @@ fn everything_printed_goes_through_printable() {
         }
     }
 }
+
+/// The help, a command the CLI doesn't know, or none at all only print: no data folder is opened
+/// or made, not even the usual one (it opened the usual folder before reading the command, and
+/// with the app running there refused, or worse, took its cache's lock).
+#[test]
+fn help_and_unknown_commands_open_no_data_folder() {
+    let base = std::env::temp_dir().join(format!("quatrelle-cli-help-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&base).unwrap();
+    // The usual folder is this one, never the real one (`QUATRELLE_DATA`, and a home of its own).
+    let usual = base.join("usual");
+    let given = base.join("given");
+    let cli = |args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_quatrelle-cli"))
+            .env("QUATRELLE_DATA", &usual)
+            .env("HOME", &base)
+            .env("XDG_DATA_HOME", &base)
+            .env("APPDATA", &base)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let given_str = given.to_string_lossy().into_owned();
+    for args in [
+        vec!["--help"],
+        vec!["-h"],
+        vec!["help"],
+        vec![],
+        vec!["--version"],
+        vec!["frobnicate"],
+        vec!["--data", &given_str, "--help"],
+        vec!["--data", &given_str],
+        vec!["--data", &given_str, "frobnicate"],
+        vec!["list", "--help"],
+        vec!["rules"],
+    ] {
+        let out = cli(&args);
+        let said = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(!usual.exists() && !given.exists(), "{args:?} opened a data folder: {said}");
+        assert!(!said.contains("panicked"), "{args:?}: {said}");
+        let unknown = args.contains(&"frobnicate") || args == ["rules"];
+        assert_eq!(out.status.success(), !unknown, "{args:?}: {said}");
+        if unknown {
+            assert!(said.contains("frobnicate") || said.contains("rules audit"), "{args:?} says what it didn't know: {said}");
+        } else if !args.contains(&"--version") {
+            assert!(said.contains("quatrelle-cli [--data DIR] <command>"), "{args:?} prints the help: {said}");
+        }
+    }
+    // A command it knows still opens the folder it's given.
+    let out = cli(&["--data", &given_str, "accounts"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(given.exists() && !usual.exists());
+    let _ = std::fs::remove_dir_all(&base);
+}

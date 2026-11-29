@@ -29,6 +29,7 @@
 //!                                  Teams chats: numbers only (docs/teams.md)
 //!   teams check --channels         the same for Teams' teams and channels, reading only
 //!   --version                      print the version
+//!   --help                         print this help (no data folder is opened)
 //! ```
 //!
 //! Passwords are read from `QUATRELLE_PASSWORD` or asked for on the terminal; the CLI never
@@ -246,6 +247,11 @@ fn version_line() -> String {
     }
 }
 
+/// The commands the CLI knows, besides `teams` (which opens no data folder) and the help.
+const COMMANDS: [&str; 13] = ["sample", "accounts", "commands", "add", "test", "sync", "rules", "list", "read", "source", "search", "send", "run"];
+
+const RULES_USAGE: &str = "usage: quatrelle-cli rules audit [--account X] [--json] [--timeout N]";
+
 fn run() -> Result<(), String> {
     // `args()` panics on an argument that isn't Unicode (a file name in another encoding).
     let raw: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
@@ -260,6 +266,23 @@ fn run() -> Result<(), String> {
     {
         return teams::run(args.rest.get(at + 1..).unwrap_or_default());
     }
+    // What only prints opens no data folder, not even the usual one: the help, a command the CLI
+    // doesn't know, or none at all.
+    let cmd = match args.positional(0) {
+        _ if args.flag("--help") => None,
+        Some(c) if c == "help" || c == "-h" => None,
+        c => c,
+    };
+    let Some(cmd) = cmd else {
+        outln!("{}", include_str!("help.txt"));
+        return Ok(());
+    };
+    if !COMMANDS.contains(&cmd.as_str()) {
+        return Err(format!("{cmd}: no such command (quatrelle-cli --help lists them)"));
+    }
+    if cmd == "rules" && args.positional(1).as_deref() != Some("audit") {
+        return Err(RULES_USAGE.into());
+    }
     let root =
         args.opt("--data").map(std::path::PathBuf::from).or_else(quatrelle_engine::store::default_root).ok_or("no data folder: pass --data DIR")?;
     // The same data files as the app: in Documents\Quatrelle Files (or where they were moved),
@@ -269,7 +292,6 @@ fn run() -> Result<(), String> {
         _ => root.join(quatrelle_engine::store::location::FILES_FOLDER),
     };
     let store = Store::open_packed(&root, &files).map_err(|e| e.to_string())?;
-    let cmd = args.positional(0).unwrap_or_else(|| "help".into());
     if cmd == "sample" {
         let c = clock();
         let made = quatrelle_engine::sample::seed_if_empty_at(&store, c.now, i64::from(c.offset)).map_err(|e| e.to_string())?;
@@ -378,9 +400,6 @@ fn run() -> Result<(), String> {
             }
         }
         "rules" => {
-            if args.positional(1).as_deref() != Some("audit") {
-                return Err("usage: quatrelle-cli rules audit [--account X] [--json] [--timeout N]".into());
-            }
             let account = pick_account(&s, &args)?;
             let mut pool = start(&mut s, &store, &account)?;
             // Queues the read; the answer here is the last audit's.
