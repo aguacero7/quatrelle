@@ -8,10 +8,14 @@ use super::*;
 mod calendar_look;
 mod choices;
 mod contact_flags;
+mod people_look;
 mod saved;
+mod views;
 mod webex_rooms;
 pub use calendar_look::*;
 pub use choices::*;
+pub use people_look::*;
+pub use views::*;
 pub use webex_rooms::*;
 
 /// Mail kept on this computer by default: what came in the last two years (the owner's choice;
@@ -98,6 +102,13 @@ pub struct Prefs {
     /// by account and uid ([`crate::session::pim::FlagChange`]).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty", deserialize_with = "contact_flags::checked_contact_flags")]
     pub contact_flags: BTreeMap<String, quatrelle_model::vcard::ContactFlag>,
+    /// How People lays the contacts out (Home › Current view), and its List view's columns and
+    /// sort ([`PeopleList`]).
+    pub people_view: PeopleView,
+    pub people_list: PeopleList,
+    /// Saved views (View › Current view): the person's own by module, and the one each shows.
+    #[serde(skip_serializing_if = "SavedViews::is_empty")]
+    pub views: SavedViews,
     /// Mail received in the last this many days kept on this computer, whole (0: all of it), as
     /// Outlook's "Mail to keep offline" in Cached Exchange Mode; older mail is read on the server.
     pub keep_days: u32,
@@ -386,6 +397,9 @@ impl Default for Prefs {
             task_reversed: Default::default(),
             favorite_people: Vec::new(),
             contact_flags: BTreeMap::new(),
+            people_view: PeopleView::People,
+            people_list: PeopleList::default(),
+            views: SavedViews::default(),
             keep_days: KEEP_DAYS,
             read_after_secs: 0,
             show_preview: true,

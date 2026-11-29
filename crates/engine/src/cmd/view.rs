@@ -7,9 +7,13 @@ use super::compose::insert_signature;
 use super::*;
 
 mod calendar;
+mod people;
+mod views;
 
 pub(super) fn commands() -> Vec<CommandSpec> {
     let mut all = calendar::commands();
+    all.extend(views::commands());
+    all.extend(people::commands());
     all.extend(vec![
         // View
         CommandSpec::new("view.readingPane", "Reading pane", "View › Layout", reading_pane).params(r#"{"value": "right"|"bottom"|"off"}"#),

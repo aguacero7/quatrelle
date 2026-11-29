@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! Engine tests: the interface's text size (the comment on issue #267), kept with the
-//! preferences and stepped by its keys.
+//! preferences and stepped by its keys; saved views (`view/views.rs`).
 
 use super::*;
+
+mod views;
 
 #[test]
 fn the_text_size_is_kept_and_stepped_by_its_keys() {
