@@ -366,7 +366,6 @@
 	Account information	Informations sur le compte
 	Account settings	Paramètres du compte
 	By {author} · MIT OR Apache-2.0	Par {author} · MIT OR Apache-2.0
-	Automatic replies	Réponses automatiques
 	Back	Retour
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	Conçu ouvertement à partir des normes de la messagerie : aucun code, icône ni ressource d’autres applications de messagerie.
 	Change this account's name, servers and sign-in, or its signature.	Modifiez le nom, les serveurs et la connexion de ce compte, ou sa signature.
@@ -1756,7 +1755,48 @@ month	May	mai
 	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Un message envoyé par {who} contient un nouveau numéro de compte bancaire (finissant par {last4}) — confirmez par téléphone avant de payer
 	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Ce message contient un numéro de compte bancaire que vous n'avez jamais envoyé (finissant par {last4}) — confirmez par téléphone avant de payer
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} message(s) ont disparu du dossier {folder} sans que vous les supprimiez — la boîte aux lettres est peut-être compromise
+	Automatic replies	Réponses automatiques
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} messages ont disparu du dossier {folder} au cours de la dernière heure — la boîte aux lettres est peut-être compromise
+	automatic replies	les réponses automatiques
+	delegates	les délégués
+	the Inbox's permissions	les permissions de la boîte de réception
+	hidden folders	les dossiers cachés
+	hidden rule items	les éléments de règle cachés
+	{severity} — {what} changed on this account	{severity} — {what} a changé sur ce compte
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — la règle « {name} » ressemble à celle d'un intrus
+	{who} asks for a change of bank details (account ending {last4})	{who} demande un changement de coordonnées bancaires (compte finissant par {last4})
+	{who} sent a new bank account number (ending {last4})	{who} a envoyé un nouveau numéro de compte bancaire (finissant par {last4})
+	a bank account number you never sent (ending {last4})	un numéro de compte que vous n'avez jamais envoyé (finissant par {last4})
+	{count} message(s) vanished from {folder}	{count} message(s) ont disparu du dossier {folder}
+	{count} messages vanished from {folder} in the last hour	{count} messages ont disparu du dossier {folder} au cours de la dernière heure
+	This account shows signs of compromise	Ce compte montre des signes de compromission
+	Something changed on this account	Quelque chose a changé sur ce compte
+	This is me	C'est moi
+	Accept the rules and signals as they are now	Accepter les règles et les signaux tels qu'ils sont maintenant
+	Disable the rule	Désactiver la règle
+	Delete the rule	Supprimer la règle
+	Confirm by phone	Confirmer par téléphone
+	Before paying a new bank account number, call the sender at a number you already know.	Avant de payer vers un nouveau numéro de compte, appelez l'expéditeur à un numéro que vous connaissez déjà.
+	Mailbox watch	Surveillance de la boîte
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	Les règles du serveur et quelques autres signaux de ce compte sont surveillés, à la recherche de signes d'une boîte compromise — une règle qui transfère votre courrier dehors et le supprime, créée sur le web.
+	Rules watch: {state}	Surveillance des règles : {state}
+	Audit now	Auditer maintenant
+	Read the rules and the other signals again from the server	Relire les règles et les autres signaux depuis le serveur
+	Accept the rules and signals as they were last read	Accepter les règles et les signaux tels qu'ils ont été lus la dernière fois
+	complete	complète
+	partial — something couldn't be read	partielle — quelque chose n'a pas pu être lu
+	unavailable	indisponible
+	not run yet	pas encore exécuté
+	Delegates	Délégués
+	Inbox permissions	Permissions de la boîte de réception
+	Hidden folders	Dossiers cachés
+	Hidden rule items (experimental)	Éléments de règle cachés (expérimental)
+	{signal}: {state}	{signal} : {state}
+	No finding	Aucun signalement
+	{severity} — rule “{name}”	{severity} — règle « {name} »
+	{severity} — {kind}	{severity} — {kind}
+	Journal	Journal
+	{at} — {severity} {what}	{at} — {severity} {what}
 	Clean Up moved 1 message to Deleted Items	Le nettoyage a déplacé 1 message dans Éléments supprimés
 	Clean Up moved {n} messages to Deleted Items	Le nettoyage a déplacé {n} messages dans Éléments supprimés
 	Downloading {total} messages…	Téléchargement en cours : {total} messages…

@@ -365,7 +365,6 @@
 	Account information	Accountgegevens
 	Account settings	Accountinstellingen
 	By {author} · MIT OR Apache-2.0	Door {author} · MIT OR Apache-2.0
-	Automatic replies	Automatische antwoorden
 	Back	Terug
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	Openlijk gebouwd op basis van de e-mailstandaarden: geen code, pictogrammen of materiaal van andere mail-apps.
 	Change this account's name, servers and sign-in, or its signature.	Wijzig de naam, servers en aanmelding van dit account, of de handtekening.
@@ -1752,7 +1751,48 @@ month	May	mei
 	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Een bericht van {who} bevat een nieuw rekeningnummer (eindigend op {last4}) — bevestig telefonisch voordat u betaalt
 	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Dit bericht bevat een rekeningnummer dat u nooit heeft verzonden (eindigend op {last4}) — bevestig telefonisch voordat u betaalt
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} bericht(en) zijn uit {folder} verdwenen zonder dat u ze heeft verwijderd — het postvak is mogelijk gecompromitteerd
+	Automatic replies	Automatische antwoorden
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} berichten zijn in het afgelopen uur uit {folder} verdwenen — het postvak is mogelijk gecompromitteerd
+	automatic replies	de automatische antwoorden
+	delegates	de gedelegeerden
+	the Inbox's permissions	de rechten van de inbox
+	hidden folders	de verborgen mappen
+	hidden rule items	de verborgen regelitems
+	{severity} — {what} changed on this account	{severity} — {what} is gewijzigd in dit account
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — de regel “{name}” lijkt van een indringer
+	{who} asks for a change of bank details (account ending {last4})	{who} vraagt om een wijziging van bankgegevens (rekening eindigend op {last4})
+	{who} sent a new bank account number (ending {last4})	{who} stuurde een nieuw rekeningnummer (eindigend op {last4})
+	a bank account number you never sent (ending {last4})	een rekeningnummer dat u nooit heeft verzonden (eindigend op {last4})
+	{count} message(s) vanished from {folder}	{count} bericht(en) zijn uit {folder} verdwenen
+	{count} messages vanished from {folder} in the last hour	{count} berichten zijn in het afgelopen uur uit {folder} verdwenen
+	This account shows signs of compromise	Dit account vertoont tekenen van compromittering
+	Something changed on this account	Er is iets gewijzigd in dit account
+	This is me	Ik ben het
+	Accept the rules and signals as they are now	Regels en signalen accepteren zoals ze nu zijn
+	Disable the rule	Regel uitschakelen
+	Delete the rule	Regel verwijderen
+	Confirm by phone	Telefonisch bevestigen
+	Before paying a new bank account number, call the sender at a number you already know.	Bel voordat u naar een nieuw rekeningnummer betaalt de afzender op een nummer dat u al kent.
+	Mailbox watch	Postvakbewaking
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	De serverregels van het account en enkele andere signalen worden bewaakt op tekenen van een gecompromitteerd postvak — een regel die uw mail naar buiten doorstuurt en verwijdert, via het web aangemaakt.
+	Rules watch: {state}	Regelbe waking: {state}
+	Audit now	Nu controleren
+	Read the rules and the other signals again from the server	Lees de regels en de andere signalen opnieuw van de server
+	Accept the rules and signals as they were last read	Regels en signalen accepteren zoals ze de laatste keer zijn gelezen
+	complete	volledig
+	partial — something couldn't be read	gedeeltelijk — iets kon niet worden gelezen
+	unavailable	niet beschikbaar
+	not run yet	nog niet uitgevoerd
+	Delegates	Gedelegeerden
+	Inbox permissions	Inboxrechten
+	Hidden folders	Verborgen mappen
+	Hidden rule items (experimental)	Verborgen regelitems (experimenteel)
+	{signal}: {state}	{signal}: {state}
+	No finding	Geen bevinding
+	{severity} — rule “{name}”	{severity} — regel “{name}”
+	{severity} — {kind}	{severity} — {kind}
+	Journal	Logboek
+	{at} — {severity} {what}	{at} — {severity} {what}
 	Clean Up moved 1 message to Deleted Items	Opruimen heeft 1 bericht naar Verwijderde items verplaatst
 	Clean Up moved {n} messages to Deleted Items	Opruimen heeft {n} berichten naar Verwijderde items verplaatst
 	Downloading {total} messages…	{total} berichten downloaden…

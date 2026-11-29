@@ -366,7 +366,6 @@
 	Account information	Kontoinformationen
 	Account settings	Kontoeinstellungen
 	By {author} · MIT OR Apache-2.0	Von {author} · MIT OR Apache-2.0
-	Automatic replies	Automatische Antworten
 	Back	Zurück
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	Offen auf Grundlage der E-Mail-Standards entwickelt: kein Code, keine Symbole und keine Ressourcen anderer Mail-Apps.
 	Change this account's name, servers and sign-in, or its signature.	Ändern Sie Namen, Server und Anmeldung dieses Kontos oder seine Signatur.
@@ -1756,7 +1755,48 @@ month	May	Mai
 	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Eine Nachricht von {who} enthält eine neue Kontonummer (endet auf {last4}) — bestätigen Sie telefonisch, bevor Sie zahlen
 	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Diese Nachricht enthält eine Kontonummer, die Sie noch nie gesendet haben (endet auf {last4}) — bestätigen Sie telefonisch, bevor Sie zahlen
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} Nachricht(en) sind aus {folder} verschwunden, ohne dass Sie sie gelöscht haben — das Postfach ist möglicherweise kompromittiert
+	Automatic replies	Automatische Antworten
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} Nachrichten sind in der letzten Stunde aus {folder} verschwunden — das Postfach ist möglicherweise kompromittiert
+	automatic replies	die automatischen Antworten
+	delegates	die Delegierten
+	the Inbox's permissions	die Berechtigungen des Posteingangs
+	hidden folders	die versteckten Ordner
+	hidden rule items	die versteckten Regelelemente
+	{severity} — {what} changed on this account	{severity} — {what} hat sich in diesem Konto geändert
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — die Regel „{name}“ sieht nach einem Eindringling aus
+	{who} asks for a change of bank details (account ending {last4})	{who} bittet um geänderte Bankdaten (Konto endet auf {last4})
+	{who} sent a new bank account number (ending {last4})	{who} hat eine neue Kontonummer geschickt (endet auf {last4})
+	a bank account number you never sent (ending {last4})	eine Kontonummer, die Sie nie gesendet haben (endet auf {last4})
+	{count} message(s) vanished from {folder}	{count} Nachricht(en) sind aus {folder} verschwunden
+	{count} messages vanished from {folder} in the last hour	{count} Nachrichten sind in der letzten Stunde aus {folder} verschwunden
+	This account shows signs of compromise	Dieses Konto zeigt Anzeichen einer Kompromittierung
+	Something changed on this account	Auf diesem Konto hat sich etwas geändert
+	This is me	Das bin ich
+	Accept the rules and signals as they are now	Regeln und Signale so akzeptieren, wie sie jetzt sind
+	Disable the rule	Regel deaktivieren
+	Delete the rule	Regel löschen
+	Confirm by phone	Telefonisch bestätigen
+	Before paying a new bank account number, call the sender at a number you already know.	Bevor Sie auf eine neue Kontonummer zahlen, rufen Sie den Absender unter einer Ihnen bekannten Nummer an.
+	Mailbox watch	Postfach-Überwachung
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	Die Serverregeln des Kontos und einige andere Signale werden auf Anzeichen eines kompromittierten Postfachs überwacht — eine Regel, die Ihre Mail nach draußen weiterleitet und löscht, übers Web erstellt.
+	Rules watch: {state}	Regel-Überwachung: {state}
+	Audit now	Jetzt prüfen
+	Read the rules and the other signals again from the server	Die Regeln und die anderen Signale erneut vom Server lesen
+	Accept the rules and signals as they were last read	Regeln und Signale so akzeptieren, wie sie zuletzt gelesen wurden
+	complete	vollständig
+	partial — something couldn't be read	teilweise — etwas konnte nicht gelesen werden
+	unavailable	nicht verfügbar
+	not run yet	noch nicht ausgeführt
+	Delegates	Delegierte
+	Inbox permissions	Posteingangsberechtigungen
+	Hidden folders	Versteckte Ordner
+	Hidden rule items (experimental)	Versteckte Regelelemente (experimentell)
+	{signal}: {state}	{signal}: {state}
+	No finding	Kein Befund
+	{severity} — rule “{name}”	{severity} — Regel „{name}“
+	{severity} — {kind}	{severity} — {kind}
+	Journal	Protokoll
+	{at} — {severity} {what}	{at} — {severity} {what}
 	Clean Up moved 1 message to Deleted Items	Aufräumen hat 1 Nachricht nach „Gelöschte Elemente“ verschoben
 	Clean Up moved {n} messages to Deleted Items	Aufräumen hat {n} Nachrichten nach „Gelöschte Elemente“ verschoben
 	Downloading {total} messages…	{total} Nachrichten werden heruntergeladen…

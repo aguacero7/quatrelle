@@ -62,7 +62,7 @@ impl Session {
         self.fraud.docs.entry(account.to_string()).or_default()
     }
 
-    fn save_fraud(&mut self, account: &str) {
+    pub(crate) fn save_fraud(&mut self, account: &str) {
         let Some(store) = &self.store else { return };
         if let Some(doc) = self.fraud.docs.get(account)
             && let Err(e) = store.save_account_doc(account, FRAUD_DOC, doc)
@@ -232,6 +232,17 @@ impl Session {
             iban::audit_vanished(doc, now, folder, is_sent_items, &gone, &local)
         };
         self.fraud_found(account, findings);
+    }
+
+    /// The whole security watch for the interface, read-only: the rules and signals' snapshot
+    /// plus the journal and the fraud watch's findings.
+    pub fn security_snapshot(&self, account: &str) -> serde_json::Value {
+        let mut v = self.watch_snapshot(account);
+        if let Some(o) = v.as_object_mut() {
+            o.insert("journal".to_string(), self.watch_journal_snapshot(account));
+            o.insert("fraud".to_string(), self.fraud_snapshot(account));
+        }
+        v
     }
 
     /// The fraud watch's part of the security report (read-only; the UI's banner and audit page

@@ -365,7 +365,6 @@
 	Account information	Informazioni sull'account
 	Account settings	Impostazioni account
 	By {author} · MIT OR Apache-2.0	Di {author} · MIT OR Apache-2.0
-	Automatic replies	Risposte automatiche
 	Back	Indietro
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	Creato apertamente a partire dagli standard della posta: nessun codice, icona o risorsa di altre app di posta.
 	Change this account's name, servers and sign-in, or its signature.	Cambia il nome, i server e l'accesso di questo account, o la sua firma.
@@ -1755,7 +1754,48 @@ month	May	maggio
 	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Un messaggio da {who} contiene un nuovo numero di conto (che termina con {last4}) — confermi per telefono prima di pagare
 	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Questo messaggio contiene un numero di conto che non ha mai inviato (che termina con {last4}) — confermi per telefono prima di pagare
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} messaggi sono scomparsi da {folder} senza che lei li eliminasse — la casella potrebbe essere compromessa
+	Automatic replies	Risposte automatiche
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} messaggi sono scomparsi da {folder} nell'ultima ora — la casella potrebbe essere compromessa
+	automatic replies	le risposte automatiche
+	delegates	i delegati
+	the Inbox's permissions	i permessi della posta in arrivo
+	hidden folders	le cartelle nascoste
+	hidden rule items	gli elementi di regola nascosti
+	{severity} — {what} changed on this account	{severity} — {what} è cambiato in questo account
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — la regola «{name}» sembra di un intruso
+	{who} asks for a change of bank details (account ending {last4})	{who} chiede un cambio di coordinate bancarie (conto che termina con {last4})
+	{who} sent a new bank account number (ending {last4})	{who} ha inviato un nuovo numero di conto (che termina con {last4})
+	a bank account number you never sent (ending {last4})	un numero di conto che non ha mai inviato (che termina con {last4})
+	{count} message(s) vanished from {folder}	{count} messaggi sono scomparsi da {folder}
+	{count} messages vanished from {folder} in the last hour	{count} messaggi sono scomparsi da {folder} nell'ultima ora
+	This account shows signs of compromise	Questo account mostra segni di compromissione
+	Something changed on this account	Qualcosa è cambiato in questo account
+	This is me	Sono io
+	Accept the rules and signals as they are now	Accetta regole e segnali come sono ora
+	Disable the rule	Disattiva la regola
+	Delete the rule	Elimina la regola
+	Confirm by phone	Conferma per telefono
+	Before paying a new bank account number, call the sender at a number you already know.	Prima di pagare su un nuovo conto, chiami il mittente a un numero che già conosce.
+	Mailbox watch	Monitoraggio della casella
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	Le regole del server dell'account e alcuni altri segnali sono controllati per segni di una casella compromessa — una regola che inoltra la posta fuori e la elimina, creata via web.
+	Rules watch: {state}	Monitoraggio regole: {state}
+	Audit now	Controlla ora
+	Read the rules and the other signals again from the server	Rileggi le regole e gli altri segnali dal server
+	Accept the rules and signals as they were last read	Accetta regole e segnali come sono stati letti l'ultima volta
+	complete	completo
+	partial — something couldn't be read	parziale — qualcosa non è stato letto
+	unavailable	non disponibile
+	not run yet	non ancora eseguito
+	Delegates	Delegati
+	Inbox permissions	Autorizzazioni della posta in arrivo
+	Hidden folders	Cartelle nascoste
+	Hidden rule items (experimental)	Elementi di regola nascosti (sperimentale)
+	{signal}: {state}	{signal}: {state}
+	No finding	Nessun rilievo
+	{severity} — rule “{name}”	{severity} — regola «{name}»
+	{severity} — {kind}	{severity} — {kind}
+	Journal	Registro
+	{at} — {severity} {what}	{at} — {severity} {what}
 	Clean Up moved 1 message to Deleted Items	Pulizia ha spostato 1 messaggio in Posta eliminata
 	Clean Up moved {n} messages to Deleted Items	Pulizia ha spostato {n} messaggi in Posta eliminata
 	Downloading {total} messages…	Download di {total} messaggi in corso…

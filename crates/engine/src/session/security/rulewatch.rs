@@ -318,6 +318,9 @@ impl Session {
             }
             (n, doc.signal_findings.len())
         };
+        // The fraud watch's findings are acknowledged too (the journal keeps them).
+        self.fraud_doc(account).findings.clear();
+        self.save_fraud(account);
         self.save_watch(account);
         Ok(serde_json::json!({ "account": account, "accepted": last.len(), "findings": n_findings, "signalFindings": n_signals }))
     }
@@ -360,6 +363,44 @@ impl Session {
             "signalFindings": doc.signal_findings,
             "experimentalAssociatedRules": doc.experimental_associated_rules,
         }))
+    }
+
+    /// The watch's state for the interface, read-only: nothing is queued, nothing is written.
+    pub fn watch_snapshot(&self, account: &str) -> serde_json::Value {
+        match self.watch.docs.get(account) {
+            Some(doc) => serde_json::json!({
+                "account": account,
+                "state": doc.state,
+                "lastError": doc.last_error,
+                "lastAudit": doc.last_audit,
+                "rules": doc.last_rules.len(),
+                "findings": doc.findings,
+                "signalStates": doc.signal_states,
+                "signalFindings": doc.signal_findings,
+                "trustedDomains": doc.trusted_domains,
+                "experimentalAssociatedRules": doc.experimental_associated_rules,
+            }),
+            None => serde_json::json!({
+                "account": account,
+                "state": rw::WatchState::NeverRun,
+                "lastError": serde_json::Value::Null,
+                "lastAudit": serde_json::Value::Null,
+                "rules": 0,
+                "findings": [],
+                "signalStates": rw::signals::SignalStates::default(),
+                "signalFindings": [],
+                "trustedDomains": [],
+                "experimentalAssociatedRules": false,
+            }),
+        }
+    }
+
+    /// The account's journal for the interface, read-only.
+    pub fn watch_journal_snapshot(&self, account: &str) -> serde_json::Value {
+        match self.watch.journals.get(account) {
+            Some(journal) => serde_json::json!({ "account": account, "entries": journal.entries }),
+            None => serde_json::json!({ "account": account, "entries": [] }),
+        }
     }
 
     /// `security.rules.journal`: the account's audit journal.

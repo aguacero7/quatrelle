@@ -7,6 +7,8 @@ use super::*;
 
 mod scam;
 mod sender_check;
+mod watch;
 
 pub(crate) use scam::{scam_banner, scam_headline};
 pub(crate) use sender_check::{external_tag, sender_warning};
+pub(crate) use watch::watch_banner;

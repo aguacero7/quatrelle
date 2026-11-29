@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! The mailbox-watch banner at the top of the reading pane: when the account's server rules,
+//! the other signals, or the fraud watch have an unaccepted finding, it says so here, with the
+//! buttons that answer it — « This is me » accepts the rules as they are, « Disable »/« Delete »
+//! act on one rule, « Confirm by phone » opens the advice for a bank-details change. Keyboard:
+//! every button is a normal button.
+
+use super::*;
+
+/// How many findings the banner lists before pointing at the audit page.
+const MAX_SHOWN: usize = 3;
+
+/// One line for a finding of the rules or the signals.
+fn finding_line(t: &Tokens, f: &serde_json::Value) -> String {
+    let severity = f["severity"].as_str().unwrap_or("");
+    if let Some(signal) = f["signal"].as_str() {
+        let what = match signal {
+            "oof" => tl!("automatic replies"),
+            "delegates" => tl!("delegates"),
+            "permissions" => tl!("the Inbox's permissions"),
+            "folders" => tl!("hidden folders"),
+            "associatedRules" => tl!("hidden rule items"),
+            other => other,
+        };
+        tf!("{severity} — {what} changed on this account", severity = severity, what = what)
+    } else {
+        let name = f["ruleName"].as_str().unwrap_or("");
+        let _ = t;
+        tf!("{severity} — the rule “{name}” looks like an intruder's", severity = severity, name = name)
+    }
+}
+
+/// One line for a fraud finding.
+fn fraud_line(f: &serde_json::Value) -> String {
+    match f["kind"].as_str().unwrap_or("") {
+        "newBankDetails" => {
+            let who = f["who"].as_str().unwrap_or("");
+            let last4 = f["last4"].as_str().unwrap_or("");
+            if f["asked"].as_bool() == Some(true) {
+                tf!("{who} asks for a change of bank details (account ending {last4})", who = who, last4 = last4)
+            } else {
+                tf!("{who} sent a new bank account number (ending {last4})", who = who, last4 = last4)
+            }
+        }
+        "unknownOutgoing" => tf!("a bank account number you never sent (ending {last4})", last4 = f["last4"].as_str().unwrap_or("")),
+        "vanished" => {
+            tf!("{count} message(s) vanished from {folder}", count = f["count"].as_u64().unwrap_or(0), folder = f["folder"].as_str().unwrap_or(""))
+        }
+        "vanishedBurst" => tf!(
+            "{count} messages vanished from {folder} in the last hour",
+            count = f["count"].as_u64().unwrap_or(0),
+            folder = f["folder"].as_str().unwrap_or("")
+        ),
+        _ => f["kind"].as_str().unwrap_or("").to_string(),
+    }
+}
+
+/// The banner, when the account has an unaccepted finding. `account`: the one the pane shows.
+pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, acts: &mut Vec<Action>) {
+    let snap = s.security_snapshot(account);
+    let mut findings: Vec<&serde_json::Value> = snap["findings"].as_array().into_iter().flatten().collect();
+    findings.extend(snap["signalFindings"].as_array().into_iter().flatten());
+    let fraud: Vec<&serde_json::Value> = snap["fraud"]["findings"].as_array().into_iter().flatten().collect();
+    let critical = findings.iter().chain(fraud.iter()).any(|f| f["severity"].as_str() == Some("critical"));
+    if findings.is_empty() && fraud.is_empty() {
+        return;
+    }
+    let color = if critical { t.danger } else { t.warn };
+    egui::Frame::new().fill(color.gamma_multiply(0.12)).corner_radius(6).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+            icons::paint(ui.painter(), r, Icon::Warning, color);
+            ui.vertical(|ui| {
+                ui.label(
+                    RichText::new(if critical { tl!("This account shows signs of compromise") } else { tl!("Something changed on this account") })
+                        .color(t.text),
+                );
+                for f in findings.iter().take(MAX_SHOWN) {
+                    ui.add(egui::Label::new(RichText::new(finding_line(t, f)).color(t.text).small()));
+                }
+                for f in fraud.iter().take(MAX_SHOWN) {
+                    ui.add(egui::Label::new(RichText::new(fraud_line(f)).color(t.text).small()));
+                }
+                ui.horizontal(|ui| {
+                    if ui.button(tl!("This is me")).on_hover_text(tl!("Accept the rules and signals as they are now")).clicked() {
+                        acts.push(Action::Run("security.rules.accept", json!({"account": account})));
+                    }
+                    for f in findings.iter().filter(|f| f["signal"].is_null()).take(2) {
+                        let id = f["ruleId"].as_str().unwrap_or("").to_string();
+                        if !id.is_empty() {
+                            if ui.button(tl!("Disable the rule")).clicked() {
+                                acts.push(Action::Run("rules.server.enabled", json!({"account": account, "id": id, "enabled": false})));
+                            }
+                            if ui.button(tl!("Delete the rule")).clicked() {
+                                acts.push(Action::Run("rules.server.delete", json!({"account": account, "id": id})));
+                            }
+                        }
+                    }
+                    let advice_id = egui::Id::unique(("watch-phone-advice", account));
+                    let mut open = ui.data_mut(|d| d.get_temp::<bool>(advice_id).unwrap_or(false));
+                    if ui.button(tl!("Confirm by phone")).clicked() {
+                        open = !open;
+                        ui.data_mut(|d| d.insert_temp(advice_id, open));
+                    }
+                    if open {
+                        ui.label(
+                            RichText::new(tl!("Before paying a new bank account number, call the sender at a number you already know."))
+                                .color(t.dim)
+                                .small(),
+                        );
+                    }
+                });
+            });
+        });
+    });
+    ui.add_space(8.0);
+}

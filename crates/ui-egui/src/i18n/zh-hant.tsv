@@ -365,7 +365,6 @@
 	Account information	帳戶資訊
 	Account settings	帳戶設定
 	By {author} · MIT OR Apache-2.0	作者：{author} · MIT OR Apache-2.0
-	Automatic replies	自動回覆
 	Back	返回
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	依據電子郵件標準公開打造: 不含其他郵件應用程式的程式碼、圖示或素材。
 	Change this account's name, servers and sign-in, or its signature.	變更這個帳戶的名稱、伺服器和登入方式，或簽名。
@@ -1755,7 +1754,48 @@ month	May	5月
 	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	來自 {who} 的訊息中有新的銀行帳號（末尾 {last4}）—付款前請電話確認
 	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	此訊息包含您從未傳送過的銀行帳號（末尾 {last4}）—付款前請電話確認
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} 封訊息在您未刪除的情況下從 {folder} 消失 — 信箱可能已被入侵
+	Automatic replies	自動回覆
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	過去一小時內 {count} 封訊息從 {folder} 消失 — 信箱可能已被入侵
+	automatic replies	自動回覆
+	delegates	代理人
+	the Inbox's permissions	收件匣權限
+	hidden folders	隱藏的資料夾
+	hidden rule items	隱藏的規則項目
+	{severity} — {what} changed on this account	{severity} — 此帳戶上的 {what} 已變更
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — 規則「{name}」看起來像入侵者所為
+	{who} asks for a change of bank details (account ending {last4})	{who} 要求變更銀行資料（帳戶末尾 {last4}）
+	{who} sent a new bank account number (ending {last4})	{who} 傳來了新的銀行帳號（末尾 {last4}）
+	a bank account number you never sent (ending {last4})	一個您從未傳送過的銀行帳號（末尾 {last4}）
+	{count} message(s) vanished from {folder}	{count} 封訊息從 {folder} 消失
+	{count} messages vanished from {folder} in the last hour	過去一小時內 {count} 封訊息從 {folder} 消失
+	This account shows signs of compromise	此帳戶顯示出被入侵的跡象
+	Something changed on this account	此帳戶發生了某些變化
+	This is me	是我本人
+	Accept the rules and signals as they are now	按目前狀態接受規則和訊號
+	Disable the rule	停用規則
+	Delete the rule	刪除規則
+	Confirm by phone	電話確認
+	Before paying a new bank account number, call the sender at a number you already know.	向新的銀行帳號付款前，請用您已知的號碼致電寄件者。
+	Mailbox watch	信箱監控
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	系統會監控帳戶的伺服器規則及其他訊號，以發現信箱被入侵的跡象——比如透過網頁建立的、將您的郵件轉寄到外部並刪除的規則。
+	Rules watch: {state}	規則監控: {state}
+	Audit now	立即稽核
+	Read the rules and the other signals again from the server	從伺服器重新讀取規則和其他訊號
+	Accept the rules and signals as they were last read	按上次讀取的狀態接受規則和訊號
+	complete	完整
+	partial — something couldn't be read	部分 — 某些內容無法讀取
+	unavailable	無法使用
+	not run yet	尚未執行
+	Delegates	代理人
+	Inbox permissions	收件匣權限
+	Hidden folders	隱藏的資料夾
+	Hidden rule items (experimental)	隱藏的規則項目（實驗性）
+	{signal}: {state}	{signal}: {state}
+	No finding	未發現異常
+	{severity} — rule “{name}”	{severity} — 規則「{name}」
+	{severity} — {kind}	{severity} — {kind}
+	Journal	日誌
+	{at} — {severity} {what}	{at} — {severity} {what}
 	Clean Up moved 1 message to Deleted Items	清理已將 1 封郵件移至刪除的郵件
 	Clean Up moved {n} messages to Deleted Items	清理已將 {n} 封郵件移至刪除的郵件
 	Downloading {total} messages…	正在下載 {total} 封郵件…
