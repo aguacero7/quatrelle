@@ -2,10 +2,12 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The ribbon's groups (New, Delete, Respond…), as Outlook's: their large buttons, and how they
-//! fit the window — the last ones drawn compact, their buttons small and stacked
-//! ([`GroupFit`]).
+//! fit the window — the last ones drawn compact, their buttons small and stacked, then, when even
+//! that is too wide, folded into one button each (`folded.rs`) ([`GroupFit`]).
 
 use super::*;
+
+mod folded;
 
 /// How tall the ribbon's buttons are (a group's name goes under them).
 pub const RIBBON_BUTTON_H: f32 = 68.0;
@@ -23,37 +25,65 @@ pub(super) const GROUP_SEP: f32 = 11.0;
 
 /// How the ribbon's groups fit the window: from `compact_from` on, each group is drawn compact
 /// — its buttons small, stacked three to a column — as Outlook's ribbon shrinks its groups
-/// from the right when the window is too narrow for the large ones. Measured in one frame
-/// (every item's width drawn either way) for the next: [`GroupFit::fit`].
+/// from the right when the window is too narrow for the large ones; from `folded_from` on, each
+/// group that can ([`Groups::fold`]) is one button, its items in the menu it opens. Measured in
+/// one frame (every item's width drawn either way) for the next: [`GroupFit::fit`].
 #[derive(Clone, Debug, Default)]
 pub struct GroupFit {
     pub active: bool,
     /// Groups from this index on are compact (the first never is: New mail stays large).
     pub compact_from: usize,
+    /// Groups from this index on are folded, those that can (never the first).
+    pub folded_from: usize,
     /// Each compact group's column widths, from the frame before (by group index).
     pub columns: Vec<Vec<f32>>,
-    /// Measured this frame, per group: its width drawn large, drawn compact, and its columns
-    /// when compact.
-    pub groups: Vec<(f32, f32, Vec<f32>)>,
+    /// Measured this frame, per group.
+    pub groups: Vec<GroupMeasure>,
     /// Where the first group starts, and how far right the last one reached.
     pub origin: f32,
     pub right: f32,
     /// The group being drawn: its index, and its items so far (width drawn large, drawn
     /// compact; `true` for a menu arrow, which joins the item before it when compact).
-    group: usize,
+    pub(super) group: usize,
     items: Vec<(f32, f32, bool)>,
     /// What the group's stacks of small buttons take ([`small_stack`]): the same drawn large or
     /// compact, as they stay where they are.
     pub(super) fixed: f32,
+    /// When it's drawn compact: its column widths, until its first large button takes its rect
+    /// (`compact` then).
+    pub(super) pending: Option<Vec<f32>>,
     /// When it's drawn compact: its rect and column widths.
     compact: Option<(egui::Rect, Vec<f32>)>,
+    /// When the group can fold: its width folded, and whether it's drawn so.
+    pub(super) fold: Option<(f32, bool)>,
+}
+
+/// A group's width drawn large, drawn compact and folded (as compact when it can't fold), and
+/// its columns when compact.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct GroupMeasure {
+    pub large: f32,
+    pub compact: f32,
+    pub folded: f32,
+    pub columns: Vec<f32>,
 }
 
 impl GroupFit {
-    /// The fit a ribbon is drawn with: the groups compact from `compact_from` on, with the
-    /// columns measured the frame before.
-    pub fn start(compact_from: usize, columns: Vec<Vec<f32>>) -> GroupFit {
-        GroupFit { active: true, compact_from, columns, ..Default::default() }
+    /// The fit a ribbon is drawn with: the groups compact from `compact_from` on and folded from
+    /// `folded_from` on, with the columns measured the frame before.
+    pub fn start(compact_from: usize, folded_from: usize, columns: Vec<Vec<f32>>) -> GroupFit {
+        GroupFit { active: true, compact_from, folded_from, columns, ..Default::default() }
+    }
+
+    /// How the ribbon measured this frame fits `room_right` in the next.
+    pub fn next(&self, room_right: f32) -> RibbonGroups {
+        let (compact_from, folded_from) = self.fit(room_right);
+        RibbonGroups {
+            compact_from,
+            folded_from,
+            columns: self.groups.iter().map(|g| g.columns.clone()).collect(),
+            overflow: self.right - room_right,
+        }
     }
 
     /// The items as stacked: the compact width of each column, menu arrows joined to their item.
@@ -69,30 +99,40 @@ impl GroupFit {
         stacked.chunks(ROWS).map(|c| c.iter().copied().fold(0.0, f32::max)).collect()
     }
 
-    /// A group's width drawn large and drawn compact (its name under it can widen either; its
-    /// stacks of small buttons, `fixed`, take the same either way).
-    fn widths(items: &[(f32, f32, bool)], fixed: f32, name_w: f32) -> (f32, f32, Vec<f32>) {
+    /// A group's width drawn large, drawn compact and folded (its name under it can widen any;
+    /// its stacks of small buttons, `fixed`, take the same large or compact; `folded`, its
+    /// button's width when it can fold).
+    fn widths(items: &[(f32, f32, bool)], fixed: f32, name_w: f32, folded: Option<f32>) -> GroupMeasure {
         let spacing = 2.0;
         let large: f32 = items.iter().map(|i| i.0 + spacing).sum::<f32>() + fixed;
         let columns = Self::columns_of(items);
-        let compact = columns.iter().sum::<f32>() + COLUMN_GAP * columns.len().saturating_sub(1) as f32 + spacing + fixed;
-        (large.max(name_w + 8.0), compact.max(name_w + 8.0), columns)
+        let compact = (columns.iter().sum::<f32>() + COLUMN_GAP * columns.len().saturating_sub(1) as f32 + spacing + fixed).max(name_w + 8.0);
+        let folded = folded.map_or(compact, |w| (w + spacing).max(name_w + 8.0).min(compact));
+        GroupMeasure { large: large.max(name_w + 8.0), compact, folded, columns }
     }
 
-    /// The first group to draw compact so that the ribbon fits `room_right`: from the end, as
-    /// few as it takes; all of them when even that is too wide (the row then scrolls).
-    pub fn fit(&self, room_right: f32) -> usize {
+    /// The first group to draw compact and the first to fold so that the ribbon fits
+    /// `room_right`: from the end, as few as it takes — compact first, then, all compact and
+    /// still too wide, folded; all of them when even that is too wide (the row then scrolls).
+    pub fn fit(&self, room_right: f32) -> (usize, usize) {
         let n = self.groups.len();
         let room = room_right - self.origin - 4.0;
-        let mut width: f32 = self.groups.iter().map(|g| g.0).sum::<f32>() + GROUP_SEP * n.saturating_sub(1) as f32;
+        let mut width: f32 = self.groups.iter().map(|g| g.large).sum::<f32>() + GROUP_SEP * n.saturating_sub(1) as f32;
         let mut from = n;
         while width > room && from > 1 {
             from -= 1;
             if let Some(g) = self.groups.get(from) {
-                width -= g.0 - g.1;
+                width -= g.large - g.compact;
             }
         }
-        from
+        let mut folded = n;
+        while width > room && folded > 1 {
+            folded -= 1;
+            if let Some(g) = self.groups.get(folded) {
+                width -= g.compact - g.folded;
+            }
+        }
+        (from, folded)
     }
 }
 
@@ -102,8 +142,17 @@ pub fn group_fit_id() -> egui::Id {
 
 /// A ribbon item's measure as it's drawn (`large`: a large button's width; `compact`: a small
 /// one's; `arrow`: a menu arrow, drawn beside the item before it when compact). Its rect when
-/// the group is drawn compact.
-pub(super) fn group_item(ui: &Ui, large: f32, compact: f32, arrow: bool) -> Option<egui::Rect> {
+/// the group is drawn compact: the group's own rect is taken where its first large button comes.
+pub(super) fn group_item(ui: &mut Ui, large: f32, compact: f32, arrow: bool) -> Option<egui::Rect> {
+    let pending = ui.ctx().data_mut(|d| {
+        let f = d.get_temp_mut_or_default::<GroupFit>(group_fit_id());
+        if f.active { f.pending.take() } else { None }
+    });
+    if let Some(cols) = pending {
+        let w = cols.iter().sum::<f32>() + COLUMN_GAP * cols.len().saturating_sub(1) as f32;
+        let (rect, _) = ui.allocate_exact_size(vec2(w, RIBBON_BUTTON_H), Sense::hover());
+        ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<GroupFit>(group_fit_id()).compact = Some((rect, cols)));
+    }
     ui.ctx().data_mut(|d| {
         let f = d.get_temp_mut_or_default::<GroupFit>(group_fit_id());
         if !f.active {
@@ -269,22 +318,19 @@ impl Groups {
     }
 
     /// Begin a group: compact when the fit says so and its columns are known from the frame
-    /// before (its whole rect taken now, its buttons placed in it as they come); large
-    /// otherwise.
+    /// before (its whole rect taken at its first large button, its buttons placed in it as they
+    /// come; a group folded takes none); large otherwise.
     fn begin(&mut self, ui: &mut Ui) {
-        let columns = ui.ctx().data_mut(|d| {
+        ui.ctx().data_mut(|d| {
             let f = d.get_temp_mut_or_default::<GroupFit>(group_fit_id());
             f.group = self.index;
             f.items.clear();
             f.fixed = 0.0;
             f.compact = None;
-            (f.active && self.index >= f.compact_from.max(1)).then(|| f.columns.get(self.index).cloned()).flatten().filter(|c| !c.is_empty())
+            f.fold = None;
+            f.pending =
+                (f.active && self.index >= f.compact_from.max(1)).then(|| f.columns.get(self.index).cloned()).flatten().filter(|c| !c.is_empty());
         });
-        if let Some(cols) = columns {
-            let w = cols.iter().sum::<f32>() + COLUMN_GAP * cols.len().saturating_sub(1) as f32;
-            let (rect, _) = ui.allocate_exact_size(vec2(w, RIBBON_BUTTON_H), Sense::hover());
-            ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<GroupFit>(group_fit_id()).compact = Some((rect, cols)));
-        }
     }
 
     fn name(&mut self, ui: &mut Ui, t: &Tokens, name: &str) {
@@ -296,16 +342,20 @@ impl Groups {
             ui.add_space(galley.size().x + 8.0 - span);
         }
         let right = ui.cursor().min.x;
-        let at = egui::pos2((self.start + right - galley.size().x) / 2.0, self.top + RIBBON_BUTTON_H + 2.0);
-        ui.painter().galley_with_override_text_color(at, galley, t.dim);
+        // A group folded is named on its button.
+        let folded = ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<GroupFit>(group_fit_id()).fold.is_some_and(|(_, on)| on));
+        if !folded {
+            let at = egui::pos2((self.start + right - galley.size().x) / 2.0, self.top + RIBBON_BUTTON_H + 2.0);
+            ui.painter().galley_with_override_text_color(at, galley, t.dim);
+        }
         // Keep the row tall enough for the names.
         ui.allocate_exact_size(vec2(0.0, RIBBON_BUTTON_H + GROUP_NAME_H), Sense::hover());
         // The group's measure, for the fit.
         ui.ctx().data_mut(|d| {
             let f = d.get_temp_mut_or_default::<GroupFit>(group_fit_id());
             if f.active {
-                let (large, compact, columns) = GroupFit::widths(&f.items, f.fixed, name_w);
-                f.groups.push((large, compact, columns));
+                let measure = GroupFit::widths(&f.items, f.fixed, name_w, f.fold.map(|(w, _)| w));
+                f.groups.push(measure);
                 f.right = f.right.max(right);
             }
         });
@@ -329,6 +379,8 @@ pub fn stack(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
 pub struct RibbonGroups {
     /// Groups from this one on are drawn compact (`usize::MAX`: not known yet, all large).
     pub compact_from: usize,
+    /// Groups from this one on are folded, those that can (`usize::MAX`: none).
+    pub folded_from: usize,
     /// Each group's column widths when compact.
     pub columns: Vec<Vec<f32>>,
     /// How far past the window's right edge the last group reached in that frame (at most
@@ -339,7 +391,7 @@ pub struct RibbonGroups {
 impl Default for RibbonGroups {
     /// Not measured yet: every group large.
     fn default() -> Self {
-        RibbonGroups { compact_from: usize::MAX, columns: Vec::new(), overflow: 0.0 }
+        RibbonGroups { compact_from: usize::MAX, folded_from: usize::MAX, columns: Vec::new(), overflow: 0.0 }
     }
 }
 
@@ -347,5 +399,11 @@ impl RibbonGroups {
     /// The fit of a tab drawn this frame, as the tests look at it.
     pub fn of(ui: &crate::UiState, module: quatrelle_engine::Module, tab: crate::RibbonTab) -> Option<&RibbonGroups> {
         ui.ribbon_groups.get(&format!("{module:?}/{tab:?}"))
+    }
+
+    /// Whether `next` draws the ribbon's `n` groups as this did (a frame to draw it so again
+    /// otherwise).
+    pub fn draws_as(&self, next: &RibbonGroups, n: usize) -> bool {
+        self.compact_from.min(n) == next.compact_from.min(n) && self.folded_from.min(n) == next.folded_from.min(n) && self.columns == next.columns
     }
 }

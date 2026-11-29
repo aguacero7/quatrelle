@@ -2,8 +2,9 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Mail's Home tab: new mail, deleting (Ignore and Clean up stacked beside Delete), moving (and
-//! the rules), answering (and a meeting about the message), Quick Steps, tags (and Exchange's
-//! policies), and finding (a contact, the address book, a filter, a translation).
+//! the rules), answering (Meeting and More stacked beside Forward), Quick Steps, tags (and
+//! Exchange's policies), and finding (a contact, the address book, a filter, a translation). Too
+//! narrow a window draws the last groups compact, then folds them, from the right, as Outlook's.
 
 use super::*;
 
@@ -31,14 +32,55 @@ pub(crate) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
         }
     });
     groups.end(ui, &t, "New");
-    delete_group(s, &t, ui, acts);
+    groups.fold(ui, &t, "Delete", Icon::Delete, |ui| delete_group(s, &t, ui, acts));
     groups.end(ui, &t, "Delete");
-    if widgets::big_button(ui, Icon::Move, "Move to", &t, enabled("mail.move")).on_hover_text(tl!("Move to a folder (Ctrl+Shift+V)")).clicked() {
+    groups.fold(ui, &t, "Move", Icon::Move, |ui| move_group(s, &t, ui, acts));
+    groups.end(ui, &t, "Move");
+    groups.fold(ui, &t, "Respond", Icon::Reply, |ui| respond_group(s, &t, ui, acts));
+    groups.end(ui, &t, "Respond");
+    // Quick Steps: each done to the selection in one click (Ctrl+Shift+1…9).
+    groups.fold(ui, &t, "Quick steps", Icon::Steps, |ui| {
+        let r = widgets::big_button(ui, Icon::Steps, "Quick steps", &t, true);
+        egui::Popup::menu(&r).show(|ui| quick_steps_menu(ui, s, acts));
+    });
+    groups.end(ui, &t, "Quick steps");
+    groups.fold(ui, &t, "Tags", Icon::Tag, |ui| tags_group(s, &t, ui, acts));
+    groups.end(ui, &t, "Tags");
+    // Find: a contact, the address book, a filter on the list, stacked as Outlook's; a
+    // translation.
+    groups.fold(ui, &t, "Find", Icon::Search, |ui| {
+        widgets::small_stack(ui, |ui| {
+            shared::find_people(s, st, ui, acts);
+            // Show only some mail, as Outlook's Filter Email.
+            let r = widgets::small_button(ui, Icon::Funnel, "Filter", &t, true);
+            egui::Popup::menu(&r).show(|ui| {
+                for f in quatrelle_engine::ListFilter::EVERY {
+                    if ui.selectable_label(s.filter == f, tl!(f.label())).clicked() {
+                        acts.push(Action::Run("list.filter", json!({"value": f.code()})));
+                        ui.close();
+                    }
+                }
+            });
+        });
+        // Traduction, as Outlook's Find group has it: greyed out without a
+        // language model in Options (the command's own `when`).
+        if widgets::big_button(ui, Icon::Language, "Translate", &t, enabled("assistant.translate"))
+            .on_hover_text(tl!("Ask the language model set in Options to translate this message"))
+            .clicked()
+        {
+            acts.push(Action::Run("assistant.translate", json!({})));
+        }
+    });
+    groups.last(ui, &t, "Find");
+}
+
+/// Move: Move to, and Rules (one made from the sender of the message selected, or all of them,
+/// as a message's own window offers them).
+fn move_group(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    if widgets::big_button(ui, Icon::Move, "Move to", t, can_run(s, "mail.move")).on_hover_text(tl!("Move to a folder (Ctrl+Shift+V)")).clicked() {
         acts.push(Action::Dialog(Dialog::move_to()));
     }
-    // Rules: one made from the sender of the message selected, or all of them, as a message's
-    // own window offers them.
-    let r = widgets::big_button(ui, Icon::MailRules, "Rules", &t, true);
+    let r = widgets::big_button(ui, Icon::MailRules, "Rules", t, true);
     egui::Popup::menu(&r).show(|ui| {
         if let Some(m) = s.first_selected()
             && ui.button((widgets::menu_icon(Some(Icon::MailRules)), tl!("Create rule…"))).clicked()
@@ -55,67 +97,40 @@ pub(crate) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
             ui.close();
         }
     });
-    groups.end(ui, &t, "Move");
+}
+
+/// Respond: Reply, Reply all and Forward, large, and beside them, small and stacked as Outlook's,
+/// Meeting — Reply with meeting, as a message's own window has it, for the one message
+/// selected: its sender and those it went to invited, nothing sent until the meeting is — and
+/// More (Forward as attachment).
+fn respond_group(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let enabled = |id: &str| can_run(s, id);
     for (id, icon, label, tip) in [
         ("mail.reply", Icon::Reply, "Reply", "Reply (Ctrl+R)"),
         ("mail.replyAll", Icon::ReplyAll, "Reply all", "Reply all (Ctrl+Shift+R)"),
         ("mail.forward", Icon::Forward, "Forward", "Forward (Ctrl+F)"),
     ] {
-        if widgets::big_button(ui, icon, label, &t, enabled(id)).on_hover_text(tl!(tip)).clicked() {
+        if widgets::big_button(ui, icon, label, t, enabled(id)).on_hover_text(tl!(tip)).clicked() {
             acts.push(Action::Run(id, json!({})));
         }
     }
-    // More ways to respond, beside Forward (its arrow joins Forward when the group is drawn
-    // compact, where a fourth button took a column the window hadn't): Reply with Meeting, as a
-    // message's own window has it, for the one message selected — its sender and those it went
-    // to invited, nothing sent until the meeting is — and Forward as attachment.
     let one = s.first_selected().filter(|_| s.selection.len() == 1).map(|m| m.key.clone());
-    let r = widgets::big_more(ui, "More ways to respond", &t);
-    egui::Popup::menu(&r).show(|ui| {
-        let item = egui::Button::new((widgets::menu_icon(Some(Icon::Calendar)), tl!("Reply with meeting")));
-        if ui.add_enabled(one.is_some() && !s.accounts.is_empty(), item).clicked() {
-            if let Some(d) = one.as_ref().and_then(|k| shared::meeting_about(s, k)) {
-                acts.push(Action::Dialog(d));
-            }
-            ui.close();
-        }
-        let item = egui::Button::new((widgets::menu_icon(Some(Icon::Forward)), tl!("Forward as attachment")));
-        if ui.add_enabled(enabled("mail.forwardAsAttachment"), item).clicked() {
-            acts.push(Action::Run("mail.forwardAsAttachment", json!({})));
-            ui.close();
-        }
-    });
-    groups.end(ui, &t, "Respond");
-    // Quick Steps: each done to the selection in one click (Ctrl+Shift+1…9).
-    let r = widgets::big_button(ui, Icon::Steps, "Quick steps", &t, true);
-    egui::Popup::menu(&r).show(|ui| quick_steps_menu(ui, s, acts));
-    groups.end(ui, &t, "Quick steps");
-    tags_group(s, &t, ui, acts);
-    groups.end(ui, &t, "Tags");
-    // Find: a contact, the address book, a filter on the list, stacked as Outlook's; a
-    // translation.
     widgets::small_stack(ui, |ui| {
-        shared::find_people(s, st, ui, acts);
-        // Show only some mail, as Outlook's Filter Email.
-        let r = widgets::small_button(ui, Icon::Funnel, "Filter", &t, true);
+        let r = widgets::small_button(ui, Icon::Calendar, "Meeting", t, one.is_some() && !s.accounts.is_empty());
+        if r.on_hover_text(tl!("Reply with meeting")).clicked()
+            && let Some(d) = one.as_ref().and_then(|k| shared::meeting_about(s, k))
+        {
+            acts.push(Action::Dialog(d));
+        }
+        let r = widgets::small_button(ui, Icon::ChevronDown, "More", t, true).on_hover_text(tl!("More ways to respond"));
         egui::Popup::menu(&r).show(|ui| {
-            for f in quatrelle_engine::ListFilter::EVERY {
-                if ui.selectable_label(s.filter == f, tl!(f.label())).clicked() {
-                    acts.push(Action::Run("list.filter", json!({"value": f.code()})));
-                    ui.close();
-                }
+            let item = egui::Button::new((widgets::menu_icon(Some(Icon::Forward)), tl!("Forward as attachment")));
+            if ui.add_enabled(enabled("mail.forwardAsAttachment"), item).clicked() {
+                acts.push(Action::Run("mail.forwardAsAttachment", json!({})));
+                ui.close();
             }
         });
     });
-    // Traduction, as Outlook's Find group has it: greyed out without a
-    // language model in Options (the command's own `when`).
-    if widgets::big_button(ui, Icon::Language, "Translate", &t, enabled("assistant.translate"))
-        .on_hover_text(tl!("Ask the language model set in Options to translate this message"))
-        .clicked()
-    {
-        acts.push(Action::Run("assistant.translate", json!({})));
-    }
-    groups.last(ui, &t, "Find");
 }
 
 /// Delete: Delete and its menu, Ignore and Clean up stacked beside it, Archive, Junk and its menu.

@@ -28,7 +28,7 @@ pub(super) fn message_ribbon(ui: &mut Ui, s: &Session, st: &mut UiState, w: &qua
     let fit = st.ribbon_groups.get(&fit_key).cloned().unwrap_or_default();
     let gid = widgets::group_fit_id();
     let room_right = ui.max_rect().right();
-    ui.ctx().data_mut(|d| d.insert_temp(gid, widgets::GroupFit::start(fit.compact_from, fit.columns)));
+    ui.ctx().data_mut(|d| d.insert_temp(gid, widgets::GroupFit::start(fit.compact_from, fit.folded_from, fit.columns)));
     crate::widgets::floating_scroll_bars(ui);
     egui::ScrollArea::horizontal().id_salt(("message-ribbon", w.key.to_id())).show(ui, |ui| {
         ui.with_layout(Layout::left_to_right(Align::Min), |ui| {
@@ -37,12 +37,8 @@ pub(super) fn message_ribbon(ui: &mut Ui, s: &Session, st: &mut UiState, w: &qua
         });
     });
     let gfit = ui.ctx().data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<widgets::GroupFit>(gid)));
-    let next = RibbonGroups {
-        compact_from: gfit.fit(room_right),
-        columns: gfit.groups.iter().map(|g| g.2.clone()).collect(),
-        overflow: gfit.right - room_right,
-    };
-    if st.ribbon_groups.get(&fit_key).is_none_or(|g| g.compact_from != next.compact_from || g.columns != next.columns) {
+    let next = gfit.next(room_right);
+    if st.ribbon_groups.get(&fit_key).is_none_or(|g| !g.draws_as(&next, gfit.groups.len())) {
         ui.ctx().request_repaint();
     }
     st.ribbon_groups.insert(fit_key, next);

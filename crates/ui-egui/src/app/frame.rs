@@ -435,7 +435,7 @@ impl MailApp {
                     let groups = self.ui.ribbon_groups.get(&key).cloned().unwrap_or_default();
                     let gid = widgets::group_fit_id();
                     let room_right = ui.max_rect().right();
-                    ui.ctx().data_mut(|d| d.insert_temp(gid, widgets::GroupFit::start(groups.compact_from, groups.columns)));
+                    ui.ctx().data_mut(|d| d.insert_temp(gid, widgets::GroupFit::start(groups.compact_from, groups.folded_from, groups.columns)));
                     self.ribbon(ui, &mut acts);
                     let fit = ui.ctx().data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<widgets::RibbonFit>(id)));
                     let gfit = ui.ctx().data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<widgets::GroupFit>(gid)));
@@ -445,14 +445,8 @@ impl MailApp {
                         self.ui.ribbon_icons_from = from;
                         ui.ctx().request_repaint();
                     }
-                    let next = RibbonGroups {
-                        compact_from: gfit.fit(room_right),
-                        columns: gfit.groups.iter().map(|g| g.2.clone()).collect(),
-                        overflow: gfit.right - room_right,
-                    };
-                    if next.compact_from != self.ui.ribbon_groups.get(&key).map_or(usize::MAX, |g| g.compact_from).min(gfit.groups.len())
-                        || next.columns != self.ui.ribbon_groups.get(&key).map(|g| g.columns.clone()).unwrap_or_default()
-                    {
+                    let next = gfit.next(room_right);
+                    if !self.ui.ribbon_groups.get(&key).cloned().unwrap_or_default().draws_as(&next, gfit.groups.len()) {
                         ui.ctx().request_repaint();
                     }
                     self.ui.ribbon_groups.insert(key, next);

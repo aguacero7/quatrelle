@@ -453,3 +453,62 @@ fn a_conversations_list_starts_unfolded_when_set_to() {
     assert!(heading(&texts(&ctx, &mut a), "▾"), "unfolded");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Mail's Home fits 1100 points (and 1320) in English and in French, nothing taken off it: its
+/// last groups drawn compact, then, where that isn't enough (the French names are longer),
+/// folded from the right into one button each; steady from one frame to the next.
+#[test]
+fn mail_home_fits_1100_points_in_english_and_in_french() {
+    for lang in ["en", "fr"] {
+        let (mut a, dir) = app(&format!("ribbon-fit-{lang}"));
+        let ctx = egui::Context::default();
+        a.ui.language = lang.into();
+        a.ui.tab = RibbonTab::Home;
+        for width in [1320.0, 1100.0] {
+            for _ in 0..4 {
+                frame_sized(&ctx, &mut a, vec![], egui::vec2(width, 800.0));
+            }
+            let f = crate::RibbonGroups::of(&a.ui, Module::Mail, RibbonTab::Home).cloned().unwrap_or_default();
+            assert!(f.overflow <= 0.5, "{lang} at {width} px: {} px past the window ({f:?})", f.overflow);
+            assert!(f.compact_from >= 1 && f.folded_from >= 1, "New mail stays as it is");
+            frame_sized(&ctx, &mut a, vec![], egui::vec2(width, 800.0));
+            assert!(
+                crate::RibbonGroups::of(&a.ui, Module::Mail, RibbonTab::Home).is_some_and(|g| g.draws_as(&f, f.columns.len())),
+                "{lang} at {width} px: steady"
+            );
+        }
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A group folded (a window too narrow even for its small buttons) is one button named as the
+/// group; its menu holds the group's buttons, a menu of one of them opens over it (Filter's), and
+/// what's picked there is done; room again, the group is back as it was.
+#[test]
+fn a_folded_group_holds_its_buttons_in_its_menu() {
+    let (mut a, dir) = app("ribbon-folded");
+    let ctx = egui::Context::default();
+    a.ui.tab = RibbonTab::Home;
+    let narrow = egui::vec2(1000.0, 800.0);
+    for _ in 0..4 {
+        frame_sized(&ctx, &mut a, vec![], narrow);
+    }
+    let f = crate::RibbonGroups::of(&a.ui, Module::Mail, RibbonTab::Home).cloned().unwrap_or_default();
+    assert!(f.folded_from < f.columns.len() && f.overflow <= 0.5, "Find folded: {f:?}");
+    assert!(settled_text_at(&ctx, &mut a, "Translate", narrow).is_none(), "in the folded group's menu, not on the ribbon");
+    let find = settled_text_at(&ctx, &mut a, "Find", narrow).expect("Find's button");
+    click_at(&ctx, &mut a, find, 1, narrow);
+    assert!(settled_text_at(&ctx, &mut a, "Translate", narrow).is_some(), "the group's buttons in its menu");
+    let filter = settled_text_at(&ctx, &mut a, "Filter", narrow).expect("Filter in it");
+    click_at(&ctx, &mut a, filter, 1, narrow);
+    let unread = settled_text_at(&ctx, &mut a, "Unread", narrow).expect("Filter's own menu");
+    click_at(&ctx, &mut a, unread, 1, narrow);
+    assert_eq!(a.session.filter, quatrelle_engine::ListFilter::Unread);
+    assert!(settled_text_at(&ctx, &mut a, "Translate", narrow).is_none(), "closed once done");
+    for _ in 0..4 {
+        frame_sized(&ctx, &mut a, vec![], size());
+    }
+    assert!(settled_text_at(&ctx, &mut a, "Translate", size()).is_some(), "room again: Find as it was");
+    let _ = std::fs::remove_dir_all(dir);
+}

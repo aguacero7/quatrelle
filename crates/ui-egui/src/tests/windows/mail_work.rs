@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! UI tests: the ribbon's last small pieces. Mail's Home makes a meeting about the message
-//! selected (Respond's arrow); Folder copies a folder where its server can (greyed where it can't) and orders the
-//! folder pane from A to Z; Send / Receive shows the work going on in a small window and
-//! cancels what stops with nothing lost, saying so.
+//! selected (Respond's Meeting, small beside Forward, More holding Forward as attachment); Folder
+//! copies a folder where its server can (greyed where it can't) and orders the folder pane from A
+//! to Z; Send / Receive shows the work going on in a small window and cancels what stops with
+//! nothing lost, saying so.
 
 use super::main_ribbon::{click, size, texts};
 use super::*;
@@ -14,47 +15,33 @@ fn at(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Option<egui::Pos2> {
     settled_text_at(ctx, a, label, size())
 }
 
-/// Where a screen reader tells the control named `label` to be (a menu's arrow draws no text).
-fn node_at(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Option<egui::Pos2> {
-    let mut found = None;
-    for _ in 0..10 {
-        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size())), ..Default::default() };
-        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
-        out.textures_delta.clear();
-        let at = out.platform_output.accesskit_update.and_then(|tree| {
-            tree.nodes
-                .iter()
-                .filter(|(_, n)| n.label().is_some_and(|l| l == label))
-                .filter_map(|(_, n)| n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32)))
-                .next_back()
-        });
-        found = at.or(found);
-    }
-    found
+/// Reply with Meeting from Respond's Meeting button, small beside Forward.
+fn meeting_from_its_button(ctx: &egui::Context, a: &mut MailApp) {
+    let button = at(ctx, a, "Meeting").expect("Respond's Meeting");
+    click_at(ctx, a, button, 1, size());
 }
 
-/// Reply with Meeting from Respond's arrow: greyed without a message; for the one selected, its
-/// subject, its sender invited, never the user, its text; nothing sent.
-fn meeting_from_the_menu(ctx: &egui::Context, a: &mut MailApp) {
-    let arrow = node_at(ctx, a, "More ways to respond").expect("Respond's arrow");
-    click_at(ctx, a, arrow, 1, size());
-    let item = at(ctx, a, "Reply with meeting").expect("Reply with meeting in its menu");
-    click_at(ctx, a, item, 1, size());
-}
-
+/// Respond's Meeting: greyed without a message; for the one selected, its subject, its sender
+/// invited, never the user, its text; nothing sent. More, under it, holds Forward as attachment.
 #[test]
 fn mail_home_meeting_invites_those_the_message_went_to() {
     let (mut a, dir) = app("ribbon-meeting");
     let ctx = egui::Context::default();
-    ctx.enable_accesskit();
     a.ui.tab = RibbonTab::Home;
     a.session.selection.clear();
-    meeting_from_the_menu(&ctx, &mut a);
+    meeting_from_its_button(&ctx, &mut a);
     assert!(a.ui.dialog.is_none() && a.ui.event_windows.is_empty(), "greyed without a message");
     let me = a.session.accounts.first().map(|x| x.config.email.clone()).unwrap();
     let m = a.session.list.iter().find(|m| m.from.email != me && !m.from.email.is_empty()).cloned().unwrap();
     a.run("list.open", json!({"key": m.key.to_id()}));
-    meeting_from_the_menu(&ctx, &mut a);
+    let (meeting, more) = (at(&ctx, &mut a, "Meeting").expect("Meeting"), at(&ctx, &mut a, "More").expect("More"));
+    assert!((more.x - meeting.x).abs() < 20.0 && more.y > meeting.y, "small, stacked: {meeting:?} {more:?}");
+    click_at(&ctx, &mut a, more, 1, size());
+    let item = at(&ctx, &mut a, "Forward as attachment").expect("Forward as attachment in More's menu");
+    click_at(&ctx, &mut a, item, 1, size());
+    assert!(a.session.compose.is_some(), "forwarded as attachment");
+    a.run("compose.discard", json!({}));
+    meeting_from_its_button(&ctx, &mut a);
     // In a window of its own, as every appointment opens (or a dialog where there are none).
     let f = match a.ui.dialog.take() {
         Some(Dialog::Event(f)) => Some(*f),
