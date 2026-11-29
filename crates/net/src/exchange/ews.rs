@@ -820,7 +820,6 @@ mod marks;
 mod recoverable;
 mod reminders;
 mod requests;
-mod rules;
 mod shared;
 mod sizes;
 mod sync;
@@ -844,7 +843,6 @@ pub use marks::marks_listed;
 use marks::{Found, flags, kind_of, take_marks};
 pub(crate) use marks::{VERB_FORWARD, VERB_REPLY, VERB_REPLY_ALL, replied_verb, verb_time};
 pub use reminders::{Listed, MAX_REMINDERS, reminders_listed, server_major};
-pub use rules::{rule_written, rules_listed};
 #[cfg(test)]
 pub(crate) use shared::tags_read;
 pub use shared::{ItemPolicy, tags_listed};
@@ -854,6 +852,7 @@ pub use sync::{
     read_archive_tag, read_online, search, sync_folder, sync_folder_then,
 };
 pub use text_first::{fetch_text, text_first};
+pub use watch::rules::{rule_written, rules_listed};
 pub use xml::{El, esc, parse, unb64};
 use xml::{b64, envelope, envelope_as};
 

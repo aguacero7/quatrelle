@@ -11,7 +11,7 @@ fn rule_id(r: &El) -> String {
 }
 
 /// A rule as the server keeps it, in Quatrelle's terms when every part of it can be said there.
-pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
+pub(crate) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
     use quatrelle_model::organize::{Condition, ForeignRule, Rule, RuleAction};
     let id = rule_id(r);
     let name = r.text_of("DisplayName").unwrap_or("").trim().to_string();
@@ -221,7 +221,7 @@ fn rule_strings(element: &str, values: &[String]) -> String {
 /// else with the whole update: `<t:Delete/>` (an empty boolean) or a sender test after a subject
 /// test was enough for every rule sent from here to be turned down. The same test twice (two
 /// "from" tests) becomes one list, which Exchange matches when any of it does.
-pub(super) fn inbox_rule_xml(r: &Rule, folder: Option<&str>, priority: usize, id: Option<&str>) -> String {
+pub(crate) fn inbox_rule_xml(r: &Rule, folder: Option<&str>, priority: usize, id: Option<&str>) -> String {
     let mut x = String::from("<t:Rule>");
     if let Some(id) = id {
         x.push_str(&format!("<t:RuleId Id=\"{0}\">{0}</t:RuleId>", esc(id)));
@@ -334,7 +334,7 @@ impl Client {
     }
 
     /// The element a rule is kept as, found by its id.
-    pub(super) fn rule_element(&self, id: &str) -> Result<Option<El>> {
+    pub(crate) fn rule_element(&self, id: &str) -> Result<Option<El>> {
         let doc = self.call("<m:GetInboxRules/>")?;
         let m = operation(&doc, "GetInboxRulesResponse")?;
         check_message(m)?;
@@ -349,13 +349,13 @@ impl Client {
     }
 
     /// An `UpdateInboxRules` of these operations, removing Outlook's copy when asked to.
-    pub(super) fn update_request(&self, operations: &str) -> String {
+    pub(crate) fn update_request(&self, operations: &str) -> String {
         let remove = if self.replace_outlook_rules.get() { "<m:RemoveOutlookRuleBlob>true</m:RemoveOutlookRuleBlob>" } else { "" };
         format!("<m:UpdateInboxRules>{remove}<m:Operations>{operations}</m:Operations></m:UpdateInboxRules>")
     }
 
     /// One `UpdateInboxRules`, its answer checked.
-    pub(super) fn update_rules(&self, operations: &str) -> Result<()> {
+    pub(crate) fn update_rules(&self, operations: &str) -> Result<()> {
         let doc = self.call(&self.update_request(operations))?;
         let messages = messages(&doc);
         if messages.is_empty() {
