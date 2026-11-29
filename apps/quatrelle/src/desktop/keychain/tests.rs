@@ -4,46 +4,65 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use super::*;
+
+type Entries = BTreeMap<(String, String), String>;
 
 /// A keychain in memory, shared by the folders of a test as the system's is, that notes what was
 /// asked of it.
 #[derive(Default)]
 struct Held {
-    kept: Mutex<BTreeMap<(String, String), String>>,
-    asked: Mutex<Vec<String>>,
+    kept: Mutex<Entries>,
+    asked: Mutex<Vec<(String, String)>>,
+    /// Every write refused, as by a keychain that's locked.
+    refuse: AtomicBool,
 }
 
 impl Held {
     fn put(&self, service: &str, user: &str, secret: &str) {
         self.kept.lock().unwrap().insert((service.into(), user.into()), secret.into());
     }
-    fn has(&self, service: &str, user: &str) -> bool {
-        self.kept.lock().unwrap().contains_key(&(service.to_string(), user.to_string()))
+    fn get(&self, service: &str, user: &str) -> Option<String> {
+        self.kept.lock().unwrap().get(&(service.to_string(), user.to_string())).cloned()
     }
-    /// The entries anything was asked of.
-    fn asked(&self) -> Vec<String> {
+    fn has(&self, service: &str, user: &str) -> bool {
+        self.get(service, user).is_some()
+    }
+    fn all(&self) -> Entries {
+        self.kept.lock().unwrap().clone()
+    }
+    /// The entries anything was asked of (service, name), in order.
+    fn asked(&self) -> Vec<(String, String)> {
         self.asked.lock().unwrap().clone()
     }
 }
 
 struct Shared(Arc<Held>);
 
+impl Shared {
+    fn ask(&self, service: &str, user: &str) {
+        self.0.asked.lock().unwrap().push((service.into(), user.into()));
+    }
+}
+
 impl Vault for Shared {
     fn load(&self, service: &str, user: &str) -> Option<String> {
-        self.0.asked.lock().unwrap().push(format!("{service}/{user}"));
-        self.0.kept.lock().unwrap().get(&(service.to_string(), user.to_string())).cloned()
+        self.ask(service, user);
+        self.0.get(service, user)
     }
     fn store(&self, service: &str, user: &str, secret: &str) -> Result<(), String> {
-        self.0.asked.lock().unwrap().push(format!("{service}/{user}"));
+        self.ask(service, user);
+        if self.0.refuse.load(Ordering::Relaxed) {
+            return Err("the keychain is locked".into());
+        }
         self.0.put(service, user, secret);
         Ok(())
     }
     fn remove(&self, service: &str, user: &str) {
-        self.0.asked.lock().unwrap().push(format!("{service}/{user}"));
+        self.ask(service, user);
         self.0.kept.lock().unwrap().remove(&(service.to_string(), user.to_string()));
     }
 }
@@ -78,180 +97,206 @@ fn account(id: &str, email: &str) -> AccountConfig {
     a
 }
 
-fn open(folder: &Folder, usual: bool, accounts: &[&str], held: &Arc<Held>) -> Keychain {
-    let ids: Vec<String> = accounts.iter().map(|s| s.to_string()).collect();
-    Keychain::open(folder.path(), usual, &ids, Box::new(Shared(held.clone()))).expect("the folder's names")
+/// The keychain of `folder`: the usual folder's, or one opened with `--data`.
+fn open(folder: &Folder, usual: bool, held: &Arc<Held>) -> Keychain {
+    Keychain::open(folder.path(), usual, Box::new(Shared(held.clone()))).expect("the folder's names")
 }
 
-/// The flaw this guards against: two data folders (the usual one and one opened with `--data`)
-/// whose accounts are both `a1` shared `a1|smtp`, `a1|smime` and the password's entry, so one
-/// replaced the other's, and removing the account in one removed the other's secrets.
+/// The usual folder reads, writes and removes its secrets under the names they have always had
+/// (`a1|smtp`), and under no other: an older version taking turns with this one on the same
+/// folder reads what this one renewed (a Microsoft 365 sign-in), and the other way round.
 #[test]
-fn two_folders_with_an_a1_keep_their_own_secrets() {
-    let held = Arc::new(Held::default());
-    let (one, two) = (Folder::new(), Folder::new());
-    let first = open(&one, true, &["a1"], &held);
-    let second = open(&two, false, &["a1"], &held);
-    // The same address in both, so even the password's entry was the same one.
-    let (a, b) = (account("a1", "me@one.example"), account("a1", "me@one.example"));
-    first.set(&a, "first password").unwrap();
-    first.set_smtp(&a, "first smtp").unwrap();
-    first.set_secret(&a, "smime", "first key").unwrap();
-    second.set(&b, "second password").unwrap();
-    second.set_smtp(&b, "second smtp").unwrap();
-    second.set_secret(&b, "smime", "second key").unwrap();
-    assert_eq!(first.get(&a).as_deref(), Some("first password"), "not replaced by the other folder's");
-    assert_eq!(first.get_smtp(&a).as_deref(), Some("first smtp"));
-    assert_eq!(first.get_secret(&a, "smime").as_deref(), Some("first key"));
-    // The account removed in the second folder, as `Job::Remove` does.
-    second.delete(&b);
-    second.delete_smtp(&b);
-    second.delete_secret(&b, "smime");
-    assert_eq!(first.get(&a).as_deref(), Some("first password"), "the other folder's secrets stay");
-    assert_eq!(first.get_smtp(&a).as_deref(), Some("first smtp"));
-    assert_eq!(first.get_secret(&a, "smime").as_deref(), Some("first key"));
-    assert_eq!(second.get_smtp(&b), None, "and its own went");
-    // And the other way round.
-    first.delete(&a);
-    first.delete_smtp(&a);
-    first.delete_secret(&a, "smime");
-    second.set_smtp(&b, "second again").unwrap();
-    assert_eq!(first.get_smtp(&a), None);
-    assert_eq!(second.get_smtp(&b).as_deref(), Some("second again"));
-}
-
-/// The usual folder of an installation from before: what it kept under the old names (and the
-/// fork's) is read when its own names have nothing, copied under them, and never removed: an
-/// older version may still need it. A secret removed since is not read from them again.
-#[test]
-fn the_usual_folder_takes_its_old_names_over_and_never_removes_them() {
+fn the_usual_folder_keeps_the_names_it_always_had() {
     let held = Arc::new(Held::default());
     let folder = Folder::new();
     let a = account("a1", "me@one.example");
-    let b = account("a2", "me@two.example");
+    let teams = quatrelle_net::teams::keyring();
     let password = format!("a1|{}|{}", a.username, a.imap.host);
     held.put(SERVICE, &password, "old password");
     held.put(SERVICE, "a1|smtp", "old smtp");
     held.put(SERVICE, "a1|smime", "old key");
     held.put(SERVICE, "teams|refresh", "old sign-in");
-    held.put(OLD_SERVICE, &format!("a2|{}|{}", b.username, b.imap.host), "fork's password");
-    let k = open(&folder, true, &["a1", "a2"], &held);
+    let k = open(&folder, true, &held);
     assert_eq!(k.get(&a).as_deref(), Some("old password"));
     assert_eq!(k.get_smtp(&a).as_deref(), Some("old smtp"));
     assert_eq!(k.get_secret(&a, "smime").as_deref(), Some("old key"));
-    assert_eq!(k.get(&b).as_deref(), Some("fork's password"));
-    let teams = quatrelle_net::teams::keyring();
     assert_eq!(k.get_secret(&teams, "refresh").as_deref(), Some("old sign-in"));
-    // Copied under the folder's own names, the old ones left as they were.
-    let held_now = held.kept.lock().unwrap().clone();
-    assert_eq!(held_now.values().filter(|v| *v == "old smtp").count(), 2, "copied: {held_now:?}");
-    assert!(held.has(SERVICE, "a1|smtp") && held.has(SERVICE, &password) && held.has(SERVICE, "a1|smime"));
-    assert!(held.has(OLD_SERVICE, &format!("a2|{}|{}", b.username, b.imap.host)), "the fork's is kept too");
-    // Read next time from its own names, even with the old ones gone.
-    held.kept.lock().unwrap().remove(&(SERVICE.to_string(), "a1|smtp".to_string()));
-    let again = open(&folder, true, &["a1", "a2"], &held);
-    assert_eq!(again.get_smtp(&a).as_deref(), Some("old smtp"));
-    held.put(SERVICE, "a1|smtp", "old smtp");
-    // Signing out of Teams sticks: the old sign-in isn't read again, now or at the next start.
-    again.delete_secret(&teams, "refresh");
-    assert_eq!(again.get_secret(&teams, "refresh"), None);
-    assert!(held.has(SERVICE, "teams|refresh"), "never removed");
-    assert_eq!(open(&folder, true, &["a1", "a2"], &held).get_secret(&teams, "refresh"), None);
-    // The account removed: its old entries stay, and are never read again, not even by a new
-    // account given the same number (with another address and server).
-    again.delete(&a);
-    again.delete_smtp(&a);
-    again.delete_secret(&a, "smime");
-    assert!(held.has(SERVICE, "a1|smtp") && held.has(SERVICE, &password) && held.has(SERVICE, "a1|smime"));
-    let after = open(&folder, true, &["a2"], &held);
-    let newcomer = account("a1", "someone@three.example");
-    assert_eq!(after.get(&a), None);
-    assert_eq!(after.get_smtp(&newcomer), None, "the removed account's password isn't handed to the next a1");
-    assert_eq!(after.get_secret(&newcomer, "smime"), None);
-    assert_eq!(after.get(&b).as_deref(), Some("fork's password"), "the other account's still read");
-}
-
-/// Accounts the usual folder didn't have when it took its names never read old ones: an `a3`
-/// added since isn't handed what an older version kept for another `a3`.
-#[test]
-fn an_account_added_since_reads_no_old_name() {
-    let held = Arc::new(Held::default());
-    let folder = Folder::new();
-    held.put(SERVICE, "a3|smtp", "someone else's");
-    let k = open(&folder, true, &["a1"], &held);
-    assert_eq!(k.get_smtp(&account("a3", "new@one.example")), None);
-    // A new installation's usual folder has nothing to take over, not even the sign-ins.
-    let fresh = Folder::new();
-    held.put(SERVICE, "teams|refresh", "someone else's sign-in");
-    let k = open(&fresh, true, &[], &held);
-    assert_eq!(k.get_secret(&quatrelle_net::teams::keyring(), "refresh"), None);
-}
-
-/// Any other folder (`--data`) never reads, writes or removes an old name: at worst it asks for
-/// a password once.
-#[test]
-fn another_folder_never_touches_an_old_name() {
-    let held = Arc::new(Held::default());
-    let folder = Folder::new();
-    let a = account("a1", "me@one.example");
-    held.put(SERVICE, &format!("a1|{}|{}", a.username, a.imap.host), "usual password");
-    held.put(SERVICE, "a1|smtp", "usual smtp");
-    held.put(SERVICE, "a1|smime", "usual key");
-    held.put(OLD_SERVICE, "a1|smtp", "fork's smtp");
-    let k = open(&folder, false, &["a1"], &held);
-    assert_eq!(k.get(&a), None);
-    assert_eq!(k.get_smtp(&a), None);
-    assert_eq!(k.get_secret(&a, "smime"), None);
-    k.set_smtp(&a, "mine").unwrap();
+    k.set(&a, "new password").unwrap();
+    k.set_smtp(&a, "new smtp").unwrap();
+    k.set_secret(&teams, "refresh", "renewed sign-in").unwrap();
+    assert_eq!(held.get(SERVICE, &password).as_deref(), Some("new password"));
+    assert_eq!(held.get(SERVICE, "a1|smtp").as_deref(), Some("new smtp"));
+    assert_eq!(held.get(SERVICE, "teams|refresh").as_deref(), Some("renewed sign-in"), "where an older version reads it");
+    // What an older version renews meanwhile is what this one reads next.
+    held.put(SERVICE, "teams|refresh", "renewed by the older");
+    assert_eq!(k.get_secret(&teams, "refresh").as_deref(), Some("renewed by the older"));
+    assert_eq!(held.all().len(), 4, "nothing kept under other names: {:?}", held.all());
+    assert!(!folder.path().join(FILE).exists(), "no names file in the usual folder");
     k.delete(&a);
     k.delete_smtp(&a);
     k.delete_secret(&a, "smime");
-    let old = ["a1|", "teams|", "webex|", "language-model|"];
-    let touched: Vec<String> =
-        held.asked().into_iter().filter(|e| old.iter().any(|o| e.split_once('/').is_some_and(|(_, u)| u.starts_with(o)))).collect();
-    assert!(touched.is_empty(), "old names asked: {touched:?}");
-    assert_eq!(held.kept.lock().unwrap().len(), 4, "the usual folder's are all there");
+    let left: Vec<(String, String)> = held.all().into_keys().collect();
+    assert_eq!(left, [(SERVICE.to_string(), "teams|refresh".to_string())], "removed under the same names");
+    // A names file found there (`--data` given the usual folder's place) changes nothing.
+    open(&folder, false, &held).set_smtp(&a, "under a drawn name").unwrap();
+    held.put(SERVICE, "a1|smtp", "usual smtp");
+    assert_eq!(open(&folder, true, &held).get_smtp(&a).as_deref(), Some("usual smtp"));
 }
 
-/// A folder copied (or moved) elsewhere takes names of its own: what's done in the copy never
-/// reaches the folder it was copied from.
+/// The usual folder takes the fork's password and SMTP password over, as before: read from the
+/// fork's service, put under this app's, and removed there only once it's here.
+#[test]
+fn the_usual_folder_takes_the_forks_passwords_over() {
+    let held = Arc::new(Held::default());
+    let folder = Folder::new();
+    let a = account("a1", "me@one.example");
+    let password = format!("a1|{}|{}", a.username, a.imap.host);
+    held.put(OLD_SERVICE, &password, "fork's password");
+    held.put(OLD_SERVICE, "a1|smtp", "fork's smtp");
+    held.put(OLD_SERVICE, "a1|smime", "fork's key");
+    let k = open(&folder, true, &held);
+    // Read, but kept where it is while it can't be copied.
+    held.refuse.store(true, Ordering::Relaxed);
+    assert_eq!(k.get(&a).as_deref(), Some("fork's password"));
+    assert!(held.has(OLD_SERVICE, &password), "not removed before it's copied");
+    held.refuse.store(false, Ordering::Relaxed);
+    assert_eq!(k.get(&a).as_deref(), Some("fork's password"));
+    assert_eq!(k.get_smtp(&a).as_deref(), Some("fork's smtp"));
+    assert_eq!(held.get(SERVICE, &password).as_deref(), Some("fork's password"), "copied under the old name");
+    assert_eq!(held.get(SERVICE, "a1|smtp").as_deref(), Some("fork's smtp"));
+    assert!(!held.has(OLD_SERVICE, &password) && !held.has(OLD_SERVICE, "a1|smtp"), "removed once copied");
+    // The other secrets were never looked for under the fork's service, nor are they now.
+    assert_eq!(k.get_secret(&a, "smime"), None);
+    assert!(held.has(OLD_SERVICE, "a1|smime"));
+}
+
+/// The flaw this guards against: two data folders (the usual one and one opened with `--data`)
+/// whose accounts are both `a1` shared `a1|smtp`, `a1|smime` and the password's entry, so one
+/// read or replaced the other's. A `--data` folder never reads, writes or removes an entry of the
+/// usual folder's, nor the fork's: every name it asks for starts with its own id.
+#[test]
+fn a_data_folder_never_touches_the_usual_folders_entries() {
+    let held = Arc::new(Held::default());
+    let (usual, data) = (Folder::new(), Folder::new());
+    // The same address in both, so even the password's entry was the same one.
+    let a = account("a1", "me@one.example");
+    let teams = quatrelle_net::teams::keyring();
+    let mine = open(&usual, true, &held);
+    mine.set(&a, "usual password").unwrap();
+    mine.set_smtp(&a, "usual smtp").unwrap();
+    mine.set_secret(&a, "smime", "usual key").unwrap();
+    mine.set_secret(&teams, "refresh", "usual sign-in").unwrap();
+    held.put(OLD_SERVICE, "a1|smtp", "fork's smtp");
+    let before = held.all();
+    let k = open(&data, false, &held);
+    let from = held.asked().len();
+    assert_eq!(k.get(&a), None);
+    assert_eq!(k.get_smtp(&a), None);
+    assert_eq!(k.get_secret(&a, "smime"), None);
+    assert_eq!(k.get_secret(&teams, "refresh"), None);
+    k.set(&a, "data password").unwrap();
+    k.set_smtp(&a, "data smtp").unwrap();
+    k.set_secret(&a, "smime", "data key").unwrap();
+    assert_eq!(k.get_smtp(&a).as_deref(), Some("data smtp"));
+    k.delete(&a);
+    k.delete_smtp(&a);
+    k.delete_secret(&a, "smime");
+    k.delete_secret(&teams, "refresh");
+    let own = k.name("");
+    assert!(own.len() > 16, "{own}");
+    let asked = held.asked();
+    let theirs: Vec<&(String, String)> = asked[from..].iter().filter(|(s, u)| s != SERVICE || !u.starts_with(&*own)).collect();
+    assert!(theirs.is_empty(), "other names asked: {theirs:?}");
+    assert_eq!(held.all(), before, "the usual folder's are all there, unchanged");
+    assert_eq!(mine.get_smtp(&a).as_deref(), Some("usual smtp"), "not replaced by the other folder's");
+}
+
+/// Removing the account `a1` in a `--data` folder (as `Job::Remove` does) leaves the usual
+/// folder's `a1|…` entries be, and the other way round.
+#[test]
+fn removing_a1_in_one_folder_leaves_the_others() {
+    let held = Arc::new(Held::default());
+    let (one, two) = (Folder::new(), Folder::new());
+    let a = account("a1", "me@one.example");
+    let usual = open(&one, true, &held);
+    let data = open(&two, false, &held);
+    let keep = |k: &Keychain, who: &str| {
+        k.set(&a, &format!("{who} password")).unwrap();
+        k.set_smtp(&a, &format!("{who} smtp")).unwrap();
+        k.set_secret(&a, "smime", &format!("{who} key")).unwrap();
+    };
+    let remove = |k: &Keychain| {
+        k.delete(&a);
+        k.delete_smtp(&a);
+        k.delete_secret(&a, "smime");
+    };
+    let kept = |k: &Keychain| (k.get(&a), k.get_smtp(&a), k.get_secret(&a, "smime"));
+    let some = |who: &str| (Some(format!("{who} password")), Some(format!("{who} smtp")), Some(format!("{who} key")));
+    keep(&usual, "usual");
+    keep(&data, "data");
+    remove(&data);
+    assert_eq!(kept(&usual), some("usual"), "the usual folder's stay");
+    assert!(held.has(SERVICE, "a1|smtp") && held.has(SERVICE, "a1|smime"));
+    assert_eq!(kept(&data), (None, None, None), "and the other's went");
+    keep(&data, "data");
+    remove(&usual);
+    assert_eq!(kept(&data), some("data"), "the other folder's stay");
+    assert_eq!(kept(&usual), (None, None, None));
+    assert!(!held.has(SERVICE, "a1|smtp") && !held.has(SERVICE, "a1|smime"));
+}
+
+/// A `--data` folder copied (or moved) elsewhere takes names of its own: what's done in the copy
+/// never reaches the folder it was copied from. Left where it is, a folder keeps its names.
 #[test]
 fn a_copied_folder_takes_names_of_its_own() {
     let held = Arc::new(Held::default());
     let (from, copy) = (Folder::new(), Folder::new());
     let a = account("a1", "me@one.example");
-    open(&from, false, &["a1"], &held).set_smtp(&a, "original").unwrap();
+    open(&from, false, &held).set_smtp(&a, "original").unwrap();
     std::fs::copy(from.path().join(FILE), copy.path().join(FILE)).unwrap();
-    let copied = open(&copy, false, &["a1"], &held);
+    let copied = open(&copy, false, &held);
     assert_eq!(copied.get_smtp(&a), None, "the original's secrets aren't read");
     copied.set_smtp(&a, "copy").unwrap();
+    assert_eq!(open(&copy, false, &held).get_smtp(&a).as_deref(), Some("copy"), "the copy keeps its new names");
     copied.delete_smtp(&a);
-    assert_eq!(open(&from, false, &["a1"], &held).get_smtp(&a).as_deref(), Some("original"));
-    // The usual folder keeps its names wherever it is (its place can change with the system's).
-    let usual = Folder::new();
-    open(&usual, true, &["a1"], &held).set_smtp(&a, "usual").unwrap();
-    let moved = Folder::new();
-    std::fs::copy(usual.path().join(FILE), moved.path().join(FILE)).unwrap();
-    assert_eq!(open(&moved, true, &["a1"], &held).get_smtp(&a).as_deref(), Some("usual"));
+    assert_eq!(open(&from, false, &held).get_smtp(&a).as_deref(), Some("original"));
 }
 
-/// A damaged names file is set aside, never fatal: the folder takes new names (and, the usual
-/// one, its old names again for the accounts it has).
+/// A damaged names file is set aside, never fatal: the folder takes new names. One written by an
+/// earlier build, with lists this one no longer keeps, still reads.
 #[test]
 fn a_damaged_names_file_is_set_aside() {
     let held = Arc::new(Held::default());
     let folder = Folder::new();
-    held.put(SERVICE, "a1|smtp", "old smtp");
+    let a = account("a1", "me@one.example");
+    open(&folder, false, &held).set_smtp(&a, "before").unwrap();
     std::fs::write(folder.path().join(FILE), b"{ not json").unwrap();
-    let k = open(&folder, true, &["a1"], &held);
-    assert_eq!(k.get_smtp(&account("a1", "me@one.example")).as_deref(), Some("old smtp"));
+    let k = open(&folder, false, &held);
+    assert_eq!(k.get_smtp(&a), None, "new names");
     assert!(folder.path().join(format!("{FILE}.damaged")).exists(), "set aside");
     assert!(std::fs::read(folder.path().join(FILE)).is_ok_and(|b| serde_json::from_slice::<serde_json::Value>(&b).is_ok()));
     // Junk of every sort reads as a damaged file too, never a crash.
-    for junk in [&b"[]"[..], b"{\"id\":7}", b"{\"id\":\"\"}", b"{\"id\":\"x|y\",\"legacy\":\"a1\"}", b"\xff\xfe"] {
+    let long = vec![b' '; (1 << 20) + 2];
+    for junk in [&b"[]"[..], b"{\"id\":7}", b"{\"id\":\"\"}", b"{\"id\":\"x|y\",\"legacy\":\"a1\"}", b"\xff\xfe", &long[..]] {
         std::fs::write(folder.path().join(FILE), junk).unwrap();
-        assert!(Keychain::open(folder.path(), false, &[], Box::new(Shared(held.clone()))).is_some());
+        assert!(Keychain::open(folder.path(), false, Box::new(Shared(held.clone()))).is_some());
     }
+    let here = std::fs::canonicalize(folder.path()).unwrap().to_string_lossy().into_owned();
+    let earlier = serde_json::json!({"id": "Ab-cd_ef0123456789xyz", "folder": here, "legacy": ["a1", "teams"], "closed": ["a1|smtp"]});
+    std::fs::write(folder.path().join(FILE), serde_json::to_vec(&earlier).unwrap()).unwrap();
+    assert_eq!(open(&folder, false, &held).name("a1|smtp"), "Ab-cd_ef0123456789xyz|a1|smtp");
+}
+
+/// A names file that can't be read leaves the folder's passwords in memory for the run (the
+/// caller's), never under names nothing would find again; the usual folder has no such file.
+#[test]
+fn a_names_file_that_cant_be_read_keeps_nothing_in_the_keychain() {
+    let held = Arc::new(Held::default());
+    let folder = Folder::new();
+    std::fs::create_dir(folder.path().join(FILE)).unwrap();
+    assert!(Keychain::open(folder.path(), false, Box::new(Shared(held.clone()))).is_none());
+    assert!(Keychain::open(folder.path(), true, Box::new(Shared(held.clone()))).is_some());
+    assert!(held.asked().is_empty());
 }
 
 /// What Quatrelle writes is readable by the user only.
@@ -261,7 +306,7 @@ fn the_names_file_is_the_users_only() {
     use std::os::unix::fs::PermissionsExt;
     let held = Arc::new(Held::default());
     let folder = Folder::new();
-    open(&folder, false, &[], &held);
+    open(&folder, false, &held);
     let mode = std::fs::metadata(folder.path().join(FILE)).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
 }

@@ -415,9 +415,9 @@ fn main() -> eframe::Result {
     session.set_trust_roots(quatrelle_net::trust_roots());
     session.set_card_modules(quatrelle_net::card_modules());
     session.portable = portable.dir.is_some();
-    // Passwords and sign-ins under this data folder's own names (`desktop/keychain.rs`).
-    let ids: Vec<String> = session.accounts.iter().map(|a| a.config.id.clone()).collect();
-    let store = store.zip(root.as_deref()).map(|(s, r)| (s, keychain::credentials(r, session.portable, base.is_some(), &ids)));
+    // Passwords and sign-ins: the usual folder's under the names they have always had, any
+    // other's under names of its own (`desktop/keychain.rs`).
+    let store = store.zip(root.as_deref()).map(|(s, r)| (s, keychain::credentials(r, session.portable, base.is_some())));
     // A release build's commit, so File › About can tell its test build from a later one.
     session.build_sha = option_env!("QUATRELLE_BUILD_SHA").filter(|s| !s.trim().is_empty()).map(str::to_string);
     let state_path = root.as_ref().map(|r| r.join("ui.json"));

@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Passwords and sign-ins in the system keychain, under the app's own name and the data
-//! folder's.
+//! Passwords and sign-ins in the system keychain, under the app's own name.
 //!
-//! Every entry's name starts with an id of the data folder's own, drawn at random and kept in it
-//! (`names.rs`): two folders whose accounts are both `a1` (the usual one and one opened with
-//! `--data`) never read, replace or remove each other's secrets. Before, an entry was named after
-//! the account alone (`a1|smtp`). The usual folder of an installation from before still reads
-//! those old names when its own have nothing, for the accounts it had then, copies them under its
-//! own, and never removes one: an older version may still need it. Any other folder never reads,
-//! writes or removes an old name; at worst it asks for a password once.
+//! The usual data folder (the installation's own: no `--data`, no `QUATRELLE_DATA`, no portable
+//! copy) keeps its secrets under the names they have always had, the account's alone (`a1|smtp`),
+//! and nothing else: an older version and a newer one take turns on that folder, and a sign-in
+//! either renews (a Microsoft 365 one) has to be the one the other reads next. A password kept by
+//! the fork is taken over as before. Any other folder's names start with an id of its own, drawn at
+//! random and kept in it (`names.rs`): two folders whose accounts are both `a1` never read,
+//! replace or remove each other's secrets, and such a folder never reads, writes or removes a name
+//! of the usual folder's; at worst it asks for a password once.
 
+use std::borrow::Cow;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -49,18 +50,19 @@ impl Vault for System {
 /// Passwords in the system keychain, under the names of one data folder.
 pub(crate) struct Keychain {
     vault: Box<dyn Vault>,
-    names: names::Names,
+    /// The folder's own names; `None`: the usual folder's, the names entries have always had.
+    names: Option<names::Names>,
 }
 
 pub(crate) const SERVICE: &str = "Quatrelle";
 
-/// The data folder's file of names.
+/// A data folder's file of names (none in the usual folder).
 const FILE: &str = "keychain.json";
 
-/// The fork's keychain service, read as an old name.
+/// The fork's keychain service, whose passwords the usual folder takes over.
 const OLD_SERVICE: &str = quatrelle_engine::store::legacy::OLD_KEYCHAIN;
 
-/// The keychain entry an account's password or sign-in is kept under (before the folder's id).
+/// The keychain entry an account's password or sign-in is kept under (in the usual folder).
 fn entry(a: &AccountConfig) -> String {
     format!("{}|{}|{}", a.id, a.username, a.imap.host)
 }
@@ -76,57 +78,56 @@ fn secret_entry(a: &AccountConfig, what: &str) -> String {
 }
 
 /// The credentials of the data folder `folder`: memory only for a portable Quatrelle (never the
-/// system's keychain), and when the folder's names can't be kept; the keychain otherwise.
-/// `usual`: the installation's own folder, which may take its old names over for `accounts`.
-pub(crate) fn credentials(folder: &Path, portable: bool, usual: bool, accounts: &[String]) -> Arc<dyn Credentials> {
+/// system's keychain), and when another folder's names can't be kept; the keychain otherwise.
+/// `usual`: the installation's own folder, under the names entries have always had.
+pub(crate) fn credentials(folder: &Path, portable: bool, usual: bool) -> Arc<dyn Credentials> {
     if portable {
         return Arc::new(MemoryCredentials::default());
     }
-    match Keychain::open(folder, usual, accounts, Box::new(System)) {
+    match Keychain::open(folder, usual, Box::new(System)) {
         Some(k) => Arc::new(k),
         None => Arc::new(MemoryCredentials::default()),
     }
 }
 
 impl Keychain {
-    /// The keychain under the names of the data folder `folder` (see [`credentials`]).
-    pub(crate) fn open(folder: &Path, usual: bool, accounts: &[String], vault: Box<dyn Vault>) -> Option<Keychain> {
-        // The app-wide sign-ins, kept as an account's secrets.
-        let app_wide = [quatrelle_net::teams::keyring().id, quatrelle_net::webex::keyring().id, quatrelle_net::llm::keyring().id];
-        Some(Keychain { vault, names: names::Names::open(folder, usual, accounts, &app_wide)? })
+    /// The keychain under the names of the data folder `folder` (see [`credentials`]); `None`
+    /// when another folder's names can't be read or kept.
+    pub(crate) fn open(folder: &Path, usual: bool, vault: Box<dyn Vault>) -> Option<Keychain> {
+        let names = if usual { None } else { Some(names::Names::open(folder)?) };
+        Some(Keychain { vault, names })
     }
 
-    /// The system keychain, under names that start with `id`, for this run only.
-    #[cfg(all(test, windows))]
-    fn for_this_run(id: String) -> Keychain {
-        Keychain { vault: Box::new(System), names: names::Names::for_this_run(id) }
+    /// What `entry` (its name in the usual folder) is called in this folder.
+    fn name<'a>(&self, entry: &'a str) -> Cow<'a, str> {
+        match &self.names {
+            Some(names) => Cow::Owned(names.own(entry)),
+            None => Cow::Borrowed(entry),
+        }
     }
 
-    /// `entry`'s secret: under the folder's own name, or (the usual folder's accounts from
-    /// before) its old name, or the fork's, then copied under its own.
-    fn read(&self, account: &str, entry: &str) -> Option<String> {
-        let own = self.names.own(entry);
-        if let Some(s) = self.vault.load(SERVICE, &own) {
+    /// `entry`'s secret. `from_fork`: in the usual folder, one the fork kept is taken over: read
+    /// from its service, put under this app's, and removed there only once it's here.
+    fn read(&self, entry: &str, from_fork: bool) -> Option<String> {
+        if let Some(s) = self.vault.load(SERVICE, &self.name(entry)) {
             return Some(s);
         }
-        if !self.names.may_read_old(account, entry) {
+        if self.names.is_some() || !from_fork {
             return None;
         }
-        let old = self.vault.load(SERVICE, entry).or_else(|| self.vault.load(OLD_SERVICE, entry))?;
-        if let Err(e) = self.vault.store(SERVICE, &own, &old) {
-            log::info!("a secret kept under its old name couldn't be copied under the folder's: {e}");
+        let secret = self.vault.load(OLD_SERVICE, entry)?;
+        if self.vault.store(SERVICE, entry, &secret).is_ok() {
+            self.vault.remove(OLD_SERVICE, entry);
         }
-        Some(old)
+        Some(secret)
     }
 
     fn write(&self, entry: &str, secret: &str) -> Result<(), String> {
-        self.vault.store(SERVICE, &self.names.own(entry), secret)
+        self.vault.store(SERVICE, &self.name(entry), secret)
     }
 
-    /// Remove `entry`'s secret: the folder's own only; its old name is never read again.
-    fn forget(&self, account: &str, entry: &str, account_gone: bool) {
-        self.vault.remove(SERVICE, &self.names.own(entry));
-        self.names.forget(account, entry, account_gone);
+    fn forget(&self, entry: &str) {
+        self.vault.remove(SERVICE, &self.name(entry));
     }
 }
 
@@ -134,33 +135,32 @@ impl Keychain {
 // Credential Manager entry holds (issue #5).
 impl Credentials for Keychain {
     fn get(&self, account: &AccountConfig) -> Option<String> {
-        self.read(&account.id, &entry(account))
+        self.read(&entry(account), true)
     }
     fn set(&self, account: &AccountConfig, password: &str) -> Result<(), String> {
         self.write(&entry(account), password)
     }
-    // Only as the account is removed (`Job::Remove`): none of its old names is read again.
     fn delete(&self, account: &AccountConfig) {
-        self.forget(&account.id, &entry(account), true);
+        self.forget(&entry(account));
     }
     fn get_smtp(&self, account: &AccountConfig) -> Option<String> {
-        self.read(&account.id, &smtp_entry(account))
+        self.read(&smtp_entry(account), true)
     }
     fn set_smtp(&self, account: &AccountConfig, password: &str) -> Result<(), String> {
         self.write(&smtp_entry(account), password)
     }
     fn delete_smtp(&self, account: &AccountConfig) {
-        self.forget(&account.id, &smtp_entry(account), false);
+        self.forget(&smtp_entry(account));
     }
     // Another secret of the account's (`smime`: its S/MIME certificate's private key).
     fn get_secret(&self, account: &AccountConfig, what: &str) -> Option<String> {
-        self.read(&account.id, &secret_entry(account, what))
+        self.read(&secret_entry(account, what), false)
     }
     fn set_secret(&self, account: &AccountConfig, what: &str, secret: &str) -> Result<(), String> {
         self.write(&secret_entry(account, what), secret)
     }
     fn delete_secret(&self, account: &AccountConfig, what: &str) {
-        self.forget(&account.id, &secret_entry(account, what), false);
+        self.forget(&secret_entry(account, what));
     }
 }
 
@@ -210,7 +210,7 @@ mod windows_tests {
         let token: String = (0..2000).map(|i| char::from(b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_."[i * 7 % 65])).collect();
         let mut a = AccountConfig::guess("keychain-test@contoso.example");
         a.id = format!("test-{}", std::process::id());
-        let k = Keychain::for_this_run(format!("test-{}", std::process::id()));
+        let k = Keychain { vault: Box::new(System), names: None };
         let _cleanup = Cleanup(|| k.delete(&a));
         let kept = k.set(&a, &token);
         let back = k.get(&a);
