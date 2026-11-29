@@ -279,7 +279,7 @@ impl Worker {
             Job::ServerFolderSizes { .. } => self.folder_sizes(),
             Job::ListRecoverable { ask, offset, .. } => self.list_recoverable(ask, offset),
             Job::RestoreRecoverable { ask, ids, purge, .. } => self.restore_recoverable(ask, ids, purge),
-            Job::FolderPermissions { ask, folder, set, .. } => self.folder_permissions(ask, folder, set),
+            Job::FolderPermissions { ask, folder, set, seen, .. } => self.folder_permissions(ask, folder, set, seen),
             Job::CopyFolder { ask, from, to, after, validity, mark, made, retry, whole, messages, .. } => {
                 self.copy_folder(copy_folder::Step { ask, from, to, after, validity, mark, made, retry, whole, messages })
             }

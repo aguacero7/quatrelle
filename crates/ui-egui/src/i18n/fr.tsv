@@ -2990,3 +2990,4 @@ presence	Offline	Hors ligne
 	the folder copied was numbered anew by its server	le dossier copié a été renuméroté par son serveur
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	impossible de savoir si le dernier lot a été copié : le dossier ou sa copie a changé entre-temps ; supprimez la copie et copiez de nouveau le dossier
 	the folders couldn't be listed to see whether the copy was made	les dossiers n'ont pas pu être relus pour savoir si la copie a été faite
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	les autorisations ont changé sur le serveur depuis leur lecture, donc rien n'a été écrit : revoyez-les, puis confirmez

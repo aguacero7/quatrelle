@@ -282,3 +282,50 @@ fn a_calendar_shared_opens_its_notice_only_once_the_server_has_it() {
     assert!(s.take_jobs().is_empty() && s.compose.is_some());
     done(s);
 }
+
+/// A write carries the set the summary was made on; the worker, finding the server's otherwise
+/// just before writing, wrote nothing: what it has now is shown, no gap and no notice, and the
+/// next write goes on what was shown last. A read again clears what a write came to; Default
+/// read oddly and left out isn't written back as the least of its rights.
+#[test]
+fn a_write_goes_with_the_set_it_was_shown_against() {
+    let (mut s, id) = exchange("perm-changed");
+    let ask = opened(&mut s, &id, "calendar", "ews:calendar", calendar_set());
+    let anne = json!({"entries": [{"who": {"kind": "user", "address": "anne@contoso.example"}, "level": "reviewer"}, {"who": {"kind": "user", "address": "bo@contoso.example"}, "level": "editor"}], "confirm": true});
+    s.run("folder.setPermissions", &anne).unwrap();
+    let seen = match s.take_jobs().as_slice() {
+        [Job::FolderPermissions { set: Some(_), seen, .. }] => seen.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(seen, Some(calendar_set()), "the set the summary was made on");
+    // Someone was given rights meanwhile, in Outlook: nothing written, the server's set shown.
+    let mut now = calendar_set();
+    now.entries.push(at(user("cy@contoso.example"), Level::Reviewer));
+    let changed = quatrelle_model::job::PERMISSIONS_CHANGED.to_string();
+    s.apply(Event::FolderPermissions { account: id.clone(), ask, read: Some(now.clone()), wrote: false, error: Some(changed.clone()) });
+    let v = s.permissions.as_ref().unwrap();
+    assert!(!v.writing && v.read.as_ref() == Some(&now) && v.error.as_ref() == Some(&changed));
+    assert!(v.gaps.is_none() && v.asked.is_none(), "no gap from a write that wasn't made");
+    // Confirmed again on what's shown now: it goes with that set.
+    let again = json!({"entries": [{"who": {"kind": "user", "address": "anne@contoso.example"}, "level": "reviewer"}, {"who": {"kind": "user", "address": "bo@contoso.example"}, "level": "editor"}, {"who": {"kind": "user", "address": "cy@contoso.example"}, "level": "reviewer"}], "confirm": true});
+    s.run("folder.setPermissions", &again).unwrap();
+    let Some(Job::FolderPermissions { seen: Some(seen), .. }) = s.take_jobs().pop() else { panic!("written") };
+    assert_eq!(seen, now);
+    // Written, Anne given less: a gap; read again later, what the write came to goes.
+    let mut got = now.clone();
+    got.entries.push(at(user("anne@contoso.example"), Level::FreeBusyTimeOnly));
+    s.apply(Event::FolderPermissions { account: id.clone(), ask, read: Some(got.clone()), wrote: true, error: None });
+    assert!(s.permissions.as_ref().unwrap().gaps.as_ref().is_some_and(|g| !g.is_empty()));
+    s.run("folder.rereadPermissions", &json!({})).unwrap();
+    s.take_jobs();
+    s.apply(Event::FolderPermissions { account: id.clone(), ask, read: Some(got), wrote: false, error: None });
+    let v = s.permissions.as_ref().unwrap();
+    assert!(v.gaps.is_none() && v.asked.is_none(), "a read again isn't a write's answer");
+    // Default read oddly and left out of what's written: refused, not written as the least.
+    let odd = Permission { unreadable: true, ..at(Who::Default, Level::Reviewer) };
+    opened(&mut s, &id, "mail", "INBOX", PermissionSet { entries: vec![odd, at(Who::Anonymous, Level::None)], ..Default::default() });
+    let only_anne = json!({"entries": [{"who": {"kind": "user", "address": "anne@contoso.example"}, "level": "reviewer"}], "confirm": true});
+    assert!(matches!(s.run("folder.setPermissions", &only_anne), Err(CmdError::Disabled(_))));
+    assert!(s.take_jobs().is_empty());
+    done(s);
+}

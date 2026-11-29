@@ -2989,3 +2989,4 @@ presence	Offline	离线
 	the folder copied was numbered anew by its server	服务器重新编号了正在复制的文件夹
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	无法判断最后一批是否已复制：文件夹或其副本在此期间有变动；请删除副本后重新复制文件夹
 	the folders couldn't be listed to see whether the copy was made	无法列出文件夹以确认副本是否已创建
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	读取后服务器上的权限已更改，因此未写入任何内容：请重新查看后再确认

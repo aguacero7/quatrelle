@@ -2989,3 +2989,4 @@ presence	Offline	Offline
 	the folder copied was numbered anew by its server	o servidor renumerou a pasta copiada
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	não é possível saber se o último lote foi copiado: a pasta ou sua cópia mudou nesse meio-tempo; exclua a cópia e copie a pasta de novo
 	the folders couldn't be listed to see whether the copy was made	não foi possível listar as pastas para ver se a cópia foi feita
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	as permissões mudaram no servidor desde que foram lidas, então nada foi gravado: revise-as e confirme de novo

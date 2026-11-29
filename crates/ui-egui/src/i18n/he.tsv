@@ -2985,3 +2985,4 @@ presence	Offline	לא מחובר
 	the folder copied was numbered anew by its server	השרת מספר מחדש את התיקייה המועתקת
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	אי אפשר לדעת אם המנה האחרונה הועתקה: התיקייה או ההעתק שלה השתנו בינתיים; מחקו את ההעתק והעתיקו את התיקייה מחדש
 	the folders couldn't be listed to see whether the copy was made	לא ניתן היה לרשום את התיקיות כדי לראות אם ההעתק נוצר
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	ההרשאות בשרת השתנו מאז שנקראו, ולכן לא נכתב דבר: עברו עליהן שוב ואז אשרו

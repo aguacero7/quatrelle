@@ -126,21 +126,26 @@ fn the_worker_answers_on_the_connection_each_folder_belongs_to() {
     pool.submit(Job::Start { account, password: Some(Secret(PASSWORD.into())) });
     until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
 
-    // A calendar's, written then read again.
+    // A calendar's, read, written then read again.
+    let calendar = PermissionFolder::Calendar { id: crate::ews_pim::CALENDAR.into() };
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 6, folder: calendar.clone(), set: None, seen: None });
+    let seen = until(&pool, "the calendar's permissions", |e| matches!(e, Event::FolderPermissions { ask: 6, .. }));
+    let Some(Event::FolderPermissions { read: Some(shown), .. }) = seen.last().cloned() else { panic!("{seen:?}") };
     let set = vec![at(Who::Default, Level::FreeBusyTimeOnly), at(Who::Anonymous, Level::None), at(user("anne@contoso.example"), Level::Reviewer)];
-    pool.submit(Job::FolderPermissions {
-        account: "a1".into(),
-        ask: 7,
-        folder: PermissionFolder::Calendar { id: crate::ews_pim::CALENDAR.into() },
-        set: Some(set),
-    });
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 7, folder: calendar, set: Some(set), seen: Some(shown) });
     let seen = until(&pool, "the calendar's permissions", |e| matches!(e, Event::FolderPermissions { ask: 7, .. }));
     let Some(Event::FolderPermissions { read: Some(read), wrote, error, .. }) = seen.last() else { panic!("{seen:?}") };
     assert!(*wrote && error.is_none(), "{error:?}");
     assert_eq!(level_of(read, "anne@contoso.example"), Some(Level::Reviewer));
 
     // A mail folder's, by its path (the main connection knows its id).
-    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 8, folder: PermissionFolder::Mail { path: "INBOX".into() }, set: None });
+    pool.submit(Job::FolderPermissions {
+        account: "a1".into(),
+        ask: 8,
+        folder: PermissionFolder::Mail { path: "INBOX".into() },
+        set: None,
+        seen: None,
+    });
     let seen = until(&pool, "the Inbox's permissions", |e| matches!(e, Event::FolderPermissions { ask: 8, .. }));
     let Some(Event::FolderPermissions { read: Some(read), wrote: false, error: None, .. }) = seen.last() else { panic!("{seen:?}") };
     assert!(!read.calendar && read.get(&Who::Default).is_some());
@@ -149,7 +154,7 @@ fn the_worker_answers_on_the_connection_each_folder_belongs_to() {
     for (ask, folder) in
         [(9, PermissionFolder::Contacts { id: crate::ews_pim::CONTACTS.into() }), (10, PermissionFolder::Tasks { id: String::new() })]
     {
-        pool.submit(Job::FolderPermissions { account: "a1".into(), ask, folder, set: None });
+        pool.submit(Job::FolderPermissions { account: "a1".into(), ask, folder, set: None, seen: None });
         let seen = until(&pool, "permissions", |e| matches!(e, Event::FolderPermissions { ask: a, .. } if *a == ask));
         assert!(matches!(seen.last(), Some(Event::FolderPermissions { read: Some(_), error: None, .. })), "{seen:?}");
     }
@@ -158,12 +163,89 @@ fn the_worker_answers_on_the_connection_each_folder_belongs_to() {
         ask: 11,
         folder: PermissionFolder::Calendar { id: "shared:anne@contoso.example".into() },
         set: None,
+        seen: None,
     });
     let seen = until(&pool, "a refusal", |e| matches!(e, Event::FolderPermissions { ask: 11, .. }));
     assert!(matches!(seen.last(), Some(Event::FolderPermissions { read: None, wrote: false, error: Some(_), .. })), "{seen:?}");
 
     // An account not connected is answered at once.
-    pool.submit(Job::FolderPermissions { account: "nobody".into(), ask: 12, folder: PermissionFolder::Mail { path: "INBOX".into() }, set: None });
+    pool.submit(Job::FolderPermissions {
+        account: "nobody".into(),
+        ask: 12,
+        folder: PermissionFolder::Mail { path: "INBOX".into() },
+        set: None,
+        seen: None,
+    });
     let seen = until(&pool, "offline", |e| matches!(e, Event::FolderPermissions { ask: 12, .. }));
     assert!(matches!(seen.last(), Some(Event::FolderPermissions { error: Some(e), .. }) if e.contains("offline")), "{seen:?}");
+}
+
+/// Someone given rights from Outlook between the read the person was shown the changes against
+/// and the write: read again just before writing, the server's set isn't that one, so nothing
+/// is written (the write took them off, unseen), and what it has now comes back with why. Shown
+/// again and confirmed, the write goes, the person given rights since kept.
+#[test]
+fn a_write_takes_off_nobody_given_rights_since_the_read() {
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+    let server = serve(d);
+    let store = crate::fake::tests_store("ews-permissions-changed");
+    let mut pool = crate::worker::Pool::new(store.clone(), Arc::new(crate::worker::MemoryCredentials::default()));
+    let account = AccountConfig {
+        id: "a1".into(),
+        email: "riley@contoso.example".into(),
+        username: format!("{DOMAIN}\\{USER}"),
+        ews: Some(server.url.clone()),
+        ..Default::default()
+    };
+    pool.submit(Job::Start { account, password: Some(Secret(PASSWORD.into())) });
+    until(&pool, "online", |e| matches!(e, Event::Status { status: SyncStatus::Online { .. }, .. }));
+    let calendar = || PermissionFolder::Calendar { id: crate::ews_pim::CALENDAR.into() };
+    let answer = |pool: &crate::worker::Pool, ask: u64| {
+        let seen = until(pool, "the calendar's permissions", |e| matches!(e, Event::FolderPermissions { ask: a, .. } if *a == ask));
+        match seen.last().cloned() {
+            Some(Event::FolderPermissions { read, wrote, error, .. }) => (read, wrote, error),
+            other => panic!("{other:?}"),
+        }
+    };
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 1, folder: calendar(), set: None, seen: None });
+    let (Some(first), ..) = answer(&pool, 1) else { panic!("read") };
+    let start = vec![at(Who::Default, Level::FreeBusyTimeOnly), at(Who::Anonymous, Level::None)];
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 2, folder: calendar(), set: Some(start), seen: Some(first) });
+    let (Some(shown), true, None) = answer(&pool, 2) else { panic!("written") };
+    // From Outlook, meanwhile: Bo is given Reviewer.
+    for (_, set) in server.data.lock().unwrap().acl.sets.iter_mut() {
+        set.push(at(user("bo@contoso.example"), Level::Reviewer));
+    }
+    let writes = server.data.lock().unwrap().acl.written.len();
+    // The person, shown `shown`, adds Anne.
+    let mut wanted = shown.entries.clone();
+    wanted.push(at(user("anne@contoso.example"), Level::Reviewer));
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 3, folder: calendar(), set: Some(wanted.clone()), seen: Some(shown) });
+    let (now, wrote, error) = answer(&pool, 3);
+    assert!(!wrote && error.as_deref() == Some(quatrelle_model::job::PERMISSIONS_CHANGED), "{error:?}");
+    assert_eq!(server.data.lock().unwrap().acl.written.len(), writes, "nothing written");
+    let now = now.expect("what the server has now");
+    assert_eq!(level_of(&now, "bo@contoso.example"), Some(Level::Reviewer), "Bo kept");
+    assert_eq!(level_of(&now, "anne@contoso.example"), None);
+    // Shown again, the person confirms: written, Bo kept.
+    let mut wanted = now.entries.clone();
+    wanted.push(at(user("anne@contoso.example"), Level::Reviewer));
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 4, folder: calendar(), set: Some(wanted), seen: Some(now) });
+    let (Some(after), true, None) = answer(&pool, 4) else { panic!("written") };
+    assert_eq!(level_of(&after, "bo@contoso.example"), Some(Level::Reviewer));
+    assert_eq!(level_of(&after, "anne@contoso.example"), Some(Level::Reviewer));
+    // A write without the set it was shown against isn't made.
+    pool.submit(Job::FolderPermissions { account: "a1".into(), ask: 5, folder: calendar(), set: Some(Vec::new()), seen: None });
+    let (_, wrote, error) = answer(&pool, 5);
+    assert!(!wrote && error.is_some());
+    assert_eq!(level_of(&c_read(&server), "bo@contoso.example"), Some(Level::Reviewer), "nobody taken off");
+}
+
+/// The calendar's set as the fake server keeps it.
+fn c_read(server: &Server) -> PermissionSet {
+    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
+    let t = ews_sharing::target(&PermissionFolder::Calendar { id: crate::ews_pim::CALENDAR.into() }, |_| None).unwrap();
+    c.folder_permissions(&t).unwrap()
 }

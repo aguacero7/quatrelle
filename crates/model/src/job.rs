@@ -343,8 +343,17 @@ pub enum Job {
     /// them for good (they can't be had again). Answered by [`Event::RecoverableDone`].
     RestoreRecoverable { account: String, ask: u64, ids: Vec<String>, purge: bool },
     /// A folder's permissions read on its Exchange server; with `set`, that set written in place
-    /// of the folder's whole, then read again. Answered by [`Event::FolderPermissions`].
-    FolderPermissions { account: String, ask: u64, folder: PermissionFolder, set: Option<Vec<Permission>> },
+    /// of the folder's whole, then read again. `seen`: the set as read when the person was shown
+    /// what changes; read again just before writing, nothing is written unless the server still
+    /// has it ([`PERMISSIONS_CHANGED`]). Answered by [`Event::FolderPermissions`].
+    FolderPermissions {
+        account: String,
+        ask: u64,
+        folder: PermissionFolder,
+        set: Option<Vec<Permission>>,
+        #[serde(default)]
+        seen: Option<PermissionSet>,
+    },
     /// A step of copying a folder within the account (Folder › Copy folder): the engine drives
     /// the copy a step at a time, each answered by [`Event::FolderCopied`] with `ask` back.
     /// IMAP: `to` is made at the first step, and nothing else (`made` false; one that is there
@@ -650,8 +659,8 @@ pub use copying::{COPY_BATCH, COPY_MAX_DEPTH, COPY_MAX_FOLDERS, COPY_MAX_MESSAGE
 mod permissions;
 pub use permissions::{
     ItemAccess, Level, MAX_PERMISSIONS, MAX_UNKNOWN_ENTRIES, PERMISSION_ADDRESS_BYTES, PERMISSION_EXTERNAL_BYTES, PERMISSION_NAME_CHARS,
-    PERMISSION_SID_BYTES, Permission, PermissionChange, PermissionFolder, PermissionGap, PermissionSet, ReadAccess, Rights, Who, everyone_widened,
-    permission_changes, permission_gaps,
+    PERMISSION_SID_BYTES, PERMISSIONS_CHANGED, Permission, PermissionChange, PermissionFolder, PermissionGap, PermissionSet, ReadAccess, Rights, Who,
+    everyone_widened, permission_changes, permission_gaps,
 };
 mod pgp;
 mod policy;

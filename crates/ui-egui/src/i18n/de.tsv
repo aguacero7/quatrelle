@@ -2990,3 +2990,4 @@ presence	Offline	Offline
 	the folder copied was numbered anew by its server	der kopierte Ordner wurde von seinem Server neu nummeriert
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	ob der letzte Stapel kopiert wurde, lässt sich nicht feststellen: der Ordner oder seine Kopie hat sich inzwischen geändert; löschen Sie die Kopie und kopieren Sie den Ordner erneut
 	the folders couldn't be listed to see whether the copy was made	die Ordner ließen sich nicht auflisten, um zu sehen, ob die Kopie erstellt wurde
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	die Berechtigungen haben sich auf dem Server geändert, seit sie gelesen wurden, daher wurde nichts geschrieben: sehen Sie sie erneut durch und bestätigen Sie dann

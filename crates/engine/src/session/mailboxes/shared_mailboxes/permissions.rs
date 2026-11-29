@@ -15,8 +15,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use quatrelle_model::job::{
-    Level, MAX_PERMISSIONS, PERMISSION_NAME_CHARS, Permission, PermissionFolder, PermissionGap, PermissionSet, Rights, Who, everyone_widened,
-    permission_changes, permission_gaps,
+    Level, MAX_PERMISSIONS, PERMISSION_NAME_CHARS, PERMISSIONS_CHANGED, Permission, PermissionFolder, PermissionGap, PermissionSet, Rights, Who,
+    everyone_widened, permission_changes, permission_gaps,
 };
 
 use super::*;
@@ -218,7 +218,7 @@ impl Session {
             share: None,
             notice_opened: None,
         });
-        self.jobs.push(Job::FolderPermissions { account: account.to_string(), ask, folder: folder.clone(), set: None });
+        self.jobs.push(Job::FolderPermissions { account: account.to_string(), ask, folder: folder.clone(), set: None, seen: None });
         Ok(serde_json::json!({"account": account, "kind": folder.kind(), "name": name}))
     }
 
@@ -231,7 +231,7 @@ impl Session {
         v.loading = true;
         v.error = None;
         let (account, ask, folder) = (v.account.clone(), v.ask, v.folder.clone());
-        self.jobs.push(Job::FolderPermissions { account, ask, folder, set: None });
+        self.jobs.push(Job::FolderPermissions { account, ask, folder, set: None, seen: None });
         Ok(serde_json::json!({"asked": true}))
     }
 
@@ -291,9 +291,13 @@ impl Session {
             w.unreadable = false;
             out.push(w);
         }
-        // Default and Anonymous are always there: one left out goes back as it was.
+        // Default and Anonymous are always there: one left out goes back as it was, unless it was
+        // read oddly (it would go back as the least of its rights, unseen).
         for r in read.entries.iter().filter(|r| r.who.is_everyone()) {
             if seen.insert(r.who.key()) {
+                if r.unreadable {
+                    return Err(CmdError::Disabled(format!("{} has rights the server gave oddly: choose their level again first", r.who.shown())));
+                }
                 out.push(r.clone());
             }
         }
@@ -335,7 +339,9 @@ impl Session {
             view.share = share;
             view.notice_opened = None;
         }
-        self.jobs.push(Job::FolderPermissions { account: v.account.clone(), ask: v.ask, folder: v.folder.clone(), set: Some(set) });
+        // The set the summary was made on goes with it: the server is held to it just before
+        // the write, and someone given rights since isn't taken off unseen.
+        self.jobs.push(Job::FolderPermissions { account: v.account.clone(), ask: v.ask, folder: v.folder.clone(), set: Some(set), seen: Some(read) });
         Ok(serde_json::json!({"writing": true, "changes": changes, "widened": widened}))
     }
 
@@ -397,11 +403,20 @@ impl Session {
         v.writing = false;
         v.revision = v.revision.wrapping_add(1);
         v.error = error;
+        // Nothing written: the permissions had changed since they were read. What the server has
+        // now is shown, to be looked at and confirmed again; no gap, no share's notice.
+        let changed = after_write && !wrote && v.error.as_deref() == Some(PERMISSIONS_CHANGED);
+        if changed {
+            v.asked = None;
+            v.share = None;
+        }
         if let (true, Some(asked), Some(got), Some(before)) = (after_write, v.asked.as_ref(), read.as_ref(), v.read.as_ref()) {
             v.gaps = Some(permission_gaps(asked, before, got));
         }
-        if !after_write && v.asked.is_none() {
+        // Read again: what a write came to is no longer what's listed.
+        if !after_write || changed {
             v.gaps = None;
+            v.asked = None;
         }
         v.read = read;
         // A share's notice, only once the server lists the person as given.

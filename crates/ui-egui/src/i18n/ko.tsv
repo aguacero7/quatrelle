@@ -2988,3 +2988,4 @@ presence	Offline	오프라인
 	the folder copied was numbered anew by its server	복사 중인 폴더의 번호를 서버가 새로 매겼습니다
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	마지막 묶음이 복사되었는지 알 수 없습니다. 그동안 폴더나 복사본이 바뀌었습니다. 복사본을 삭제하고 폴더를 다시 복사하세요
 	the folders couldn't be listed to see whether the copy was made	복사본이 만들어졌는지 확인하려고 폴더 목록을 읽지 못했습니다
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	읽은 뒤에 서버의 권한이 바뀌어 아무것도 쓰지 않았습니다. 다시 확인한 다음 확정하세요

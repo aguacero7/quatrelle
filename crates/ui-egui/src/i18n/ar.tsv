@@ -2985,3 +2985,4 @@ presence	Offline	غير متصل
 	the folder copied was numbered anew by its server	أعاد الخادم ترقيم المجلد المنسوخ
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	لا يمكن معرفة ما إذا كانت الدفعة الأخيرة قد نُسخت: تغيّر المجلد أو نسخته في الأثناء؛ احذف النسخة وانسخ المجلد من جديد
 	the folders couldn't be listed to see whether the copy was made	تعذّر سرد المجلدات لمعرفة ما إذا كانت النسخة قد أُنشئت
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	تغيّرت الأذونات على الخادم منذ قراءتها، لذا لم يُكتب شيء: راجعها مرة أخرى ثم أكّد

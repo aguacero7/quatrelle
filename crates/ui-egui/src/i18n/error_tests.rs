@@ -236,3 +236,17 @@ fn what_a_folder_copy_refuses_is_translated() {
     assert_eq!(homonym, "paramètres incorrects : il y a déjà un dossier de ce nom à cet endroit");
     assert!(unsure.starts_with("impossible de savoir"), "{unsure}");
 }
+
+/// A write of permissions not made because they changed since they were read: said in every
+/// catalog's language (`model/src/job/permissions.rs`).
+#[test]
+fn permissions_changed_since_read_is_translated() {
+    let key = quatrelle_engine::model::job::PERMISSIONS_CHANGED;
+    for lang in LANGUAGES.iter().filter(|l| l.code != "en") {
+        assert!(lang.catalog().get(key).is_some(), "{}: no line for {key}", lang.code);
+    }
+    set_current(Lang::from_code("fr").unwrap_or(Lang::EN));
+    let said = error(key);
+    set_current(Lang::EN);
+    assert!(said.starts_with("les autorisations ont changé"), "{said}");
+}

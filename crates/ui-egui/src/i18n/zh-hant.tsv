@@ -2992,3 +2992,4 @@ presence	Offline	離線
 	the folder copied was numbered anew by its server	伺服器重新編號了正在複製的資料夾
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	無法判斷最後一批是否已複製：資料夾或其副本在此期間有變動；請刪除副本後重新複製資料夾
 	the folders couldn't be listed to see whether the copy was made	無法列出資料夾以確認副本是否已建立
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	讀取後伺服器上的權限已變更，因此未寫入任何內容：請重新檢視後再確認

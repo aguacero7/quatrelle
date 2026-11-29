@@ -2990,3 +2990,4 @@ presence	Offline	Не в сети
 	the folder copied was numbered anew by its server	сервер заново пронумеровал копируемую папку
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	нельзя понять, скопирована ли последняя партия: папка или её копия за это время изменились; удалите копию и скопируйте папку заново
 	the folders couldn't be listed to see whether the copy was made	не удалось получить список папок, чтобы узнать, сделана ли копия
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	разрешения на сервере изменились с момента чтения, поэтому ничего не записано: просмотрите их ещё раз и подтвердите

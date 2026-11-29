@@ -189,10 +189,17 @@ fn waiting(ui: &mut Ui, t: &Tokens, writing: bool) {
     });
 }
 
-/// What the server said against the last reading or writing.
+/// What the server said against the last reading or writing; or that nothing was written, the
+/// permissions having changed since they were read (Quatrelle's word, not the server's).
 fn said(ui: &mut Ui, t: &Tokens, error: Option<&String>) {
-    if let Some(e) = error {
-        ui.add(egui::Label::new(RichText::new(tf!("The server said: {error}", error = crate::i18n::error(e))).color(t.danger)).wrap());
+    match error {
+        Some(e) if e == quatrelle_engine::model::job::PERMISSIONS_CHANGED => {
+            ui.add(egui::Label::new(RichText::new(crate::i18n::error(e)).color(t.warn)).wrap());
+        }
+        Some(e) => {
+            ui.add(egui::Label::new(RichText::new(tf!("The server said: {error}", error = crate::i18n::error(e))).color(t.danger)).wrap());
+        }
+        None => {}
     }
 }
 
@@ -476,6 +483,12 @@ pub(crate) fn draw_share(ui: &mut Ui, f: &mut ShareForm, s: &Session, t: &Tokens
         said(ui, t, v.error.as_ref());
         return close_row(ui);
     };
+    // Nothing was written (the engine refused, or the permissions had changed since they were
+    // read): back to the form, why said there.
+    if f.asked && v.gaps.is_none() {
+        f.asked = false;
+        f.reviewing = false;
+    }
     if f.asked {
         // Answered without the notice: the server didn't give what was asked.
         ui.label(RichText::new(tl!("The server didn't give what was asked, so no notice was opened.")).color(t.warn));

@@ -167,6 +167,22 @@ fn a_calendar_is_shared_from_the_ribbon_on_exchange() {
     click(&ctx, &mut a, "Share");
     let v = a.session.permissions.clone().unwrap();
     assert!(v.writing && v.asked.as_ref().is_some_and(|s| s.iter().any(|p| p.who.address() == Some("anne@contoso.example"))));
+    // The permissions changed since they were read: nothing was written; the window goes back
+    // to its form, saying so (not that the server refused), and no notice opens.
+    let changed = quatrelle_engine::model::job::PERMISSIONS_CHANGED.to_string();
+    let mut now = calendar_set();
+    now.entries.push(at(user("cy@contoso.example"), Level::Reviewer));
+    a.session.apply(Event::FolderPermissions { account: id.clone(), ask, read: Some(now), wrote: false, error: Some(changed.clone()) });
+    let drawn = texts(&ctx, &mut a);
+    assert!(drawn.iter().any(|t| t == &changed), "said: {drawn:?}");
+    assert!(!drawn.iter().any(|t| t.starts_with("The server didn't give") || t.starts_with("The server said")), "{drawn:?}");
+    assert!(matches!(&a.ui.dialog, Some(Dialog::Share(f)) if !f.asked && !f.reviewing), "back to the form");
+    assert!(!a.session.all_composes().any(|c| c.to == "anne@contoso.example"), "no notice");
+    click(&ctx, &mut a, "Continue");
+    texts(&ctx, &mut a);
+    click(&ctx, &mut a, "Share");
+    let v = a.session.permissions.clone().unwrap();
+    assert!(v.writing, "confirmed again");
     // The server lists Anne as asked: the notice opens as a draft to her, the window closes.
     let got = PermissionSet { calendar: true, entries: v.asked.clone().unwrap(), ..Default::default() };
     a.session.apply(Event::FolderPermissions { account: id.clone(), ask, read: Some(got), wrote: true, error: None });

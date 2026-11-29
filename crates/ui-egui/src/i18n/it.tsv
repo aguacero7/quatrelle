@@ -2988,3 +2988,4 @@ presence	Offline	Offline
 	the folder copied was numbered anew by its server	il suo server ha rinumerato la cartella copiata
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	non si può sapere se l'ultimo blocco sia stato copiato: la cartella o la sua copia è cambiata nel frattempo; elimina la copia e copia di nuovo la cartella
 	the folders couldn't be listed to see whether the copy was made	non è stato possibile elencare le cartelle per vedere se la copia è stata fatta
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	le autorizzazioni sono cambiate sul server da quando sono state lette, quindi non è stato scritto nulla: ricontrollale, poi conferma

@@ -2986,3 +2986,4 @@ presence	Offline	Offline
 	the folder copied was numbered anew by its server	de gekopieerde map is door de server opnieuw genummerd
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	of de laatste reeks is gekopieerd, valt niet te zeggen: de map of de kopie is intussen veranderd; verwijder de kopie en kopieer de map opnieuw
 	the folders couldn't be listed to see whether the copy was made	de mappen konden niet worden opgehaald om te zien of de kopie is gemaakt
+	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	de machtigingen zijn op de server veranderd sinds ze zijn gelezen, dus er is niets geschreven: bekijk ze opnieuw en bevestig dan

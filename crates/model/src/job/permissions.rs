@@ -395,7 +395,29 @@ impl PermissionSet {
         let key = who.key();
         self.entries.iter().find(|p| p.who.key() == key)
     }
+
+    /// Whether `other` lists the same people with the same rights, in any order, and the same
+    /// entries it can't name: a summary made on this set still holds for it.
+    pub fn same_as(&self, other: &PermissionSet) -> bool {
+        let people = |s: &PermissionSet| {
+            let mut v: Vec<(String, Rights, bool)> = s.entries.iter().map(|p| (p.who.key(), p.rights, p.unreadable)).collect();
+            v.sort_by(|a, b| a.0.cmp(&b.0));
+            v
+        };
+        let unknown = |s: &PermissionSet| {
+            let mut v = s.unknown.clone();
+            v.sort();
+            v
+        };
+        self.calendar == other.calendar && self.cut == other.cut && unknown(self) == unknown(other) && people(self) == people(other)
+    }
 }
+
+/// Why a write of a folder's permissions wasn't done: read again just before writing, the server
+/// lists them otherwise than the set the summary was made on (someone changed them meanwhile, in
+/// Outlook or elsewhere). Written anyway, the set would take away what was given since, unseen.
+pub const PERMISSIONS_CHANGED: &str =
+    "the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm";
 
 /// Which folder's permissions: one of the mailbox's mail folders (by its path), a calendar, an
 /// address book or a task list (by the ids the account keeps them under; a task list's empty
