@@ -387,12 +387,15 @@ fn run() -> Result<(), String> {
             s.run("security.rules.audit", &json!({"account": account})).map_err(|e| e.to_string())?;
             let timeout = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(120));
             let acc = account.clone();
-            drive(&mut s, &mut pool, timeout, |e| match e {
+            let answered = drive(&mut s, &mut pool, timeout, |e| match e {
                 Event::ServerRules { account, .. } if *account == acc => Some(Ok(())),
                 Event::Status { status: SyncStatus::NeedsPassword { error }, .. } => Some(Err(format!("sign-in failed: {error}"))),
                 Event::Status { status: SyncStatus::NeedsTrust { site }, .. } => Some(Err(format!("{site} isn't allowed for this account"))),
                 _ => None,
-            })?;
+            });
+            // The account's thread is waited for before the CLI ends, whatever the answer.
+            finish(pool);
+            answered?;
             let report = s.run("security.rules.audit", &json!({"account": account})).map_err(|e| e.to_string())?;
             if args.flag("--json") {
                 print(&report);
@@ -417,6 +420,9 @@ fn run() -> Result<(), String> {
             }
             // A Critical finding means a non-zero exit, for scripts.
             if report["findings"].as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical")) {
+                // The cache closed first: an exit skips what would close it.
+                drop(s);
+                drop(store);
                 std::process::exit(2);
             }
         }
