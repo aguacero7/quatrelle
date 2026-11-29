@@ -99,13 +99,35 @@ impl<S: Read + Write> Client<S> {
     }
 
     /// Copy messages of the selected folder into `dest`, leaving them where they are
-    /// (`UID COPY`, RFC 3501 §6.4.7: all of them or none).
-    pub fn uid_copy(&mut self, set: &str, dest: &str) -> Result<()> {
+    /// (`UID COPY`, RFC 3501 §6.4.7: all of them or none); their UIDs in `dest` when the server
+    /// says (UIDPLUS `COPYUID`), else none.
+    pub fn uid_copy(&mut self, set: &str, dest: &str) -> Result<Vec<u32>> {
         if set.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         let cmd = format!("UID COPY {set} {}", mailbox_arg(dest));
-        self.cmd(&[Part::Text(&cmd)]).map(drop)
+        self.cmd(&[Part::Text(&cmd)]).map(|rs| copied_uids(&rs))
+    }
+
+    /// `STATUS` of a folder being filled (a folder's copy): how many messages it holds and the
+    /// UID it gives next (0 when the server doesn't say). Any message put in it, by anyone,
+    /// moves the second on.
+    pub fn fill_status(&mut self, folder: &str) -> Result<(u32, u32)> {
+        let cmd = format!("STATUS {} (MESSAGES UIDNEXT)", mailbox_arg(folder));
+        let rs = self.cmd(&[Part::Text(&cmd)])?;
+        let (mut total, mut next) = (0, 0);
+        for r in rs {
+            if let Response::MailboxData(MailboxDatum::Status { status, .. }) = r {
+                for s in status {
+                    match s {
+                        StatusAttribute::Messages(n) => total = n,
+                        StatusAttribute::UidNext(n) => next = n,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        Ok((total, next))
     }
 
     /// Leave the selected folder (`UNSELECT` when offered; `CLOSE` would expunge).

@@ -347,11 +347,12 @@ pub enum Job {
     FolderPermissions { account: String, ask: u64, folder: PermissionFolder, set: Option<Vec<Permission>> },
     /// A step of copying a folder within the account (Folder › Copy folder): the engine drives
     /// the copy a step at a time, each answered by [`Event::FolderCopied`] with `ask` back.
-    /// IMAP: `to` is made unless this copy made it already (`made`; one that is there already
-    /// is refused, unless the step is tried again, `retry`), then `from`'s next messages after
-    /// UID `after` go into it, [`COPY_BATCH`] at most (`UID COPY`), `from` numbered as when its
-    /// copy began (`validity`; 0 at its first step). Tried again after the connection dropped,
-    /// a step first looks whether its batch landed (`to` holding `expect` and the batch). A
+    /// IMAP: `to` is made at the first step, and nothing else (`made` false; one that is there
+    /// already is refused, unless the step is tried again, `retry`, and it's empty); then each
+    /// step copies `from`'s next messages after UID `after` into it, [`COPY_BATCH`] at most
+    /// (`UID COPY`), `from` numbered as when its copy began (`validity`). Each answer says where
+    /// the server stands after it ([`CopyMark`]), which the next step carries (`mark`): tried
+    /// again after the connection dropped, a step holds the server to it before copying. A
     /// folder that only holds folders (`messages` false) has its copy made, and nothing copied.
     /// Exchange (`whole`): `from` and every folder in it are copied at once (`CopyFolder`) into
     /// `to`'s parent. Nothing is ever taken from `from`.
@@ -362,7 +363,8 @@ pub enum Job {
         to: String,
         after: u32,
         validity: u32,
-        expect: u32,
+        #[serde(default)]
+        mark: CopyMark,
         made: bool,
         retry: bool,
         whole: bool,
@@ -644,7 +646,7 @@ pub use importing::{
 };
 
 mod copying;
-pub use copying::{COPY_BATCH, COPY_MAX_DEPTH, COPY_MAX_FOLDERS, COPY_MAX_MESSAGES};
+pub use copying::{COPY_BATCH, COPY_MAX_DEPTH, COPY_MAX_FOLDERS, COPY_MAX_MESSAGES, CopyMark};
 mod permissions;
 pub use permissions::{
     ItemAccess, Level, MAX_PERMISSIONS, MAX_UNKNOWN_ENTRIES, PERMISSION_ADDRESS_BYTES, PERMISSION_EXTERNAL_BYTES, PERMISSION_NAME_CHARS,

@@ -4,14 +4,16 @@
 //! account (Folder › Copy folder), on its server. IMAP: folder by folder, each copy made, then
 //! its messages copied a batch at a time (`UID COPY`); Exchange (EWS): all of it at once
 //! (`CopyFolder`). The engine drives it a step at a time ([`Job::CopyFolder`]), so a connection
-//! that drops goes on from the last step the server confirmed (a step tried again looks first
-//! whether its batch landed), and Cancel all stops it between two steps. Nothing is ever taken
+//! that drops goes on from the last step the server confirmed, and Cancel all stops it between
+//! two steps. Each answer says where the server stands ([`CopyMark`]), which the next step
+//! carries: tried again, a step takes its batch as copied only when the server shows exactly it
+//! arrived, and stops the copy, saying so, when that can't be told. Nothing is ever taken
 //! from the folder copied. Microsoft 365, JMAP, POP and the mailboxes kept on this computer are
 //! refused, saying why; so is a copy past the bounds ([`COPY_MAX_FOLDERS`],
 //! [`COPY_MAX_DEPTH`], [`COPY_MAX_MESSAGES`]).
 
 use super::*;
-use quatrelle_model::job::{COPY_MAX_DEPTH, COPY_MAX_FOLDERS, COPY_MAX_MESSAGES};
+use quatrelle_model::job::{COPY_MAX_DEPTH, COPY_MAX_FOLDERS, COPY_MAX_MESSAGES, CopyMark};
 
 /// How many times a step goes again after the connection dropped before the copy gives up.
 const LOST_TRIES: u8 = 5;
@@ -32,11 +34,11 @@ pub(crate) struct FolderCopy {
     pairs: Vec<(String, String, bool)>,
     whole: bool,
     /// The pair being copied, and where it is: the last of its UIDs copied, how it's numbered,
-    /// the messages copied into its copy, whether its copy is made.
+    /// where its server stood at the last answer, whether its copy is made.
     at: usize,
     after: u32,
     validity: u32,
-    here: u32,
+    mark: CopyMark,
     made: bool,
     /// Messages copied in all, and how many the folders said they held.
     pub(crate) copied: u64,
@@ -143,7 +145,7 @@ impl Session {
             at: 0,
             after: 0,
             validity: 0,
-            here: 0,
+            mark: CopyMark::default(),
             made: false,
             copied: 0,
             total,
@@ -186,7 +188,7 @@ impl Session {
                 to,
                 after: c.after,
                 validity: c.validity,
-                expect: c.here,
+                mark: c.mark,
                 made: c.made,
                 retry: c.retry,
                 whole: c.whole,
@@ -219,6 +221,7 @@ impl Session {
         more: bool,
         error: Option<String>,
         lost: bool,
+        mark: CopyMark,
     ) {
         // An answer to a step no longer awaited (cancelled, or sent again since): let go.
         let Some(i) = self.work.copies.iter().position(|c| c.account == account && c.out.is_some_and(|(a, _)| a == ask)) else { return };
@@ -246,11 +249,12 @@ impl Session {
         c.made = made;
         c.validity = validity;
         c.after = last;
-        c.here = c.here.saturating_add(copied);
+        // Where the server stands now, as it says: what a step tried again is held to.
+        c.mark = mark;
         c.copied = c.copied.saturating_add(u64::from(copied));
         if c.whole || !more {
             c.at += 1;
-            (c.after, c.validity, c.here, c.made) = (0, 0, 0, false);
+            (c.after, c.validity, c.mark, c.made) = (0, 0, CopyMark::default(), false);
         }
         let past = c.copied > COPY_MAX_MESSAGES;
         if c.at < c.pairs.len() && !past {

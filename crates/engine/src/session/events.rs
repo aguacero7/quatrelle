@@ -248,8 +248,8 @@ impl Session {
             Event::Recoverable { account, ask, offset, items, more, error } => self.recoverable_listed(&account, ask, offset, items, more, error),
             Event::RecoverableDone { account, ask, done, purge, error } => self.recoverable_done(&account, ask, done, purge, error),
             Event::FolderPermissions { account, ask, read, wrote, error } => self.permissions_read(&account, ask, read, wrote, error),
-            Event::FolderCopied { account, ask, copied, last, validity, made, more, error, lost, .. } => {
-                self.folder_copied(&account, ask, copied, last, validity, made, more, error, lost)
+            Event::FolderCopied { account, ask, copied, last, validity, made, more, error, lost, mark, .. } => {
+                self.folder_copied(&account, ask, copied, last, validity, made, more, error, lost, mark)
             }
             Event::LlmAnswered { id, text, error } => {
                 if !self.scam_answered(id, &text, error.as_deref()) {

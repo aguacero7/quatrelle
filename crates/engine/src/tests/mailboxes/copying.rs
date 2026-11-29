@@ -6,6 +6,7 @@
 //! an answer no longer awaited let go of), stopped by a refusal or by Cancel all.
 
 use super::*;
+use quatrelle_model::job::CopyMark;
 
 /// An IMAP account online, with Projects (three messages) holding 2026 (two), and Clients.
 fn imap_session(name: &str) -> (Session, String) {
@@ -34,12 +35,13 @@ fn imap_session(name: &str) -> (Session, String) {
     (s, id)
 }
 
-/// The copy steps queued: (ask, from, to, after, expect, made, retry).
+/// The copy steps queued: (ask, from, to, after, what the copy held at the last answer, made,
+/// retry).
 fn steps(s: &mut Session) -> Vec<(u64, String, String, u32, u32, bool, bool)> {
     s.take_jobs()
         .into_iter()
         .filter_map(|j| match j {
-            Job::CopyFolder { ask, from, to, after, expect, made, retry, .. } => Some((ask, from, to, after, expect, made, retry)),
+            Job::CopyFolder { ask, from, to, after, mark, made, retry, .. } => Some((ask, from, to, after, mark.held, made, retry)),
             _ => None,
         })
         .collect()
@@ -52,8 +54,13 @@ fn one_step(s: &mut Session) -> (u64, String, String, u32, u32, bool, bool) {
     queued.remove(0)
 }
 
-/// A step's answer: `copied` more, up to UID `last`, `more` to come.
+/// A step's answer: `copied` more, up to UID `last`, `more` to come (the copy holding as many).
 fn answer(s: &mut Session, id: &str, ask: u64, copied: u32, last: u32, more: bool) {
+    answer_at(s, id, ask, copied, last, more, CopyMark { held: copied, ..CopyMark::default() });
+}
+
+/// A step's answer, the server standing at `mark`.
+fn answer_at(s: &mut Session, id: &str, ask: u64, copied: u32, last: u32, more: bool, mark: CopyMark) {
     s.apply(Event::FolderCopied {
         account: id.into(),
         ask,
@@ -66,6 +73,7 @@ fn answer(s: &mut Session, id: &str, ask: u64, copied: u32, last: u32, more: boo
         more,
         error: None,
         lost: false,
+        mark,
     });
 }
 
@@ -82,6 +90,7 @@ fn failed(s: &mut Session, id: &str, ask: u64, lost: bool) {
         more: true,
         error: Some("connection closed".into()),
         lost,
+        mark: CopyMark::default(),
     });
 }
 
@@ -114,6 +123,35 @@ fn a_folder_is_copied_folder_by_folder_a_batch_at_a_time_as_the_server_answers()
     assert!(s.work_lines().iter().all(|l| l.kind != crate::WorkKind::CopyFolder));
     // Nothing of it was ever a change to the folder copied.
     assert!(!jobs.iter().any(|j| matches!(j, Job::Apply { .. })));
+    done(s);
+}
+
+/// Each step carries where the server stood at the last answer, as the server said it, not as
+/// the engine counted (a message put in the copy meanwhile would have a step tried again count
+/// wrong); the next folder starts from nothing.
+#[test]
+fn each_step_carries_where_the_server_stood_at_the_last_answer() {
+    let (mut s, id) = imap_session("copy-mark");
+    s.run("folder.copy", &json!({"account": id, "folder": "Projects", "parent": "Clients"})).unwrap();
+    let mark = |s: &mut Session| match s.take_jobs().as_slice() {
+        [Job::CopyFolder { ask, mark, .. }] => (*ask, *mark),
+        jobs => panic!("{jobs:?}"),
+    };
+    let (ask, first) = mark(&mut s);
+    assert_eq!(first, CopyMark::default());
+    // Made, nothing copied yet: the server's word kept.
+    let made = CopyMark { held: 0, next: 1, source: 3, source_next: 4 };
+    answer_at(&mut s, &id, ask, 0, 0, true, made);
+    let (ask, second) = mark(&mut s);
+    assert_eq!(second, made);
+    // A message put in the copy by someone else meanwhile: it holds 4 after 2 copied.
+    let after = CopyMark { held: 4, next: 6, source: 3, source_next: 4 };
+    answer_at(&mut s, &id, ask, 2, 2, true, after);
+    let (ask, third) = mark(&mut s);
+    assert_eq!(third, after, "the server's count, not the engine's 2");
+    answer_at(&mut s, &id, ask, 1, 3, false, CopyMark { held: 5, next: 7, source: 3, source_next: 4 });
+    let (_, next_folder) = mark(&mut s);
+    assert_eq!(next_folder, CopyMark::default(), "the folder in it starts from nothing");
     done(s);
 }
 

@@ -470,7 +470,7 @@ mod tests {
             to: "Clients/Plans".into(),
             after: 0,
             validity: 0,
-            expect: 0,
+            mark: Default::default(),
             made: false,
             retry: false,
             whole: false,
