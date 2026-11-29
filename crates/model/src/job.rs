@@ -461,6 +461,9 @@ pub enum Job {
     /// `GetServerRules`, but a failure is answered too — the watch must be able to say
     /// « unavailable », and must never look like « no rules ».
     AuditRules { account: String, ours: Vec<String> },
+    /// Read the watch's other signals (auto-replies, delegates, Inbox permissions, hidden
+    /// folders, and  when the account's document says so).
+    AuditSignals { account: String, associated_rules: bool },
     /// Turn one of the server's own rules on or off (one Quatrelle didn't make: its id is
     /// enough, everything else stays as the server keeps it).
     SetServerRuleEnabled { account: String, id: String, enabled: bool, ours: Vec<String> },
@@ -675,6 +678,7 @@ impl Job {
             | Job::SetServerRules { account, .. }
             | Job::GetServerRules { account, .. }
             | Job::AuditRules { account, .. }
+            | Job::AuditSignals { account, .. }
             | Job::SetServerRuleEnabled { account, .. }
             | Job::SetServerRule { account, .. }
             | Job::DeleteServerRule { account, .. }

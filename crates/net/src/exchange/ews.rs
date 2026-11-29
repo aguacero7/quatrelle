@@ -825,6 +825,7 @@ mod shared;
 mod sizes;
 mod sync;
 mod text_first;
+mod watch;
 mod xml;
 
 #[doc(hidden)]

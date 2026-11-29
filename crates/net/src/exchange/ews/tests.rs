@@ -853,3 +853,52 @@ fn a_refused_rules_read_is_an_error_never_an_empty_list() {
     let err = c.inbox_rules_watch().unwrap_err();
     assert!(err.to_string().contains("ErrorAccessDenied"), "{err}");
 }
+
+#[test]
+fn the_watch_reads_the_other_signals() {
+    use quatrelle_model::organize::rulewatch::signals::SignalKind;
+    let mut d = crate::fakes::fake_ews::Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.delegates = vec!["assistant@corp.example".into(), "evil@outside.test".into()];
+    d.inbox_perms = vec![("Default".into(), "Reviewer".into()), ("bob@other.test".into(), "Editor".into())];
+    d.hidden_folders = vec!["Secret stash".into()];
+    d.associated = vec!["rule-item-1".into()];
+    let server = crate::fakes::fake_ews::serve(d);
+    let user = format!("{}\\{}", crate::fakes::fake_ews::DOMAIN, crate::fakes::fake_ews::USER);
+    let c = Client::connect(&server.url, &user, crate::fakes::fake_ews::PASSWORD, "riley@contoso.example").unwrap();
+    let s = c.watch_signals(true);
+    assert_eq!(s.delegates.ok.as_deref(), Some(&["assistant@corp.example".to_string(), "evil@outside.test".to_string()][..]));
+    let perms = s.permissions.ok.as_ref().unwrap();
+    assert!(perms.iter().any(|p| p.user == "Default" && p.level == "Reviewer"));
+    assert!(perms.iter().any(|p| p.user == "bob@other.test"));
+    assert_eq!(s.hidden_folders.ok.as_deref(), Some(&["Secret stash".to_string()][..]));
+    assert!(s.associated_rules.ok.as_ref().is_some_and(|a| a.iter().any(|x| x.contains("rule-item-1"))));
+    // The OOF signal reads too (disabled by default in the fake).
+    assert!(s.oof.ok.as_ref().is_some_and(|o| !o.enabled));
+    // Not asked: no value, no error.
+    let s2 = c.watch_signals(false);
+    assert!(s2.associated_rules.ok.is_none() && s2.associated_rules.error.is_none());
+    // And the audit says what is worth reporting.
+    let f = quatrelle_model::organize::rulewatch::signals::audit_signals(None, &s);
+    assert!(f.iter().any(|x| x.signal == SignalKind::Delegates
+        && matches!(&x.reason, quatrelle_model::organize::rulewatch::signals::SignalReason::NewDelegate(a) if a == "evil@outside.test")));
+    assert!(f.iter().any(|x| x.signal == SignalKind::Permissions
+        && matches!(&x.reason, quatrelle_model::organize::rulewatch::signals::SignalReason::OpenPermission { .. })));
+    assert!(f.iter().any(|x| x.signal == SignalKind::Folders));
+    assert!(f.iter().any(|x| x.signal == SignalKind::AssociatedRules));
+}
+
+#[test]
+fn a_refused_signal_is_an_error_not_a_silent_empty_one() {
+    let mut d = crate::fakes::fake_ews::Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.refuse_ops = vec!["GetDelegate".into(), "FindFolder".into()];
+    let server = crate::fakes::fake_ews::serve(d);
+    let user = format!("{}\\{}", crate::fakes::fake_ews::DOMAIN, crate::fakes::fake_ews::USER);
+    let c = Client::connect(&server.url, &user, crate::fakes::fake_ews::PASSWORD, "riley@contoso.example").unwrap();
+    let s = c.watch_signals(false);
+    assert!(s.delegates.error.as_deref().is_some_and(|e| e.contains("ErrorAccessDenied")), "{:?}", s.delegates.error);
+    assert!(s.hidden_folders.error.is_some());
+    // The others still read.
+    assert!(s.permissions.ok.is_some());
+}
