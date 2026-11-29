@@ -300,15 +300,34 @@ fn read_after_sending(c: &Client, pim: &Pim, now: i64, calendars_only: bool, ref
                 }
             }
         }
-        // A server with public folders that won't list them says why; one without has none.
-        Err(e) if c.public_hierarchy_mailbox().is_some() => out.errors.push(format!("Public folders: {e}")),
-        Err(e) => log::info!("no public contacts or calendars: {e}"),
+        // A server with public folders that can't list them for now (their store unavailable,
+        // the connection lost) says why. One that refuses them has none: Exchange may have none,
+        // or none this person may see, and grommunio announces a public folder mailbox whose root
+        // it then refuses. Noted in the log, once.
+        Err(e) if c.public_hierarchy_mailbox().is_some() && !matches!(e, NetError::No(_)) => out.errors.push(format!("Public folders: {e}")),
+        Err(e) => no_public(c.email(), &e),
     }
     if !calendars_only {
         out.books = Some(books);
     }
     finish(c, pim, refused, out, calendars_only);
     Ok(())
+}
+
+/// The accounts whose public folders were said to be none this run (by address, a few hundred at
+/// most): said once in the log, not at each read of the calendars.
+static NO_PUBLIC: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn no_public(email: &str, why: &NetError) {
+    let mut said = NO_PUBLIC.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if said.iter().any(|e| e == email) {
+        log::debug!("no public contacts or calendars: {why}");
+        return;
+    }
+    if said.len() < 256 {
+        said.push(email.to_string());
+    }
+    log::info!("no public contacts or calendars: {why}");
 }
 
 /// The notes and tasks read with the rest (`refused`: deletions refused, to read again); the

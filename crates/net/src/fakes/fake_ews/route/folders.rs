@@ -24,6 +24,10 @@ pub struct ZoneScript {
     pub unanswered_pages: Vec<String>,
     /// The public folders' root is refused (`ErrorAccessDenied`), routed or not.
     pub public_refused: bool,
+    /// The public folders' root is answered with this error, its code and its text, routed or
+    /// not: a server's own words (grommunio announces a public folder mailbox, then refuses its
+    /// root as `E-3136: cannot access target folder`), or a passing one (a store unavailable).
+    pub public_root_error: Option<(String, String)>,
     /// The public folders' root has no folder under it.
     pub public_emptied: bool,
     /// The online archive's list comes back with no folder (refused: `ArchiveBox::refused`).
@@ -100,6 +104,14 @@ impl Data {
                     let root = f.attr("Id") == Some("publicfoldersroot");
                     if root && self.zones.public_refused {
                         out.push(err("ErrorAccessDenied"));
+                        continue;
+                    }
+                    if let Some((code, text)) = self.zones.public_root_error.as_ref().filter(|_| root) {
+                        out.push(format!(
+                            "<m:R ResponseClass=\"Error\"><m:MessageText>{}</m:MessageText><m:ResponseCode>{}</m:ResponseCode></m:R>",
+                            esc(text),
+                            esc(code)
+                        ));
                         continue;
                     }
                     match self.folder_id(&f).and_then(|id| self.folders.iter().find(|x| x.id == id).cloned()) {

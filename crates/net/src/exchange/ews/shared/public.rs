@@ -106,9 +106,13 @@ impl Client {
             return plain;
         }
         match self.public_hierarchy_mailbox() {
+            // A refusal stays one, and a passing failure (a store unavailable, the connection
+            // lost) one too: the calendars' sync tells them apart.
             Some(mailbox) => match self.routed_to(&mailbox, || self.public_tree_walk()) {
                 Ok(t) => Ok(t),
-                Err(e) => Err(NetError::No(format!("public folders ({mailbox}): {e}"))),
+                Err(NetError::Later(e)) => Err(NetError::Later(format!("public folders ({mailbox}): {e}"))),
+                Err(NetError::No(e)) => Err(NetError::No(format!("public folders ({mailbox}): {e}"))),
+                Err(e) => Err(e),
             },
             None => plain,
         }

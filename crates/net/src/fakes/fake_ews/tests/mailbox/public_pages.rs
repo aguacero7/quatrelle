@@ -211,3 +211,30 @@ fn through_the_pool_a_public_branch_that_fails_keeps_its_cache() {
     assert!(last.iter().any(|p| p == path), "its place in the folder pane: {last:?}");
     let _ = std::fs::remove_dir_all(store.root());
 }
+
+/// A server that announces a public folder mailbox (Autodiscover names one) and then refuses
+/// their root has none: Exchange may have none either, or none this person may see. The
+/// calendars' and contacts' sync says nothing of them, each time (it said `Public folders: the
+/// server refused` at every read of the calendars). One whose public folders can't be read for
+/// now (their store unavailable) still says so.
+#[test]
+fn public_folders_refused_at_their_root_are_none_and_said_only_when_passing() {
+    let pim = |error: (&str, &str)| {
+        let (mut d, _) = with_root();
+        d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+        d.folder("Contacts", None, Some("contacts"), "IPF.Contact");
+        d.folder("Tasks", None, Some("tasks"), "IPF.Task");
+        d.pf_hierarchy = Some("PFHierarchy@contoso.example".into());
+        d.zones.public_root_error = Some((error.0.into(), error.1.into()));
+        let server = serve(d);
+        let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
+        crate::ews_pim::sync(&c, &quatrelle_model::pim::Pim::default(), 1_792_000_000).unwrap()
+    };
+    for refused in [("ErrorAccessDenied", "E-3136: cannot access target folder"), ("ErrorFolderNotFound", "The folder doesn't exist")] {
+        let read = pim(refused);
+        assert!(read.errors.is_empty(), "{refused:?}: {:?}", read.errors);
+        assert!(read.calendars.is_some() && read.books.is_some(), "the rest read");
+    }
+    let passing = pim(("ErrorMailboxStoreUnavailable", "The mailbox database is temporarily unavailable"));
+    assert!(passing.errors.iter().any(|e| e.starts_with("Public folders")), "{:?}", passing.errors);
+}
