@@ -22,6 +22,10 @@ const LOST_TRIES: u8 = 5;
 /// next word that it is online, it goes again (tried again, it first looks whether it landed).
 const STEP_WAIT_SECS: i64 = 15 * 60;
 
+/// Why a copy isn't made beside a folder of its name (the worker says the same when the server
+/// has one the cache didn't): the interface's catalogs know each refusal's wording whole.
+pub(crate) const COPY_HOMONYM: &str = "there is already a folder of that name there";
+
 /// A folder copy on its way.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct FolderCopy {
@@ -109,7 +113,7 @@ impl Session {
             None => leaf.to_string(),
         };
         if self.folder(account, &to).is_some() {
-            return Err(CmdError::Params(format!("there is already a folder called {} there", f.display_name())));
+            return Err(CmdError::Params(COPY_HOMONYM.into()));
         }
         // The folder and every folder in it, parents first, within the bounds.
         let mut tree: Vec<Folder> = self
@@ -121,13 +125,13 @@ impl Session {
         let below = tree.iter().map(|x| depth(&x.path).saturating_sub(depth(path))).max().unwrap_or(0);
         let total: u64 = tree.iter().map(|x| u64::from(x.total)).sum();
         if tree.len() > COPY_MAX_FOLDERS {
-            return Err(CmdError::Failed(format!("{} folders are more than one copy takes ({COPY_MAX_FOLDERS})", tree.len())));
+            return Err(CmdError::Failed(format!("it holds more folders than one copy takes ({COPY_MAX_FOLDERS})")));
         }
         if below > COPY_MAX_DEPTH {
-            return Err(CmdError::Failed(format!("its folders go {below} levels deep, more than one copy takes ({COPY_MAX_DEPTH})")));
+            return Err(CmdError::Failed(format!("its folders go deeper than one copy takes ({COPY_MAX_DEPTH} levels)")));
         }
         if total > COPY_MAX_MESSAGES {
-            return Err(CmdError::Failed(format!("{total} messages are more than one copy takes ({COPY_MAX_MESSAGES})")));
+            return Err(CmdError::Failed(format!("it holds more messages than one copy takes ({COPY_MAX_MESSAGES})")));
         }
         let whole = self.account(account).is_some_and(|a| a.config.ews.is_some());
         let pairs: Vec<(String, String, bool)> = if whole {

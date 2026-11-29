@@ -2978,3 +2978,14 @@ presence	Offline	Offline
 	Each calendar shown a row, the day across	Uma linha por calendário exibido, o dia na horizontal
 	Schedule	Agendamento
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	um grupo de contatos se altera no Outlook: o Quatrelle não lê os membros dele
+	only the account's own folders are copied, not another mailbox's	só as pastas da própria conta são copiadas, não as de outra caixa de correio
+	this server has no subfolders	este servidor não tem subpastas
+	there is already a folder of that name there	já existe uma pasta com esse nome ali
+	it holds more folders than one copy takes (200)	contém mais pastas do que uma cópia aceita (200)
+	its folders go deeper than one copy takes (12 levels)	suas pastas têm mais níveis do que uma cópia aceita (12 níveis)
+	it holds more messages than one copy takes (50000)	contém mais mensagens do que uma cópia aceita (50000)
+	this server doesn't copy folders from Quatrelle	este servidor não copia pastas a partir do Quatrelle
+	the copy's folder is gone from the server	a pasta da cópia não está mais no servidor
+	the folder copied was numbered anew by its server	o servidor renumerou a pasta copiada
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	não é possível saber se o último lote foi copiado: a pasta ou sua cópia mudou nesse meio-tempo; exclua a cópia e copie a pasta de novo
+	the folders couldn't be listed to see whether the copy was made	não foi possível listar as pastas para ver se a cópia foi feita

@@ -2979,3 +2979,14 @@ presence	Offline	Hors ligne
 	Each calendar shown a row, the day across	Une ligne par calendrier affiché, la journée de gauche à droite
 	Schedule	Planification
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	un groupe de contacts se modifie dans Outlook : Quatrelle n'en lit pas les membres
+	only the account's own folders are copied, not another mailbox's	seuls les dossiers du compte lui-même sont copiés, pas ceux d'une autre boîte
+	this server has no subfolders	ce serveur n'a pas de sous-dossiers
+	there is already a folder of that name there	il y a déjà un dossier de ce nom à cet endroit
+	it holds more folders than one copy takes (200)	il contient plus de dossiers qu'une copie n'en prend (200)
+	its folders go deeper than one copy takes (12 levels)	ses dossiers descendent plus profond qu'une copie ne le permet (12 niveaux)
+	it holds more messages than one copy takes (50000)	il contient plus de messages qu'une copie n'en prend (50000)
+	this server doesn't copy folders from Quatrelle	ce serveur ne copie pas de dossiers depuis Quatrelle
+	the copy's folder is gone from the server	le dossier de la copie n'est plus sur le serveur
+	the folder copied was numbered anew by its server	le dossier copié a été renuméroté par son serveur
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	impossible de savoir si le dernier lot a été copié : le dossier ou sa copie a changé entre-temps ; supprimez la copie et copiez de nouveau le dossier
+	the folders couldn't be listed to see whether the copy was made	les dossiers n'ont pas pu être relus pour savoir si la copie a été faite

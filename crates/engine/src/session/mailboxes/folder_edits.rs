@@ -108,7 +108,7 @@ impl Session {
             return Ok(serde_json::json!({ "moved": to }));
         }
         if self.folder(account, &to).is_some() {
-            return Err(CmdError::Params(format!("there is already a folder called {} there", f.display_name())));
+            return Err(CmdError::Params(copy::COPY_HOMONYM.into()));
         }
         self.apply_op(account, Op::RenameFolder { from: path.to_string(), to: to.clone() });
         Ok(serde_json::json!({ "moved": to }))

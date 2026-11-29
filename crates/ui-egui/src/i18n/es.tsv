@@ -2979,3 +2979,14 @@ presence	Offline	Desconectado
 	Each calendar shown a row, the day across	Una fila por calendario mostrado, el día a lo ancho
 	Schedule	Programación
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	un grupo de contactos se cambia en Outlook: Quatrelle no lee sus miembros
+	only the account's own folders are copied, not another mailbox's	solo se copian las carpetas propias de la cuenta, no las de otro buzón
+	this server has no subfolders	este servidor no tiene subcarpetas
+	there is already a folder of that name there	ya hay una carpeta con ese nombre allí
+	it holds more folders than one copy takes (200)	contiene más carpetas de las que admite una copia (200)
+	its folders go deeper than one copy takes (12 levels)	sus carpetas tienen más niveles de los que admite una copia (12 niveles)
+	it holds more messages than one copy takes (50000)	contiene más mensajes de los que admite una copia (50000)
+	this server doesn't copy folders from Quatrelle	este servidor no copia carpetas desde Quatrelle
+	the copy's folder is gone from the server	la carpeta de la copia ya no está en el servidor
+	the folder copied was numbered anew by its server	su servidor volvió a numerar la carpeta copiada
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	no se puede saber si el último lote se copió: la carpeta o su copia cambió entretanto; elimine la copia y vuelva a copiar la carpeta
+	the folders couldn't be listed to see whether the copy was made	no se pudieron listar las carpetas para ver si se hizo la copia

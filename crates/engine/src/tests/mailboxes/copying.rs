@@ -175,7 +175,7 @@ fn a_copy_is_refused_where_it_cant_go() {
     a.folders.iter_mut().find(|f| f.path == "Clients").unwrap().total = 60_000;
     let refused = |s: &mut Session| s.run("folder.copy", &json!({"account": id, "folder": "Clients", "parent": "Projects"}));
     s.run("work.cancelAll", &json!({})).unwrap();
-    assert!(matches!(refused(&mut s), Err(CmdError::Failed(m)) if m.contains("60000 messages")), "the messages");
+    assert!(matches!(refused(&mut s), Err(CmdError::Failed(m)) if m == "it holds more messages than one copy takes (50000)"), "the messages");
     let a = s.accounts.iter_mut().find(|a| a.config.id == id).unwrap();
     a.folders.iter_mut().find(|f| f.path == "Clients").unwrap().total = 0;
     let many: Vec<quatrelle_model::Folder> = (0..201)
@@ -188,7 +188,7 @@ fn a_copy_is_refused_where_it_cant_go() {
         })
         .collect();
     a.folders.extend(many);
-    assert!(matches!(refused(&mut s), Err(CmdError::Failed(m)) if m.contains("folders")), "the folders");
+    assert!(matches!(refused(&mut s), Err(CmdError::Failed(m)) if m == "it holds more folders than one copy takes (200)"), "the folders");
     let a = s.accounts.iter_mut().find(|a| a.config.id == id).unwrap();
     a.folders.retain(|f| !f.path.starts_with("Clients/F"));
     let deep = (1..=13).map(|n| format!("Clients/{}", vec!["L"; n].join("/")));
@@ -196,7 +196,7 @@ fn a_copy_is_refused_where_it_cant_go() {
         .map(|path| quatrelle_model::Folder { account: id.clone(), path, delimiter: Some('/'), selectable: true, ..Default::default() })
         .collect();
     a.folders.extend(deep);
-    assert!(matches!(refused(&mut s), Err(CmdError::Failed(m)) if m.contains("levels")), "the depth");
+    assert!(matches!(refused(&mut s), Err(CmdError::Failed(m)) if m == "its folders go deeper than one copy takes (12 levels)"), "the depth");
     // Servers that don't copy folders from here say so.
     for (graph, jmap, why) in [(true, false, "Microsoft 365"), (false, true, "JMAP")] {
         let a = s.accounts.iter_mut().find(|a| a.config.id == id).unwrap();

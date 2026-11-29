@@ -2975,3 +2975,14 @@ presence	Offline	Offline
 	Each calendar shown a row, the day across	Eén rij per weergegeven agenda, de dag in de breedte
 	Schedule	Planning
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	een contactgroep wijzigt u in Outlook: Quatrelle leest de leden niet
+	only the account's own folders are copied, not another mailbox's	alleen de eigen mappen van het account worden gekopieerd, niet die van een ander postvak
+	this server has no subfolders	deze server heeft geen submappen
+	there is already a folder of that name there	daar staat al een map met die naam
+	it holds more folders than one copy takes (200)	hij bevat meer mappen dan één kopie toelaat (200)
+	its folders go deeper than one copy takes (12 levels)	de mappen erin gaan dieper dan één kopie toelaat (12 niveaus)
+	it holds more messages than one copy takes (50000)	hij bevat meer berichten dan één kopie toelaat (50000)
+	this server doesn't copy folders from Quatrelle	deze server kopieert geen mappen vanuit Quatrelle
+	the copy's folder is gone from the server	de map van de kopie staat niet meer op de server
+	the folder copied was numbered anew by its server	de gekopieerde map is door de server opnieuw genummerd
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	of de laatste reeks is gekopieerd, valt niet te zeggen: de map of de kopie is intussen veranderd; verwijder de kopie en kopieer de map opnieuw
+	the folders couldn't be listed to see whether the copy was made	de mappen konden niet worden opgehaald om te zien of de kopie is gemaakt

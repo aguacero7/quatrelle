@@ -2978,3 +2978,14 @@ presence	Offline	离线
 	Each calendar shown a row, the day across	每个已显示的日历一行，一天横向排列
 	Schedule	日程安排
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	联系人组请在 Outlook 中更改：Quatrelle 不读取其成员
+	only the account's own folders are copied, not another mailbox's	只复制该帐户自己的文件夹，不复制其他邮箱的文件夹
+	this server has no subfolders	此服务器没有子文件夹
+	there is already a folder of that name there	那里已有同名文件夹
+	it holds more folders than one copy takes (200)	其中的文件夹多于一次复制的上限（200）
+	its folders go deeper than one copy takes (12 levels)	其中的文件夹层级深于一次复制的上限（12 层）
+	it holds more messages than one copy takes (50000)	其中的邮件多于一次复制的上限（50000）
+	this server doesn't copy folders from Quatrelle	此服务器不支持从 Quatrelle 复制文件夹
+	the copy's folder is gone from the server	副本的文件夹已不在服务器上
+	the folder copied was numbered anew by its server	服务器重新编号了正在复制的文件夹
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	无法判断最后一批是否已复制：文件夹或其副本在此期间有变动；请删除副本后重新复制文件夹
+	the folders couldn't be listed to see whether the copy was made	无法列出文件夹以确认副本是否已创建

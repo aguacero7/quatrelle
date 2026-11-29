@@ -2977,3 +2977,14 @@ presence	Offline	Offline
 	Each calendar shown a row, the day across	Una riga per ogni calendario visualizzato, la giornata in orizzontale
 	Schedule	Pianificazione
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	un gruppo di contatti si modifica in Outlook: Quatrelle non ne legge i membri
+	only the account's own folders are copied, not another mailbox's	si copiano solo le cartelle dell'account stesso, non quelle di un'altra casella
+	this server has no subfolders	questo server non ha sottocartelle
+	there is already a folder of that name there	lì c'è già una cartella con quel nome
+	it holds more folders than one copy takes (200)	contiene più cartelle di quante una copia ne accetti (200)
+	its folders go deeper than one copy takes (12 levels)	le sue cartelle scendono più in profondità di quanto una copia consenta (12 livelli)
+	it holds more messages than one copy takes (50000)	contiene più messaggi di quanti una copia ne accetti (50000)
+	this server doesn't copy folders from Quatrelle	questo server non copia cartelle da Quatrelle
+	the copy's folder is gone from the server	la cartella della copia non è più sul server
+	the folder copied was numbered anew by its server	il suo server ha rinumerato la cartella copiata
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	non si può sapere se l'ultimo blocco sia stato copiato: la cartella o la sua copia è cambiata nel frattempo; elimina la copia e copia di nuovo la cartella
+	the folders couldn't be listed to see whether the copy was made	non è stato possibile elencare le cartelle per vedere se la copia è stata fatta

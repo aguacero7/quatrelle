@@ -2974,3 +2974,14 @@ presence	Offline	לא מחובר
 	Each calendar shown a row, the day across	שורה לכל לוח שנה מוצג, היום לרוחב
 	Schedule	תזמון
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	קבוצת אנשי קשר משנים ב-Outlook: Quatrelle לא קורא את חבריה
+	only the account's own folders are copied, not another mailbox's	מועתקות רק התיקיות של החשבון עצמו, לא של תיבת דואר אחרת
+	this server has no subfolders	אין בשרת הזה תיקיות משנה
+	there is already a folder of that name there	כבר יש שם תיקייה בשם הזה
+	it holds more folders than one copy takes (200)	יש בה יותר תיקיות ממה שהעתקה אחת מקבלת (200)
+	its folders go deeper than one copy takes (12 levels)	התיקיות שבה עמוקות יותר ממה שהעתקה אחת מקבלת (12 רמות)
+	it holds more messages than one copy takes (50000)	יש בה יותר הודעות ממה שהעתקה אחת מקבלת (50000)
+	this server doesn't copy folders from Quatrelle	השרת הזה לא מעתיק תיקיות מ-Quatrelle
+	the copy's folder is gone from the server	תיקיית ההעתק כבר לא בשרת
+	the folder copied was numbered anew by its server	השרת מספר מחדש את התיקייה המועתקת
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	אי אפשר לדעת אם המנה האחרונה הועתקה: התיקייה או ההעתק שלה השתנו בינתיים; מחקו את ההעתק והעתיקו את התיקייה מחדש
+	the folders couldn't be listed to see whether the copy was made	לא ניתן היה לרשום את התיקיות כדי לראות אם ההעתק נוצר

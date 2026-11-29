@@ -191,3 +191,48 @@ fn what_the_outbox_couldnt_do_is_translated() {
         }
     }
 }
+
+/// What a folder copy refuses, or stops on, said whole (`engine/src/session/mailboxes/folder_edits/copy.rs`,
+/// `net/src/worker/changes/copy_folder.rs`): its wording is the code's, and every catalog has a
+/// line for it. They were said in English in the Copy dialog and in the notice of a copy stopped.
+const COPY_REFUSALS: [&str; 11] = [
+    "only the account's own folders are copied, not another mailbox's",
+    "this server has no subfolders",
+    "there is already a folder of that name there",
+    "it holds more folders than one copy takes (200)",
+    "its folders go deeper than one copy takes (12 levels)",
+    "it holds more messages than one copy takes (50000)",
+    "this server doesn't copy folders from Quatrelle",
+    "the copy's folder is gone from the server",
+    "the folder copied was numbered anew by its server",
+    "whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again",
+    "the folders couldn't be listed to see whether the copy was made",
+];
+
+#[test]
+fn what_a_folder_copy_refuses_is_translated() {
+    let engine = include_str!("../../../engine/src/session/mailboxes/folder_edits/copy.rs");
+    let worker = include_str!("../../../net/src/worker/changes/copy_folder.rs");
+    // The bounds as the code writes them.
+    let bounded = |t: &str| {
+        t.replace("(200)", "({COPY_MAX_FOLDERS})").replace("(12 levels)", "({COPY_MAX_DEPTH} levels)").replace("(50000)", "({COPY_MAX_MESSAGES})")
+    };
+    for t in COPY_REFUSALS {
+        let written = engine.contains(&format!("\"{t}\"")) || worker.contains(&format!("\"{t}\"")) || engine.contains(&format!("\"{}\"", bounded(t)));
+        assert!(written, "not in the code any more: {t}");
+    }
+    assert_eq!(quatrelle_engine::model::job::COPY_MAX_FOLDERS, 200);
+    assert_eq!(quatrelle_engine::model::job::COPY_MAX_DEPTH, 12);
+    assert_eq!(quatrelle_engine::model::job::COPY_MAX_MESSAGES, 50_000);
+    for lang in LANGUAGES.iter().filter(|l| l.code != "en") {
+        for key in COPY_REFUSALS {
+            assert!(lang.catalog().get(key).is_some(), "{}: no line for {key}", lang.code);
+        }
+    }
+    set_current(Lang::from_code("fr").unwrap_or(Lang::EN));
+    let homonym = error(&format!("bad parameters: {}", COPY_REFUSALS[2]));
+    let unsure = error(COPY_REFUSALS[9]);
+    set_current(Lang::EN);
+    assert_eq!(homonym, "paramètres incorrects : il y a déjà un dossier de ce nom à cet endroit");
+    assert!(unsure.starts_with("impossible de savoir"), "{unsure}");
+}

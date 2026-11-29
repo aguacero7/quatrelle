@@ -2975,3 +2975,14 @@ presence	Offline	オフライン
 	Each calendar shown a row, the day across	表示中の予定表ごとに 1 行、1 日を横方向に
 	Schedule	スケジュール
 	a contact group is changed in Outlook: Quatrelle doesn't read its members	連絡先グループは Outlook で変更します。Quatrelle はメンバーを読み込みません
+	only the account's own folders are copied, not another mailbox's	コピーできるのはアカウント自身のフォルダーだけで、ほかのメールボックスのフォルダーはコピーできません
+	this server has no subfolders	このサーバーにはサブフォルダーがありません
+	there is already a folder of that name there	そこには同じ名前のフォルダーがすでにあります
+	it holds more folders than one copy takes (200)	1 回のコピーで扱えるフォルダー数 (200) を超えています
+	its folders go deeper than one copy takes (12 levels)	フォルダーの階層が 1 回のコピーで扱える深さ (12 階層) を超えています
+	it holds more messages than one copy takes (50000)	1 回のコピーで扱えるメッセージ数 (50000) を超えています
+	this server doesn't copy folders from Quatrelle	このサーバーでは Quatrelle からフォルダーをコピーできません
+	the copy's folder is gone from the server	コピー先のフォルダーがサーバーからなくなりました
+	the folder copied was numbered anew by its server	コピー元のフォルダーがサーバーによって番号を振り直されました
+	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	最後の一括コピーが済んだかどうか判断できません。その間にフォルダーかコピーが変わりました。コピーを削除して、もう一度フォルダーをコピーしてください
+	the folders couldn't be listed to see whether the copy was made	コピーが作成されたか確認するためのフォルダー一覧を取得できませんでした
