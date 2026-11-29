@@ -1745,6 +1745,12 @@ month	May	5月
 	Back from snooze: {subject}	延後提醒已結束: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	此帳戶的這條規則像是入侵者所為——它會把郵件轉寄到外部或刪除：{rule}
 	A rule on this account looks suspicious: {rule}	此帳戶的這條規則看起來可疑：{rule}
+	Automatic replies on this account now go to every outside sender	此帳戶的自動回覆現在將傳送給所有外部寄件者
+	The automatic replies on this account changed	此帳戶的自動回覆已變更
+	A delegate was added on this account: {who}	此帳戶已新增代理人: {who}
+	This account's Inbox grants access to {who} ({level})	此帳戶的收件匣授予 {who} 存取權限 ({level})
+	A hidden folder was found on this account: {name}	在此帳戶中發現了一個隱藏資料夾: {name}
+	A hidden rule item was found in this account's Inbox: {id}	在此帳戶的收件匣中發現了一個隱藏的規則項目: {id}
 	Clean Up moved 1 message to Deleted Items	清理已將 1 封郵件移至刪除的郵件
 	Clean Up moved {n} messages to Deleted Items	清理已將 {n} 封郵件移至刪除的郵件
 	Downloading {total} messages…	正在下載 {total} 封郵件…

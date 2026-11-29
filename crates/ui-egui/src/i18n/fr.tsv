@@ -1746,6 +1746,12 @@ month	May	mai
 	Back from snooze: {subject}	Le report est terminé : {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Une règle de ce compte ressemble à celle d'un intrus — elle transfère le courrier dehors ou le supprime : {rule}
 	A rule on this account looks suspicious: {rule}	Une règle de ce compte paraît suspecte : {rule}
+	Automatic replies on this account now go to every outside sender	Les réponses automatiques de ce compte partent maintenant vers tous les expéditeurs externes
+	The automatic replies on this account changed	Les réponses automatiques de ce compte ont changé
+	A delegate was added on this account: {who}	Un délégué a été ajouté à ce compte : {who}
+	This account's Inbox grants access to {who} ({level})	La boîte de réception de ce compte donne accès à {who} ({level})
+	A hidden folder was found on this account: {name}	Un dossier caché a été trouvé sur ce compte : {name}
+	A hidden rule item was found in this account's Inbox: {id}	Un élément de règle caché a été trouvé dans la boîte de réception de ce compte : {id}
 	Clean Up moved 1 message to Deleted Items	Le nettoyage a déplacé 1 message dans Éléments supprimés
 	Clean Up moved {n} messages to Deleted Items	Le nettoyage a déplacé {n} messages dans Éléments supprimés
 	Downloading {total} messages…	Téléchargement en cours : {total} messages…

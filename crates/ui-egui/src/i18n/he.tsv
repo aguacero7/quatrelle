@@ -1742,6 +1742,12 @@ month	May	מאי
 	Back from snooze: {subject}	הנודניק הסתיים: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	כלל בחשבון זה נראה כמו של תוקף — הוא מעביר דואר החוצה או מוחק אותו: {rule}
 	A rule on this account looks suspicious: {rule}	כלל בחשבון זה נראה חשוד: {rule}
+	Automatic replies on this account now go to every outside sender	מענה אוטומטי של חשבון זה נשלח כעת לכל השולחים החיצוניים
+	The automatic replies on this account changed	מענה אוטומטי של חשבון זה השתנה
+	A delegate was added on this account: {who}	נוסף נציג מורשה לחשבון זה: {who}
+	This account's Inbox grants access to {who} ({level})	תיבת הדואר הנכנס של חשבון זה מעניקה גישה ל־{who} ({level})
+	A hidden folder was found on this account: {name}	נמצאה תיקייה נסתרת בחשבון זה: {name}
+	A hidden rule item was found in this account's Inbox: {id}	נמצא פריט כלל נסתר בתיבת הדואר הנכנס של חשבון זה: {id}
 	Clean Up moved 1 message to Deleted Items	הניקוי העביר הודעה אחת אל פריטים שנמחקו
 	Clean Up moved {n} messages to Deleted Items	הניקוי העביר {n} הודעות אל פריטים שנמחקו
 	Downloading {total} messages…	מתבצעת הורדה של {total} הודעות…

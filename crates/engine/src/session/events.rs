@@ -278,6 +278,9 @@ impl Session {
                     self.notice_with("automatic replies weren't changed: {error}", &[("error", &e)], true);
                 }
             }
+            Event::SignalsFetched { account, signals } => {
+                self.rulewatch_signals_audit(&account, signals);
+            }
             Event::ServerRules { account, ids, others, cleared, error, watch } => {
                 // The rule watch audits every rule the server listed (or says the read failed).
                 self.rulewatch_audit(&account, watch, error.clone());

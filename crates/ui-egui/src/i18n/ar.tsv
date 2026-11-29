@@ -1742,6 +1742,12 @@ month	May	مايو
 	Back from snooze: {subject}	انتهى التأجيل: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	قاعدة في هذا الحساب تبدو كأنها من متطفل — تُحوِّل البريد إلى الخارج أو تحذفه: {rule}
 	A rule on this account looks suspicious: {rule}	قاعدة في هذا الحساب تبدو مشبوهة: {rule}
+	Automatic replies on this account now go to every outside sender	الردود التلقائية لهذا الحساب تصبح الآن لكل المرسلين الخارجيين
+	The automatic replies on this account changed	تغيّرت الردود التلقائية لهذا الحساب
+	A delegate was added on this account: {who}	تمت إضافة مفوَّض لهذا الحساب: {who}
+	This account's Inbox grants access to {who} ({level})	صندوق الوارد لهذا الحساب يمنح {who} صلاحية {level}
+	A hidden folder was found on this account: {name}	تم العثور على مجلد مخفي في هذا الحساب: {name}
+	A hidden rule item was found in this account's Inbox: {id}	تم العثور على عنصر قاعدة مخفي في صندوق الوارد لهذا الحساب: {id}
 	Clean Up moved 1 message to Deleted Items	نقل التنظيف رسالة واحدة إلى العناصر المحذوفة
 	Clean Up moved {n} messages to Deleted Items	عدد الرسائل التي نقلها التنظيف إلى العناصر المحذوفة: {n}
 	Downloading {total} messages…	جارٍ تنزيل الرسائل: {total}…

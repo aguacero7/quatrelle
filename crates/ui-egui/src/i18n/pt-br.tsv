@@ -1746,6 +1746,12 @@ month	May	maio
 	Back from snooze: {subject}	Fim do adiamento: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Uma regra desta conta parece de um invasor — ela encaminha o e-mail para fora ou o apaga: {rule}
 	A rule on this account looks suspicious: {rule}	Uma regra desta conta parece suspeita: {rule}
+	Automatic replies on this account now go to every outside sender	As respostas automáticas desta conta agora vão para todos os remetentes externos
+	The automatic replies on this account changed	As respostas automáticas desta conta foram alteradas
+	A delegate was added on this account: {who}	Um delegado foi adicionado a esta conta: {who}
+	This account's Inbox grants access to {who} ({level})	A caixa de entrada desta conta concede acesso a {who} ({level})
+	A hidden folder was found on this account: {name}	Uma pasta oculta foi encontrada nesta conta: {name}
+	A hidden rule item was found in this account's Inbox: {id}	Um item de regra oculto foi encontrado na caixa de entrada desta conta: {id}
 	Clean Up moved 1 message to Deleted Items	Limpar moveu 1 mensagem para Itens excluídos
 	Clean Up moved {n} messages to Deleted Items	Limpar moveu {n} mensagens para Itens excluídos
 	Downloading {total} messages…	Baixando {total} mensagens…

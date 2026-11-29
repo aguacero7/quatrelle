@@ -32,7 +32,7 @@ fn forward_rule(id: &str, name: &str, target: &str) -> Rule {
 
 /// How many notices the rule watch itself emitted.
 fn watch_notices(s: &Session) -> usize {
-    s.notices.iter().filter(|n| n.template.contains("rule on this account")).count()
+    s.notices.iter().filter(|n| n.template.contains("this account")).count()
 }
 
 fn server_rules(s: &mut Session, account: &str, watch: Vec<Rule>, error: Option<String>) {
@@ -187,4 +187,42 @@ fn the_journal_and_the_documents_survive_a_reopen() {
     assert_eq!(report["rules"], 1, "the last list was kept");
     // The baseline survived too: the same rule isn't reported again.
     assert!(report["findings"].as_array().unwrap().is_empty());
+}
+
+/// The other signals: a new delegate is Critical and notified once, a refused signal says
+/// Unavailable, accept clears both rules and signals.
+#[test]
+fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
+    use quatrelle_model::organize::rulewatch::signals::{Maybe, OofSignal, Signals};
+    let (mut s, account) = session_with_account("rulewatch-signals");
+    let signals = Signals {
+        delegates: Maybe::ok(vec!["evil@outside.test".into()]),
+        oof: Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: true, text_hash: 9 }),
+        permissions: Maybe { ok: None, error: Some("ErrorAccessDenied".to_string()) },
+        ..Default::default()
+    };
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: signals.clone() });
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert_eq!(report["signalStates"]["delegates"], "complete");
+    assert_eq!(report["signalStates"]["permissions"], "unavailable", "a refused signal is unavailable, never 'none'");
+    let sf = report["signalFindings"].as_array().unwrap();
+    assert!(sf.iter().any(|f| f["signal"] == "delegates" && f["severity"] == "critical"));
+    assert!(sf.iter().any(|f| f["signal"] == "oof" && f["severity"] == "critical"));
+    let n_findings = sf.len();
+    assert!(n_findings >= 2, "delegate + oof findings, got {n_findings}");
+    assert_eq!(watch_notices(&s), n_findings, "one notice per finding");
+    // Again: findings stay (baseline didn't move), notices don't repeat.
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals });
+    assert_eq!(watch_notices(&s), n_findings);
+    // Accept clears both.
+    s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert!(report["signalFindings"].as_array().unwrap().is_empty());
+    // The journal has the entries.
+    let journal = s.run("security.rules.journal", &json!({"account": account})).unwrap();
+    assert!(journal["entries"].as_array().unwrap().iter().any(|e| e["signal"] == "delegates"));
+    // The tick queues the signals read too.
+    s.apply(quatrelle_model::Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
+    s.tick();
+    assert!(s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditSignals { .. })));
 }

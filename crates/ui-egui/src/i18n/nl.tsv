@@ -1742,6 +1742,12 @@ month	May	mei
 	Back from snooze: {subject}	Uitstel voorbij: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Een regel van dit account lijkt van een indringer — hij stuurt mail door naar buiten of wist deze: {rule}
 	A rule on this account looks suspicious: {rule}	Een regel van dit account ziet er verdacht uit: {rule}
+	Automatic replies on this account now go to every outside sender	Automatische antwoorden van dit account gaan nu naar alle externe afzenders
+	The automatic replies on this account changed	De automatische antwoorden van dit account zijn gewijzigd
+	A delegate was added on this account: {who}	Er is een gedelegeerde toegevoegd aan dit account: {who}
+	This account's Inbox grants access to {who} ({level})	De inbox van dit account geeft {who} toegang ({level})
+	A hidden folder was found on this account: {name}	Er is een verborgen map gevonden in dit account: {name}
+	A hidden rule item was found in this account's Inbox: {id}	Er is een verborgen regelitem gevonden in de inbox van dit account: {id}
 	Clean Up moved 1 message to Deleted Items	Opruimen heeft 1 bericht naar Verwijderde items verplaatst
 	Clean Up moved {n} messages to Deleted Items	Opruimen heeft {n} berichten naar Verwijderde items verplaatst
 	Downloading {total} messages…	{total} berichten downloaden…

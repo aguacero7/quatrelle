@@ -81,6 +81,8 @@ impl Session {
     pub(crate) fn queue_rule_audit(&mut self, account: &str) {
         let ours: Vec<String> = self.rules.iter().filter(|r| r.account.as_deref() == Some(account)).filter_map(|r| r.remote_id.clone()).collect();
         self.jobs.push(quatrelle_model::Job::AuditRules { account: account.to_string(), ours });
+        let associated = self.watch_doc(account).experimental_associated_rules;
+        self.jobs.push(quatrelle_model::Job::AuditSignals { account: account.to_string(), associated_rules: associated });
     }
 
     /// The watch's periodic pass: every account whose read is due is asked again. Called from
@@ -151,6 +153,8 @@ impl Session {
                 severity: f.severity,
                 reasons: f.reasons.clone(),
                 coverage,
+                signal: None,
+                signal_reason: None,
             });
             if journal.entries.len() > rw::MAX_JOURNAL_ENTRIES {
                 let drop = journal.entries.len() - rw::MAX_JOURNAL_ENTRIES;
@@ -187,6 +191,112 @@ impl Session {
         log::info!("{account}: rule watch: {} findings, state {:?}", findings.len(), self.watch.docs.get(account).map(|d| d.state));
     }
 
+    /// The state one signal reads as: error → Unavailable, value → Complete, neither → NeverRun.
+    fn maybe_state<T>(m: &rw::signals::Maybe<T>) -> rw::WatchState {
+        if m.error.is_some() {
+            rw::WatchState::Unavailable
+        } else if m.ok.is_some() {
+            rw::WatchState::Complete
+        } else {
+            rw::WatchState::NeverRun
+        }
+    }
+
+    /// Audit the watch's other signals from a `SignalsFetched` event: per-signal states, findings
+    /// against the accepted baseline, journal, one notice per finding.
+    pub(crate) fn rulewatch_signals_audit(&mut self, account: &str, signals: rw::signals::Signals) {
+        use rw::signals::{SignalKind, SignalReason};
+        let now = self.clock.now;
+        let findings = {
+            let doc = self.watch_doc(account);
+            doc.last_signals = Some(signals.clone());
+            doc.signal_states.oof = Self::maybe_state(&signals.oof);
+            doc.signal_states.delegates = Self::maybe_state(&signals.delegates);
+            doc.signal_states.permissions = Self::maybe_state(&signals.permissions);
+            doc.signal_states.folders = Self::maybe_state(&signals.hidden_folders);
+            doc.signal_states.associated_rules = Self::maybe_state(&signals.associated_rules);
+            let baseline = doc.baseline_signals.clone();
+            let f = rw::signals::audit_signals(baseline.as_ref(), &signals);
+            doc.signal_findings = f.clone();
+            f
+        };
+        for f in &findings {
+            let journal = self.watch_journal(account);
+            journal.entries.push(rw::JournalEntry {
+                at: now,
+                rule_id: String::new(),
+                rule_name: f.signal.code().to_string(),
+                change: f.change,
+                severity: f.severity,
+                reasons: Vec::new(),
+                coverage: rw::Coverage::Complete,
+                signal: Some(f.signal),
+                signal_reason: Some(f.reason.clone()),
+            });
+            if journal.entries.len() > rw::MAX_JOURNAL_ENTRIES {
+                let drop = journal.entries.len() - rw::MAX_JOURNAL_ENTRIES;
+                journal.entries.drain(..drop);
+            }
+            if f.severity >= rw::Severity::Warning {
+                let key = f.key();
+                let fresh = {
+                    let doc = self.watch_doc(account);
+                    if doc.notified.contains(&key) {
+                        false
+                    } else {
+                        doc.notified.push(key);
+                        if doc.notified.len() > rw::MAX_NOTIFIED {
+                            let drop = doc.notified.len() - rw::MAX_NOTIFIED;
+                            doc.notified.drain(..drop);
+                        }
+                        true
+                    }
+                };
+                if fresh {
+                    match f.signal {
+                        SignalKind::Oof => match f.reason {
+                            SignalReason::OofToEveryoneOutside => {
+                                self.notice_with("Automatic replies on this account now go to every outside sender", &[], true)
+                            }
+                            _ => self.notice_with("The automatic replies on this account changed", &[], true),
+                        },
+                        SignalKind::Delegates => {
+                            let who = match &f.reason {
+                                SignalReason::NewDelegate(a) => a.as_str(),
+                                _ => "",
+                            };
+                            self.notice_with("A delegate was added on this account: {who}", &[("who", who)], true)
+                        }
+                        SignalKind::Permissions => {
+                            let (who, level) = match &f.reason {
+                                SignalReason::OpenPermission { level, .. } => ("Default", level.as_str()),
+                                SignalReason::NewPermission { user, level, .. } => (user.as_str(), level.as_str()),
+                                _ => ("", ""),
+                            };
+                            self.notice_with("This account's Inbox grants access to {who} ({level})", &[("who", who), ("level", level)], true)
+                        }
+                        SignalKind::Folders => {
+                            let name = match &f.reason {
+                                SignalReason::HiddenFolder(n) | SignalReason::NewHiddenFolder(n) => n.as_str(),
+                                _ => "",
+                            };
+                            self.notice_with("A hidden folder was found on this account: {name}", &[("name", name)], true)
+                        }
+                        SignalKind::AssociatedRules => {
+                            let id = match &f.reason {
+                                SignalReason::AssociatedRule(id) => id.as_str(),
+                                _ => "",
+                            };
+                            self.notice_with("A hidden rule item was found in this account's Inbox: {id}", &[("id", id)], true)
+                        }
+                    }
+                }
+            }
+        }
+        self.save_watch(account);
+        log::info!("{account}: rule watch signals: {} findings", findings.len());
+    }
+
     /// `security.rules.accept`: the rules as last read become the baseline (« this is me »).
     pub(crate) fn watch_accept(&mut self, account: &str) -> CmdResult {
         let (last, trusted) = {
@@ -197,14 +307,19 @@ impl Session {
             Some(a) => rw::own_domains(&a.config.email, &a.config.username, &trusted),
             None => trusted,
         };
-        let n_findings = {
+        let (n_findings, n_signals) = {
             let doc = self.watch_doc(account);
             doc.baseline = Some(last.clone());
             doc.findings = rw::audit(&own, Some(&last), &last);
-            doc.findings.len()
+            let n = doc.findings.len();
+            if let Some(signals) = doc.last_signals.clone() {
+                doc.baseline_signals = Some(signals.clone());
+                doc.signal_findings = rw::signals::audit_signals(Some(&signals), &signals);
+            }
+            (n, doc.signal_findings.len())
         };
         self.save_watch(account);
-        Ok(serde_json::json!({ "account": account, "accepted": last.len(), "findings": n_findings }))
+        Ok(serde_json::json!({ "account": account, "accepted": last.len(), "findings": n_findings, "signalFindings": n_signals }))
     }
 
     /// `security.rules.trustedDomains`: the account's extra trusted domains (stored in its
@@ -241,6 +356,23 @@ impl Session {
             "trustedDomains": doc.trusted_domains,
             "rules": doc.last_rules.len(),
             "findings": doc.findings,
+            "signalStates": doc.signal_states,
+            "signalFindings": doc.signal_findings,
+            "experimentalAssociatedRules": doc.experimental_associated_rules,
         }))
+    }
+
+    /// `security.rules.journal`: the account's audit journal.
+    pub(crate) fn watch_journal_report(&mut self, account: &str) -> CmdResult {
+        let journal = self.watch_journal(account);
+        Ok(serde_json::json!({ "account": account, "entries": journal.entries }))
+    }
+
+    /// `security.rules.associatedRules`: turn the experimental read of the Inbox's associated
+    /// `IPM.Rule.*` items on or off for the account.
+    pub(crate) fn watch_set_associated(&mut self, account: &str, on: bool) -> CmdResult {
+        self.watch_doc(account).experimental_associated_rules = on;
+        self.save_watch(account);
+        Ok(serde_json::json!({ "account": account, "associatedRules": on }))
     }
 }

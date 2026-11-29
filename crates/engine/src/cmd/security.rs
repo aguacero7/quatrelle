@@ -126,5 +126,16 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.watch_set_trusted(&account, domains)
         })
         .params(r#"{"domains": [string], "account"?: string} (extra domains of the organisation, so a rule forwarding within them isn't reported)"#),
+        CommandSpec::new("security.rules.journal", "The rule watch's audit journal", "File › Info › Security", |s, v| {
+            let account = account_param(s, v)?;
+            s.watch_journal_report(&account)
+        })
+        .params(r#"{"account"?: string}"#),
+        CommandSpec::new("security.rules.associatedRules", "Read the Inbox's hidden rule items (experimental)", "File › Info › Security", |s, v| {
+            let account = account_param(s, v)?;
+            let on = p::bool(v, "on").unwrap_or(true);
+            s.watch_set_associated(&account, on)
+        })
+        .params(r#"{"on"?: bool (default true), "account"?: string} (FindItem Traversal=Associated for IPM.Rule.*; off by default)"#),
     ]
 }

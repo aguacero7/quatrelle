@@ -1743,6 +1743,12 @@ month	May	5月
 	Back from snooze: {subject}	暂停提醒已结束: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	此账户的这条规则像是入侵者所为——它会把邮件转发到外部或删除：{rule}
 	A rule on this account looks suspicious: {rule}	此账户的这条规则看起来可疑：{rule}
+	Automatic replies on this account now go to every outside sender	此账户的自动回复现在将发送给所有外部发件人
+	The automatic replies on this account changed	此账户的自动回复已更改
+	A delegate was added on this account: {who}	此账户已添加代理: {who}
+	This account's Inbox grants access to {who} ({level})	此账户的收件箱授予 {who} 访问权限 ({level})
+	A hidden folder was found on this account: {name}	在此账户中发现了一个隐藏文件夹: {name}
+	A hidden rule item was found in this account's Inbox: {id}	在此账户的收件箱中发现了一个隐藏的规则项: {id}
 	Clean Up moved 1 message to Deleted Items	清理已将 1 封邮件移至已删除邮件
 	Clean Up moved {n} messages to Deleted Items	清理已将 {n} 封邮件移至已删除邮件
 	Downloading {total} messages…	正在下载 {total} 封邮件…

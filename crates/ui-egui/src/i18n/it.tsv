@@ -1745,6 +1745,12 @@ month	May	maggio
 	Back from snooze: {subject}	Fine del posticipo: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Una regola di questo account sembra di un intruso — inoltra la posta fuori o la elimina: {rule}
 	A rule on this account looks suspicious: {rule}	Una regola di questo account sembra sospetta: {rule}
+	Automatic replies on this account now go to every outside sender	Le risposte automatiche di questo account ora vanno a tutti i mittenti esterni
+	The automatic replies on this account changed	Le risposte automatiche di questo account sono cambiate
+	A delegate was added on this account: {who}	È stato aggiunto un delegato a questo account: {who}
+	This account's Inbox grants access to {who} ({level})	La posta in arrivo di questo account dà accesso a {who} ({level})
+	A hidden folder was found on this account: {name}	È stata trovata una cartella nascosta in questo account: {name}
+	A hidden rule item was found in this account's Inbox: {id}	È stato trovato un elemento di regola nascosto nella posta in arrivo di questo account: {id}
 	Clean Up moved 1 message to Deleted Items	Pulizia ha spostato 1 messaggio in Posta eliminata
 	Clean Up moved {n} messages to Deleted Items	Pulizia ha spostato {n} messaggi in Posta eliminata
 	Downloading {total} messages…	Download di {total} messaggi in corso…

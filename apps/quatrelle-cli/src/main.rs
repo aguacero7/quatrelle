@@ -364,6 +364,7 @@ fn run() -> Result<(), String> {
             let acc = account.clone();
             drive(&mut s, &mut pool, timeout, |e| match e {
                 Event::ServerRules { account, .. } if *account == acc => Some(Ok(())),
+                Event::SignalsFetched { account, .. } if *account == acc => Some(Ok(())),
                 Event::Status { status: SyncStatus::NeedsPassword { error }, .. } => Some(Err(format!("sign-in failed: {error}"))),
                 Event::Status { status: SyncStatus::NeedsTrust { site }, .. } => Some(Err(format!("{site} isn't allowed for this account"))),
                 _ => None,
@@ -378,7 +379,7 @@ fn run() -> Result<(), String> {
                 }
                 let findings = report["findings"].as_array().cloned().unwrap_or_default();
                 if findings.is_empty() {
-                    outln!("  no finding");
+                    outln!("  no rule finding");
                 }
                 for f in &findings {
                     outln!(
@@ -389,9 +390,28 @@ fn run() -> Result<(), String> {
                         f["reasons"]
                     );
                 }
+                if let Some(states) = report["signalStates"].as_object() {
+                    for (signal, state) in states {
+                        outln!("  signal {signal}: {state}");
+                    }
+                }
+                let signal_findings = report["signalFindings"].as_array().cloned().unwrap_or_default();
+                for f in &signal_findings {
+                    outln!(
+                        "  {} {} [{}] {}",
+                        f["severity"].as_str().unwrap_or("?"),
+                        f["change"].as_str().unwrap_or("?"),
+                        f["signal"].as_str().unwrap_or(""),
+                        f["reason"]
+                    );
+                }
+                if findings.is_empty() && signal_findings.is_empty() {
+                    outln!("  no finding");
+                }
             }
             // A Critical finding means a non-zero exit, for scripts.
-            if report["findings"].as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical")) {
+            let critical = |fs: &serde_json::Value| fs.as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical"));
+            if critical(&report["findings"]) || critical(&report["signalFindings"]) {
                 std::process::exit(2);
             }
         }

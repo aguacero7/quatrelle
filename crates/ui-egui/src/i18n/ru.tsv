@@ -1745,6 +1745,12 @@ month	May	Май
 	Back from snooze: {subject}	Отложенное письмо вернулось: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Правило этого аккаунта похоже на правило злоумышленника — оно пересылает почту наружу или удаляет её: {rule}
 	A rule on this account looks suspicious: {rule}	Правило этого аккаунта выглядит подозрительно: {rule}
+	Automatic replies on this account now go to every outside sender	Автоответы этого аккаунта теперь отправляются всем внешним отправителям
+	The automatic replies on this account changed	Автоответы этого аккаунта изменились
+	A delegate was added on this account: {who}	К этому аккаунту добавлен делегат: {who}
+	This account's Inbox grants access to {who} ({level})	Входящие этого аккаунта дают доступ {who} ({level})
+	A hidden folder was found on this account: {name}	В этом аккаунте найдена скрытая папка: {name}
+	A hidden rule item was found in this account's Inbox: {id}	В папке «Входящие» этого аккаунта найден скрытый элемент правила: {id}
 	Clean Up moved 1 message to Deleted Items	Очистка переместила 1 письмо в «Удалённые»
 	Clean Up moved {n} messages to Deleted Items	Очистка переместила в «Удалённые» писем: {n}
 	Downloading {total} messages…	Загрузка писем: {total}…

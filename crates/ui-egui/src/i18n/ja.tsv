@@ -1743,6 +1743,12 @@ month	May	5月
 	Back from snooze: {subject}	再通知の時刻になりました: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	このアカウントのルールは侵入者のものと思われます — メールを外部に転送するか削除します: {rule}
 	A rule on this account looks suspicious: {rule}	このアカウントのルールは不審に見えます: {rule}
+	Automatic replies on this account now go to every outside sender	このアカウントの自動返信は今後、すべての外部送信者に送られます
+	The automatic replies on this account changed	このアカウントの自動返信が変更されました
+	A delegate was added on this account: {who}	このアカウントに代理人が追加されました: {who}
+	This account's Inbox grants access to {who} ({level})	このアカウントの受信トレイは {who} にアクセスを許可しています ({level})
+	A hidden folder was found on this account: {name}	このアカウントで非表示のフォルダが見つかりました: {name}
+	A hidden rule item was found in this account's Inbox: {id}	このアカウントの受信トレイで非表示のルール アイテムが見つかりました: {id}
 	Clean Up moved 1 message to Deleted Items	クリーンアップで 1 件のメッセージを削除済みアイテムに移動しました
 	Clean Up moved {n} messages to Deleted Items	クリーンアップで {n} 件のメッセージを削除済みアイテムに移動しました
 	Downloading {total} messages…	{total} 件のメッセージをダウンロードしています…

@@ -1745,6 +1745,12 @@ month	May	5월
 	Back from snooze: {subject}	다시 알림 시간입니다: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	이 계정의 규칙이 침입자의 것 같습니다 — 메일을 외부로 전달하거나 삭제합니다: {rule}
 	A rule on this account looks suspicious: {rule}	이 계정의 규칙이 의심스러워 보입니다: {rule}
+	Automatic replies on this account now go to every outside sender	이 계정의 자동 회신이 이제 모든 외부 발신자에게 전송됩니다
+	The automatic replies on this account changed	이 계정의 자동 회신이 변경되었습니다
+	A delegate was added on this account: {who}	이 계정에 대리인이 추가되었습니다: {who}
+	This account's Inbox grants access to {who} ({level})	이 계정의 받은편지함이 {who}에게 접근 권한을 부여합니다 ({level})
+	A hidden folder was found on this account: {name}	이 계정에서 숨겨진 폴더가 발견되었습니다: {name}
+	A hidden rule item was found in this account's Inbox: {id}	이 계정의 받은편지함에서 숨겨진 규칙 항목이 발견되었습니다: {id}
 	Clean Up moved 1 message to Deleted Items	정리에서 메시지 1개를 지운 편지함으로 옮겼습니다
 	Clean Up moved {n} messages to Deleted Items	정리에서 메시지 {n}개를 지운 편지함으로 옮겼습니다
 	Downloading {total} messages…	메시지 {total}개를 다운로드하는 중…

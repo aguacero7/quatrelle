@@ -1746,6 +1746,12 @@ month	May	Mai
 	Back from snooze: {subject}	Zurückstellung beendet: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Eine Regel dieses Kontos sieht nach der eines Angreifers aus — sie leitet Mail nach draußen weiter oder löscht sie: {rule}
 	A rule on this account looks suspicious: {rule}	Eine Regel dieses Kontos sieht verdächtig aus: {rule}
+	Automatic replies on this account now go to every outside sender	Automatische Antworten dieses Kontos gehen jetzt an alle externen Absender
+	The automatic replies on this account changed	Die automatischen Antworten dieses Kontos haben sich geändert
+	A delegate was added on this account: {who}	Diesem Konto wurde ein Delegierter hinzugefügt: {who}
+	This account's Inbox grants access to {who} ({level})	Der Posteingang dieses Kontos gewährt {who} Zugriff ({level})
+	A hidden folder was found on this account: {name}	Auf diesem Konto wurde ein versteckter Ordner gefunden: {name}
+	A hidden rule item was found in this account's Inbox: {id}	Im Posteingang dieses Kontos wurde ein verstecktes Regelelement gefunden: {id}
 	Clean Up moved 1 message to Deleted Items	Aufräumen hat 1 Nachricht nach „Gelöschte Elemente“ verschoben
 	Clean Up moved {n} messages to Deleted Items	Aufräumen hat {n} Nachrichten nach „Gelöschte Elemente“ verschoben
 	Downloading {total} messages…	{total} Nachrichten werden heruntergeladen…
