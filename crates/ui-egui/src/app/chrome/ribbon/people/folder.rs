@@ -44,6 +44,13 @@ pub(crate) fn folder(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut wi
     groups.end(ui, &t, "Actions");
     shown_book(s, st, ui);
     groups.end(ui, &t, "Address books");
+    let (items, why) = permission_books(s);
+    widgets::small_stack(ui, |ui| {
+        sharing::button(ui, &t, Icon::People, "Share contacts", &items, why, true, true, acts);
+        open_shared_contacts(s, &t, ui, true, acts);
+        sharing::button(ui, &t, Icon::Lock, "Address book permissions", &items, why, false, true, acts);
+    });
+    groups.end(ui, &t, "Share");
     let every: Vec<&(String, BookInfo, String)> = all.iter().collect();
     book_menu(s, &t, ui, Icon::Info, "Address book properties", &every, "", acts, |_, a, b| Dialog::BookProperties {
         account: a.to_string(),

@@ -132,6 +132,14 @@ pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
             crate::panes::policy::policy_parts(ui, s, acts, crate::panes::policy::PolicyFor::Folder(&f.account, &f.path));
         });
     }
+    // Who may see or change it, on its Exchange server.
+    let candidates = open.map(|f| sharing::Offered {
+        account: f.account.clone(),
+        folder: quatrelle_engine::model::job::PermissionFolder::Mail { path: f.path.clone() },
+        name: f.name.clone().unwrap_or_else(|| f.path.clone()),
+    });
+    let (items, why) = sharing::offered(s, candidates.into_iter().collect());
+    sharing::button(ui, &t, Icon::Lock, "Folder permissions", &items, why.filter(|_| open.is_some()), false, false, acts);
     // Its size and how many items it holds.
     if widgets::big_button(ui, Icon::Info, "Folder properties", &t, open.is_some()).clicked()
         && let Some(f) = open

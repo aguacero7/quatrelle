@@ -2714,7 +2714,6 @@ presence	Offline	离线
 	The task is deleted (asked first)	删除此任务（先确认）
 	A start date, a due date and a reminder of your choosing	自选的开始日期、截止日期和提醒
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	仅限你创建的列表：不包括账户自身的列表、待办事项列表、在线存档或共享邮箱的列表
-	Opening someone else's tasks comes with the sharing of folders, in a later version	打开他人的任务将随文件夹共享功能在以后的版本中提供
 	The Prioritized view is by importance	“按优先级”视图按重要性排序
 	The list has no groups as it's arranged	按此排列时列表没有分组
 	Collapse the selected task's group	折叠所选任务所在的组
@@ -2729,3 +2728,106 @@ presence	Offline	离线
 	no such task list	没有这个任务列表
 	too many changes to task lists are waiting: try again after the next sync	等待中的任务列表更改太多：请在下次同步后重试
 	this account has as many task lists as Quatrelle keeps	此账户的任务列表已达到 Quatrelle 保留的上限
+	no such account	没有这个账户
+	only an Exchange server keeps permissions on folders	只有 Exchange 服务器保存文件夹的权限
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	Quatrelle 尚不读取 Microsoft 365 的文件夹权限
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	仅限该账户自己邮箱的文件夹：不包括他人的、公用文件夹或在线存档
+	this one is kept on this computer only: nobody else sees it	这个只保存在这台电脑上：别人看不到
+	no such folder	没有这个文件夹
+	connect first: the server keeps these permissions	请先连接：这些权限保存在服务器上
+	someone else's tasks are read here, never changed	他人的任务在这里只读，从不更改
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	服务器列出的人数超过 Quatrelle 读取的数量：请在 Outlook 中更改这些权限
+	the server lists someone twice: change these permissions in Outlook	服务器把同一个人列了两次：请在 Outlook 中更改这些权限
+	the server lists someone it gives no address or id for: change these permissions in Outlook	服务器列出了一个没有地址或标识的人：请在 Outlook 中更改这些权限
+	not a folder of this mailbox	不是此邮箱的文件夹
+	someone in these permissions can't be named to the server	这些权限中有人无法告知服务器
+	Owner	所有者
+	Publishing editor	发布编辑者
+	Editor	编辑者
+	Publishing author	发布作者
+	Author	作者
+	Nonediting author	无编辑权限的作者
+	Reviewer	审阅者
+	Contributor	参与者
+	Availability, subject and location	忙闲、主题和地点
+	Availability only	仅忙闲
+	Permissions	权限
+	These permissions aren't open any more.	这些权限已不再打开。
+	What the server has now isn't known: read it again.	不知道服务器现在的内容：请重新读取。
+	Read again	重新读取
+	What writing to the server changes:	写入服务器后的变化：
+	The server is read again after, and what it kept is shown.	之后会重新读取服务器，并显示它保留的内容。
+	Write to the server	写入服务器
+	Take off	移除
+	{entry} (the server can't name it)	{entry}（服务器无法识别）
+	The server lists more people than Quatrelle reads.	服务器列出的人数超过 Quatrelle 读取的数量。
+	The server gave some of these rights oddly: choose them again before writing.	服务器以未知方式给出了其中一些权限：写入前请重新选择。
+	Add someone	添加人员
+	The server did as asked: what's listed is what it has now.	服务器已按要求处理：列表即其现在的内容。
+	The server didn't do all that was asked; what's listed is what it has now:	服务器没有完全按要求处理；列表即其现在的内容：
+	Review the changes	检查更改
+	Default (everyone in your organisation)	默认（您组织中的所有人）
+	Anonymous (anyone not signed in)	匿名（任何未登录的人）
+	Custom (the server's label says {level})	自定义（服务器的标签为 {level}）
+	Warning: anyone, even someone not signed in, will have rights here.	警告：任何人，即使未登录，都将在这里拥有权限。
+	Warning: everyone in your organisation will see more than when you're busy.	警告：您组织中的所有人将看到比忙闲状态更多的内容。
+	Warning: everyone in your organisation will have rights in this folder.	警告：您组织中的所有人将拥有此文件夹的权限。
+	Added: {who}, {level}	已添加：{who}，{level}
+	Changed: {who}, rights in detail	已更改：{who}，详细权限
+	Changed: {who}, from {from} to {to}	已更改：{who}，从 {from} 到 {to}
+	Taken off: {who} (was {level})	已移除：{who}（原为 {level}）
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	{n} 个服务器无法识别的条目（多为已删除的账户）：写入时服务器可能会移除它们。
+	{who}: asked {asked}, the server gives {got}	{who}：要求 {asked}，服务器给出 {got}
+	{who}: asked {asked}, the server doesn't list them	{who}：要求 {asked}，服务器未列出
+	{who}: taken off, the server still gives {level}	{who}：已移除，服务器仍给出 {level}
+	{who}: not asked, the server gives {level}	{who}：未要求，服务器给出 {level}
+	Nothing changes.	没有任何变化。
+	Writing to the server, then reading it again…	正在写入服务器，然后重新读取…
+	Reading the permissions on the server…	正在读取服务器上的权限…
+	Level	级别
+	Create items	创建项目
+	Create subfolders	创建子文件夹
+	Folder owner	文件夹所有者
+	Folder contact	文件夹联系人
+	Folder visible	文件夹可见
+	Read	读取
+	When busy	忙碌时间
+	When busy, subject and location	忙碌时间、主题和地点
+	Everything	全部
+	Change items	更改项目
+	Delete items	删除项目
+	Their own	自己的
+	name@example.com	name@example.com
+	Address book…	通讯簿…
+	Use this address	使用此地址
+	Share calendar	共享日历
+	Share contacts	共享联系人
+	The server didn't give what was asked, so no notice was opened.	服务器没有给出所要求的权限，因此未打开通知。
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	服务器设置好后，会打开一封发给对方的草稿，供您阅读并发送：不会自动发送任何内容。
+	Calendar shared with you: {calendar}	与您共享的日历：{calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	您好：\n\n我已授予您访问我的日历“{calendar}”的权限（{level}）。\n\n要查看它，请在您的邮件程序中打开他人的日历并选择我的地址：{address}。\n\n{name}\n
+	Contacts shared with you: {book}	与您共享的联系人：{book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	您好：\n\n我已授予您访问我的联系人“{book}”的权限（{level}）。\n\n要查看它们，请在您的邮件程序中打开他人的联系人并选择我的地址：{address}。\n\n{name}\n
+	With whom?	与谁共享？
+	They have now: {level}	此人目前拥有：{level}
+	What they can do	对方可以做什么
+	They see when you're busy	可看到您何时忙碌
+	They also see each appointment's subject and place	还可看到每个约会的主题和地点
+	They see every detail	可看到所有详细信息
+	They can also change, add and delete	还可以更改、添加和删除
+	They see the contacts	可看到联系人
+	Continue	继续
+	Open shared contacts	打开共享联系人
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	谁的联系人？如果对方已在 Exchange 中与您共享，它们会以只读方式出现在您的通讯簿中。
+	Contacts ->	联系人 ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	谁的任务？如果对方已在 Exchange 中与您共享，它们会以只读方式出现在“我的任务”中您的账户下。
+	Tasks ->	任务 ->
+	Folder permissions	文件夹权限
+	Calendar permissions	日历权限
+	Address book permissions	通讯簿权限
+	Task list permissions	任务列表权限
+	Someone else's contacts open from an Exchange account	他人的联系人需从 Exchange 账户打开
+	Someone else's tasks open from an Exchange account	他人的任务需从 Exchange 账户打开
+	Read-only: someone else's task	只读：他人的任务
+	Close these contacts	关闭这些联系人
+	Close these tasks	关闭这些任务

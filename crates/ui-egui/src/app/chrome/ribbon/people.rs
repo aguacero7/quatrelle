@@ -78,11 +78,42 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     {
         acts.push(Action::Run("contact.forward", json!({"uid": p.card.uid})));
     }
+    let (items, why) = permission_books(s);
+    sharing::button(ui, &t, Icon::People, "Share contacts", &items, why, true, false, acts);
+    widgets::small_stack(ui, |ui| open_shared_contacts(s, &t, ui, true, acts));
     groups.end(ui, &t, "Share");
     tags(s, &t, ui, changeable, acts);
     groups.end(ui, &t, "Tags");
     widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
     groups.last(ui, &t, "Find");
+}
+
+/// The account's own address books on an Exchange server whose permissions can be read now, and
+/// why none can when that's so.
+fn permission_books(s: &Session) -> (Vec<sharing::Offered>, Option<&'static str>) {
+    let all = crate::people::all_books(s);
+    let accounts = all.iter().map(|(a, _, _)| a).collect::<std::collections::BTreeSet<_>>().len();
+    let own = all.iter().filter(|(_, b, _)| b.id == "ews:contacts" || b.id.starts_with("ews:book:"));
+    let candidates = own.map(|(a, b, email)| sharing::Offered {
+        account: a.clone(),
+        folder: quatrelle_engine::model::job::PermissionFolder::Contacts { id: b.id.clone() },
+        name: crate::people::book_label(b, email, accounts),
+    });
+    sharing::offered(s, candidates.collect())
+}
+
+/// Open shared contacts: someone else's Contacts, read-only, from an Exchange account.
+fn open_shared_contacts(s: &Session, t: &theme::Tokens, ui: &mut Ui, small: bool, acts: &mut Vec<Action>) {
+    let can = s.accounts.iter().any(|a| a.config.ews.is_some() && a.config.graph.is_none() && !a.is_local());
+    let r = if small {
+        widgets::small_button(ui, Icon::SharedMailbox, "Open shared contacts", t, can)
+    } else {
+        widgets::big_button(ui, Icon::SharedMailbox, "Open shared contacts", t, can)
+    };
+    let r = if can { r } else { r.on_disabled_hover_text(tl!("Someone else's contacts open from an Exchange account")) };
+    if r.clicked() {
+        acts.push(Action::Dialog(Dialog::open_shared(crate::dialogs::OpenWhat::Contacts)));
+    }
 }
 
 /// A new meeting, the person picked invited (`None`: no one yet).

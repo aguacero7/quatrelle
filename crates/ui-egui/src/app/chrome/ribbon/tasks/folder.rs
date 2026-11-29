@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! Tasks' Folder tab: a task list made in an account, one of the account's other lists renamed
-//! or deleted (always asked first), the list shown chosen, and someone else's tasks (greyed: not
-//! read yet). Each greyed, with why, where it can't be done.
+//! or deleted (always asked first), the list shown chosen, someone else's tasks opened, and who
+//! may see or change a list. Each greyed, with why, where it can't be done.
 
 use quatrelle_engine::TaskList;
 
@@ -45,11 +45,32 @@ pub(crate) fn folder(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut wi
     groups.end(ui, &t, "Actions");
     shown_list(s, st, ui);
     groups.end(ui, &t, "Task lists");
-    // Someone else's Tasks folder is a reader of their mailbox Quatrelle hasn't yet: it comes with
-    // the sharing of folders. (A shared mailbox opened in the account is listed under My Tasks.)
-    let r = widgets::big_button(ui, Icon::SharedMailbox, "Open shared tasks", &t, false);
-    r.on_disabled_hover_text(tl!("Opening someone else's tasks comes with the sharing of folders, in a later version"));
+    // Someone else's Tasks, read-only, from an Exchange account; and who may see or change a list.
+    let can = s.accounts.iter().any(|a| a.config.ews.is_some() && a.config.graph.is_none() && !a.is_local());
+    let r = widgets::big_button(ui, Icon::SharedMailbox, "Open shared tasks", &t, can);
+    let r = if can { r } else { r.on_disabled_hover_text(tl!("Someone else's tasks open from an Exchange account")) };
+    if r.clicked() {
+        acts.push(Action::Dialog(Dialog::open_shared(crate::dialogs::OpenWhat::Tasks)));
+    }
+    let (items, why) = permission_lists(s);
+    sharing::button(ui, &t, Icon::Lock, "Task list permissions", &items, why, false, false, acts);
     groups.last(ui, &t, "Share");
+}
+
+/// The account's own task lists on an Exchange server (its Tasks, and the other lists there)
+/// whose permissions can be read now, and why none can when that's so.
+fn permission_lists(s: &Session) -> (Vec<sharing::Offered>, Option<&'static str>) {
+    let candidates = s.task_lists().into_iter().filter_map(|l| {
+        let account = l.account.clone()?;
+        let id = match &l.list {
+            None if l.id == account => String::new(),
+            Some(id) if id.starts_with("ews:tasks:") => id.clone(),
+            _ => return None,
+        };
+        let name = crate::tasks::list_label(s, &l);
+        Some(sharing::Offered { account, folder: quatrelle_engine::model::job::PermissionFolder::Tasks { id }, name })
+    });
+    sharing::offered(s, candidates.collect())
 }
 
 /// A large button whose menu lists `lists` by name, a click opening `dialog` for the one picked;

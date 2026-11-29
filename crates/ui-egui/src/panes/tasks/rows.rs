@@ -39,7 +39,10 @@ pub(super) fn detail_row(s: &Session, tu: &mut TasksUi, t: &Tokens, ui: &mut Ui,
             }
             if tick_resp.clicked() {
                 match r {
-                    TodoRef::Task(task) => acts.push(Action::Run("task.complete", json!({"uid": task.task.uid, "done": !done}))),
+                    TodoRef::Task(task) if s.find_task(&task.task.uid).is_some() => {
+                        acts.push(Action::Run("task.complete", json!({"uid": task.task.uid, "done": !done})));
+                    }
+                    TodoRef::Task(_) => {}
                     TodoRef::Mail(mail) => acts.push(Action::Run("mail.flag", json!({"key": mail.key.to_id(), "complete": !done, "on": done}))),
                 }
             }
@@ -78,6 +81,10 @@ pub(super) fn detail_row(s: &Session, tu: &mut TasksUi, t: &Tokens, ui: &mut Ui,
         acts.push(Action::Open(mail.key.clone()));
     }
     resp.context_menu(|ui| match r {
+        // Someone else's, read-only: nothing to change.
+        TodoRef::Task(task) if s.find_task(&task.task.uid).is_none() => {
+            ui.label(tl!("Read-only: someone else's task"));
+        }
         TodoRef::Task(task) => {
             if ui.button(tl!(if done { "Mark as not complete" } else { "Mark Complete" })).clicked() {
                 acts.push(Action::Run("task.complete", json!({"uid": task.task.uid, "done": !done})));
@@ -249,7 +256,9 @@ fn task_row(s: &Session, tu: &mut TasksUi, t: &Tokens, ui: &mut Ui, r: &TaskRef,
             icons::paint(ui.painter(), tick.shrink(3.0), Icon::Read, t.faint);
         }
     }
-    if tick_resp.clicked() {
+    // Someone else's task (kept apart, read-only) isn't ticked from here.
+    let theirs = s.find_task(&task.uid).is_none();
+    if tick_resp.clicked() && !theirs {
         acts.push(Action::Run("task.complete", json!({"uid": task.uid, "done": !done})));
     }
     // The far side, from the edge in: due day, then the marks.
@@ -314,6 +323,10 @@ fn task_row(s: &Session, tu: &mut TasksUi, t: &Tokens, ui: &mut Ui, r: &TaskRef,
         tu.selected = Some(task.uid.clone());
     }
     resp.context_menu(|ui| {
+        if theirs {
+            ui.label(tl!("Read-only: someone else's task"));
+            return;
+        }
         if ui.button((widgets::menu_icon(Some(Icon::Complete)), tl!(if done { "Mark as not complete" } else { "Mark Complete" }))).clicked() {
             acts.push(Action::Run("task.complete", json!({"uid": task.uid, "done": !done})));
             ui.close();

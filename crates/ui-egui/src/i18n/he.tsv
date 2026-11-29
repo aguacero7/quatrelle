@@ -2710,7 +2710,6 @@ presence	Offline	לא מחובר
 	The task is deleted (asked first)	המשימה נמחקת (אחרי שאלה)
 	A start date, a due date and a reminder of your choosing	תאריך התחלה, תאריך יעד ותזכורת לבחירתך
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	רק הרשימות שיצרת: לא הרשימה של החשבון עצמו, לא רשימת המשימות ולא זו של הארכיון המקוון או של תיבת דואר משותפת
-	Opening someone else's tasks comes with the sharing of folders, in a later version	פתיחת משימות של אדם אחר תגיע עם שיתוף התיקיות בגרסה עתידית
 	The Prioritized view is by importance	התצוגה 'לפי עדיפות' ממוינת לפי חשיבות
 	The list has no groups as it's arranged	ברשימה אין קבוצות בסידור הזה
 	Collapse the selected task's group	כיווץ הקבוצה של המשימה שנבחרה
@@ -2725,3 +2724,106 @@ presence	Offline	לא מחובר
 	no such task list	אין רשימת משימות כזו
 	too many changes to task lists are waiting: try again after the next sync	יותר מדי שינויים ברשימות משימות ממתינים: נסו שוב אחרי הסנכרון הבא
 	this account has as many task lists as Quatrelle keeps	לחשבון זה יש מספר רשימות המשימות המרבי ש-Quatrelle שומר
+	no such account	החשבון הזה לא קיים
+	only an Exchange server keeps permissions on folders	רק שרת Exchange שומר הרשאות על תיקיות
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	Quatrelle עדיין לא קורא הרשאות של תיקיות Microsoft 365
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	רק התיקיות של תיבת הדואר של החשבון עצמו: לא של אדם אחר, לא תיקייה ציבורית ולא הארכיון המקוון
+	this one is kept on this computer only: nobody else sees it	זה נשמר רק במחשב הזה: אף אחד אחר לא רואה אותו
+	no such folder	התיקייה הזו לא קיימת
+	connect first: the server keeps these permissions	התחבר קודם: השרת שומר את ההרשאות האלה
+	someone else's tasks are read here, never changed	משימות של אדם אחר נקראות כאן ולעולם לא משתנות
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	השרת מונה יותר אנשים ממה ש-Quatrelle קורא: שנה את ההרשאות האלה ב-Outlook
+	the server lists someone twice: change these permissions in Outlook	השרת מונה מישהו פעמיים: שנה את ההרשאות האלה ב-Outlook
+	the server lists someone it gives no address or id for: change these permissions in Outlook	השרת מונה מישהו בלי כתובת ובלי מזהה: שנה את ההרשאות האלה ב-Outlook
+	not a folder of this mailbox	לא תיקייה של תיבת הדואר הזו
+	someone in these permissions can't be named to the server	אי אפשר לציין לשרת מישהו מההרשאות האלה
+	Owner	בעלים
+	Publishing editor	עורך מפרסם
+	Editor	עורך
+	Publishing author	מחבר מפרסם
+	Author	מחבר
+	Nonediting author	מחבר ללא עריכה
+	Reviewer	סוקר
+	Contributor	תורם
+	Availability, subject and location	זמינות, נושא ומיקום
+	Availability only	זמינות בלבד
+	Permissions	הרשאות
+	These permissions aren't open any more.	ההרשאות האלה כבר לא פתוחות.
+	What the server has now isn't known: read it again.	לא ידוע מה יש עכשיו בשרת: קרא שוב.
+	Read again	קרא שוב
+	What writing to the server changes:	מה הכתיבה לשרת משנה:
+	The server is read again after, and what it kept is shown.	אחר כך השרת נקרא שוב, ומוצג מה שהוא שמר.
+	Write to the server	כתוב לשרת
+	Take off	הסר
+	{entry} (the server can't name it)	{entry} (השרת לא יודע לזהות)
+	The server lists more people than Quatrelle reads.	השרת מונה יותר אנשים ממה ש-Quatrelle קורא.
+	The server gave some of these rights oddly: choose them again before writing.	השרת מסר חלק מהזכויות האלה בצורה לא מוכרת: בחר אותן שוב לפני הכתיבה.
+	Add someone	הוסף מישהו
+	The server did as asked: what's listed is what it has now.	השרת עשה כמבוקש: הרשימה היא מה שיש בו עכשיו.
+	The server didn't do all that was asked; what's listed is what it has now:	השרת לא עשה את כל מה שהתבקש; הרשימה היא מה שיש בו עכשיו:
+	Review the changes	סקור את השינויים
+	Default (everyone in your organisation)	ברירת מחדל (כל הארגון שלך)
+	Anonymous (anyone not signed in)	אנונימי (כל מי שלא מחובר)
+	Custom (the server's label says {level})	מותאם (התווית של השרת אומרת {level})
+	Warning: anyone, even someone not signed in, will have rights here.	אזהרה: כל אחד, גם מי שלא מחובר, יקבל כאן זכויות.
+	Warning: everyone in your organisation will see more than when you're busy.	אזהרה: כל הארגון יראה יותר מאשר מתי אתה עסוק.
+	Warning: everyone in your organisation will have rights in this folder.	אזהרה: לכל הארגון יהיו זכויות בתיקייה הזו.
+	Added: {who}, {level}	נוסף: {who}, {level}
+	Changed: {who}, rights in detail	שונה: {who}, זכויות בפירוט
+	Changed: {who}, from {from} to {to}	שונה: {who}, מ-{from} ל-{to}
+	Taken off: {who} (was {level})	הוסר: {who} (היה {level})
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	{n} רשומות שהשרת לא יודע לזהות (בדרך כלל חשבונות שנמחקו): השרת עשוי להסיר אותן בעת הכתיבה.
+	{who}: asked {asked}, the server gives {got}	{who}: התבקש {asked}, השרת נותן {got}
+	{who}: asked {asked}, the server doesn't list them	{who}: התבקש {asked}, השרת לא מונה אותו
+	{who}: taken off, the server still gives {level}	{who}: הוסר, השרת עדיין נותן {level}
+	{who}: not asked, the server gives {level}	{who}: לא התבקש, השרת נותן {level}
+	Nothing changes.	שום דבר לא משתנה.
+	Writing to the server, then reading it again…	כותב לשרת ואז קורא אותו שוב…
+	Reading the permissions on the server…	קורא את ההרשאות בשרת…
+	Level	רמה
+	Create items	יצירת פריטים
+	Create subfolders	יצירת תיקיות משנה
+	Folder owner	בעלי התיקייה
+	Folder contact	איש הקשר של התיקייה
+	Folder visible	התיקייה גלויה
+	Read	קריאה
+	When busy	מתי תפוס
+	When busy, subject and location	מתי תפוס, נושא ומיקום
+	Everything	הכול
+	Change items	שינוי פריטים
+	Delete items	מחיקת פריטים
+	Their own	שלהם
+	name@example.com	name@example.com
+	Address book…	פנקס כתובות…
+	Use this address	השתמש בכתובת הזו
+	Share calendar	שתף לוח שנה
+	Share contacts	שתף אנשי קשר
+	The server didn't give what was asked, so no notice was opened.	השרת לא נתן את מה שהתבקש, ולכן לא נפתחה הודעה.
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	אחרי שהשרת יקבל זאת, תיפתח טיוטת הודעה אליו כדי שתקרא ותשלח בעצמך: שום דבר לא נשלח מעצמו.
+	Calendar shared with you: {calendar}	לוח שנה ששותף איתך: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	שלום,\n\nנתתי לך גישה ללוח השנה שלי "{calendar}" ({level}).\n\nכדי לראות אותו, פתח בתוכנת הדואר שלך לוח שנה של אדם אחר ובחר בכתובת שלי: {address}.\n\n{name}\n
+	Contacts shared with you: {book}	אנשי קשר ששותפו איתך: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	שלום,\n\nנתתי לך גישה לאנשי הקשר שלי "{book}" ({level}).\n\nכדי לראות אותם, פתח בתוכנת הדואר שלך אנשי קשר של אדם אחר ובחר בכתובת שלי: {address}.\n\n{name}\n
+	With whom?	עם מי?
+	They have now: {level}	יש לו עכשיו: {level}
+	What they can do	מה הוא יכול לעשות
+	They see when you're busy	רואה מתי אתה עסוק
+	They also see each appointment's subject and place	רואה גם את הנושא והמקום של כל פגישה
+	They see every detail	רואה כל פרט
+	They can also change, add and delete	יכול גם לשנות, להוסיף ולמחוק
+	They see the contacts	רואה את אנשי הקשר
+	Continue	המשך
+	Open shared contacts	פתח אנשי קשר משותפים
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	אנשי הקשר של מי? הם ייפתחו לקריאה בלבד בין פנקסי הכתובות שלך, אם האדם שיתף אותם איתך ב-Exchange.
+	Contacts ->	אנשי קשר ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	המשימות של מי? הן ייפתחו לקריאה בלבד תחת החשבון שלך ב'המשימות שלי', אם האדם שיתף אותן איתך ב-Exchange.
+	Tasks ->	משימות ->
+	Folder permissions	הרשאות תיקייה
+	Calendar permissions	הרשאות לוח שנה
+	Address book permissions	הרשאות פנקס כתובות
+	Task list permissions	הרשאות רשימת משימות
+	Someone else's contacts open from an Exchange account	אנשי קשר של אדם אחר נפתחים מחשבון Exchange
+	Someone else's tasks open from an Exchange account	משימות של אדם אחר נפתחות מחשבון Exchange
+	Read-only: someone else's task	לקריאה בלבד: משימה של אדם אחר
+	Close these contacts	סגור את אנשי הקשר האלה
+	Close these tasks	סגור את המשימות האלה

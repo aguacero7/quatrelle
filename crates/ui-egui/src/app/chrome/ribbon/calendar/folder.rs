@@ -36,6 +36,8 @@ pub(crate) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
     groups.end(ui, &t, "Actions");
     open_calendar(s, &t, ui, acts);
     groups.end(ui, &t, "Open");
+    let (items, why) = permission_calendars(s);
+    sharing::button(ui, &t, Icon::Lock, "Calendar permissions", &items, why, false, false, acts);
     let all = listed(s);
     calendar_menu(s, &t, ui, Icon::Info, "Calendar properties", &all, None, acts, |a, c| Dialog::CalendarProperties {
         account: a.to_string(),

@@ -2711,7 +2711,6 @@ presence	Offline	Offline
 	The task is deleted (asked first)	De taak wordt verwijderd (na een vraag)
 	A start date, a due date and a reminder of your choosing	Een begindatum, een einddatum en een herinnering naar keuze
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Alleen de lijsten die u hebt gemaakt: niet die van een account, de Takenlijst, die van het online-archief of van een gedeeld postvak
-	Opening someone else's tasks comes with the sharing of folders, in a later version	Taken van iemand anders openen komt met het delen van mappen, in een latere versie
 	The Prioritized view is by importance	De weergave Met prioriteit is op urgentie geordend
 	The list has no groups as it's arranged	De lijst heeft in deze schikking geen groepen
 	Collapse the selected task's group	De groep van de geselecteerde taak samenvouwen
@@ -2726,3 +2725,106 @@ presence	Offline	Offline
 	no such task list	die takenlijst bestaat niet
 	too many changes to task lists are waiting: try again after the next sync	er wachten te veel wijzigingen van takenlijsten: probeer het opnieuw na de volgende synchronisatie
 	this account has as many task lists as Quatrelle keeps	dit account heeft zoveel takenlijsten als Quatrelle bewaart
+	no such account	dit account bestaat niet
+	only an Exchange server keeps permissions on folders	alleen een Exchange-server bewaart machtigingen voor mappen
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	Quatrelle leest de mapmachtigingen van Microsoft 365 nog niet
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	alleen de mappen van het eigen postvak van het account: niet die van iemand anders, geen openbare map en niet het onlinearchief
+	this one is kept on this computer only: nobody else sees it	deze wordt alleen op deze computer bewaard: niemand anders ziet hem
+	no such folder	deze map bestaat niet
+	connect first: the server keeps these permissions	maak eerst verbinding: de server bewaart deze machtigingen
+	someone else's tasks are read here, never changed	de taken van iemand anders worden hier gelezen, nooit gewijzigd
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	de server noemt meer personen dan Quatrelle leest: wijzig deze machtigingen in Outlook
+	the server lists someone twice: change these permissions in Outlook	de server noemt iemand twee keer: wijzig deze machtigingen in Outlook
+	the server lists someone it gives no address or id for: change these permissions in Outlook	de server noemt iemand zonder adres of id: wijzig deze machtigingen in Outlook
+	not a folder of this mailbox	geen map van dit postvak
+	someone in these permissions can't be named to the server	iemand in deze machtigingen kan niet aan de server worden doorgegeven
+	Owner	Eigenaar
+	Publishing editor	Publicerend redacteur
+	Editor	Redacteur
+	Publishing author	Publicerend auteur
+	Author	Auteur
+	Nonediting author	Auteur zonder bewerken
+	Reviewer	Controleur
+	Contributor	Bijdrager
+	Availability, subject and location	Beschikbaarheid, onderwerp en locatie
+	Availability only	Alleen beschikbaarheid
+	Permissions	Machtigingen
+	These permissions aren't open any more.	Deze machtigingen zijn niet meer geopend.
+	What the server has now isn't known: read it again.	Wat de server nu heeft, is niet bekend: lees het opnieuw.
+	Read again	Opnieuw lezen
+	What writing to the server changes:	Wat het schrijven naar de server verandert:
+	The server is read again after, and what it kept is shown.	Daarna wordt de server opnieuw gelezen en zie je wat hij heeft bewaard.
+	Write to the server	Naar de server schrijven
+	Take off	Verwijderen
+	{entry} (the server can't name it)	{entry} (de server kan het niet benoemen)
+	The server lists more people than Quatrelle reads.	De server noemt meer personen dan Quatrelle leest.
+	The server gave some of these rights oddly: choose them again before writing.	De server gaf sommige van deze rechten op een onbekende manier: kies ze opnieuw voordat je schrijft.
+	Add someone	Iemand toevoegen
+	The server did as asked: what's listed is what it has now.	De server deed wat gevraagd was: de lijst is wat hij nu heeft.
+	The server didn't do all that was asked; what's listed is what it has now:	De server deed niet alles wat gevraagd was; de lijst is wat hij nu heeft:
+	Review the changes	Wijzigingen bekijken
+	Default (everyone in your organisation)	Standaard (iedereen in je organisatie)
+	Anonymous (anyone not signed in)	Anoniem (iedereen die niet is aangemeld)
+	Custom (the server's label says {level})	Aangepast (het label van de server zegt {level})
+	Warning: anyone, even someone not signed in, will have rights here.	Let op: iedereen, ook wie niet is aangemeld, krijgt hier rechten.
+	Warning: everyone in your organisation will see more than when you're busy.	Let op: iedereen in je organisatie ziet meer dan wanneer je bezet bent.
+	Warning: everyone in your organisation will have rights in this folder.	Let op: iedereen in je organisatie krijgt rechten in deze map.
+	Added: {who}, {level}	Toegevoegd: {who}, {level}
+	Changed: {who}, rights in detail	Gewijzigd: {who}, rechten in detail
+	Changed: {who}, from {from} to {to}	Gewijzigd: {who}, van {from} naar {to}
+	Taken off: {who} (was {level})	Verwijderd: {who} (was {level})
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	{n} vermeldingen die de server niet kan benoemen (meestal verwijderde accounts): de server kan ze weghalen bij het schrijven.
+	{who}: asked {asked}, the server gives {got}	{who}: gevraagd {asked}, de server geeft {got}
+	{who}: asked {asked}, the server doesn't list them	{who}: gevraagd {asked}, de server noemt hem niet
+	{who}: taken off, the server still gives {level}	{who}: verwijderd, de server geeft nog {level}
+	{who}: not asked, the server gives {level}	{who}: niet gevraagd, de server geeft {level}
+	Nothing changes.	Er verandert niets.
+	Writing to the server, then reading it again…	Schrijven naar de server en opnieuw lezen…
+	Reading the permissions on the server…	Machtigingen worden van de server gelezen…
+	Level	Niveau
+	Create items	Items maken
+	Create subfolders	Submappen maken
+	Folder owner	Eigenaar van de map
+	Folder contact	Contactpersoon van de map
+	Folder visible	Map zichtbaar
+	Read	Lezen
+	When busy	Wanneer bezet
+	When busy, subject and location	Wanneer bezet, onderwerp en locatie
+	Everything	Alles
+	Change items	Items wijzigen
+	Delete items	Items verwijderen
+	Their own	Eigen items
+	name@example.com	naam@example.com
+	Address book…	Adresboek…
+	Use this address	Dit adres gebruiken
+	Share calendar	Agenda delen
+	Share contacts	Contactpersonen delen
+	The server didn't give what was asked, so no notice was opened.	De server gaf niet wat gevraagd was, dus er is geen bericht geopend.
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	Zodra de server het heeft, opent een bericht aan die persoon als concept om te lezen en zelf te verzenden: er wordt niets vanzelf verzonden.
+	Calendar shared with you: {calendar}	Agenda met je gedeeld: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	Hallo,\n\nIk heb je toegang gegeven tot mijn agenda ‘{calendar}’ ({level}).\n\nOm hem te zien, open je in je e-mailprogramma de agenda van iemand anders en kies je mijn adres: {address}.\n\n{name}\n
+	Contacts shared with you: {book}	Contactpersonen met je gedeeld: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	Hallo,\n\nIk heb je toegang gegeven tot mijn contactpersonen ‘{book}’ ({level}).\n\nOm ze te zien, open je in je e-mailprogramma de contactpersonen van iemand anders en kies je mijn adres: {address}.\n\n{name}\n
+	With whom?	Met wie?
+	They have now: {level}	Nu heeft deze persoon: {level}
+	What they can do	Wat deze persoon kan doen
+	They see when you're busy	Ziet wanneer je bezet bent
+	They also see each appointment's subject and place	Ziet ook het onderwerp en de plaats van elke afspraak
+	They see every detail	Ziet alle details
+	They can also change, add and delete	Kan ook wijzigen, toevoegen en verwijderen
+	They see the contacts	Ziet de contactpersonen
+	Continue	Doorgaan
+	Open shared contacts	Gedeelde contactpersonen openen
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	Wiens contactpersonen? Ze openen alleen-lezen tussen je adresboeken, als die persoon ze in Exchange met je heeft gedeeld.
+	Contacts ->	Contactpersonen ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	Wiens taken? Ze openen alleen-lezen onder je account in Mijn taken, als die persoon ze in Exchange met je heeft gedeeld.
+	Tasks ->	Taken ->
+	Folder permissions	Mapmachtigingen
+	Calendar permissions	Agendamachtigingen
+	Address book permissions	Adresboekmachtigingen
+	Task list permissions	Takenlijstmachtigingen
+	Someone else's contacts open from an Exchange account	Contactpersonen van iemand anders open je vanuit een Exchange-account
+	Someone else's tasks open from an Exchange account	Taken van iemand anders open je vanuit een Exchange-account
+	Read-only: someone else's task	Alleen-lezen: taak van iemand anders
+	Close these contacts	Deze contactpersonen sluiten
+	Close these tasks	Deze taken sluiten

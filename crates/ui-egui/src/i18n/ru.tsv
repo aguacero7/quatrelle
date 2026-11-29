@@ -2715,7 +2715,6 @@ presence	Offline	Не в сети
 	The task is deleted (asked first)	Задача удаляется (после подтверждения)
 	A start date, a due date and a reminder of your choosing	Дата начала, срок и напоминание на ваш выбор
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Только созданные вами списки: не список учётной записи, не Список задач, не список онлайн-архива или общего ящика
-	Opening someone else's tasks comes with the sharing of folders, in a later version	Открытие чужих задач появится вместе с общим доступом к папкам в одной из следующих версий
 	The Prioritized view is by importance	Представление «По приоритету» упорядочено по важности
 	The list has no groups as it's arranged	При таком упорядочении в списке нет групп
 	Collapse the selected task's group	Свернуть группу выбранной задачи
@@ -2730,3 +2729,106 @@ presence	Offline	Не в сети
 	no such task list	такого списка задач нет
 	too many changes to task lists are waiting: try again after the next sync	слишком много изменений списков задач ждут отправки: повторите после следующей синхронизации
 	this account has as many task lists as Quatrelle keeps	у этой учётной записи столько списков задач, сколько хранит Quatrelle
+	no such account	такой учётной записи нет
+	only an Exchange server keeps permissions on folders	разрешения на папки хранит только сервер Exchange
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	Quatrelle пока не читает разрешения папок Microsoft 365
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	только папки собственного ящика учётной записи: не чужие, не общедоступные и не из онлайн-архива
+	this one is kept on this computer only: nobody else sees it	это хранится только на этом компьютере: никто другой его не видит
+	no such folder	такой папки нет
+	connect first: the server keeps these permissions	сначала подключитесь: эти разрешения хранит сервер
+	someone else's tasks are read here, never changed	чужие задачи здесь только читаются и никогда не изменяются
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	сервер перечисляет больше людей, чем читает Quatrelle: измените эти разрешения в Outlook
+	the server lists someone twice: change these permissions in Outlook	сервер указывает кого-то дважды: измените эти разрешения в Outlook
+	the server lists someone it gives no address or id for: change these permissions in Outlook	сервер указывает кого-то без адреса и идентификатора: измените эти разрешения в Outlook
+	not a folder of this mailbox	это не папка этого ящика
+	someone in these permissions can't be named to the server	кого-то из этих разрешений нельзя указать серверу
+	Owner	Владелец
+	Publishing editor	Публикующий редактор
+	Editor	Редактор
+	Publishing author	Публикующий автор
+	Author	Автор
+	Nonediting author	Автор без изменения
+	Reviewer	Рецензент
+	Contributor	Участник
+	Availability, subject and location	Занятость, тема и место
+	Availability only	Только занятость
+	Permissions	Разрешения
+	These permissions aren't open any more.	Эти разрешения больше не открыты.
+	What the server has now isn't known: read it again.	Неизвестно, что сейчас на сервере: прочитайте ещё раз.
+	Read again	Прочитать снова
+	What writing to the server changes:	Что изменит запись на сервер:
+	The server is read again after, and what it kept is shown.	Затем сервер читается снова, и показывается то, что он сохранил.
+	Write to the server	Записать на сервер
+	Take off	Убрать
+	{entry} (the server can't name it)	{entry} (сервер не может назвать)
+	The server lists more people than Quatrelle reads.	Сервер перечисляет больше людей, чем читает Quatrelle.
+	The server gave some of these rights oddly: choose them again before writing.	Сервер передал некоторые права в непонятном виде: выберите их заново перед записью.
+	Add someone	Добавить человека
+	The server did as asked: what's listed is what it has now.	Сервер сделал то, что просили: в списке — то, что на нём сейчас.
+	The server didn't do all that was asked; what's listed is what it has now:	Сервер сделал не всё, что просили; в списке — то, что на нём сейчас:
+	Review the changes	Проверить изменения
+	Default (everyone in your organisation)	По умолчанию (вся ваша организация)
+	Anonymous (anyone not signed in)	Аноним (любой без входа)
+	Custom (the server's label says {level})	Особый (метка сервера: {level})
+	Warning: anyone, even someone not signed in, will have rights here.	Внимание: любой, даже без входа, получит здесь права.
+	Warning: everyone in your organisation will see more than when you're busy.	Внимание: вся организация увидит больше, чем время вашей занятости.
+	Warning: everyone in your organisation will have rights in this folder.	Внимание: вся организация получит права в этой папке.
+	Added: {who}, {level}	Добавлено: {who}, {level}
+	Changed: {who}, rights in detail	Изменено: {who}, права по отдельности
+	Changed: {who}, from {from} to {to}	Изменено: {who}, с «{from}» на «{to}»
+	Taken off: {who} (was {level})	Убрано: {who} (было «{level}»)
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	Записей, которые сервер не может назвать (обычно удалённые учётные записи): {n}; сервер может убрать их при записи.
+	{who}: asked {asked}, the server gives {got}	{who}: запрошено «{asked}», сервер даёт «{got}»
+	{who}: asked {asked}, the server doesn't list them	{who}: запрошено «{asked}», сервер его не указывает
+	{who}: taken off, the server still gives {level}	{who}: убрано, сервер всё ещё даёт «{level}»
+	{who}: not asked, the server gives {level}	{who}: не запрашивалось, сервер даёт «{level}»
+	Nothing changes.	Ничего не меняется.
+	Writing to the server, then reading it again…	Запись на сервер, затем повторное чтение…
+	Reading the permissions on the server…	Чтение разрешений на сервере…
+	Level	Уровень
+	Create items	Создавать элементы
+	Create subfolders	Создавать вложенные папки
+	Folder owner	Владелец папки
+	Folder contact	Контакт папки
+	Folder visible	Папка видна
+	Read	Чтение
+	When busy	Время занятости
+	When busy, subject and location	Занятость, тема и место
+	Everything	Всё
+	Change items	Изменять элементы
+	Delete items	Удалять элементы
+	Their own	Свои
+	name@example.com	name@example.com
+	Address book…	Адресная книга…
+	Use this address	Взять этот адрес
+	Share calendar	Поделиться календарём
+	Share contacts	Поделиться контактами
+	The server didn't give what was asked, so no notice was opened.	Сервер не дал запрошенного, поэтому уведомление не открыто.
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	Когда сервер это примет, письмо этому человеку откроется как черновик, чтобы вы прочитали и отправили его сами: ничего не уходит само.
+	Calendar shared with you: {calendar}	С вами поделились календарём: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	Здравствуйте!\n\nОткрываю вам доступ к моему календарю «{calendar}» ({level}).\n\nЧтобы его увидеть, откройте в своей почтовой программе календарь другого человека и выберите мой адрес: {address}.\n\n{name}\n
+	Contacts shared with you: {book}	С вами поделились контактами: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	Здравствуйте!\n\nОткрываю вам доступ к моим контактам «{book}» ({level}).\n\nЧтобы их увидеть, откройте в своей почтовой программе контакты другого человека и выберите мой адрес: {address}.\n\n{name}\n
+	With whom?	С кем?
+	They have now: {level}	Сейчас у этого человека: {level}
+	What they can do	Что этот человек сможет делать
+	They see when you're busy	Видит, когда вы заняты
+	They also see each appointment's subject and place	Также видит тему и место каждой встречи
+	They see every detail	Видит все подробности
+	They can also change, add and delete	Также может изменять, добавлять и удалять
+	They see the contacts	Видит контакты
+	Continue	Продолжить
+	Open shared contacts	Открыть общие контакты
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	Чьи контакты? Они откроются только для чтения среди ваших адресных книг, если человек открыл вам к ним доступ в Exchange.
+	Contacts ->	Контакты ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	Чьи задачи? Они откроются только для чтения под вашей учётной записью в разделе «Мои задачи», если человек открыл вам к ним доступ в Exchange.
+	Tasks ->	Задачи ->
+	Folder permissions	Разрешения папки
+	Calendar permissions	Разрешения календаря
+	Address book permissions	Разрешения адресной книги
+	Task list permissions	Разрешения списка задач
+	Someone else's contacts open from an Exchange account	Чужие контакты открываются из учётной записи Exchange
+	Someone else's tasks open from an Exchange account	Чужие задачи открываются из учётной записи Exchange
+	Read-only: someone else's task	Только чтение: чужая задача
+	Close these contacts	Закрыть эти контакты
+	Close these tasks	Закрыть эти задачи

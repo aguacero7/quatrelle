@@ -28,6 +28,10 @@ impl MailApp {
                 if matches!(&self.ui.dialog, Some(Dialog::Recover(_))) {
                     self.run("folder.recoverClose", json!({}));
                 }
+                // A folder's permissions are forgotten with their window (never kept).
+                if matches!(&self.ui.dialog, Some(Dialog::Permissions(_) | Dialog::Share(_))) {
+                    self.run("folder.closePermissions", json!({}));
+                }
                 self.ui.dialog = None;
             }
             return;

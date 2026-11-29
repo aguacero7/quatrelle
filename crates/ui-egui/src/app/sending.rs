@@ -154,7 +154,7 @@ impl MailApp {
             Some(Dialog::OpenSharedCalendar(f)) => {
                 let field = dialog_field(0, "calendar");
                 for who in self.ui.people.addressees(field) {
-                    match self.session.run("calendar.openShared", &json!({"email": who.address})) {
+                    match self.session.run(f.what.command(), &json!({"email": who.address})) {
                         Ok(_) => self.ui.people.opened(field, &who.address),
                         Err(e) => self.ui.people.failed(field, &who.address, e.to_string().trim_start_matches("bad parameters: ").to_string()),
                     }

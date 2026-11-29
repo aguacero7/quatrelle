@@ -2710,7 +2710,6 @@ presence	Offline	غير متصل
 	The task is deleted (asked first)	تُحذف المهمة (بعد السؤال)
 	A start date, a due date and a reminder of your choosing	تاريخ بدء وتاريخ استحقاق وتذكير من اختيارك
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	القوائم التي أنشأتها فقط: لا قائمة الحساب نفسه ولا قائمة المهام ولا قائمة الأرشيف عبر الإنترنت أو صندوق بريد مشترك
-	Opening someone else's tasks comes with the sharing of folders, in a later version	سيأتي فتح مهام شخص آخر مع مشاركة المجلدات في إصدار لاحق
 	The Prioritized view is by importance	عرض «حسب الأولوية» مرتب حسب الأهمية
 	The list has no groups as it's arranged	لا توجد مجموعات في القائمة بهذا الترتيب
 	Collapse the selected task's group	طي مجموعة المهمة المحددة
@@ -2725,3 +2724,106 @@ presence	Offline	غير متصل
 	no such task list	لا توجد قائمة مهام بهذا الاسم
 	too many changes to task lists are waiting: try again after the next sync	تنتظر تغييرات كثيرة جدًا على قوائم المهام: أعد المحاولة بعد المزامنة التالية
 	this account has as many task lists as Quatrelle keeps	لدى هذا الحساب أكبر عدد من قوائم المهام يحتفظ به Quatrelle
+	no such account	هذا الحساب غير موجود
+	only an Exchange server keeps permissions on folders	خادم Exchange وحده يحفظ أذونات المجلدات
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	لا يقرأ Quatrelle أذونات مجلدات Microsoft 365 بعد
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	مجلدات صندوق بريد الحساب نفسه فقط: لا مجلدات شخص آخر ولا مجلد عام ولا الأرشيف عبر الإنترنت
+	this one is kept on this computer only: nobody else sees it	هذا محفوظ على هذا الكمبيوتر فقط: لا يراه أحد غيرك
+	no such folder	هذا المجلد غير موجود
+	connect first: the server keeps these permissions	اتصل أولًا: الخادم هو من يحفظ هذه الأذونات
+	someone else's tasks are read here, never changed	مهام شخص آخر تُقرأ هنا ولا تُغيَّر أبدًا
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	يسرد الخادم أشخاصًا أكثر مما يقرأ Quatrelle: غيّر هذه الأذونات في Outlook
+	the server lists someone twice: change these permissions in Outlook	يسرد الخادم شخصًا مرتين: غيّر هذه الأذونات في Outlook
+	the server lists someone it gives no address or id for: change these permissions in Outlook	يسرد الخادم شخصًا بلا عنوان ولا معرّف: غيّر هذه الأذونات في Outlook
+	not a folder of this mailbox	ليس مجلدًا في صندوق البريد هذا
+	someone in these permissions can't be named to the server	لا يمكن تسمية أحد الأشخاص في هذه الأذونات للخادم
+	Owner	المالك
+	Publishing editor	محرر النشر
+	Editor	محرر
+	Publishing author	مؤلف النشر
+	Author	مؤلف
+	Nonediting author	مؤلف بلا تعديل
+	Reviewer	مراجع
+	Contributor	مساهم
+	Availability, subject and location	التوفر والموضوع والموقع
+	Availability only	التوفر فقط
+	Permissions	الأذونات
+	These permissions aren't open any more.	لم تعد هذه الأذونات مفتوحة.
+	What the server has now isn't known: read it again.	لا يُعرف ما لدى الخادم الآن: اقرأه مرة أخرى.
+	Read again	اقرأ مجددًا
+	What writing to the server changes:	ما الذي تغيّره الكتابة على الخادم:
+	The server is read again after, and what it kept is shown.	بعد ذلك يُقرأ الخادم مجددًا ويُعرض ما احتفظ به.
+	Write to the server	اكتب على الخادم
+	Take off	إزالة
+	{entry} (the server can't name it)	{entry} (لا يستطيع الخادم تسميته)
+	The server lists more people than Quatrelle reads.	يسرد الخادم أشخاصًا أكثر مما يقرأ Quatrelle.
+	The server gave some of these rights oddly: choose them again before writing.	قدّم الخادم بعض هذه الحقوق بشكل غير معروف: اخترها من جديد قبل الكتابة.
+	Add someone	إضافة شخص
+	The server did as asked: what's listed is what it has now.	نفّذ الخادم ما طُلب: القائمة هي ما لديه الآن.
+	The server didn't do all that was asked; what's listed is what it has now:	لم ينفّذ الخادم كل ما طُلب؛ القائمة هي ما لديه الآن:
+	Review the changes	مراجعة التغييرات
+	Default (everyone in your organisation)	افتراضي (كل من في مؤسستك)
+	Anonymous (anyone not signed in)	مجهول (أي شخص لم يسجّل الدخول)
+	Custom (the server's label says {level})	مخصص (تسمية الخادم تقول {level})
+	Warning: anyone, even someone not signed in, will have rights here.	تنبيه: سيحصل أي شخص، حتى من لم يسجّل الدخول، على حقوق هنا.
+	Warning: everyone in your organisation will see more than when you're busy.	تنبيه: سيرى كل من في مؤسستك أكثر من أوقات انشغالك.
+	Warning: everyone in your organisation will have rights in this folder.	تنبيه: سيحصل كل من في مؤسستك على حقوق في هذا المجلد.
+	Added: {who}, {level}	أُضيف: {who}، {level}
+	Changed: {who}, rights in detail	تغيّر: {who}، الحقوق بالتفصيل
+	Changed: {who}, from {from} to {to}	تغيّر: {who}، من {from} إلى {to}
+	Taken off: {who} (was {level})	أُزيل: {who} (كان {level})
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	{n} من الإدخالات لا يستطيع الخادم تسميتها (حسابات محذوفة غالبًا): قد يزيلها الخادم عند كتابة المجموعة.
+	{who}: asked {asked}, the server gives {got}	{who}: طُلب {asked}، والخادم يعطي {got}
+	{who}: asked {asked}, the server doesn't list them	{who}: طُلب {asked}، والخادم لا يسرده
+	{who}: taken off, the server still gives {level}	{who}: أُزيل، والخادم لا يزال يعطي {level}
+	{who}: not asked, the server gives {level}	{who}: لم يُطلب، والخادم يعطي {level}
+	Nothing changes.	لا شيء يتغيّر.
+	Writing to the server, then reading it again…	الكتابة على الخادم ثم قراءته مجددًا…
+	Reading the permissions on the server…	قراءة الأذونات على الخادم…
+	Level	المستوى
+	Create items	إنشاء عناصر
+	Create subfolders	إنشاء مجلدات فرعية
+	Folder owner	مالك المجلد
+	Folder contact	جهة اتصال المجلد
+	Folder visible	المجلد مرئي
+	Read	القراءة
+	When busy	أوقات الانشغال
+	When busy, subject and location	أوقات الانشغال والموضوع والموقع
+	Everything	كل شيء
+	Change items	تغيير العناصر
+	Delete items	حذف العناصر
+	Their own	الخاصة به
+	name@example.com	name@example.com
+	Address book…	دفتر العناوين…
+	Use this address	استخدم هذا العنوان
+	Share calendar	مشاركة التقويم
+	Share contacts	مشاركة جهات الاتصال
+	The server didn't give what was asked, so no notice was opened.	لم يعطِ الخادم ما طُلب، لذا لم تُفتح أي رسالة إشعار.
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	بعد أن يأخذها الخادم، تُفتح رسالة لهذا الشخص كمسودة لتقرأها وترسلها بنفسك: لا يُرسل شيء تلقائيًا.
+	Calendar shared with you: {calendar}	تقويم تمت مشاركته معك: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	مرحبًا،\n\nمنحتك حق الوصول إلى تقويمي «{calendar}» ({level}).\n\nلرؤيته، افتح تقويم شخص آخر في برنامج البريد لديك واختر عنواني: {address}.\n\n{name}\n
+	Contacts shared with you: {book}	جهات اتصال تمت مشاركتها معك: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	مرحبًا،\n\nمنحتك حق الوصول إلى جهات اتصالي «{book}» ({level}).\n\nلرؤيتها، افتح جهات اتصال شخص آخر في برنامج البريد لديك واختر عنواني: {address}.\n\n{name}\n
+	With whom?	مع من؟
+	They have now: {level}	لدى هذا الشخص الآن: {level}
+	What they can do	ما الذي يستطيع هذا الشخص فعله
+	They see when you're busy	يرى أوقات انشغالك
+	They also see each appointment's subject and place	يرى أيضًا موضوع كل موعد ومكانه
+	They see every detail	يرى كل التفاصيل
+	They can also change, add and delete	يستطيع أيضًا التغيير والإضافة والحذف
+	They see the contacts	يرى جهات الاتصال
+	Continue	متابعة
+	Open shared contacts	فتح جهات الاتصال المشتركة
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	جهات اتصال من؟ تُفتح للقراءة فقط بين دفاتر عناوينك، إذا شاركها هذا الشخص معك في Exchange.
+	Contacts ->	جهات الاتصال ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	مهام من؟ تُفتح للقراءة فقط تحت حسابك في «مهامي»، إذا شاركها هذا الشخص معك في Exchange.
+	Tasks ->	المهام ->
+	Folder permissions	أذونات المجلد
+	Calendar permissions	أذونات التقويم
+	Address book permissions	أذونات دفتر العناوين
+	Task list permissions	أذونات قائمة المهام
+	Someone else's contacts open from an Exchange account	تُفتح جهات اتصال شخص آخر من حساب Exchange
+	Someone else's tasks open from an Exchange account	تُفتح مهام شخص آخر من حساب Exchange
+	Read-only: someone else's task	للقراءة فقط: مهمة شخص آخر
+	Close these contacts	إغلاق جهات الاتصال هذه
+	Close these tasks	إغلاق هذه المهام

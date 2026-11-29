@@ -34,6 +34,9 @@ pub(crate) fn prepare(people: &mut PeopleFields, s: &mut Session, d: &mut Dialog
         Dialog::OpenSharedMailbox { account, email, .. } => {
             people.prepare(s, dialog_field(0, "mailbox"), Some(account), accepts_of("mailbox"), email);
         }
+        // Their address books, listed when shown.
+        Dialog::Permissions(f) if f.book => f.search.refresh(s),
+        Dialog::Share(f) if f.book => f.search.refresh(s),
         Dialog::EditRule(f) => {
             let account = s.directory_account(f.account.as_deref());
             for (i, c) in f.conditions.iter().enumerate() {

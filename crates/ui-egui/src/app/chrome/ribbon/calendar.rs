@@ -75,6 +75,9 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     if r.clicked() {
         acts.push(Action::Dialog(Dialog::send_calendar(s)));
     }
+    let (items, why) = permission_calendars(s);
+    sharing::button(ui, &t, Icon::People, "Share calendar", &items, why, true, false, acts);
+    widgets::small_stack(ui, |ui| sharing::button(ui, &t, Icon::Lock, "Calendar permissions", &items, why, false, true, acts));
     groups.end(ui, &t, "Share");
     widgets::small_stack(ui, |ui| shared::find_people(s, st, ui, acts));
     groups.last(ui, &t, "Find");
@@ -170,6 +173,18 @@ fn listed(s: &Session) -> Vec<(&str, &CalendarInfo)> {
             s.ordered_calendars(&a.config.id).into_iter().map(move |c| (a.config.id.as_str(), c)).filter(|(a, c)| !s.calendar_removed(a, &c.id))
         })
         .collect()
+}
+
+/// The account's own calendars on an Exchange server whose permissions can be read now, and why
+/// none can when that's so.
+fn permission_calendars(s: &Session) -> (Vec<sharing::Offered>, Option<&'static str>) {
+    let own = listed(s).into_iter().filter(|(_, c)| c.id == "ews:calendar" || c.id.starts_with("ews:folder:"));
+    let candidates = own.map(|(a, c)| sharing::Offered {
+        account: a.to_string(),
+        folder: quatrelle_engine::model::job::PermissionFolder::Calendar { id: c.id.clone() },
+        name: menu_name(s, a, c),
+    });
+    sharing::offered(s, candidates.collect())
 }
 
 /// The user's own calendars, the ones sent by mail.

@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Dialogs: moving mail, and making, renaming, moving, deleting and emptying folders.
+//! Dialogs: moving mail, and making, renaming, moving, deleting and emptying folders; a folder's
+//! permissions ([`permissions`]).
 
 use super::*;
+
+mod permissions;
+pub use permissions::{PermissionsForm, ShareForm};
+pub(crate) use permissions::{draw_permissions, draw_share, open_permissions};
 
 pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     match d {

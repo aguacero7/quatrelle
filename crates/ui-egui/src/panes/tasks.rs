@@ -206,7 +206,7 @@ fn list_of(tu: &TasksUi) -> &str {
 
 /// The side pane: My Tasks (the To-Do List, each account's, its archive and shared mailboxes),
 /// New Task, how many are left to do (and late), Show completed tasks.
-pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, _acts: &mut Vec<Action>) {
+pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     ui.label(RichText::new(tl!("My Tasks")).font(theme::bold(12.0)).color(t.dim));
     ui.add_space(2.0);
@@ -226,8 +226,15 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, _acts: &mut Vec<Action>) 
         if resp.clicked() {
             st.tasks.show_list(&list.id);
         }
-        if list.read_only {
-            resp.on_hover_text(tl!("Read-only: this list is read on the server"));
+        let resp = if list.read_only { resp.on_hover_text(tl!("Read-only: this list is read on the server")) } else { resp };
+        // Someone else's Tasks opened here: closed from its menu.
+        if let Some(email) = &list.colleague {
+            resp.context_menu(|ui| {
+                if ui.button(tl!("Close these tasks")).clicked() {
+                    acts.push(Action::Run("tasks.closeShared", json!({"email": email})));
+                    ui.close();
+                }
+            });
         }
     }
     ui.add_space(8.0);
@@ -274,7 +281,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
             .size_range(300.0..=560.0)
             .frame(egui::Frame::new().fill(t.surface).inner_margin(Margin::same(16)).stroke(egui::Stroke::new(1.0, t.border)))
             .show(ui, |ui| form::new_task(&mut st.tasks, &t, ui, list_ref.as_ref(), acts));
-    } else if let Some(TodoRef::Task(p)) = &picked {
+    } else if let Some(TodoRef::Task(p)) = picked.as_ref().filter(|_| !list_ref.as_ref().is_some_and(|l| l.read_only)) {
         // A task is written on beside the list; a flagged message opens in its own (a double
         // click).
         let end = if i18n::current().rtl() { egui::Panel::left("task-form") } else { egui::Panel::right("task-form") };

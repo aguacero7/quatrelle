@@ -274,7 +274,7 @@ pub(crate) fn book_label(b: &quatrelle_engine::model::pim::BookInfo, email: &str
 
 /// Each account's address books, as Outlook lists contact folders (its Contacts, an
 /// organisation's shared ones in public folders): a click shows that one alone.
-fn books(s: &Session, st: &mut UiState, ui: &mut Ui) {
+fn books(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let all = all_books(s);
     if all.len() < 2 {
@@ -303,20 +303,30 @@ fn books(s: &Session, st: &mut UiState, ui: &mut Ui) {
             t.text,
         );
         match tip {
-            Some(tip) => resp.on_hover_text(tip).clicked(),
-            None => resp.clicked(),
+            Some(tip) => resp.on_hover_text(tip),
+            None => resp,
         }
     };
     ui.label(RichText::new(tl!("Address books")).font(theme::bold(12.0)).color(t.dim));
-    if row(ui, st.people_book.is_none(), tl!("All contacts"), None, false) {
+    if row(ui, st.people_book.is_none(), tl!("All contacts"), None, false).clicked() {
         st.people_book = None;
     }
     for (account, b, email) in &all {
         let on = st.people_book.as_ref().is_some_and(|(a, x)| a == account && *x == b.id);
         let label = book_label(b, email, accounts);
         let tip = if b.read_only { tf!("Shared with you through {account}: read-only", account = email) } else { email.clone() };
-        if row(ui, on, &label, Some(tip), b.read_only) {
+        let resp = row(ui, on, &label, Some(tip), b.read_only);
+        if resp.clicked() {
             st.people_book = Some((account.clone(), b.id.clone()));
+        }
+        // Someone else's Contacts opened here: closed from its menu.
+        if let Some(owner) = quatrelle_engine::model::pim::shared_book_owner(&b.id) {
+            resp.context_menu(|ui| {
+                if ui.button(tl!("Close these contacts")).clicked() {
+                    acts.push(Action::Run("contacts.closeShared", json!({"email": owner})));
+                    ui.close();
+                }
+            });
         }
     }
     ui.add_space(6.0);
@@ -386,7 +396,7 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
         acts.push(Action::Dialog(Dialog::new_contact()));
     }
     ui.add_space(8.0);
-    books(s, st, ui);
+    books(s, st, ui, acts);
     let people = shown(s, st);
     if people.is_empty() {
         ui.label(RichText::new(tl!(if st.people_query.trim().is_empty() { "No contacts yet." } else { "No one matches." })).color(t.faint));

@@ -2714,7 +2714,6 @@ presence	Offline	Offline
 	The task is deleted (asked first)	A tarefa é excluída (após confirmação)
 	A start date, a due date and a reminder of your choosing	Uma data de início, um vencimento e um lembrete à sua escolha
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Só as listas que você criou: nem a de uma conta, nem a Lista de tarefas, nem a do arquivo online ou de uma caixa compartilhada
-	Opening someone else's tasks comes with the sharing of folders, in a later version	Abrir as tarefas de outra pessoa virá com o compartilhamento de pastas, em uma versão futura
 	The Prioritized view is by importance	O modo de exibição Priorizadas é ordenado por importância
 	The list has no groups as it's arranged	A lista não tem grupos nesta organização
 	Collapse the selected task's group	Recolher o grupo da tarefa selecionada
@@ -2729,3 +2728,106 @@ presence	Offline	Offline
 	no such task list	essa lista de tarefas não existe
 	too many changes to task lists are waiting: try again after the next sync	há alterações demais em listas de tarefas aguardando: tente de novo após a próxima sincronização
 	this account has as many task lists as Quatrelle keeps	esta conta tem tantas listas de tarefas quanto o Quatrelle guarda
+	no such account	essa conta não existe
+	only an Exchange server keeps permissions on folders	só um servidor Exchange guarda permissões nas pastas
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	O Quatrelle ainda não lê as permissões de pastas do Microsoft 365
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	só as pastas da caixa da própria conta: não as de outra pessoa, nem uma pasta pública, nem o arquivo online
+	this one is kept on this computer only: nobody else sees it	este fica só neste computador: ninguém mais o vê
+	no such folder	essa pasta não existe
+	connect first: the server keeps these permissions	conecte-se primeiro: o servidor guarda essas permissões
+	someone else's tasks are read here, never changed	as tarefas de outra pessoa são lidas aqui, nunca alteradas
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	o servidor lista mais pessoas do que o Quatrelle lê: altere essas permissões no Outlook
+	the server lists someone twice: change these permissions in Outlook	o servidor lista alguém duas vezes: altere essas permissões no Outlook
+	the server lists someone it gives no address or id for: change these permissions in Outlook	o servidor lista alguém sem endereço nem identificador: altere essas permissões no Outlook
+	not a folder of this mailbox	não é uma pasta desta caixa
+	someone in these permissions can't be named to the server	alguém nestas permissões não pode ser indicado ao servidor
+	Owner	Proprietário
+	Publishing editor	Editor de publicação
+	Editor	Editor
+	Publishing author	Autor de publicação
+	Author	Autor
+	Nonediting author	Autor sem edição
+	Reviewer	Revisor
+	Contributor	Colaborador
+	Availability, subject and location	Disponibilidade, assunto e local
+	Availability only	Somente disponibilidade
+	Permissions	Permissões
+	These permissions aren't open any more.	Estas permissões não estão mais abertas.
+	What the server has now isn't known: read it again.	Não se sabe o que o servidor tem agora: leia de novo.
+	Read again	Ler de novo
+	What writing to the server changes:	O que muda ao gravar no servidor:
+	The server is read again after, and what it kept is shown.	Depois o servidor é lido de novo e mostra-se o que ele guardou.
+	Write to the server	Gravar no servidor
+	Take off	Retirar
+	{entry} (the server can't name it)	{entry} (o servidor não sabe nomeá-lo)
+	The server lists more people than Quatrelle reads.	O servidor lista mais pessoas do que o Quatrelle lê.
+	The server gave some of these rights oddly: choose them again before writing.	O servidor indicou alguns desses direitos de forma desconhecida: escolha-os de novo antes de gravar.
+	Add someone	Adicionar alguém
+	The server did as asked: what's listed is what it has now.	O servidor fez o que foi pedido: a lista é o que ele tem agora.
+	The server didn't do all that was asked; what's listed is what it has now:	O servidor não fez tudo o que foi pedido; a lista é o que ele tem agora:
+	Review the changes	Revisar as alterações
+	Default (everyone in your organisation)	Padrão (toda a sua organização)
+	Anonymous (anyone not signed in)	Anônimo (qualquer pessoa sem entrar)
+	Custom (the server's label says {level})	Personalizado (o rótulo do servidor diz {level})
+	Warning: anyone, even someone not signed in, will have rights here.	Atenção: qualquer pessoa, mesmo sem entrar, terá direitos aqui.
+	Warning: everyone in your organisation will see more than when you're busy.	Atenção: toda a sua organização verá mais do que quando você está ocupado.
+	Warning: everyone in your organisation will have rights in this folder.	Atenção: toda a sua organização terá direitos nesta pasta.
+	Added: {who}, {level}	Adicionado: {who}, {level}
+	Changed: {who}, rights in detail	Alterado: {who}, direitos em detalhe
+	Changed: {who}, from {from} to {to}	Alterado: {who}, de {from} para {to}
+	Taken off: {who} (was {level})	Retirado: {who} (era {level})
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	{n} entradas que o servidor não sabe nomear (contas removidas, quase sempre): o servidor pode retirá-las ao gravar o conjunto.
+	{who}: asked {asked}, the server gives {got}	{who}: pedido {asked}, o servidor dá {got}
+	{who}: asked {asked}, the server doesn't list them	{who}: pedido {asked}, o servidor não o lista
+	{who}: taken off, the server still gives {level}	{who}: retirado, o servidor ainda dá {level}
+	{who}: not asked, the server gives {level}	{who}: não pedido, o servidor dá {level}
+	Nothing changes.	Nada muda.
+	Writing to the server, then reading it again…	Gravando no servidor e lendo de novo…
+	Reading the permissions on the server…	Lendo as permissões no servidor…
+	Level	Nível
+	Create items	Criar itens
+	Create subfolders	Criar subpastas
+	Folder owner	Proprietário da pasta
+	Folder contact	Contato da pasta
+	Folder visible	Pasta visível
+	Read	Ler
+	When busy	Quando está ocupado
+	When busy, subject and location	Quando está ocupado, assunto e local
+	Everything	Tudo
+	Change items	Alterar itens
+	Delete items	Excluir itens
+	Their own	Os próprios
+	name@example.com	nome@example.com
+	Address book…	Catálogo de endereços…
+	Use this address	Usar este endereço
+	Share calendar	Compartilhar calendário
+	Share contacts	Compartilhar contatos
+	The server didn't give what was asked, so no notice was opened.	O servidor não deu o que foi pedido, então nenhum aviso foi aberto.
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	Quando o servidor tiver, uma mensagem para essa pessoa abre como rascunho para você ler e enviar: nada é enviado sozinho.
+	Calendar shared with you: {calendar}	Calendário compartilhado com você: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	Olá,\n\nDei a você acesso ao meu calendário “{calendar}” ({level}).\n\nPara vê-lo, abra o calendário de outra pessoa no seu programa de e-mail e escolha meu endereço: {address}.\n\n{name}\n
+	Contacts shared with you: {book}	Contatos compartilhados com você: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	Olá,\n\nDei a você acesso aos meus contatos “{book}” ({level}).\n\nPara vê-los, abra os contatos de outra pessoa no seu programa de e-mail e escolha meu endereço: {address}.\n\n{name}\n
+	With whom?	Com quem?
+	They have now: {level}	Essa pessoa tem agora: {level}
+	What they can do	O que essa pessoa pode fazer
+	They see when you're busy	Vê quando você está ocupado
+	They also see each appointment's subject and place	Também vê o assunto e o local de cada compromisso
+	They see every detail	Vê todos os detalhes
+	They can also change, add and delete	Também pode alterar, adicionar e excluir
+	They see the contacts	Vê os contatos
+	Continue	Continuar
+	Open shared contacts	Abrir contatos compartilhados
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	Os contatos de quem? Eles abrem somente leitura entre seus catálogos de endereços, se essa pessoa os compartilhou com você no Exchange.
+	Contacts ->	Contatos ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	As tarefas de quem? Elas abrem somente leitura sob sua conta em Minhas tarefas, se essa pessoa as compartilhou com você no Exchange.
+	Tasks ->	Tarefas ->
+	Folder permissions	Permissões da pasta
+	Calendar permissions	Permissões do calendário
+	Address book permissions	Permissões do catálogo
+	Task list permissions	Permissões da lista
+	Someone else's contacts open from an Exchange account	Os contatos de outra pessoa abrem a partir de uma conta Exchange
+	Someone else's tasks open from an Exchange account	As tarefas de outra pessoa abrem a partir de uma conta Exchange
+	Read-only: someone else's task	Somente leitura: tarefa de outra pessoa
+	Close these contacts	Fechar estes contatos
+	Close these tasks	Fechar estas tarefas

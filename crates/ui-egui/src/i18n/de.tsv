@@ -2715,7 +2715,6 @@ presence	Offline	Offline
 	The task is deleted (asked first)	Die Aufgabe wird gelöscht (nach Rückfrage)
 	A start date, a due date and a reminder of your choosing	Ein Beginn, ein Fälligkeitsdatum und eine Erinnerung nach Wahl
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Nur die Listen, die Sie angelegt haben: nicht die eines Kontos, die Aufgabenliste, die des Online-Archivs oder eines freigegebenen Postfachs
-	Opening someone else's tasks comes with the sharing of folders, in a later version	Das Öffnen der Aufgaben anderer kommt mit der Freigabe von Ordnern in einer späteren Version
 	The Prioritized view is by importance	Die Ansicht „Mit Priorität“ ist nach Wichtigkeit geordnet
 	The list has no groups as it's arranged	Die Liste hat in dieser Anordnung keine Gruppen
 	Collapse the selected task's group	Gruppe der ausgewählten Aufgabe reduzieren
@@ -2730,3 +2729,106 @@ presence	Offline	Offline
 	no such task list	diese Aufgabenliste gibt es nicht
 	too many changes to task lists are waiting: try again after the next sync	zu viele Änderungen an Aufgabenlisten warten: versuchen Sie es nach der nächsten Synchronisierung erneut
 	this account has as many task lists as Quatrelle keeps	dieses Konto hat so viele Aufgabenlisten, wie Quatrelle aufbewahrt
+	no such account	dieses Konto gibt es nicht
+	only an Exchange server keeps permissions on folders	nur ein Exchange-Server speichert Berechtigungen für Ordner
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	Quatrelle liest die Ordnerberechtigungen von Microsoft 365 noch nicht
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	nur die Ordner des eigenen Postfachs des Kontos: nicht die einer anderen Person, kein öffentlicher Ordner und nicht das Onlinearchiv
+	this one is kept on this computer only: nobody else sees it	dieser wird nur auf diesem Computer gespeichert: niemand sonst sieht ihn
+	no such folder	diesen Ordner gibt es nicht
+	connect first: the server keeps these permissions	zuerst verbinden: der Server speichert diese Berechtigungen
+	someone else's tasks are read here, never changed	die Aufgaben einer anderen Person werden hier gelesen, nie geändert
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	der Server führt mehr Personen auf, als Quatrelle liest: ändern Sie diese Berechtigungen in Outlook
+	the server lists someone twice: change these permissions in Outlook	der Server führt eine Person doppelt auf: ändern Sie diese Berechtigungen in Outlook
+	the server lists someone it gives no address or id for: change these permissions in Outlook	der Server führt eine Person ohne Adresse oder Kennung auf: ändern Sie diese Berechtigungen in Outlook
+	not a folder of this mailbox	kein Ordner dieses Postfachs
+	someone in these permissions can't be named to the server	eine Person in diesen Berechtigungen kann dem Server nicht genannt werden
+	Owner	Besitzer
+	Publishing editor	Veröffentlichungs-Bearbeiter
+	Editor	Bearbeiter
+	Publishing author	Veröffentlichungs-Autor
+	Author	Autor
+	Nonediting author	Autor ohne Bearbeitungsrecht
+	Reviewer	Prüfer
+	Contributor	Mitwirkender
+	Availability, subject and location	Verfügbarkeit, Betreff und Ort
+	Availability only	Nur Verfügbarkeit
+	Permissions	Berechtigungen
+	These permissions aren't open any more.	Diese Berechtigungen sind nicht mehr geöffnet.
+	What the server has now isn't known: read it again.	Was der Server jetzt hat, ist nicht bekannt: lesen Sie es erneut.
+	Read again	Erneut lesen
+	What writing to the server changes:	Was das Schreiben auf den Server ändert:
+	The server is read again after, and what it kept is shown.	Danach wird der Server erneut gelesen und angezeigt, was er behalten hat.
+	Write to the server	Auf den Server schreiben
+	Take off	Entfernen
+	{entry} (the server can't name it)	{entry} (der Server kann es nicht benennen)
+	The server lists more people than Quatrelle reads.	Der Server führt mehr Personen auf, als Quatrelle liest.
+	The server gave some of these rights oddly: choose them again before writing.	Der Server hat einige dieser Rechte unbekannt angegeben: wählen Sie sie vor dem Schreiben erneut.
+	Add someone	Person hinzufügen
+	The server did as asked: what's listed is what it has now.	Der Server hat wie gewünscht gehandelt: die Liste zeigt, was er jetzt hat.
+	The server didn't do all that was asked; what's listed is what it has now:	Der Server hat nicht alles wie gewünscht getan; die Liste zeigt, was er jetzt hat:
+	Review the changes	Änderungen prüfen
+	Default (everyone in your organisation)	Standard (alle in Ihrer Organisation)
+	Anonymous (anyone not signed in)	Anonym (alle ohne Anmeldung)
+	Custom (the server's label says {level})	Benutzerdefiniert (die Angabe des Servers lautet {level})
+	Warning: anyone, even someone not signed in, will have rights here.	Achtung: jeder, auch ohne Anmeldung, hat hier Rechte.
+	Warning: everyone in your organisation will see more than when you're busy.	Achtung: alle in Ihrer Organisation sehen mehr als nur, wann Sie beschäftigt sind.
+	Warning: everyone in your organisation will have rights in this folder.	Achtung: alle in Ihrer Organisation haben Rechte in diesem Ordner.
+	Added: {who}, {level}	Hinzugefügt: {who}, {level}
+	Changed: {who}, rights in detail	Geändert: {who}, Rechte im Einzelnen
+	Changed: {who}, from {from} to {to}	Geändert: {who}, von {from} zu {to}
+	Taken off: {who} (was {level})	Entfernt: {who} (war {level})
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	{n} Einträge, die der Server nicht benennen kann (meist gelöschte Konten): der Server kann sie beim Schreiben entfernen.
+	{who}: asked {asked}, the server gives {got}	{who}: gewünscht {asked}, der Server gibt {got}
+	{who}: asked {asked}, the server doesn't list them	{who}: gewünscht {asked}, der Server führt die Person nicht auf
+	{who}: taken off, the server still gives {level}	{who}: entfernt, der Server gibt noch {level}
+	{who}: not asked, the server gives {level}	{who}: nicht gewünscht, der Server gibt {level}
+	Nothing changes.	Nichts ändert sich.
+	Writing to the server, then reading it again…	Schreiben auf den Server, dann erneutes Lesen…
+	Reading the permissions on the server…	Berechtigungen werden vom Server gelesen…
+	Level	Stufe
+	Create items	Elemente erstellen
+	Create subfolders	Unterordner erstellen
+	Folder owner	Ordnerbesitzer
+	Folder contact	Ordnerkontakt
+	Folder visible	Ordner sichtbar
+	Read	Lesen
+	When busy	Wann beschäftigt
+	When busy, subject and location	Wann beschäftigt, Betreff und Ort
+	Everything	Alles
+	Change items	Elemente ändern
+	Delete items	Elemente löschen
+	Their own	Eigene
+	name@example.com	name@example.com
+	Address book…	Adressbuch…
+	Use this address	Diese Adresse verwenden
+	Share calendar	Kalender freigeben
+	Share contacts	Kontakte freigeben
+	The server didn't give what was asked, so no notice was opened.	Der Server hat nicht gegeben, was gewünscht war, daher wurde keine Nachricht geöffnet.
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	Sobald der Server es übernommen hat, öffnet sich eine Nachricht an die Person als Entwurf, die Sie lesen und selbst senden: nichts wird von allein gesendet.
+	Calendar shared with you: {calendar}	Für Sie freigegebener Kalender: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	Hallo,\n\nich habe Ihnen Zugriff auf meinen Kalender „{calendar}“ gegeben ({level}).\n\nUm ihn zu sehen, öffnen Sie in Ihrem E-Mail-Programm den Kalender einer anderen Person und wählen Sie meine Adresse: {address}.\n\n{name}\n
+	Contacts shared with you: {book}	Für Sie freigegebene Kontakte: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	Hallo,\n\nich habe Ihnen Zugriff auf meine Kontakte „{book}“ gegeben ({level}).\n\nUm sie zu sehen, öffnen Sie in Ihrem E-Mail-Programm die Kontakte einer anderen Person und wählen Sie meine Adresse: {address}.\n\n{name}\n
+	With whom?	Mit wem?
+	They have now: {level}	Die Person hat jetzt: {level}
+	What they can do	Was die Person tun kann
+	They see when you're busy	Sie sieht, wann Sie beschäftigt sind
+	They also see each appointment's subject and place	Sie sieht auch Betreff und Ort jedes Termins
+	They see every detail	Sie sieht alle Einzelheiten
+	They can also change, add and delete	Sie kann auch ändern, hinzufügen und löschen
+	They see the contacts	Sie sieht die Kontakte
+	Continue	Weiter
+	Open shared contacts	Freigegebene Kontakte öffnen
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	Wessen Kontakte? Sie öffnen sich schreibgeschützt unter Ihren Adressbüchern, wenn die Person sie in Exchange für Sie freigegeben hat.
+	Contacts ->	Kontakte ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	Wessen Aufgaben? Sie öffnen sich schreibgeschützt unter Ihrem Konto in „Meine Aufgaben“, wenn die Person sie in Exchange für Sie freigegeben hat.
+	Tasks ->	Aufgaben ->
+	Folder permissions	Ordnerberechtigungen
+	Calendar permissions	Kalenderberechtigungen
+	Address book permissions	Adressbuchberechtigungen
+	Task list permissions	Aufgabenlistenberechtigungen
+	Someone else's contacts open from an Exchange account	Die Kontakte einer anderen Person öffnen sich über ein Exchange-Konto
+	Someone else's tasks open from an Exchange account	Die Aufgaben einer anderen Person öffnen sich über ein Exchange-Konto
+	Read-only: someone else's task	Schreibgeschützt: Aufgabe einer anderen Person
+	Close these contacts	Diese Kontakte schließen
+	Close these tasks	Diese Aufgaben schließen

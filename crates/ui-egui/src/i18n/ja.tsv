@@ -2711,7 +2711,6 @@ presence	Offline	オフライン
 	The task is deleted (asked first)	タスクが削除されます (確認のあとで)
 	A start date, a due date and a reminder of your choosing	開始日、期限、アラームを自由に指定
 	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	作成したリストのみ: アカウント自体のリスト、To Do リスト、オンライン アーカイブや共有メールボックスのリストは対象外です
-	Opening someone else's tasks comes with the sharing of folders, in a later version	他の人のタスクを開く機能は、フォルダーの共有とともに今後のバージョンで追加されます
 	The Prioritized view is by importance	優先度順ビューは重要度で並びます
 	The list has no groups as it's arranged	この並べ方ではリストにグループがありません
 	Collapse the selected task's group	選択したタスクのグループを折りたたむ
@@ -2726,3 +2725,106 @@ presence	Offline	オフライン
 	no such task list	そのタスク リストはありません
 	too many changes to task lists are waiting: try again after the next sync	タスク リストの変更が多数待機しています。次の同期のあとでもう一度お試しください
 	this account has as many task lists as Quatrelle keeps	このアカウントには Quatrelle が保持できる上限までタスク リストがあります
+	no such account	そのアカウントはありません
+	only an Exchange server keeps permissions on folders	フォルダーのアクセス許可を保持するのは Exchange サーバーだけです
+	Microsoft 365's folder permissions aren't read by Quatrelle yet	Quatrelle はまだ Microsoft 365 のフォルダーのアクセス許可を読み取りません
+	only the folders of the account's own mailbox: not someone else's, a public folder or the online archive	アカウント自身のメールボックスのフォルダーだけです。他の人のもの、パブリック フォルダー、オンライン アーカイブは対象外です
+	this one is kept on this computer only: nobody else sees it	これはこのコンピューターにだけ保存されています。他の人には見えません
+	no such folder	そのフォルダーはありません
+	connect first: the server keeps these permissions	先に接続してください。これらのアクセス許可はサーバーが保持しています
+	someone else's tasks are read here, never changed	他の人のタスクはここで読み取るだけで、変更はしません
+	the server lists more people than Quatrelle reads: change these permissions in Outlook	サーバーには Quatrelle が読み取る人数より多くの人が登録されています。Outlook でこのアクセス許可を変更してください
+	the server lists someone twice: change these permissions in Outlook	サーバーに同じ人が 2 回登録されています。Outlook でこのアクセス許可を変更してください
+	the server lists someone it gives no address or id for: change these permissions in Outlook	サーバーにアドレスも ID もない人が登録されています。Outlook でこのアクセス許可を変更してください
+	not a folder of this mailbox	このメールボックスのフォルダーではありません
+	someone in these permissions can't be named to the server	このアクセス許可のうち、サーバーに伝えられない人がいます
+	Owner	所有者
+	Publishing editor	発行編集者
+	Editor	編集者
+	Publishing author	発行作成者
+	Author	作成者
+	Nonediting author	編集権のない作成者
+	Reviewer	校閲者
+	Contributor	寄稿者
+	Availability, subject and location	空き時間、件名、場所
+	Availability only	空き時間のみ
+	Permissions	アクセス許可
+	These permissions aren't open any more.	このアクセス許可はもう開かれていません。
+	What the server has now isn't known: read it again.	サーバーの現在の内容がわかりません。もう一度読み取ってください。
+	Read again	再読み取り
+	What writing to the server changes:	サーバーへの書き込みで変わる内容:
+	The server is read again after, and what it kept is shown.	その後サーバーを読み直し、保持された内容を表示します。
+	Write to the server	サーバーに書き込む
+	Take off	外す
+	{entry} (the server can't name it)	{entry} (サーバーが名前を示せません)
+	The server lists more people than Quatrelle reads.	サーバーには Quatrelle が読み取る人数より多くの人が登録されています。
+	The server gave some of these rights oddly: choose them again before writing.	サーバーがこれらの権限の一部を不明な形で返しました。書き込む前に選び直してください。
+	Add someone	人を追加
+	The server did as asked: what's listed is what it has now.	サーバーは依頼どおりに処理しました。一覧はサーバーの現在の内容です。
+	The server didn't do all that was asked; what's listed is what it has now:	サーバーは依頼の一部を処理しませんでした。一覧はサーバーの現在の内容です:
+	Review the changes	変更内容を確認
+	Default (everyone in your organisation)	既定 (組織内の全員)
+	Anonymous (anyone not signed in)	匿名 (サインインしていない人)
+	Custom (the server's label says {level})	カスタム (サーバーのラベルは {level})
+	Warning: anyone, even someone not signed in, will have rights here.	注意: サインインしていない人も含め、誰でもここで権限を持ちます。
+	Warning: everyone in your organisation will see more than when you're busy.	注意: 組織内の全員が、予定の有無以上の内容を見られるようになります。
+	Warning: everyone in your organisation will have rights in this folder.	注意: 組織内の全員がこのフォルダーの権限を持ちます。
+	Added: {who}, {level}	追加: {who}、{level}
+	Changed: {who}, rights in detail	変更: {who}、個別の権限
+	Changed: {who}, from {from} to {to}	変更: {who}、{from} から {to} へ
+	Taken off: {who} (was {level})	外す: {who} (以前は {level})
+	{n} entries the server can't name (removed accounts, mostly): the server may drop them when the set is written.	サーバーが名前を示せないエントリ {n} 件 (多くは削除済みアカウント)。書き込み時にサーバーが削除する場合があります。
+	{who}: asked {asked}, the server gives {got}	{who}: 依頼は {asked}、サーバーは {got}
+	{who}: asked {asked}, the server doesn't list them	{who}: 依頼は {asked}、サーバーの一覧にありません
+	{who}: taken off, the server still gives {level}	{who}: 外しましたが、サーバーはまだ {level}
+	{who}: not asked, the server gives {level}	{who}: 依頼していませんが、サーバーは {level}
+	Nothing changes.	変更はありません。
+	Writing to the server, then reading it again…	サーバーに書き込んでから読み直しています…
+	Reading the permissions on the server…	サーバーのアクセス許可を読み取っています…
+	Level	レベル
+	Create items	アイテムの作成
+	Create subfolders	サブフォルダーの作成
+	Folder owner	フォルダーの所有者
+	Folder contact	フォルダーの連絡先
+	Folder visible	フォルダーを表示
+	Read	読み取り
+	When busy	予定あり
+	When busy, subject and location	予定あり、件名、場所
+	Everything	すべて
+	Change items	アイテムの変更
+	Delete items	アイテムの削除
+	Their own	自分のもの
+	name@example.com	name@example.com
+	Address book…	アドレス帳…
+	Use this address	このアドレスを使う
+	Share calendar	予定表を共有
+	Share contacts	連絡先を共有
+	The server didn't give what was asked, so no notice was opened.	サーバーが依頼どおりに設定しなかったため、通知は開かれませんでした。
+	Once the server has it, a message to them opens as a draft for you to read and send: nothing is sent by itself.	サーバーに反映されると、相手宛てのメッセージが下書きとして開きます。読んでから自分で送信してください。自動では何も送信されません。
+	Calendar shared with you: {calendar}	共有された予定表: {calendar}
+	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	こんにちは。\n\n私の予定表「{calendar}」へのアクセス権をお渡ししました ({level})。\n\n表示するには、メール プログラムで他の人の予定表を開き、私のアドレス {address} を選んでください。\n\n{name}\n
+	Contacts shared with you: {book}	共有された連絡先: {book}
+	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	こんにちは。\n\n私の連絡先「{book}」へのアクセス権をお渡ししました ({level})。\n\n表示するには、メール プログラムで他の人の連絡先を開き、私のアドレス {address} を選んでください。\n\n{name}\n
+	With whom?	相手
+	They have now: {level}	現在の設定: {level}
+	What they can do	相手ができること
+	They see when you're busy	予定があるかどうかを見られます
+	They also see each appointment's subject and place	各予定の件名と場所も見られます
+	They see every detail	すべての詳細を見られます
+	They can also change, add and delete	変更、追加、削除もできます
+	They see the contacts	連絡先を見られます
+	Continue	続行
+	Open shared contacts	共有連絡先を開く
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	誰の連絡先ですか? Exchange で共有されていれば、アドレス帳の中に読み取り専用で開きます。
+	Contacts ->	連絡先 ->
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	誰のタスクですか? Exchange で共有されていれば、[マイ タスク] のアカウントの下に読み取り専用で開きます。
+	Tasks ->	タスク ->
+	Folder permissions	フォルダーのアクセス許可
+	Calendar permissions	予定表のアクセス許可
+	Address book permissions	アドレス帳のアクセス許可
+	Task list permissions	タスク リストのアクセス許可
+	Someone else's contacts open from an Exchange account	他の人の連絡先は Exchange アカウントから開きます
+	Someone else's tasks open from an Exchange account	他の人のタスクは Exchange アカウントから開きます
+	Read-only: someone else's task	読み取り専用: 他の人のタスク
+	Close these contacts	この連絡先を閉じる
+	Close these tasks	このタスクを閉じる

@@ -37,8 +37,9 @@ pub use accounts::*;
 pub(crate) use calendars::CalendarGroupForm;
 #[cfg(test)]
 pub(crate) use calendars::{CalendarAsk, GroupAsk};
-pub use calendars::{CalendarForm, CalendarsForm, CopyCalendarForm, SendCalendarForm};
+pub use calendars::{CalendarForm, CalendarsForm, CopyCalendarForm, OpenWhat, SendCalendarForm};
 pub use folder_sizes::SizeSort;
+pub(crate) use folders::open_permissions;
 pub use mailbox::*;
 pub use moving::MoveForm;
 pub use names::{AddressSearch, NamesForm};
@@ -183,8 +184,13 @@ pub enum Dialog {
         calendar: bool,
         error: Option<String>,
     },
-    /// Open other people's calendars, from the address book or typed (Outlook's Open Calendar).
+    /// Open other people's calendars, from the address book or typed (Outlook's Open Calendar);
+    /// or their contacts or tasks (Open Shared Contacts, Open Shared Tasks).
     OpenSharedCalendar(Box<CalendarsForm>),
+    /// A folder's permissions on its Exchange server (Folder › Permissions).
+    Permissions(Box<folders::PermissionsForm>),
+    /// A calendar or contacts shared with someone (Home › Share).
+    Share(Box<folders::ShareForm>),
     /// A calendar made, renamed or deleted, from its menu in the side pane.
     CalendarChange(Box<CalendarForm>),
     /// A calendar group made, renamed, deleted or made of the calendars shown.
@@ -417,6 +423,8 @@ impl Dialog {
             Dialog::MoveEvent(f) => f.error = Some(e),
             Dialog::Vacation(f) => f.error = Some(e),
             Dialog::OpenSharedCalendar(f) => f.error = Some(e),
+            Dialog::Permissions(f) => f.error = Some(e),
+            Dialog::Share(f) => f.error = Some(e),
             Dialog::CalendarChange(f) => f.error = Some(e),
             Dialog::CalendarGroupChange(f) => f.error = Some(e),
             Dialog::BookChange(f) => f.error = Some(e),
@@ -586,6 +594,8 @@ fn body(
         | Dialog::Contact(..) => other::draw(ui, d, s, pics, t, acts),
         Dialog::PgpKey { .. } | Dialog::PgpBackup { .. } | Dialog::PgpForget { .. } => pgp::draw(ui, d, t, acts),
         Dialog::OpenSharedCalendar(f) => calendars::draw(ui, f, s, people, t, acts),
+        Dialog::Permissions(f) => folders::draw_permissions(ui, f, s, t, acts),
+        Dialog::Share(f) => folders::draw_share(ui, f, s, t, acts),
         Dialog::CalendarChange(f) => calendars::draw_change(ui, f, s, t, acts),
         Dialog::CalendarGroupChange(f) => calendars::draw_group_change(ui, f, s, t, acts),
         Dialog::SendCalendar(f) => calendars::draw_send(ui, f, s, t, acts),

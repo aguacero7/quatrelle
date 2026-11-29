@@ -62,6 +62,7 @@ pub(in crate::tests) fn tour(a: &mut MailApp, ctx: &egui::Context) {
     a.ui.tab = RibbonTab::Home;
     super::people_ribbon::tour(a, ctx);
     super::tasks_ribbon::tour(a, ctx);
+    super::sharing_ribbon::tour(a, ctx);
 }
 
 /// Every module draws each of its tabs, each with buttons of its own: Home, Send / Receive,

@@ -12,6 +12,7 @@ mod mail;
 mod notes;
 mod people;
 mod shared;
+mod sharing;
 mod tasks;
 
 #[cfg(test)]

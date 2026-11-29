@@ -28,21 +28,55 @@ pub(super) use sending::draw_send;
 /// The address book, and the people whose calendars to open (the field's text).
 #[derive(Clone, Debug, Default)]
 pub struct CalendarsForm {
+    /// Whose calendars, contacts or tasks are opened.
+    pub what: OpenWhat,
     pub search: AddressSearch,
     pub text: String,
     /// What the wait came to when it isn't about one entry (the directory not answering).
     pub error: Option<String>,
 }
 
+/// What of other people's the window opens: their calendars, contacts or tasks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum OpenWhat {
+    #[default]
+    Calendar,
+    Contacts,
+    Tasks,
+}
+
+impl OpenWhat {
+    /// The command that opens one.
+    pub fn command(self) -> &'static str {
+        match self {
+            OpenWhat::Calendar => "calendar.openShared",
+            OpenWhat::Contacts => "contacts.openShared",
+            OpenWhat::Tasks => "tasks.openShared",
+        }
+    }
+}
+
 pub(super) fn draw(ui: &mut Ui, f: &mut CalendarsForm, s: &Session, people: &mut PeopleFields, t: &Tokens, acts: &mut Vec<Action>) -> bool {
     ui.set_width(620.0);
-    title(ui, t, "Open a shared calendar");
-    ui.add(
-        egui::Label::new(
-            RichText::new(tl!("Whose calendar? It opens read-only beside yours, when they've shared it with you in Exchange.")).color(t.dim),
-        )
-        .wrap(),
-    );
+    let (heading, intro, pick) = match f.what {
+        OpenWhat::Calendar => (
+            "Open a shared calendar",
+            tl!("Whose calendar? It opens read-only beside yours, when they've shared it with you in Exchange."),
+            "Calendar ->",
+        ),
+        OpenWhat::Contacts => (
+            "Open shared contacts",
+            tl!("Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange."),
+            "Contacts ->",
+        ),
+        OpenWhat::Tasks => (
+            "Open shared tasks",
+            tl!("Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange."),
+            "Tasks ->",
+        ),
+    };
+    title(ui, t, heading);
+    ui.add(egui::Label::new(RichText::new(intro).color(t.dim)).wrap());
     ui.add_space(8.0);
     let mut add = names::search(ui, egui::Id::unique("add-calendar"), &mut f.search, t, acts);
     ui.add_space(8.0);
@@ -50,8 +84,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut CalendarsForm, s: &Session, people: &mut
     let account = s.directory_account(None);
     // Enter in the field's input goes for Open; one its list took (a suggestion) is gone by now.
     let had = ui.memory(|m| m.has_focus(input_id(egui_id(field))));
-    let drawn =
-        people.draw(ui, t, field, account.as_deref(), accepts_of(field.name), "Calendar ->", "", &mut f.text, false, account.is_some(), true, acts);
+    let drawn = people.draw(ui, t, field, account.as_deref(), accepts_of(field.name), pick, "", &mut f.text, false, account.is_some(), true, acts);
     let enter = had && ui.input(|i| i.key_pressed(egui::Key::Enter));
     // The person picked in the book goes in, as Select Names' `To ->` does.
     add |= drawn.book;
@@ -184,7 +217,12 @@ pub(super) fn draw_change(ui: &mut Ui, f: &mut CalendarForm, s: &Session, t: &To
 impl Dialog {
     /// Add calendar › From Address Book: the address book, and the people whose calendars to open.
     pub fn open_calendars() -> Dialog {
-        Dialog::OpenSharedCalendar(Box::new(CalendarsForm { search: AddressSearch::new(), ..Default::default() }))
+        Dialog::open_shared(OpenWhat::Calendar)
+    }
+
+    /// Open shared contacts or tasks (or calendars): the address book, and whose to open.
+    pub fn open_shared(what: OpenWhat) -> Dialog {
+        Dialog::OpenSharedCalendar(Box::new(CalendarsForm { what, search: AddressSearch::new(), ..Default::default() }))
     }
 }
 
