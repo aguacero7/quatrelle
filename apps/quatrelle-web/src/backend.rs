@@ -264,10 +264,20 @@ const BROWSER_SMIME: &str = "smart cards and the system's keychain are used by t
 /// The local archive is the desktop app's: JMAP accounts aren't archived yet.
 const BROWSER_ARCHIVE: &str = "archiving mail on this computer is done by the Quatrelle desktop app, not in the browser";
 const BROWSER_REVOCATION: &str = "the browser can't ask a certificate's authority";
+/// Copying a folder on its server and a folder's permissions are IMAP's and Exchange's; the
+/// browser's accounts are JMAP, so the engine doesn't ask, but an answer keeps nothing waiting.
+const BROWSER_FOLDERS: &str = "this is done by the Quatrelle desktop app, not in the browser";
 
 async fn job(sh: &Rcs, id: &str, j: Job) {
     let store = store(sh);
     match j {
+        Job::CopyFolder { account, ask, from, to, validity, mark, made, .. } => {
+            let error = Some(BROWSER_FOLDERS.to_string());
+            emit(sh, Event::FolderCopied { account, ask, from, to, copied: 0, last: 0, validity, made, more: false, error, lost: false, mark });
+        }
+        Job::FolderPermissions { account, ask, .. } => {
+            emit(sh, Event::FolderPermissions { account, ask, read: None, wrote: false, error: Some(BROWSER_FOLDERS.to_string()) });
+        }
         Job::SyncAll { .. } => {
             if client(sh, id).is_some() {
                 sync_all(sh, id).await;
