@@ -219,3 +219,40 @@ fn a_book_deleted_here_comes_back_whole_when_its_server_refuses() {
     assert!(s.pim[&id].books_deleting.is_empty() && s.contact_flag("kept").is_none() && s.find_person("new").is_none());
     done(s);
 }
+
+/// A contact deleted takes the flag kept here for it along; at the limit, those of contacts gone
+/// make room. A contact made here in a book the server no longer lists goes to its main book.
+#[test]
+fn flags_go_with_their_contacts_and_a_new_contact_finds_a_book() {
+    use quatrelle_model::vcard::ContactFlag;
+    let mut s = sample_session("flags-go");
+    let uid = s.pim["sample"].cards[0].card.uid.clone();
+    s.run("contact.flag", &json!({"uid": uid, "due": "2026-12-04"})).unwrap();
+    s.run("contact.delete", &json!({"uid": uid})).unwrap();
+    assert!(s.prefs.contact_flags.is_empty(), "gone with it");
+    for i in 0..crate::session::pim::MAX_CONTACT_FLAGS {
+        s.prefs.contact_flags.insert(format!("sample\u{1f}gone{i}"), ContactFlag::default());
+    }
+    let other = s.pim["sample"].cards[0].card.uid.clone();
+    s.run("contact.flag", &json!({"uid": other, "due": "today"})).unwrap();
+    assert_eq!(s.prefs.contact_flags.len(), 1, "room made");
+    done(s);
+    let mut s = Session::open(Some(temp("unsent-refiled")), quatrelle_model::dates::Clock::new(NOW, 0));
+    let id = s.run("account.add", &json!({"email": "zoe@studio.example", "password": "pw"})).unwrap()["account"].as_str().unwrap().to_string();
+    s.take_jobs();
+    let (home, main, gone) =
+        ("https://dav.studio.example/card/zoe/", "https://dav.studio.example/card/zoe/main/", "https://dav.studio.example/card/zoe/old/");
+    let p = s.pim_mut(&id);
+    p.carddav_home = Some(home.into());
+    p.books = vec![
+        BookInfo { id: main.into(), name: "Main".into(), ..Default::default() },
+        BookInfo { id: gone.into(), name: "Old".into(), ..Default::default() },
+    ];
+    let card = Card { uid: "new".into(), name: "New".into(), ..Default::default() };
+    p.cards.push(StoredCard { book: gone.into(), card, dirty: true, ..Default::default() });
+    let listed = vec![BookInfo { id: main.into(), name: "Main".into(), ..Default::default() }];
+    s.apply_dav(&id, &DavSync { carddav_home: Some(home.into()), books: Some(listed), ..Default::default() });
+    let p = &s.pim[&id];
+    assert_eq!(p.cards.iter().find(|c| c.card.uid == "new").map(|c| (c.book.as_str(), c.dirty)), Some((main, true)));
+    done(s);
+}

@@ -15,10 +15,11 @@ const STORED_MAX: usize = 500;
 /// contacts, notes and tasks as saved show it. The window takes a sync's result in a moment
 /// after it's sent, and the next sync may start before, from what was saved: an appointment
 /// made by the sync before, then moved, was still new there, and was made a second time
-/// (02/11: Outlook showed it on Monday and on Tuesday). So with a new contact, note or task, and
-/// with a changed contact or note, which Exchange takes as a new item each time (the old one
-/// deleted): the next sync deleted nothing and made it again. Its item is put back on it
-/// instead, so the change goes to the item made.
+/// (02/11: Outlook showed it on Monday and on Tuesday). So with a new contact, note or task, with
+/// a changed note, which Exchange takes as a new item each time (the old one deleted), and with a
+/// contact moved, which Exchange gives an item of its own: the next sync deleted nothing and made
+/// it again, or no longer found it. Its item is put back on it instead, so the change goes to the
+/// item made.
 #[derive(Default)]
 pub(super) struct Stored {
     events: VecDeque<StoredEvent>,
@@ -32,13 +33,13 @@ trait Pushed: Clone {
     /// The same appointment, contact, note or task.
     fn same(&self, other: &Self) -> bool;
     fn href(&self) -> &str;
-    /// As saved, still to send through another item than the one `made`: none yet, or (contacts
-    /// and notes, made again at each change) the one the sync before replaced.
+    /// As saved, still to send through another item than the one `made`: none yet, or (notes,
+    /// made again at each change, and contacts moved) the one the sync before replaced.
     fn behind(&self, made: &Self) -> bool {
         self.href().is_empty() || (self.dirty() && self.made_again() && self.href() != made.href())
     }
     fn dirty(&self) -> bool;
-    /// Sent as a new item at each change.
+    /// Sent as a new item at each change (a note), or when moved (a contact).
     fn made_again(&self) -> bool {
         false
     }

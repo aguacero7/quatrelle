@@ -74,17 +74,19 @@ fn task_lists_kept_here_change_at_once() {
         assert!(e.to_string().contains(said), "{cmd} {id}: {e}");
     }
     s.run("task.view", &json!({"list": list, "view": "detailed"})).unwrap();
+    s.prefs.views.current.insert(format!("tasks:{list}"), crate::ViewRef::Own("Mine".into()));
     let gone = s.run("taskList.delete", &json!({"list": list})).unwrap();
     assert_eq!(gone["tasks"], 1);
     assert!(s.task_list(&list).is_none() && s.find_task(&uid).is_none(), "gone with its task");
     assert!(!s.prefs.task_views.contains_key(&list), "its view forgotten");
+    assert!(!s.prefs.views.current.contains_key(&format!("tasks:{list}")), "and the one shown");
     assert_eq!(syncs_asked(&mut s), 0, "no server asked");
     done(s);
 }
 
 /// On Exchange: changed here at once and waiting for the next sync, which says what it did;
 /// meanwhile a list deleted here isn't brought back by a sync that still lists it, nor a name
-/// given here lost; a task moved gets a uid of its own, its old item deleted on the server.
+/// given here lost; a task moved keeps its item, moved at the next sync.
 #[test]
 fn task_lists_on_exchange_wait_for_the_next_sync() {
     let (mut s, id) = exchange("task-lists-ews");
