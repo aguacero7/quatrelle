@@ -55,13 +55,13 @@ pub use changing::{MarkWork, Undo};
 pub(crate) use listing::arrange_list;
 pub use listing::{ARRANGE_HEADINGS, Arrange, FolderRef, ListFilter, OUTBOX, PreviewWork, PreviewsRead, Row, View};
 use listing::{ArrangeKeys, Preview, arrange_list_with, arranged, flag_rank, importance_group, person, size_group, type_rank};
-pub(crate) use mailboxes::none_offered;
 pub use mailboxes::{
     ARCHIVE_READ_ONLY, CompactPhase, Compacted, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, FolderSizes, INDEX_MAX, MAX_SHOWN_MEMBERS,
     MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, PermissionsRefusal, PermissionsView, ROW_ACTIONS_MAX, RecoverBlock, Recovered, Recovering, RowAction,
     ShareNotice, SharedFolder, Sizes, Source, Suggestion, directory_people, fill_name,
 };
 use mailboxes::{Contacts, Folded, bare_name, directory_key};
+pub(crate) use mailboxes::{HEADING_CHARS, none_offered};
 pub use opening::SenderMarks;
 pub use opening::WindowScope;
 #[cfg(test)]

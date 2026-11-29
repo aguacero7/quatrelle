@@ -13,6 +13,11 @@ use super::*;
 /// fill the memory. The oldest goes when the list is full.
 const MAX_FOLDED: usize = 2_000;
 
+/// The longest heading's text, in characters: a subject or a sender's name past it (a stranger
+/// chooses them) is cut there, so its heading can still be collapsed (`list.collapse` takes no
+/// longer).
+pub(crate) const HEADING_CHARS: usize = 500;
+
 /// The message list's headings collapsed (View › Expand/Collapse, or a click on one), by the
 /// heading's text: their mail is hidden under them. Every heading, but those in `except`; or
 /// none, but those. Kept while Quatrelle runs; another arrangement starts with all expanded.
@@ -95,6 +100,7 @@ impl Session {
                 Arrange::Categories => "No category",
                 _ => "(nobody)",
             }),
+            Row::Group(g) if g.chars().count() > HEADING_CHARS => Row::Group(g.chars().take(HEADING_CHARS).collect()),
             h => h,
         }
     }
@@ -139,8 +145,23 @@ impl Session {
             }
         };
         self.rebuild_rows();
+        self.unchoose_hidden();
         self.revision = self.revision.wrapping_add(1);
         now
+    }
+
+    /// What was chosen under a heading collapsed is chosen no more: Delete, Move or Archive would
+    /// act on mail no longer on screen. The message read stays open in the reading pane.
+    fn unchoose_hidden(&mut self) {
+        let shown = |s: &Session, k: &MessageKey| s.index_of(k).and_then(|i| s.nav.msg_pos_of_list.get(i)).is_some_and(|p| *p != NO_ROW);
+        let selection = std::mem::take(&mut self.selection);
+        self.selection = selection.into_iter().filter(|k| shown(self, k)).collect();
+        if self.focus.as_ref().is_some_and(|k| !shown(self, k)) {
+            self.focus = self.selection.first().cloned();
+        }
+        if self.anchor.as_ref().is_some_and(|k| !shown(self, k)) {
+            self.anchor = self.focus.clone();
+        }
     }
 
     /// The list as rows with date headings (and conversations, when on); where each message row

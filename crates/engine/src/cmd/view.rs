@@ -177,7 +177,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 None | Some(Value::Null) => None,
                 Some(_) => {
                     let h = p::req_str(v, "heading")?;
-                    if h.trim().is_empty() || h.chars().count() > 500 {
+                    if h.trim().is_empty() || h.chars().count() > crate::session::HEADING_CHARS {
                         return Err(CmdError::Params("`heading` is the text of one of the list's headings".into()));
                     }
                     Some(h.to_string())

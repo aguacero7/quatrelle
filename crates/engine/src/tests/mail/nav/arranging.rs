@@ -136,6 +136,46 @@ fn headings_collapse_and_expand() {
     }
 }
 
+/// A message chosen under a heading collapsed is chosen no more (Delete would have taken it
+/// unseen); one chosen elsewhere stays; Collapse all leaves nothing chosen.
+#[test]
+fn what_a_heading_collapsed_hides_is_chosen_no_more() {
+    let mut s = showing();
+    s.run("view.arrange", &json!({"by": "importance"})).unwrap();
+    let key = |uid: u32| inbox(uid).key;
+    s.selection = vec![key(1), key(4)];
+    s.focus = Some(key(1));
+    s.anchor = Some(key(1));
+    s.run("list.collapse", &json!({"heading": "Normal importance"})).unwrap();
+    assert_eq!(s.selection, vec![key(4)], "the one hidden isn't chosen");
+    assert_eq!((s.focus.clone(), s.anchor.clone()), (Some(key(4)), Some(key(4))));
+    s.run("list.collapse", &json!({})).unwrap();
+    assert!(s.selection.is_empty() && s.focus.is_none() && s.anchor.is_none(), "nothing on screen, nothing chosen");
+    let before = s.take_jobs().len();
+    let _ = s.run("mail.delete", &json!({}));
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Apply { .. })), "Delete takes nothing hidden ({before})");
+}
+
+/// A subject longer than a heading takes (a sender chooses it) is cut there: its heading can
+/// still be collapsed by its text.
+#[test]
+fn a_heading_past_its_length_is_cut_and_still_collapses() {
+    let mut s = showing();
+    s.run("view.arrange", &json!({"by": "subject"})).unwrap();
+    let long = "Lorem ".repeat(200);
+    let mut m = inbox(9);
+    m.subject = long.clone();
+    if let Some(f) = s.cache.get_mut(&("a".to_string(), "INBOX".to_string())) {
+        f.messages.push(Arc::new(m));
+    }
+    s.open_view(View::Folder { account: "a".into(), folder: "INBOX".into() });
+    let heading = s.heading_of(&inbox(9).key).unwrap();
+    assert_eq!(heading.chars().count(), crate::session::HEADING_CHARS);
+    assert!(long.starts_with(&heading));
+    assert_eq!(s.run("list.collapse", &json!({"heading": heading})).unwrap()["collapsed"], true);
+    assert!(!laid_out(&s).contains(&"9".to_string()));
+}
+
 /// The table's columns left out and shown again, by their names; the others refused. A
 /// conversation's list shown unfolded, and folded again.
 #[test]
