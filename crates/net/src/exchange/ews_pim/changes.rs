@@ -27,8 +27,8 @@ mod lists;
 mod others;
 mod own;
 
-pub(super) use lists::{notes_read, tasks_read, tasks_read_in};
-pub(super) use others::{Public, public_calendar, public_contacts, shared_calendar};
+pub(super) use lists::{notes_read, others_tasks_read, tasks_read, tasks_read_in};
+pub(super) use others::{Public, public_calendar, public_contacts, shared_books, shared_calendar};
 pub(super) use own::{read_book, read_contacts, read_own_calendar, read_own_folder};
 
 /// Changes asked for at a time (Exchange answers 512 at most), and pages read at most: past

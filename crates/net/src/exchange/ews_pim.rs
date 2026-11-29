@@ -497,7 +497,6 @@ mod task_folders;
 mod tasks;
 
 pub use categories::master_categories;
-#[cfg(test)]
 pub(crate) use contact_folders::BOOK;
 pub use contact_folders::contact_folders_listed;
 use contacts::{CONTACT_FIELDS, NOTE_FIELDS, contact_xml, note_xml};
@@ -516,7 +515,6 @@ pub(crate) use push::item_gone_code;
 use push::{answer_pending, push_events};
 use sync::read_calendar;
 pub use sync::{sync, sync_calendars, sync_changes, sync_tasks};
-#[cfg(test)]
 pub(crate) use task_folders::TASK_LIST;
 pub use task_folders::task_folders_listed;
 use tasks::read_tasks;

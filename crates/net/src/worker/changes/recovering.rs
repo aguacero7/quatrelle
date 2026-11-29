@@ -48,7 +48,7 @@ impl Worker {
     }
 
     /// What an error says, dropping the connection when it can't be used again.
-    fn broken(&mut self, e: NetError) -> String {
+    pub(super) fn broken(&mut self, e: NetError) -> String {
         let said = e.to_string();
         if e.is_fatal() || matches!(e, NetError::Auth(_)) {
             self.conn = None;

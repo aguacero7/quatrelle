@@ -74,7 +74,7 @@ use exchange::ews_pim;
 pub use exchange::ews_pim::{
     card_of, contact_folders_listed, event_of, exception_of, note_of, own_organizer, shortcuts_checked, task_folders_listed, task_of,
 };
-pub use exchange::{ews, graph, graph_pim, ntlm};
+pub use exchange::{ews, ews_sharing, graph, graph_pim, ntlm};
 #[cfg(feature = "fakes")]
 pub use fakes::{TeamsSample, teams_sample};
 #[cfg(test)]

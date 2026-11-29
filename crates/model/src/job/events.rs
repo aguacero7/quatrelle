@@ -302,6 +302,15 @@ pub enum Event {
         more: bool,
         error: Option<String>,
     },
+    /// A folder's permissions ([`Job::FolderPermissions`]): what the server lists now (after the
+    /// write, when one was asked), whether the write was done, and why reading or writing failed.
+    FolderPermissions {
+        account: String,
+        ask: u64,
+        read: Option<PermissionSet>,
+        wrote: bool,
+        error: Option<String>,
+    },
     /// What [`Job::RestoreRecoverable`] did: the ids it dealt with (`purge`: deleted for good,
     /// else back in Deleted Items), or why it stopped (some may be done all the same).
     RecoverableDone {

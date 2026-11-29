@@ -2,11 +2,15 @@
 // Copyright (c) 2026 Didier Gaudin
 //! Engine tests: a calendar sent by mail (a calendar file on a new message, nothing sent, no
 //! guest's address in it), copied into another of the user's calendars (without guests, nobody
-//! told), and the calendars shown saved as a new group on Exchange.
+//! told), and the calendars shown saved as a new group on Exchange; a folder's permissions
+//! ([`permissions`]).
 
 use quatrelle_model::pim::{CalendarInfo, DavSync, LOCAL, shared_calendar_id};
 
 use super::*;
+
+mod others;
+mod permissions;
 
 fn ymd(day: i64) -> String {
     let (y, m, d) = quatrelle_model::dates::civil_from_days(day);

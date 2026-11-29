@@ -210,6 +210,18 @@ impl Session {
         }
         // The changes to books the server did; those still waiting kept as made here.
         Session::books_after_sync(p, sync);
+        // Other people's opened here: one closed meanwhile doesn't come back with a sync already on
+        // its way; their tasks as read.
+        let (books_open, tasks_open) = (p.shared_books.clone(), p.shared_tasks.clone());
+        let open = |owner: Option<&str>, list: &[String]| owner.is_none_or(|e| list.iter().any(|o| o == e));
+        p.books.retain(|b| open(quatrelle_model::pim::shared_book_owner(&b.id), &books_open));
+        p.cards.retain(|c| open(quatrelle_model::pim::shared_book_owner(&c.book), &books_open));
+        if let Some(tasks) = &sync.others_tasks {
+            let theirs = |t: &&quatrelle_model::pim::StoredTask| {
+                quatrelle_model::pim::shared_tasks_owner(&t.list).is_some_and(|e| tasks_open.iter().any(|o| o == e))
+            };
+            p.others_tasks = tasks.iter().filter(theirs).cloned().collect();
+        }
         p.ensure_defaults();
         // Kept by a version from before (see `Pim::version`): now as this one keeps them, once
         // nothing changed then waits to go.

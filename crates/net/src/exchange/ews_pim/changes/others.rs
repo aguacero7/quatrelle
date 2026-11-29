@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! Other people's calendars ticked and the public folders followed (calendars and address books)
-//! read by their changes, each by its own route: a colleague's calendar asked for in their mailbox
+//! Other people's calendars ticked, their Contacts opened here, and the public folders followed
+//! (calendars and address books) read by their changes, each by its own route: a colleague's calendar asked for in their mailbox
 //! (named in the request, as a whole read names it), a public folder routed to the public folder
 //! mailbox holding it once that's known (Exchange 2013 and later answer only there).
 //!
@@ -162,4 +162,32 @@ pub(in crate::exchange::ews_pim) fn public_contacts(c: &Client, pim: &Pim, p: &P
     }
     out.synced_books.push(key.into());
     Ok(state)
+}
+
+/// The element naming `email`'s special folder `name` (`calendar`, `contacts`, `tasks`) in their
+/// mailbox, by the address Exchange knows it by.
+pub(in crate::exchange::ews_pim) fn folder_of(c: &Client, email: &str, name: &str) -> String {
+    format!(
+        "<t:DistinguishedFolderId Id=\"{name}\"><t:Mailbox><t:EmailAddress>{}</t:EmailAddress></t:Mailbox></t:DistinguishedFolderId>",
+        esc(&c.address_of(email))
+    )
+}
+
+/// Other people's Contacts opened here by their addresses, into `books` and `out` as read-only
+/// address books (`shared-book:<address>`), each by its changes as the account's own are; one that
+/// can't be read (no right, no such mailbox) stays listed with what's kept of it, and says why.
+pub(in crate::exchange::ews_pim) fn shared_books(c: &Client, pim: &Pim, books: &mut Vec<BookInfo>, out: &mut DavSync) {
+    for email in pim.shared_books.iter().take(quatrelle_model::pim::MAX_SHARED_FOLDERS) {
+        let id = quatrelle_model::pim::shared_book_id(email);
+        let before = pim.books.iter().find(|b| b.id == id);
+        let name = before.map(|b| b.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| email.clone());
+        let ctag = match read_book(c, pim, &folder_of(c, email, "contacts"), &id, "someone else's contacts", &[], out) {
+            Ok(state) => state,
+            Err(e) => {
+                out.errors.push(format!("{email}'s contacts: {e}"));
+                before.map(|b| b.ctag.clone()).unwrap_or_default()
+            }
+        };
+        books.push(BookInfo { id, name, read_only: true, ctag });
+    }
 }

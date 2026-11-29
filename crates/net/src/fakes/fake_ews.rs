@@ -328,6 +328,8 @@ pub struct Data {
     pub synced: Vec<String>,
     /// What a test scripts on the lists of shared mailboxes, public folders and the archive (`route/folders.rs`).
     pub zones: route::folders::ZoneScript,
+    /// Folders' permissions, and what a test scripts on them (`route/permissions.rs`).
+    pub acl: route::permissions::Acl,
     next: u32,
 }
 
@@ -340,35 +342,6 @@ pub(super) fn categories_xml(names: &[String]) -> String {
 }
 
 /// A mailbox's Exchange address (its LegacyDN), as older servers name it.
-/// Whether a field URI names its property on the type it's declared on, as Exchange checks it: an
-/// `item:` property is on `ItemType`, a `calendar:` one on `CalendarItemType`. One on the wrong
-/// type is refused for the whole request ("The request is invalid."), which is what a reminder
-/// sent as `calendar:ReminderIsSet` got. What the lists don't know is left alone.
-fn field_uri_is_known(uri: &str) -> bool {
-    const ITEM: [&str; 8] = ["Subject", "Body", "Categories", "Sensitivity", "ReminderIsSet", "ReminderMinutesBeforeStart", "Importance", "IsDraft"];
-    const CALENDAR: [&str; 11] = [
-        "Start",
-        "End",
-        "IsAllDayEvent",
-        "Location",
-        "Recurrence",
-        "UID",
-        "RequiredAttendees",
-        "OptionalAttendees",
-        "Resources",
-        "LegacyFreeBusyStatus",
-        "TimeZone",
-    ];
-    const TASK: [&str; 5] = ["DueDate", "StartDate", "PercentComplete", "Status", "CompleteDate"];
-    let Some((kind, name)) = uri.split_once(':') else { return false };
-    match kind {
-        "item" => !CALENDAR.contains(&name) && !TASK.contains(&name),
-        "calendar" => !ITEM.contains(&name),
-        "task" => TASK.contains(&name),
-        _ => true,
-    }
-}
-
 fn legacy_dn(address: &str) -> String {
     format!("/o=Contoso/ou=Exchange Administrative Group/cn=Recipients/cn={}", address.split('@').next().unwrap_or(address))
 }
@@ -493,6 +466,7 @@ impl Default for Data {
             given_from: Vec::new(),
             synced: Vec::new(),
             zones: Default::default(),
+            acl: Default::default(),
             next: 0,
         };
         d.folders.push(Fo {
@@ -607,7 +581,11 @@ impl Data {
             }
             "DistinguishedFolderId" if el.child("Mailbox").is_some() => {
                 let who = el.find("EmailAddress").map(|e| e.text.to_ascii_lowercase())?;
-                let id = format!("mailbox:{who}");
+                // Its calendar's items as `mailbox:<address>`, its contacts' and tasks' with the name.
+                let id = match el.attr("Id") {
+                    Some(known @ ("contacts" | "tasks")) => format!("mailbox:{who}:{known}"),
+                    _ => format!("mailbox:{who}"),
+                };
                 self.pim.iter().any(|(_, f, _)| *f == id).then_some(id)
             }
             "DistinguishedFolderId" => {
@@ -705,73 +683,6 @@ impl Data {
         self.anchored_items && self.folders.iter().any(|f| f.id == folder && !f.owner.is_empty() && !f.owner.eq_ignore_ascii_case(&self.anchored))
     }
 
-    /// An item as an answer has it: with its whole source when `mime_content`, with its text and
-    /// the list of its files when `text` (`item:Body` asked for).
-    fn item_xml(&self, it: &It, mime_content: bool, text: bool) -> String {
-        let p = quatrelle_mime::parse(&it.raw).unwrap_or_default();
-        let mb = |a: &quatrelle_model::EmailAddress| {
-            format!(
-                "<t:Mailbox><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType></t:Mailbox>",
-                esc(&a.name),
-                esc(&a.email)
-            )
-        };
-        let ext = |tag: &str, v: i64| {
-            format!(
-                "<t:ExtendedProperty><t:ExtendedFieldURI PropertyTag=\"{tag}\" PropertyType=\"Integer\"/><t:Value>{v}</t:Value></t:ExtendedProperty>"
-            )
-        };
-        let mut x = format!("<t:Message><t:ItemId Id=\"{}\" ChangeKey=\"ck\"/>", it.id);
-        if mime_content {
-            x.push_str(&format!("<t:MimeContent CharacterSet=\"UTF-8\">{}</t:MimeContent>", crate::imap::base64(&it.raw)));
-        }
-        x.push_str(&format!(
-            "<t:Subject>{}</t:Subject><t:DateTimeReceived>{}</t:DateTimeReceived><t:Size>{}</t:Size><t:HasAttachments>{}</t:HasAttachments>",
-            esc(&p.subject),
-            it.received,
-            it.raw.len(),
-            !p.attachments.is_empty()
-        ));
-        if text {
-            x.push_str(&text_fields(it, &p));
-        }
-        x.push_str(&flag_xml(it.flagged, it.complete, it.complete_time.as_deref(), &it.verb, &it.follow_up));
-        x.push_str(&ext("0x0E07", if it.draft { 8 } else { 1 }));
-        if !it.voting.is_empty() {
-            x.push_str(&format!(
-                "<t:ExtendedProperty><t:ExtendedFieldURI DistinguishedPropertySetId=\"Common\" PropertyId=\"34080\" PropertyType=\"Binary\"/><t:Value>{}</t:Value></t:ExtendedProperty>",
-                crate::imap::base64(&it.voting)
-            ));
-        }
-        x.push_str(&format!("<t:ToRecipients>{}</t:ToRecipients>", p.to.iter().map(mb).collect::<String>()));
-        if !p.cc.is_empty() {
-            x.push_str(&format!("<t:CcRecipients>{}</t:CcRecipients>", p.cc.iter().map(mb).collect::<String>()));
-        }
-        x.push_str(&format!("<t:From>{}</t:From>", mb(&p.from)));
-        x.push_str(&format!(
-            "<t:InternetMessageId>&lt;{}&gt;</t:InternetMessageId><t:IsRead>{}</t:IsRead>{}</t:Message>",
-            esc(&p.message_id),
-            it.read,
-            categories_xml(&it.categories)
-        ));
-        x
-    }
-
-    /// `GetUserConfiguration`'s answer: the master category list when Outlook made one.
-    pub(super) fn user_configuration(&self, op: &El) -> String {
-        let name = op.find("UserConfigurationName").and_then(|n| n.attr("Name")).unwrap_or_default();
-        match self.category_list.as_ref().filter(|_| name == "CategoryList") {
-            Some(xml) => format!(
-                "<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode><m:UserConfiguration>\
-                 <t:UserConfigurationName Name=\"CategoryList\"/><t:XmlData>{}</t:XmlData></m:UserConfiguration></m:R>",
-                crate::imap::base64(xml.as_bytes())
-            ),
-            None => "<m:R ResponseClass=\"Error\"><m:MessageText>The specified object was not found in the store.</m:MessageText>\
-                     <m:ResponseCode>ErrorItemNotFound</m:ResponseCode></m:R>"
-                .into(),
-        }
-    }
-
     /// The public folders root and everything under it.
     fn public_ids(&self) -> Vec<String> {
         let mut ids: Vec<String> = self.folders.iter().filter(|f| f.known.as_deref() == Some("publicfoldersroot")).map(|f| f.id.clone()).collect();
@@ -811,6 +722,7 @@ mod calendar_folders;
 mod deleting;
 mod directory;
 mod fields;
+use fields::field_uri_is_known;
 mod meetings;
 mod occurrences;
 mod policy;
@@ -823,7 +735,7 @@ mod tasks;
 
 pub use archive::ArchiveBox;
 pub use fields::{FollowUp, Verb};
-use fields::{MICROSOFT_FIELDS, fields_named, flag_xml, take_flag_update, text_fields};
+use fields::{MICROSOFT_FIELDS, fields_named, flag_xml, take_flag_update};
 pub use policy::{
     ARCHIVE_DAY, DELETE_DAY, Policy, TAG_DELETE, TAG_FIVE, TAG_HIDDEN, TAG_MARK, TAG_NEVER, TAG_OFF_ARCHIVE, TAG_OFF_DELETE, TAG_WEEK, TAG_YEAR,
 };

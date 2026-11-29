@@ -6,7 +6,9 @@
 
 use quatrelle_model::pim::{Tombstone, plain_name};
 
-use super::changes::{Public, notes_read, public_calendar, public_contacts, read_contacts, read_own_calendar, shared_calendar};
+use super::changes::{
+    Public, notes_read, others_tasks_read, public_calendar, public_contacts, read_contacts, read_own_calendar, shared_books, shared_calendar,
+};
 use super::*;
 
 /// Send what changed here, then read the calendar and contacts again.
@@ -82,6 +84,8 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
         // contacts go to the first.
         let mut books = out.books.take().unwrap_or_default();
         super::contact_folders::read_all(c, pim, &mut books, &mut out)?;
+        // Other people's Contacts opened here, read-only.
+        shared_books(c, pim, &mut books, &mut out);
         out.books = Some(books);
     }
     if pim.own_only {
@@ -258,6 +262,8 @@ fn finish(c: &Client, pim: &Pim, refused: &[Tombstone], out: &mut DavSync, calen
     } else {
         read_notes(c, pim, &hrefs(refused), out);
         read_tasks(c, pim, refused, out);
+        let others = others_tasks_read(c, pim, out);
+        out.others_tasks = Some(others);
     }
 }
 

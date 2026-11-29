@@ -74,6 +74,7 @@ impl Worker {
                     | Job::ServerFolderSizes { .. }
                     | Job::ListRecoverable { .. }
                     | Job::RestoreRecoverable { .. }
+                    | Job::FolderPermissions { .. }
                     | Job::FindCertificates { .. }
                     | Job::SearchDirectory { .. }
                     | Job::ExpandList { .. }

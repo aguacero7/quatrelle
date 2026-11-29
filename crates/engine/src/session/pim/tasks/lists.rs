@@ -35,6 +35,8 @@ pub enum TaskListRefusal {
     Archive,
     /// A shared mailbox's.
     Shared,
+    /// Someone else's Tasks, opened by their address.
+    Colleague,
     /// Not one of the account's.
     Unknown,
     /// Too many changes waiting for a sync.
@@ -51,6 +53,7 @@ impl TaskListRefusal {
             TaskListRefusal::Main => "the account's own task list stays as it is",
             TaskListRefusal::Archive => "the online archive's tasks are read on the server, never changed here",
             TaskListRefusal::Shared => "a shared mailbox's tasks aren't changed from here",
+            TaskListRefusal::Colleague => "someone else's tasks are read here, never changed",
             TaskListRefusal::Unknown => "no such task list",
             TaskListRefusal::Waiting => "too many changes to task lists are waiting: try again after the next sync",
             TaskListRefusal::Full => "this account has as many task lists as Quatrelle keeps",
@@ -113,6 +116,9 @@ impl Session {
         }
         if list.mailbox.is_some() {
             return Err(TaskListRefusal::Shared);
+        }
+        if list.colleague.is_some() {
+            return Err(TaskListRefusal::Colleague);
         }
         let account = list.account.ok_or(TaskListRefusal::Unknown)?;
         let own = list.list.ok_or(TaskListRefusal::Main)?;

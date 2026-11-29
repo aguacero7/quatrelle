@@ -7,6 +7,11 @@
 
 use super::*;
 
+mod opened;
+mod permissions;
+pub use opened::SharedFolder;
+pub use permissions::{PermissionsRefusal, PermissionsView, ShareNotice};
+
 /// Mailboxes one account opens at most.
 const MAX_SHARED: usize = 20;
 

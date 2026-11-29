@@ -4,6 +4,7 @@
 //! Tests of the jobs, events and changes: what's logged of them, what's never written.
 
 use super::*;
+use crate::Flag;
 
 #[test]
 fn a_change_is_summed_up_without_a_subject_or_an_address() {

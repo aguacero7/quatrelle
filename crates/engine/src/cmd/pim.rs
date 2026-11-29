@@ -8,9 +8,11 @@ use crate::session::pim::MAX_SECONDS;
 use quatrelle_model::addr::Accepts;
 
 mod contacts;
+mod sharing;
 
 pub(super) fn commands() -> Vec<CommandSpec> {
     let mut all = contacts::commands();
+    all.extend(sharing::commands());
     all.extend(vec![
         // Accounts
         // Calendar and People
@@ -334,29 +336,6 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .params(r#"{"account"?: string} (its data file; the space freed inside it goes back to the disk, as Outlook's Compact Now)"#),
         CommandSpec::new("account.folderSizes", "Folder Size", "File › Info › Mailbox settings", |s, v| s.folder_sizes(p::str(v, "account")))
             .params(r#"{"account"?: string} (each folder's size here and on the server, as Outlook's Folder Size; the answers come in after)"#),
-        CommandSpec::new("account.openMailbox", "Open another mailbox", "Folder pane › Account", |s, v| {
-            s.open_shared_mailbox(p::str(v, "account"), p::req_str(v, "email")?, p::bool(v, "calendar").unwrap_or(true))
-        })
-        .params(r#"{"email": string (a shared mailbox, or someone's who made you a delegate), "account"?: string (an Exchange or Microsoft 365 account), "calendar"?: bool (its calendar too; default true)}"#)
-        .when(|s| if s.accounts.iter().any(|a| a.config.graph.is_some() || a.config.ews.is_some()) { None } else { Some("add an Exchange or Microsoft 365 account first") }),
-        CommandSpec::new("account.closeMailbox", "Close another mailbox", "Folder pane › Account", |s, v| {
-            s.close_shared_mailbox(p::str(v, "account"), p::req_str(v, "email")?)
-        })
-        .params(r#"{"email": string, "account"?: string}"#),
-        CommandSpec::new("calendar.openShared", "Open shared calendar", "Calendar", |s, v| s.open_shared_calendar(p::str(v, "account"), p::req_str(v, "email")?))
-            .params(r#"{"email": string (whose calendar), "account"?: string (an Exchange account; else the first)}"#),
-        CommandSpec::new("calendar.closeShared", "Close shared calendar", "Calendar", |s, v| s.close_shared_calendar(p::req_str(v, "email")?))
-            .params(r#"{"email": string}"#),
-        CommandSpec::new("calendar.subscribe", "Subscribe to a calendar", "Calendar", |s, v| {
-            s.subscribe_calendar(p::str(v, "account"), p::req_str(v, "url")?, p::str(v, "name"))
-        })
-        .params(r#"{"url": string (an iCal or webcal:// link), "name"?: string, "account"?: string (else the one on screen)}"#),
-        CommandSpec::new("calendar.unsubscribe", "Remove a subscribed calendar", "Calendar", |s, v| s.unsubscribe_calendar(p::req_str(v, "calendar")?))
-            .params(r#"{"calendar": string (its id, or its link)}"#),
-        CommandSpec::new("calendar.refreshSubscribed", "Refresh subscribed calendars", "Calendar", |s, v| {
-            s.refresh_web_calendars(p::str(v, "calendar"))
-        })
-        .params(r#"{"calendar"?: string (one, by its id; else all)}"#),
         CommandSpec::new("note.list", "Notes", "Notes", |s, v| {
             let list: Vec<Value> = s
                 .notes(p::str(v, "query").unwrap_or(""))

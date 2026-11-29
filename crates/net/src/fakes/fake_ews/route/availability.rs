@@ -1,11 +1,60 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The fake EWS server's free/busy (`GetUserAvailability`).
+//! The fake EWS server's free/busy (`GetUserAvailability`), and its rooms (`GetRoomLists`,
+//! `GetRooms`).
 
 use super::*;
 
 impl Data {
+    /// The room lists and the rooms of one (`GetRoomLists`, `GetRooms`); `None` for any other
+    /// operation.
+    pub(super) fn rooms_route(&self, op: &El) -> Option<(String, Vec<String>)> {
+        match op.name.as_str() {
+            "GetRoomLists" => {
+                if self.rooms_refused {
+                    let refused = "<m:ResponseCode>ErrorInvalidOperation</m:ResponseCode><m:MessageText>not on this server</m:MessageText>";
+                    return Some(("GetRoomListsResponse".into(), vec![refused.into()]));
+                }
+                let list: String = self
+                    .room_lists
+                    .iter()
+                    .map(|(name, email)| {
+                        format!(
+                            "<t:Address><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType>\
+                         <t:MailboxType>PublicDL</t:MailboxType></t:Address>",
+                            esc(name),
+                            esc(email)
+                        )
+                    })
+                    .collect();
+                Some(("GetRoomListsResponse".into(), vec![format!("<m:ResponseCode>NoError</m:ResponseCode><m:RoomLists>{list}</m:RoomLists>")]))
+            }
+            "GetRooms" => {
+                let wanted = op.find("EmailAddress").map(|e| e.text.trim().to_ascii_lowercase()).unwrap_or_default();
+                if !self.room_lists.iter().any(|(_, e)| e.eq_ignore_ascii_case(&wanted)) {
+                    let refused = "<m:ResponseCode>ErrorNameResolutionNoMailbox</m:ResponseCode><m:MessageText>no such room list</m:MessageText>";
+                    return Some(("GetRoomsResponse".into(), vec![refused.into()]));
+                }
+                let rooms: String = self
+                    .rooms
+                    .iter()
+                    .filter(|(_, _, list)| list.eq_ignore_ascii_case(&wanted))
+                    .map(|(name, email, _)| {
+                        format!(
+                            "<t:Room><t:Id><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType>\
+                         <t:MailboxType>Mailbox</t:MailboxType></t:Id></t:Room>",
+                            esc(name),
+                            esc(email)
+                        )
+                    })
+                    .collect();
+                Some(("GetRoomsResponse".into(), vec![format!("<m:ResponseCode>NoError</m:ResponseCode><m:Rooms>{rooms}</m:Rooms>")]))
+            }
+            _ => None,
+        }
+    }
+
     /// A `GetUserAvailability` answer: as Exchange checks the request (the schema's order, a
     /// time zone, a window of a day or more), then each mailbox's calendar between the dates —
     /// its own calendar items, another's folder here, and the busy stretches given — or its

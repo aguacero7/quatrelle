@@ -8,6 +8,7 @@ use super::*;
 mod availability;
 pub(super) mod folders;
 mod mailtips;
+pub(super) mod permissions;
 mod rules;
 mod schema;
 mod wlinks;
@@ -35,7 +36,7 @@ impl Data {
                 return (format!("{}Response", op.name), out);
             }
         }
-        if let Some(done) = self.policy_route(op) {
+        if let Some(done) = self.policy_route(op).or_else(|| self.rooms_route(op)).or_else(|| self.permissions_route(op)) {
             return done;
         }
         if let Some(done) = self.calendar_folders(op) {
@@ -744,46 +745,6 @@ impl Data {
                 }
             }
             "GetUserConfiguration" => out.push(self.user_configuration(op)),
-            "GetRoomLists" => {
-                if self.rooms_refused {
-                    let refused = "<m:ResponseCode>ErrorInvalidOperation</m:ResponseCode><m:MessageText>not on this server</m:MessageText>";
-                    return ("GetRoomListsResponse".into(), vec![refused.into()]);
-                }
-                let list: String = self
-                    .room_lists
-                    .iter()
-                    .map(|(name, email)| {
-                        format!(
-                            "<t:Address><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType>\
-                             <t:MailboxType>PublicDL</t:MailboxType></t:Address>",
-                            esc(name),
-                            esc(email)
-                        )
-                    })
-                    .collect();
-                return ("GetRoomListsResponse".into(), vec![format!("<m:ResponseCode>NoError</m:ResponseCode><m:RoomLists>{list}</m:RoomLists>")]);
-            }
-            "GetRooms" => {
-                let wanted = op.find("EmailAddress").map(|e| e.text.trim().to_ascii_lowercase()).unwrap_or_default();
-                if !self.room_lists.iter().any(|(_, e)| e.eq_ignore_ascii_case(&wanted)) {
-                    let refused = "<m:ResponseCode>ErrorNameResolutionNoMailbox</m:ResponseCode><m:MessageText>no such room list</m:MessageText>";
-                    return ("GetRoomsResponse".into(), vec![refused.into()]);
-                }
-                let rooms: String = self
-                    .rooms
-                    .iter()
-                    .filter(|(_, _, list)| list.eq_ignore_ascii_case(&wanted))
-                    .map(|(name, email, _)| {
-                        format!(
-                            "<t:Room><t:Id><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType>\
-                             <t:MailboxType>Mailbox</t:MailboxType></t:Id></t:Room>",
-                            esc(name),
-                            esc(email)
-                        )
-                    })
-                    .collect();
-                return ("GetRoomsResponse".into(), vec![format!("<m:ResponseCode>NoError</m:ResponseCode><m:Rooms>{rooms}</m:Rooms>")]);
-            }
             "GetUserAvailabilityRequest" => return ("GetUserAvailabilityResponse".into(), vec![self.availability(op)]),
             "GetMailTips" if self.mail_tips_refused => out.push(err("ErrorInvalidOperation")),
             "GetMailTips" => out.push(self.mail_tips(op)),

@@ -8,6 +8,7 @@ use super::*;
 mod archive;
 mod filing;
 mod pending_drafts;
+mod permissions;
 mod recovering;
 mod remote;
 mod rules;
@@ -277,6 +278,7 @@ impl Worker {
             Job::ServerFolderSizes { .. } => self.folder_sizes(),
             Job::ListRecoverable { ask, offset, .. } => self.list_recoverable(ask, offset),
             Job::RestoreRecoverable { ask, ids, purge, .. } => self.restore_recoverable(ask, ids, purge),
+            Job::FolderPermissions { ask, folder, set, .. } => self.folder_permissions(ask, folder, set),
             Job::FindCertificates { emails, .. } => self.directory_certificates(&emails),
             Job::SearchDirectory { query, .. } => self.search_directory(&query),
             Job::ExpandList { address, item_id, .. } => self.expand_list(address, item_id),

@@ -2,12 +2,15 @@
 // Copyright (c) 2026 Didier Gaudin
 //! The account's other address books on Exchange: its plain contacts folders read as books, a
 //! contact made in one going there with its categories, private mark and flag, and books made,
-//! renamed and deleted here done on the server first.
+//! renamed and deleted here done on the server first; someone else's Contacts and Tasks opened
+//! here ([`others`]).
 
 use quatrelle_model::pim::{BookChange, Pim, StoredCard};
 use quatrelle_model::vcard::{Card, ContactFlag};
 
 use super::*;
+
+mod others;
 
 #[test]
 fn other_address_books_are_read_written_made_renamed_and_deleted() {

@@ -24,6 +24,8 @@ pub struct TaskList {
     pub archive: bool,
     /// A shared mailbox's, opened in the account.
     pub mailbox: Option<String>,
+    /// Someone else's Tasks opened by their address (read-only, kept apart: `Pim::others_tasks`).
+    pub colleague: Option<String>,
     /// One of the account's other lists: its id there ([`Pim::task_lists`]); none for its own.
     pub list: Option<String>,
 }
@@ -71,6 +73,17 @@ impl Session {
                     name: l.name.clone(),
                     account: Some(a.config.id.clone()),
                     list: Some(l.id.clone()),
+                    ..Default::default()
+                });
+            }
+            // Other people's Tasks opened from it, by their addresses: read-only.
+            for email in self.pim.get(&a.config.id).map(|p| p.shared_tasks.as_slice()).unwrap_or_default() {
+                out.push(TaskList {
+                    id: format!("{}|{}", a.config.id, quatrelle_model::pim::shared_tasks_id(email)),
+                    name: email.clone(),
+                    account: Some(a.config.id.clone()),
+                    read_only: true,
+                    colleague: Some(email.clone()),
                     ..Default::default()
                 });
             }
@@ -191,6 +204,9 @@ impl Session {
             return Vec::new();
         }
         let Some(account) = &list.account else { return Vec::new() };
+        if let Some(email) = &list.colleague {
+            return self.colleague_tasks(account, email, query, completed);
+        }
         // The account's own list: those in no other list (or one no longer kept).
         let others: std::collections::HashSet<&str> =
             self.pim.get(account).map(|p| p.task_lists.iter().map(|l| l.id.as_str()).collect()).unwrap_or_default();
@@ -199,6 +215,31 @@ impl Session {
             None => t.list.is_empty() || !others.contains(t.list.as_str()),
         };
         self.tasks(query, completed).into_iter().filter(|t| &t.account == account && wanted(t)).map(TodoRef::Task).collect()
+    }
+}
+
+impl Session {
+    /// Someone else's tasks opened from `account`, as last read, in the To-Do List's order:
+    /// shown, never changed (no task command finds them).
+    fn colleague_tasks(&self, account: &str, email: &str, query: &str, completed: bool) -> Vec<TodoRef> {
+        let list = quatrelle_model::pim::shared_tasks_id(email);
+        let q = quatrelle_model::search::fold_word(query.trim());
+        let has = |text: &str| quatrelle_model::search::fold_word(text).contains(q.as_ref());
+        let today = quatrelle_model::dates::today(&self.clock);
+        let mut out: Vec<TaskRef> = self
+            .pim
+            .get(account)
+            .map(|p| p.others_tasks.iter().filter(|t| t.list == list).collect::<Vec<_>>())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|t| completed || !t.task.is_complete())
+            .filter(|t| q.is_empty() || has(&t.task.subject) || has(&t.task.notes))
+            .map(|t| TaskRef { account: account.to_string(), task: t.task.clone(), list: t.list.clone() })
+            .collect();
+        out.sort_by_cached_key(|r| {
+            (quatrelle_model::pim::tasks::due_group(&r.task, today), r.task.due.unwrap_or(i64::MAX), r.task.subject.to_lowercase())
+        });
+        out.into_iter().map(TodoRef::Task).collect()
     }
 }
 

@@ -9,10 +9,12 @@ use quatrelle_model::pim::{DavSync, HeldKind, StoredTask, Task, TaskStatus};
 use super::*;
 
 mod daily;
+mod disk_scan;
 mod lists;
 mod moving;
 mod todo;
 pub use daily::{DAILY_TASKS_MAX, due_by_day};
+pub(crate) use disk_scan::DiskScan;
 pub use lists::{TaskListRefusal, TaskListServer};
 pub use todo::{FlaggedMail, TaskList, TodoRef};
 

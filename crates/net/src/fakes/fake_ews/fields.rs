@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The fake EWS server: which fields Exchange knows, and what the fields of a message's text give.
+//! The fake EWS server: which fields Exchange knows, what the fields of a message's text give, and
+//! an item as an answer has it.
 
 use super::*;
 use crate::exchange::ews::{
@@ -365,4 +366,102 @@ pub(super) fn restriction_refused(restriction: &El) -> bool {
         restriction.all(name, &mut found);
         found.iter().any(|c| c.kids.first().is_none_or(|first| !PATHS.contains(&first.name.as_str())))
     })
+}
+
+/// Whether a field URI names its property on the type it's declared on, as Exchange checks it: an
+/// `item:` property is on `ItemType`, a `calendar:` one on `CalendarItemType`. One on the wrong
+/// type is refused for the whole request ("The request is invalid."), which is what a reminder
+/// sent as `calendar:ReminderIsSet` got. What the lists don't know is left alone.
+pub(super) fn field_uri_is_known(uri: &str) -> bool {
+    const ITEM: [&str; 8] = ["Subject", "Body", "Categories", "Sensitivity", "ReminderIsSet", "ReminderMinutesBeforeStart", "Importance", "IsDraft"];
+    const CALENDAR: [&str; 11] = [
+        "Start",
+        "End",
+        "IsAllDayEvent",
+        "Location",
+        "Recurrence",
+        "UID",
+        "RequiredAttendees",
+        "OptionalAttendees",
+        "Resources",
+        "LegacyFreeBusyStatus",
+        "TimeZone",
+    ];
+    const TASK: [&str; 5] = ["DueDate", "StartDate", "PercentComplete", "Status", "CompleteDate"];
+    let Some((kind, name)) = uri.split_once(':') else { return false };
+    match kind {
+        "item" => !CALENDAR.contains(&name) && !TASK.contains(&name),
+        "calendar" => !ITEM.contains(&name),
+        "task" => TASK.contains(&name),
+        _ => true,
+    }
+}
+
+impl Data {
+    /// An item as an answer has it: with its whole source when `mime_content`, with its text and
+    /// the list of its files when `text` (`item:Body` asked for).
+    pub(super) fn item_xml(&self, it: &It, mime_content: bool, text: bool) -> String {
+        let p = quatrelle_mime::parse(&it.raw).unwrap_or_default();
+        let mb = |a: &quatrelle_model::EmailAddress| {
+            format!(
+                "<t:Mailbox><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType></t:Mailbox>",
+                esc(&a.name),
+                esc(&a.email)
+            )
+        };
+        let ext = |tag: &str, v: i64| {
+            format!(
+                "<t:ExtendedProperty><t:ExtendedFieldURI PropertyTag=\"{tag}\" PropertyType=\"Integer\"/><t:Value>{v}</t:Value></t:ExtendedProperty>"
+            )
+        };
+        let mut x = format!("<t:Message><t:ItemId Id=\"{}\" ChangeKey=\"ck\"/>", it.id);
+        if mime_content {
+            x.push_str(&format!("<t:MimeContent CharacterSet=\"UTF-8\">{}</t:MimeContent>", crate::imap::base64(&it.raw)));
+        }
+        x.push_str(&format!(
+            "<t:Subject>{}</t:Subject><t:DateTimeReceived>{}</t:DateTimeReceived><t:Size>{}</t:Size><t:HasAttachments>{}</t:HasAttachments>",
+            esc(&p.subject),
+            it.received,
+            it.raw.len(),
+            !p.attachments.is_empty()
+        ));
+        if text {
+            x.push_str(&text_fields(it, &p));
+        }
+        x.push_str(&flag_xml(it.flagged, it.complete, it.complete_time.as_deref(), &it.verb, &it.follow_up));
+        x.push_str(&ext("0x0E07", if it.draft { 8 } else { 1 }));
+        if !it.voting.is_empty() {
+            x.push_str(&format!(
+                "<t:ExtendedProperty><t:ExtendedFieldURI DistinguishedPropertySetId=\"Common\" PropertyId=\"34080\" PropertyType=\"Binary\"/><t:Value>{}</t:Value></t:ExtendedProperty>",
+                crate::imap::base64(&it.voting)
+            ));
+        }
+        x.push_str(&format!("<t:ToRecipients>{}</t:ToRecipients>", p.to.iter().map(mb).collect::<String>()));
+        if !p.cc.is_empty() {
+            x.push_str(&format!("<t:CcRecipients>{}</t:CcRecipients>", p.cc.iter().map(mb).collect::<String>()));
+        }
+        x.push_str(&format!("<t:From>{}</t:From>", mb(&p.from)));
+        x.push_str(&format!(
+            "<t:InternetMessageId>&lt;{}&gt;</t:InternetMessageId><t:IsRead>{}</t:IsRead>{}</t:Message>",
+            esc(&p.message_id),
+            it.read,
+            categories_xml(&it.categories)
+        ));
+        x
+    }
+
+    /// `GetUserConfiguration`'s answer: the master category list when Outlook made one.
+    pub(super) fn user_configuration(&self, op: &El) -> String {
+        let name = op.find("UserConfigurationName").and_then(|n| n.attr("Name")).unwrap_or_default();
+        match self.category_list.as_ref().filter(|_| name == "CategoryList") {
+            Some(xml) => format!(
+                "<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode><m:UserConfiguration>\
+                 <t:UserConfigurationName Name=\"CategoryList\"/><t:XmlData>{}</t:XmlData></m:UserConfiguration></m:R>",
+                crate::imap::base64(xml.as_bytes())
+            ),
+            None => "<m:R ResponseClass=\"Error\"><m:MessageText>The specified object was not found in the store.</m:MessageText>\
+                     <m:ResponseCode>ErrorItemNotFound</m:ResponseCode></m:R>"
+                .into(),
+        }
+    }
 }

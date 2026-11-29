@@ -3,7 +3,8 @@
 //! The account's Notes and Tasks folders (and its other task lists) read by their changes, from
 //! the state kept with them ([`Pim::notes_state`], [`Pim::tasks_state`], each other list's own). A sync gives the engine the whole list, as a whole
 //! read does (what's kept here and unchanged, with what changed): it keeps those changed here
-//! meanwhile, and those never sent.
+//! meanwhile, and those never sent. Other people's Tasks opened here are read whole, bounded, and
+//! kept apart ([`others_tasks_read`]).
 
 use quatrelle_model::pim::StoredTask;
 
@@ -87,4 +88,26 @@ pub(in crate::exchange::ews_pim) fn tasks_read_in(
         out.extend(pim.tasks.iter().filter(keep).cloned());
     }
     Ok((out, state))
+}
+
+/// Other people's Tasks opened here by their addresses, read whole (at most
+/// [`quatrelle_model::pim::MAX_OTHERS_TASKS`] each), each in its own list
+/// (`shared-tasks:<address>`): read-only, never sent. One that can't be read keeps what was read
+/// of it before, and says why.
+pub(in crate::exchange::ews_pim) fn others_tasks_read(c: &Client, pim: &Pim, out: &mut DavSync) -> Vec<StoredTask> {
+    let mut all = Vec::new();
+    for email in pim.shared_tasks.iter().take(quatrelle_model::pim::MAX_SHARED_FOLDERS) {
+        let list = quatrelle_model::pim::shared_tasks_id(email);
+        match items_in(c, &super::others::folder_of(c, email, "tasks"), "", None) {
+            Ok(items) => {
+                let read = items.iter().filter_map(task_of).take(quatrelle_model::pim::MAX_OTHERS_TASKS);
+                all.extend(read.map(|t| StoredTask { list: list.clone(), dirty: false, ..t }));
+            }
+            Err(e) => {
+                out.errors.push(format!("{email}'s tasks: {e}"));
+                all.extend(pim.others_tasks.iter().filter(|t| t.list == list).cloned());
+            }
+        }
+    }
+    all
 }
