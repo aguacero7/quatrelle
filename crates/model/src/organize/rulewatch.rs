@@ -186,6 +186,21 @@ pub struct WatchDoc {
     /// The findings of the last audit.
     #[serde(default)]
     pub findings: Vec<Finding>,
+    /// The other signals (auto-replies, delegates, permissions, folders): the baseline the user
+    /// accepted, the last read, and the per-signal state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baseline_signals: Option<signals::Signals>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_signals: Option<signals::Signals>,
+    #[serde(default)]
+    pub signal_states: signals::SignalStates,
+    /// The findings of the last signals audit.
+    #[serde(default)]
+    pub signal_findings: Vec<signals::SignalFinding>,
+    /// Experimental: read the Inbox's associated `IPM.Rule.*` items too (MFCMAPI-style hidden
+    /// rules). Off by default.
+    #[serde(default)]
+    pub experimental_associated_rules: bool,
 }
 
 impl Default for WatchDoc {
@@ -202,6 +217,11 @@ impl Default for WatchDoc {
             trusted_domains: Vec::new(),
             notified: Vec::new(),
             findings: Vec::new(),
+            baseline_signals: None,
+            last_signals: None,
+            signal_states: Default::default(),
+            signal_findings: Vec::new(),
+            experimental_associated_rules: false,
         }
     }
 }
@@ -219,6 +239,11 @@ pub struct JournalEntry {
     #[serde(default)]
     pub reasons: Vec<Reason>,
     pub coverage: Coverage,
+    /// Set when the entry is about a signal, not a rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signal: Option<signals::SignalKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signal_reason: Option<signals::SignalReason>,
 }
 
 /// The per-account audit journal.
@@ -454,6 +479,8 @@ pub fn audit(own_domains: &[String], previous: Option<&[Rule]>, current: &[Rule]
     findings.sort_by(|a, b| b.severity.cmp(&a.severity).then_with(|| a.rule_id.cmp(&b.rule_id)));
     findings
 }
+
+pub mod signals;
 
 #[cfg(test)]
 mod tests;
