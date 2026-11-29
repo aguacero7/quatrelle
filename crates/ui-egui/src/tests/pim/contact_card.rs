@@ -113,7 +113,7 @@ fn the_business_card_grid_shows_the_business_phone() {
             }),
         )
         .unwrap();
-    a.ui.people_view = crate::people::PeopleView::Cards;
+    a.session.prefs.people_view = crate::people::PeopleView::Cards;
     let size = egui::vec2(1280.0, 800.0);
     let _ = frame_shapes(&ctx, &mut a, vec![], size);
     let shapes = frame_shapes(&ctx, &mut a, vec![], size);
@@ -142,7 +142,7 @@ fn a_card_without_a_business_number_shows_no_phone_line() {
             }),
         )
         .unwrap();
-    a.ui.people_view = crate::people::PeopleView::Cards;
+    a.session.prefs.people_view = crate::people::PeopleView::Cards;
     let size = egui::vec2(1280.0, 800.0);
     let _ = frame_shapes(&ctx, &mut a, vec![], size);
     let shapes = frame_shapes(&ctx, &mut a, vec![], size);

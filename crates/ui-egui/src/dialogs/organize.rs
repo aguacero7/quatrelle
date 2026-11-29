@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Dialogs: categories, rules, Search Folders and Quick Steps.
+//! Dialogs: categories, rules, Search Folders, Quick Steps and saved views (`organize/views.rs`).
 
 use super::*;
 use crate::dialogs::people_field::{DIALOG_WINDOWS, PeopleFields, accepts_of, dialog_field};
@@ -11,10 +11,12 @@ use quatrelle_engine::model::search::from_people;
 mod follow_up;
 mod quick_step;
 mod rule_form;
+mod views;
 
 pub use follow_up::*;
 pub use quick_step::*;
 pub use rule_form::*;
+pub use views::*;
 
 /// Follow Up › Custom… and Add Reminder… (`follow_up.rs`).
 fn draw_follow_up(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &mut Vec<Action>) -> bool {
@@ -370,6 +372,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             !cancel
         }
         Dialog::QuickStep(f) => quick_step::draw(ui, f, s, t, acts),
+        Dialog::SaveView(f) => views::draw_save(ui, f, s, t, acts),
+        Dialog::ManageViews(f) => views::draw_manage(ui, f, s, t, acts),
+        Dialog::ViewSettings(f) => views::draw_settings(ui, f, s, t, acts),
         // Every other kind is shown by its own group (`body`).
         _ => true,
     }

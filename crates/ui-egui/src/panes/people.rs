@@ -20,84 +20,19 @@ pub(crate) mod views;
 pub use card::show;
 use views::{cards, phone_list};
 
-/// How the contacts are laid out, as Outlook's Change View offers.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum PeopleView {
-    /// Everyone in the side pane, the one picked as a card.
-    #[default]
-    People,
-    /// Business cards, side by side.
-    Cards,
-    /// A table of the columns chosen (Outlook's List view; kept as `phone` in saved settings).
-    Phone,
-}
+/// How the contacts are laid out, their List view's columns and sort: the engine's, kept in the
+/// preferences and set by `contacts.view`.
+pub use quatrelle_engine::{PeopleColumn as Column, PeopleList as ListSettings, PeopleView};
 
-/// A column the list can show besides the name (Outlook's List view fields).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Column {
-    Company,
-    Title,
-    Email,
-    Business,
-    Mobile,
-    Home,
-    Notes,
-    Book,
-    Fax,
-    BusinessAddress,
-    HomeAddress,
-    Birthday,
-    /// Its categories.
-    Categories,
-    /// Where they are: the town and country of their business address (else their home's).
-    Location,
-}
-
-impl Column {
-    pub const ALL: [Column; 14] = [
-        Column::Company,
-        Column::Title,
-        Column::Email,
-        Column::Business,
-        Column::Mobile,
-        Column::Home,
-        Column::Fax,
-        Column::BusinessAddress,
-        Column::HomeAddress,
-        Column::Birthday,
-        Column::Categories,
-        Column::Location,
-        Column::Notes,
-        Column::Book,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Column::Company => "Company",
-            Column::Title => "Job title",
-            Column::Email => "Email",
-            Column::Business => "Business phone",
-            Column::Mobile => "Mobile phone",
-            Column::Home => "Home phone",
-            Column::Notes => "Notes",
-            Column::Book => "Address book",
-            Column::Fax => "Business fax",
-            Column::BusinessAddress => "Business address",
-            Column::HomeAddress => "Home address",
-            Column::Birthday => "Birthday",
-            Column::Categories => "Categories",
-            Column::Location => "Location",
-        }
-    }
-
-    /// The List view arranged by it shows headings (each company, category, place).
-    pub fn heads(self) -> bool {
-        matches!(self, Column::Categories | Column::Company | Column::Location)
-    }
-
+/// What a column of the List view draws, beyond what the engine knows of it.
+pub(crate) trait ColumnShown {
     /// Its share of the width against the others shown.
+    fn weight(self) -> f32;
+    /// What it shows for someone.
+    fn text(self, s: &Session, p: &quatrelle_engine::Person) -> String;
+}
+
+impl ColumnShown for Column {
     fn weight(self) -> f32 {
         match self {
             Column::Email | Column::Notes => 1.4,
@@ -108,7 +43,6 @@ impl Column {
         }
     }
 
-    /// What it shows for someone.
     fn text(self, s: &Session, p: &quatrelle_engine::Person) -> String {
         let c = &p.card;
         let phone = |kinds: &[&str]| c.phones.iter().find(|x| kinds.contains(&x.kind.as_str())).map(|x| x.value.clone()).unwrap_or_default();
@@ -136,22 +70,6 @@ impl Column {
     }
 }
 
-/// What the list shows and how it's sorted (kept with the window's settings).
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-pub struct ListSettings {
-    pub columns: Vec<Column>,
-    /// Sorted by this column (`None`: by name).
-    pub sort: Option<Column>,
-    pub descending: bool,
-}
-
-impl Default for ListSettings {
-    fn default() -> Self {
-        ListSettings { columns: vec![Column::Company, Column::Title, Column::Email, Column::Business, Column::Mobile], sort: None, descending: false }
-    }
-}
-
 /// Where someone is: the town and country of their business address, else of their home's,
 /// else of any.
 fn location(c: &quatrelle_engine::model::vcard::Card) -> String {
@@ -159,43 +77,24 @@ fn location(c: &quatrelle_engine::model::vcard::Card) -> String {
     at.map(|a| [a.city.trim(), a.country.trim()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ")).unwrap_or_default()
 }
 
-/// Show column `c` in the list, in the order the menu lists them.
-pub(crate) fn show_column(list: &mut ListSettings, c: Column) {
-    if !list.columns.contains(&c) {
-        list.columns.push(c);
-        list.columns.sort_by_key(|x| Column::ALL.iter().position(|y| y == x));
-    }
-}
-
-/// Columns to tick (Outlook's Field Chooser), for the header's right-click and the ribbon.
-pub fn column_menu(ui: &mut Ui, list: &mut ListSettings) {
+/// Columns to tick (Outlook's Field Chooser), for the header's right-click, the ribbon and View
+/// settings: each shown or left out by `contacts.view`.
+pub fn column_menu(ui: &mut Ui, s: &Session, acts: &mut Vec<Action>) {
     for c in Column::ALL {
-        let mut on = list.columns.contains(&c);
+        let mut on = s.prefs.people_list.columns.contains(&c);
         if ui.checkbox(&mut on, tl!(c.label())).changed() {
-            if on {
-                show_column(list, c);
-            } else {
-                list.columns.retain(|x| *x != c);
-                if list.sort == Some(c) {
-                    list.sort = None;
-                }
-            }
+            acts.push(Action::Run("contacts.view", json!({"column": c.code(), "on": on})));
         }
     }
 }
 
-impl PeopleView {
-    pub const ALL: [PeopleView; 3] = [PeopleView::People, PeopleView::Cards, PeopleView::Phone];
+/// A way of laying the contacts out, as the ribbon draws it.
+pub(crate) trait ViewIcon {
+    fn icon(self) -> Icon;
+}
 
-    pub fn label(self) -> &'static str {
-        match self {
-            PeopleView::People => "People",
-            PeopleView::Cards => "Cards",
-            PeopleView::Phone => "List",
-        }
-    }
-
-    pub fn icon(self) -> Icon {
+impl ViewIcon for PeopleView {
+    fn icon(self) -> Icon {
         match self {
             PeopleView::People => Icon::Person,
             PeopleView::Cards => Icon::Layout,
@@ -401,7 +300,7 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     if people.is_empty() {
         ui.label(RichText::new(tl!(if st.people_query.trim().is_empty() { "No contacts yet." } else { "No one matches." })).color(t.faint));
     }
-    if st.people_view != PeopleView::People {
+    if s.prefs.people_view != PeopleView::People {
         ui.label(RichText::new(tf!("{n} people", n = people.len())).color(t.faint).small());
         return;
     }

@@ -340,7 +340,7 @@ impl MailApp {
                 self.ui.people_query.clear();
                 self.ui.people_book = None;
                 self.ui.person = Some(uid.clone());
-                self.ui.people_view = if cards { crate::panes::people::PeopleView::Cards } else { crate::panes::people::PeopleView::People };
+                self.run("contacts.view", json!({"view": if cards { "cards" } else { "people" }}));
                 self.ui.focus_main = true;
             }
             Action::Search(q) => {

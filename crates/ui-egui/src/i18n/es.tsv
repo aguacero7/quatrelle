@@ -2936,3 +2936,31 @@ presence	Offline	Desconectado
 	a folder can't be copied into itself	una carpeta no se puede copiar dentro de sí misma
 	a folder of this account is being copied: once it's done, copy the next	se está copiando una carpeta de esta cuenta: cuando termine, copia la siguiente
 	More ways to respond	Más formas de responder
+	Change view	Cambiar vista
+	View settings	Configuración de la vista
+	Reset view	Restablecer vista
+	Save current view as a new view…	Guardar la vista actual como vista nueva…
+	Manage views…	Administrar vistas…
+	Manage views	Administrar vistas
+	Save the view	Guardar la vista
+	{module}: what's shown now, under a name of yours	{module}: lo que se muestra ahora, con un nombre suyo
+	You already have a view of that name: saving gives it what's shown now	Ya tiene una vista con ese nombre: al guardar recibe lo que se muestra ahora
+	A module keeps {n} views of yours at most: delete one first	Un módulo guarda como máximo {n} vistas suyas: elimine una primero
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: las vistas de Quatrelle se quedan como están; las suyas se pueden cambiar de nombre o eliminar
+	Quatrelle's views	Vistas de Quatrelle
+	Your views	Sus vistas
+	None yet: Save current view as a new view makes one.	Ninguna todavía: «Guardar la vista actual como vista nueva» crea una.
+	Shown now	Mostrada ahora
+	Shown now: {view}	Mostrada ahora: {view}
+	You have a view of that name	Ya tiene una vista con ese nombre
+	Delete the view “{name}”?	¿Eliminar la vista «{name}»?
+	{module}, the view shown: {view}	{module}, la vista mostrada: {view}
+	Changed since it was saved	Cambiada desde que se guardó
+	Changed since it was saved: Reset view puts it back	Cambiada desde que se guardó: «Restablecer vista» la devuelve
+	Everything the view shown sets, in one place	Todo lo que ajusta la vista mostrada, en un solo lugar
+	Back to what the view was saved with	Volver a lo que tenía la vista al guardarla
+	Nothing changed since the view was saved	Nada cambió desde que se guardó la vista
+	The time scale is the Day and Week views'	La escala de tiempo es la de las vistas Día y Semana
+	Standard	Estándar
+	One line	Una línea
+	Sort by	Ordenar por

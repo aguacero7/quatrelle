@@ -23,14 +23,14 @@ fn people(name: &str, tab: RibbonTab) -> (MailApp, std::path::PathBuf, egui::Con
 /// For the tour: People's List view under its headings, its contact's marks, and the address
 /// books' dialogs (new, rename, delete, properties), each drawn once; back as before.
 pub(in crate::tests) fn tour(a: &mut MailApp, ctx: &egui::Context) {
-    let (module, view, list, person) = (a.session.module, a.ui.people_view, a.ui.people_list.clone(), a.ui.person.clone());
+    let (module, view, list, person) = (a.session.module, a.session.prefs.people_view, a.session.prefs.people_list.clone(), a.ui.person.clone());
     a.run("view.module", json!({"name": "people"}));
-    a.ui.people_view = crate::people::PeopleView::Phone;
+    a.session.prefs.people_view = crate::people::PeopleView::Phone;
     for col in [crate::people::Column::Company, crate::people::Column::Categories, crate::people::Column::Location] {
-        a.ui.people_list.sort = Some(col);
+        a.session.prefs.people_list.sort = Some(col);
         frame(ctx, a, vec![]);
     }
-    a.ui.people_view = crate::people::PeopleView::People;
+    a.session.prefs.people_view = crate::people::PeopleView::People;
     a.ui.person = a.session.people("").first().map(|p| p.card.uid.clone());
     frame(ctx, a, vec![]);
     if let Some(b) = a.session.pim.get("sample").and_then(|p| p.books.first()).cloned() {
@@ -45,7 +45,7 @@ pub(in crate::tests) fn tour(a: &mut MailApp, ctx: &egui::Context) {
         }
     }
     a.ui.dialog = None;
-    (a.ui.people_view, a.ui.people_list, a.ui.person) = (view, list, person);
+    (a.session.prefs.people_view, a.session.prefs.people_list, a.ui.person) = (view, list, person);
     a.session.module = module;
 }
 
@@ -164,13 +164,16 @@ fn people_view_tab_arranges_the_list_under_headings() {
         assert!(has(&drawn, shown), "{shown} is on View: {drawn:?}");
     }
     click(&ctx, &mut a, "Company");
-    assert_eq!((a.ui.people_view, a.ui.people_list.sort), (crate::people::PeopleView::Phone, Some(crate::people::Column::Company)));
+    assert_eq!(
+        (a.session.prefs.people_view, a.session.prefs.people_list.sort),
+        (crate::people::PeopleView::Phone, Some(crate::people::Column::Company))
+    );
     let n = a.session.people("").iter().filter(|p| p.card.org.eq_ignore_ascii_case(&org)).count();
     assert!(has(&texts(&ctx, &mut a), &format!("{org} ({n})")), "the company's heading");
     click(&ctx, &mut a, "Reverse sort");
-    assert!(a.ui.people_list.descending);
+    assert!(a.session.prefs.people_list.descending);
     click(&ctx, &mut a, "Company");
-    assert_eq!(a.ui.people_list.sort, None, "by name again");
+    assert_eq!(a.session.prefs.people_list.sort, None, "by name again");
     // Two categories: under both; none: first, under its own heading.
     a.run("contact.categorize", json!({"uid": uid, "category": "Golf"}));
     a.run("contact.categorize", json!({"uid": uid, "category": "Board"}));

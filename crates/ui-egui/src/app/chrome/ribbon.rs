@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Didier Gaudin
 //! The ribbon: each module's tabs (Home, Send / Receive, Folder and View, and Search while
 //! searching), as Outlook gives them, and what each tab draws, from the pieces beside this file
-//! (`ribbon/`): one per module, and what they share.
+//! (`ribbon/`): one per module, and what they share (View › Current view in `views.rs`).
 
 use crate::*;
 
@@ -14,6 +14,7 @@ mod people;
 mod shared;
 mod sharing;
 mod tasks;
+mod views;
 
 #[cfg(test)]
 pub(crate) use shared::close_all_items;

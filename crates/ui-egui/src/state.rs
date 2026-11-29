@@ -262,10 +262,6 @@ pub struct UiState {
     pub(crate) list_rows: Option<list::ListRows>,
     /// The rows drawn whose preview is still to be worked out from their source.
     pub(crate) want_previews: Vec<MessageKey>,
-    /// How People lays contacts out (Outlook's Change View).
-    pub people_view: people::PeopleView,
-    /// The People list's columns and sort.
-    pub people_list: people::ListSettings,
     /// The message table's column widths, as dragged (see `list::ColumnWidths`).
     pub list_columns: list::ColumnWidths,
     /// Notes: the search, the note selected in the grid, and the notes open in windows.

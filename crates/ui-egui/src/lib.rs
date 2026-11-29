@@ -321,8 +321,6 @@ impl MailApp {
                 people_book: None,
                 list_rows: None,
                 want_previews: Vec::new(),
-                people_view: people::PeopleView::default(),
-                people_list: people::ListSettings::default(),
                 list_columns: list::ColumnWidths::default(),
                 notes_query: String::new(),
                 cal_search: calendar::CalSearch::default(),
@@ -636,20 +634,33 @@ impl MailApp {
 
     /// Preferences and theme for the app to save.
     pub fn saved_state(&self) -> Value {
-        json!({ "prefs": self.session.prefs.to_saved(), "dark": self.ui.dark, "systemAccent": self.ui.system_accent, "ribbonCollapsed": self.ui.ribbon_collapsed, "language": self.ui.language, "windows": self.ui.places, "peopleView": self.ui.people_view, "peopleList": self.ui.people_list, "listColumns": self.ui.list_columns, "envelope": self.session.envelope_keys() })
+        json!({ "prefs": self.session.prefs.to_saved(), "dark": self.ui.dark, "systemAccent": self.ui.system_accent, "ribbonCollapsed": self.ui.ribbon_collapsed, "language": self.ui.language, "windows": self.ui.places, "peopleView": self.session.prefs.people_view, "peopleList": self.session.prefs.people_list, "listColumns": self.ui.list_columns, "envelope": self.session.envelope_keys() })
     }
 
     pub fn restore_state(&mut self, v: &Value) {
         // Each setting read alone: one that another version typed otherwise starts over, the
         // others are kept (and saved again as they are). Only names are logged: a value, or
         // serde's words about it, could be an address.
-        if let Some((p, unread)) = v.get("prefs").and_then(quatrelle_engine::Prefs::from_saved) {
+        if let Some((mut p, unread)) = v.get("prefs").and_then(quatrelle_engine::Prefs::from_saved) {
             if !unread.is_empty() {
                 log::warn!(
                     "{} saved settings or list items couldn't be read (a setting starts from its default, a list item is kept as it was and saved again): {}",
                     unread.len(),
                     unread.join(", ")
                 );
+            }
+            // People's look was kept with the window's settings before the preferences had it:
+            // carried over once (the window's are still written, for an older Quatrelle).
+            let saved = v.get("prefs");
+            if saved.and_then(|s| s.get("peopleView")).is_none()
+                && let Some(pv) = saved_key(v, "peopleView")
+            {
+                p.people_view = pv;
+            }
+            if saved.and_then(|s| s.get("peopleList")).is_none()
+                && let Some(pl) = saved_key(v, "peopleList")
+            {
+                p.people_list = pl;
             }
             let offline = p.work_offline;
             self.session.prefs = p;
@@ -674,14 +685,8 @@ impl MailApp {
         self.ui.dark = v.get("dark").and_then(Value::as_bool);
         self.ui.system_accent = v.get("systemAccent").and_then(Value::as_bool).unwrap_or(true);
         self.ui.ribbon_collapsed = v.get("ribbonCollapsed").and_then(Value::as_bool).unwrap_or(false);
-        if let Some(pv) = saved_key(v, "peopleView") {
-            self.ui.people_view = pv;
-        }
         if let Some(c) = saved_key::<list::ColumnWidths>(v, "listColumns") {
             self.ui.list_columns = c.clamped();
-        }
-        if let Some(pl) = saved_key(v, "peopleList") {
-            self.ui.people_list = pl;
         }
         if let Some(w) = saved_key(v, "windows") {
             self.ui.places = w;

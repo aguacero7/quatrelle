@@ -2936,3 +2936,31 @@ presence	Offline	Не в сети
 	a folder can't be copied into itself	папку нельзя скопировать в неё саму
 	a folder of this account is being copied: once it's done, copy the next	папка этой учётной записи сейчас копируется: когда закончится, копируйте следующую
 	More ways to respond	Другие способы ответить
+	Change view	Изменить представление
+	View settings	Параметры представления
+	Reset view	Сбросить представление
+	Save current view as a new view…	Сохранить текущее представление как новое…
+	Manage views…	Управление представлениями…
+	Manage views	Управление представлениями
+	Save the view	Сохранить представление
+	{module}: what's shown now, under a name of yours	{module}: то, что показано сейчас, под вашим названием
+	You already have a view of that name: saving gives it what's shown now	У вас уже есть представление с таким названием: при сохранении оно получит то, что показано сейчас
+	A module keeps {n} views of yours at most: delete one first	В модуле можно хранить не более {n} ваших представлений: сначала удалите одно
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: представления Quatrelle остаются как есть; ваши можно переименовать или удалить
+	Quatrelle's views	Представления Quatrelle
+	Your views	Ваши представления
+	None yet: Save current view as a new view makes one.	Пока нет: «Сохранить текущее представление как новое» создаёт его.
+	Shown now	Показано сейчас
+	Shown now: {view}	Показано сейчас: {view}
+	You have a view of that name	У вас есть представление с таким названием
+	Delete the view “{name}”?	Удалить представление «{name}»?
+	{module}, the view shown: {view}	{module}, показанное представление: {view}
+	Changed since it was saved	Изменено после сохранения
+	Changed since it was saved: Reset view puts it back	Изменено после сохранения: «Сбросить представление» вернёт его
+	Everything the view shown sets, in one place	Всё, что задаёт показанное представление, в одном месте
+	Back to what the view was saved with	Вернуть то, с чем представление было сохранено
+	Nothing changed since the view was saved	С момента сохранения представления ничего не изменилось
+	The time scale is the Day and Week views'	Шкала времени относится к представлениям «День» и «Неделя»
+	Standard	Обычный
+	One line	В одну строку
+	Sort by	Сортировать по

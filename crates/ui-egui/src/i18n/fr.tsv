@@ -2936,3 +2936,31 @@ presence	Offline	Hors ligne
 	a folder can't be copied into itself	un dossier ne peut pas être copié dans lui-même
 	a folder of this account is being copied: once it's done, copy the next	un dossier de ce compte est en cours de copie : une fois fini, copiez le suivant
 	More ways to respond	Plus de façons de répondre
+	Change view	Changer l’affichage
+	View settings	Paramètres d’affichage
+	Reset view	Rétablir l’affichage
+	Save current view as a new view…	Enregistrer l’affichage actuel comme nouvel affichage…
+	Manage views…	Gérer les affichages…
+	Manage views	Gérer les affichages
+	Save the view	Enregistrer l’affichage
+	{module}: what's shown now, under a name of yours	{module} : ce qui est affiché maintenant, sous un nom à vous
+	You already have a view of that name: saving gives it what's shown now	Vous avez déjà un affichage de ce nom : l’enregistrer lui donne ce qui est affiché maintenant
+	A module keeps {n} views of yours at most: delete one first	Un module garde au plus {n} affichages à vous : supprimez-en un d’abord
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module} : les affichages de Quatrelle restent tels quels ; les vôtres se renomment ou se suppriment
+	Quatrelle's views	Affichages de Quatrelle
+	Your views	Vos affichages
+	None yet: Save current view as a new view makes one.	Aucun pour l’instant : « Enregistrer l’affichage actuel comme nouvel affichage » en crée un.
+	Shown now	Affiché maintenant
+	Shown now: {view}	Affiché maintenant : {view}
+	You have a view of that name	Vous avez un affichage de ce nom
+	Delete the view “{name}”?	Supprimer l’affichage « {name} » ?
+	{module}, the view shown: {view}	{module}, l’affichage en place : {view}
+	Changed since it was saved	Modifié depuis son enregistrement
+	Changed since it was saved: Reset view puts it back	Modifié depuis son enregistrement : « Rétablir l’affichage » le remet
+	Everything the view shown sets, in one place	Tout ce que règle l’affichage en place, au même endroit
+	Back to what the view was saved with	Revenir aux réglages enregistrés de l’affichage
+	Nothing changed since the view was saved	Rien n’a changé depuis l’enregistrement de l’affichage
+	The time scale is the Day and Week views'	L’échelle de temps est celle des affichages Jour et Semaine
+	Standard	Standard
+	One line	Sur une ligne
+	Sort by	Trier par

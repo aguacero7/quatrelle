@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! The Calendar's View tab: the arrangement (Day to Month), the time scale, the calendars
+//! The Calendar's View tab: its views (Current view), the arrangement (Day to Month), the time scale, the calendars
 //! overlaid or side by side, only the working hours or the whole day; a calendar's colour; the
 //! tasks due under the days with the common Layout; and the common Window group.
 
@@ -8,9 +8,11 @@ use quatrelle_engine::{TIME_SCALES, time_of_day_text};
 
 use super::*;
 
-/// View: Arrangement, Color, Layout and Window.
+/// View: Current view, Arrangement, Color, Layout and Window.
 pub(crate) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
+    views::current_view(s, st, ui, quatrelle_engine::ViewModule::Calendar, acts);
+    groups.end(ui, &t, "Current view");
     arrangement(s, &t, ui, acts);
     let look = &s.prefs.calendar_look;
     widgets::small_stack(ui, |ui| {

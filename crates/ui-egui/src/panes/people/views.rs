@@ -117,7 +117,7 @@ pub(super) fn cards(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<A
 pub(super) fn phone_list(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let people = shown(s, st);
-    let list = st.people_list.clone();
+    let list = s.prefs.people_list.clone();
     let rows = arranged(s, &people, &list);
     egui::Frame::new().inner_margin(Margin::same(14)).show(ui, |ui| {
         let w = ui.available_width();
@@ -157,15 +157,10 @@ pub(super) fn phone_list(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut 
             && let Some(i) = rects.iter().position(|r| r.contains(p))
             && let Some(c) = cols.get(i)
         {
-            if *c == st.people_list.sort {
-                st.people_list.descending = !st.people_list.descending;
-            } else {
-                st.people_list.sort = *c;
-                st.people_list.descending = false;
-            }
+            let descending = *c == list.sort && !list.descending;
+            acts.push(Action::Run("contacts.view", json!({"sort": c.map(Column::code), "descending": descending})));
         }
-        head.on_hover_text(tl!("Click a column to sort by it; right-click to choose the columns"))
-            .context_menu(|ui| column_menu(ui, &mut st.people_list));
+        head.on_hover_text(tl!("Click a column to sort by it; right-click to choose the columns")).context_menu(|ui| column_menu(ui, s, acts));
         let line = ui.available_rect_before_wrap();
         ui.painter().line_segment([line.left_top(), line.right_top()], egui::Stroke::new(1.0, t.border));
         ui.add_space(2.0);

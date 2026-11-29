@@ -60,8 +60,9 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     groups.end(ui, &t, "Communicate");
     // Outlook's Change View: the list with a card, business cards, a phone list.
     for v in crate::people::PeopleView::ALL {
-        if widgets::big_toggle(ui, v.icon(), v.label(), &t, st.people_view == v).clicked() {
-            st.people_view = v;
+        use crate::people::ViewIcon;
+        if widgets::big_toggle(ui, v.icon(), v.label(), &t, s.prefs.people_view == v).clicked() && s.prefs.people_view != v {
+            acts.push(Action::Run("contacts.view", json!({"view": v.code()})));
         }
     }
     groups.end(ui, &t, "Current view");

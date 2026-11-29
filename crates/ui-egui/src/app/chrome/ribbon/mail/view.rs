@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Mail's View tab: Layout and Window, as every module's View has them, and Mail's own groups:
+//! Mail's View tab: Current view, Layout and Window, as every module's View has them, and Mail's
+//! own groups:
 //! its messages (conversations and their setting, Focused Inbox, plain text), their arrangement
 //! (a gallery of every way to arrange them, the order reversed, the table's columns, the headings
 //! collapsed or expanded, the preview line) and the theme.
@@ -27,20 +28,12 @@ fn arrange_icon(a: Arrange) -> Icon {
     }
 }
 
-/// The table's columns that can be left out, with their names (`LIST_COLUMNS`' order).
-const COLUMNS: [(&str, &str); 6] = [
-    ("importance", "Importance"),
-    ("icon", "Message icon"),
-    ("attachments", "Attachments"),
-    ("size", "Size"),
-    ("categories", "Categories"),
-    ("flag", "Flag status"),
-];
-
-/// View: Layout and Window, as every module's View has them, and Mail's own groups (its
-/// messages, their arrangement, the theme).
+/// View: Current view, Layout and Window, as every module's View has them, and Mail's own
+/// groups (its messages, their arrangement, the theme).
 pub(crate) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
+    views::current_view(s, st, ui, quatrelle_engine::ViewModule::Mail, acts);
+    groups.end(ui, &t, "Current view");
     shared::layout(s, st, ui, acts);
     groups.end(ui, &t, "Layout");
     messages_group(s, &t, ui, acts);
@@ -117,14 +110,7 @@ fn arrangement_group(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec
         let table = s.list_as_table();
         let r = widgets::small_button(ui, Icon::Plus, "Add columns", t, table);
         let r = if table { r } else { r.on_disabled_hover_text(tl!("The columns are those of the message list as a table")) };
-        egui::Popup::menu(&r).show(|ui| {
-            for (name, label) in COLUMNS {
-                let mut on = !s.prefs.hidden_columns.contains(name);
-                if ui.checkbox(&mut on, tl!(label)).clicked() {
-                    acts.push(Action::Run("view.column", json!({"name": name, "on": on})));
-                }
-            }
-        });
+        egui::Popup::menu(&r).show(|ui| crate::dialogs::mail_column_menu(ui, s, acts));
         let headings = s.rows().iter().any(|r| !matches!(r, quatrelle_engine::Row::Message { .. }));
         let r = widgets::small_button(ui, Icon::ChevronDown, "Expand/Collapse", t, headings);
         egui::Popup::menu(&r).show(|ui| expand_collapse_menu(ui, s, acts));

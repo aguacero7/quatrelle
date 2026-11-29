@@ -2934,3 +2934,31 @@ presence	Offline	오프라인
 	a folder can't be copied into itself	폴더를 그 자신 안에 복사할 수 없습니다
 	a folder of this account is being copied: once it's done, copy the next	이 계정의 폴더를 복사하는 중입니다. 끝나면 다음 폴더를 복사하세요
 	More ways to respond	다른 회신 방법
+	Change view	보기 변경
+	View settings	보기 설정
+	Reset view	보기 다시 설정
+	Save current view as a new view…	현재 보기를 새 보기로 저장…
+	Manage views…	보기 관리…
+	Manage views	보기 관리
+	Save the view	보기 저장
+	{module}: what's shown now, under a name of yours	{module}: 지금 표시된 내용을 직접 정한 이름으로
+	You already have a view of that name: saving gives it what's shown now	같은 이름의 보기가 이미 있습니다. 저장하면 지금 표시된 내용으로 바뀝니다
+	A module keeps {n} views of yours at most: delete one first	한 모듈에는 내 보기를 최대 {n}개까지 둘 수 있습니다. 먼저 하나를 삭제하세요
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: Quatrelle의 보기는 그대로 유지되며, 내 보기는 이름을 바꾸거나 삭제할 수 있습니다
+	Quatrelle's views	Quatrelle 보기
+	Your views	내 보기
+	None yet: Save current view as a new view makes one.	아직 없습니다. "현재 보기를 새 보기로 저장"으로 만들 수 있습니다.
+	Shown now	지금 표시됨
+	Shown now: {view}	지금 표시됨: {view}
+	You have a view of that name	같은 이름의 보기가 있습니다
+	Delete the view “{name}”?	"{name}" 보기를 삭제할까요?
+	{module}, the view shown: {view}	{module}, 표시된 보기: {view}
+	Changed since it was saved	저장한 뒤 변경됨
+	Changed since it was saved: Reset view puts it back	저장한 뒤 변경됨: "보기 다시 설정"으로 되돌릴 수 있습니다
+	Everything the view shown sets, in one place	표시된 보기의 모든 설정을 한곳에서
+	Back to what the view was saved with	보기를 저장했을 때의 상태로 되돌립니다
+	Nothing changed since the view was saved	보기를 저장한 뒤 바뀐 것이 없습니다
+	The time scale is the Day and Week views'	시간 간격은 일 보기와 주 보기에 적용됩니다
+	Standard	표준
+	One line	한 줄
+	Sort by	정렬 기준

@@ -2931,3 +2931,31 @@ presence	Offline	غير متصل
 	a folder can't be copied into itself	لا يمكن نسخ مجلد داخل نفسه
 	a folder of this account is being copied: once it's done, copy the next	يجري نسخ مجلد من هذا الحساب: عند انتهائه، انسخ التالي
 	More ways to respond	طرق أخرى للرد
+	Change view	تغيير طريقة العرض
+	View settings	إعدادات طريقة العرض
+	Reset view	إعادة تعيين طريقة العرض
+	Save current view as a new view…	حفظ طريقة العرض الحالية كطريقة عرض جديدة…
+	Manage views…	إدارة طرق العرض…
+	Manage views	إدارة طرق العرض
+	Save the view	حفظ طريقة العرض
+	{module}: what's shown now, under a name of yours	{module}: ما يُعرض الآن، باسم من اختيارك
+	You already have a view of that name: saving gives it what's shown now	لديك بالفعل طريقة عرض بهذا الاسم: الحفظ يمنحها ما يُعرض الآن
+	A module keeps {n} views of yours at most: delete one first	يحتفظ كل قسم بـ {n} من طرق العرض الخاصة بك على الأكثر: احذف واحدة أولاً
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: تبقى طرق عرض Quatrelle كما هي؛ ويمكن إعادة تسمية طرق العرض الخاصة بك أو حذفها
+	Quatrelle's views	طرق عرض Quatrelle
+	Your views	طرق العرض الخاصة بك
+	None yet: Save current view as a new view makes one.	لا شيء بعد: «حفظ طريقة العرض الحالية كطريقة عرض جديدة» تُنشئ واحدة.
+	Shown now	معروضة الآن
+	Shown now: {view}	معروضة الآن: {view}
+	You have a view of that name	لديك طريقة عرض بهذا الاسم
+	Delete the view “{name}”?	حذف طريقة العرض «{name}»؟
+	{module}, the view shown: {view}	{module}، طريقة العرض المعروضة: {view}
+	Changed since it was saved	تغيّرت منذ حفظها
+	Changed since it was saved: Reset view puts it back	تغيّرت منذ حفظها: «إعادة تعيين طريقة العرض» تُرجعها
+	Everything the view shown sets, in one place	كل ما تضبطه طريقة العرض المعروضة، في مكان واحد
+	Back to what the view was saved with	العودة إلى ما حُفظت به طريقة العرض
+	Nothing changed since the view was saved	لم يتغيّر شيء منذ حفظ طريقة العرض
+	The time scale is the Day and Week views'	المقياس الزمني خاص بطرق عرض اليوم والأسبوع
+	Standard	قياسي
+	One line	سطر واحد
+	Sort by	الفرز حسب

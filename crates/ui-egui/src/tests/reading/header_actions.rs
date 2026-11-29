@@ -216,9 +216,9 @@ fn open_in_people_shows_the_persons_card() {
     a.act(crate::Action::OpenPerson { uid: uid.clone(), cards: false });
     assert_eq!(a.session.module, quatrelle_engine::Module::People);
     assert_eq!(a.ui.person.as_deref(), Some(uid.as_str()));
-    assert_eq!(a.ui.people_view, crate::panes::people::PeopleView::People);
+    assert_eq!(a.session.prefs.people_view, crate::panes::people::PeopleView::People);
     a.act(crate::Action::OpenPerson { uid: uid.clone(), cards: true });
-    assert_eq!(a.ui.people_view, crate::panes::people::PeopleView::Cards);
+    assert_eq!(a.session.prefs.people_view, crate::panes::people::PeopleView::Cards);
     let _ = std::fs::remove_dir_all(dir);
 }
 

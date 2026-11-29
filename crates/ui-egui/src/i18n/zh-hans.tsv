@@ -2935,3 +2935,31 @@ presence	Offline	离线
 	a folder can't be copied into itself	不能将文件夹复制到其自身中
 	a folder of this account is being copied: once it's done, copy the next	正在复制此帐户的一个文件夹：完成后再复制下一个
 	More ways to respond	更多答复方式
+	Change view	更改视图
+	View settings	视图设置
+	Reset view	重置视图
+	Save current view as a new view…	将当前视图另存为新视图…
+	Manage views…	管理视图…
+	Manage views	管理视图
+	Save the view	保存视图
+	{module}: what's shown now, under a name of yours	{module}：当前显示的内容，以您取的名称保存
+	You already have a view of that name: saving gives it what's shown now	您已有同名视图：保存后它将改为当前显示的内容
+	A module keeps {n} views of yours at most: delete one first	每个模块最多保留 {n} 个您的视图：请先删除一个
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}：Quatrelle 的视图保持不变；您的视图可以重命名或删除
+	Quatrelle's views	Quatrelle 的视图
+	Your views	您的视图
+	None yet: Save current view as a new view makes one.	暂无：“将当前视图另存为新视图”可新建一个。
+	Shown now	当前显示
+	Shown now: {view}	当前显示：{view}
+	You have a view of that name	您已有同名视图
+	Delete the view “{name}”?	删除视图“{name}”？
+	{module}, the view shown: {view}	{module}，当前视图：{view}
+	Changed since it was saved	保存后已更改
+	Changed since it was saved: Reset view puts it back	保存后已更改：“重置视图”可还原
+	Everything the view shown sets, in one place	当前视图的所有设置，集中在一处
+	Back to what the view was saved with	恢复为视图保存时的设置
+	Nothing changed since the view was saved	视图保存后没有任何更改
+	The time scale is the Day and Week views'	时间刻度用于日视图和周视图
+	Standard	标准
+	One line	单行
+	Sort by	排序依据

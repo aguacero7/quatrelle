@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! Tasks' View tab: the list arranged by categories, start date, due date, folder, type or
+//! Tasks' View tab: the list's views (Current view, each list its own), the list arranged by categories, start date, due date, folder, type or
 //! importance (kept per list, `task.view`), the other way round, its groups folded or opened;
 //! then the layout and the windows every module has. The Prioritized view orders by importance
 //! whatever the arrangement, as it says.
@@ -9,9 +9,11 @@ use quatrelle_engine::model::pim::tasks::{TaskArrange, TaskView};
 
 use super::*;
 
-/// View: Arrangement, Layout and Window.
+/// View: Current view, Arrangement, Layout and Window.
 pub(crate) fn view(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
+    views::current_view(s, st, ui, quatrelle_engine::ViewModule::Tasks, acts);
+    groups.end(ui, &t, "Current view");
     let list = crate::tasks::list_id_shown(st);
     let (view, arrange) = s.task_view(&list);
     let icon = |a: TaskArrange| match a {

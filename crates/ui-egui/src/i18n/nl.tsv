@@ -2932,3 +2932,31 @@ presence	Offline	Offline
 	a folder can't be copied into itself	een map kan niet in zichzelf worden gekopieerd
 	a folder of this account is being copied: once it's done, copy the next	er wordt een map van dit account gekopieerd: kopieer de volgende als die klaar is
 	More ways to respond	Meer manieren om te antwoorden
+	Change view	Weergave wijzigen
+	View settings	Weergave-instellingen
+	Reset view	Weergave herstellen
+	Save current view as a new view…	Huidige weergave opslaan als nieuwe weergave…
+	Manage views…	Weergaven beheren…
+	Manage views	Weergaven beheren
+	Save the view	Weergave opslaan
+	{module}: what's shown now, under a name of yours	{module}: wat nu wordt getoond, onder een naam van uzelf
+	You already have a view of that name: saving gives it what's shown now	U hebt al een weergave met die naam: opslaan geeft haar wat nu wordt getoond
+	A module keeps {n} views of yours at most: delete one first	Een module bewaart hoogstens {n} eigen weergaven: verwijder er eerst een
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: de weergaven van Quatrelle blijven zoals ze zijn; die van u kunt u hernoemen of verwijderen
+	Quatrelle's views	Weergaven van Quatrelle
+	Your views	Uw weergaven
+	None yet: Save current view as a new view makes one.	Nog geen: ‘Huidige weergave opslaan als nieuwe weergave’ maakt er een.
+	Shown now	Nu getoond
+	Shown now: {view}	Nu getoond: {view}
+	You have a view of that name	U hebt een weergave met die naam
+	Delete the view “{name}”?	Weergave ‘{name}’ verwijderen?
+	{module}, the view shown: {view}	{module}, de getoonde weergave: {view}
+	Changed since it was saved	Gewijzigd sinds het opslaan
+	Changed since it was saved: Reset view puts it back	Gewijzigd sinds het opslaan: ‘Weergave herstellen’ zet haar terug
+	Everything the view shown sets, in one place	Alles wat de getoonde weergave instelt, op één plek
+	Back to what the view was saved with	Terug naar waarmee de weergave werd opgeslagen
+	Nothing changed since the view was saved	Niets gewijzigd sinds de weergave werd opgeslagen
+	The time scale is the Day and Week views'	De tijdschaal is die van de dag- en weekweergave
+	Standard	Standaard
+	One line	Eén regel
+	Sort by	Sorteren op

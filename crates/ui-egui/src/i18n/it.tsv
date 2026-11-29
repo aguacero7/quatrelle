@@ -2934,3 +2934,31 @@ presence	Offline	Offline
 	a folder can't be copied into itself	una cartella non può essere copiata dentro se stessa
 	a folder of this account is being copied: once it's done, copy the next	è in corso la copia di una cartella di questo account: quando ha finito, copia la successiva
 	More ways to respond	Altri modi di rispondere
+	Change view	Cambia visualizzazione
+	View settings	Impostazioni visualizzazione
+	Reset view	Reimposta visualizzazione
+	Save current view as a new view…	Salva la visualizzazione corrente come nuova…
+	Manage views…	Gestisci visualizzazioni…
+	Manage views	Gestisci visualizzazioni
+	Save the view	Salva la visualizzazione
+	{module}: what's shown now, under a name of yours	{module}: ciò che è mostrato ora, con un nome scelto da te
+	You already have a view of that name: saving gives it what's shown now	Hai già una visualizzazione con questo nome: salvando prende ciò che è mostrato ora
+	A module keeps {n} views of yours at most: delete one first	Un modulo conserva al massimo {n} visualizzazioni tue: eliminane prima una
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: le visualizzazioni di Quatrelle restano come sono; le tue si possono rinominare o eliminare
+	Quatrelle's views	Visualizzazioni di Quatrelle
+	Your views	Le tue visualizzazioni
+	None yet: Save current view as a new view makes one.	Ancora nessuna: «Salva la visualizzazione corrente come nuova» ne crea una.
+	Shown now	Mostrata ora
+	Shown now: {view}	Mostrata ora: {view}
+	You have a view of that name	Hai una visualizzazione con questo nome
+	Delete the view “{name}”?	Eliminare la visualizzazione «{name}»?
+	{module}, the view shown: {view}	{module}, la visualizzazione mostrata: {view}
+	Changed since it was saved	Modificata dal salvataggio
+	Changed since it was saved: Reset view puts it back	Modificata dal salvataggio: «Reimposta visualizzazione» la ripristina
+	Everything the view shown sets, in one place	Tutto ciò che imposta la visualizzazione mostrata, in un solo posto
+	Back to what the view was saved with	Torna alle impostazioni con cui la visualizzazione è stata salvata
+	Nothing changed since the view was saved	Nulla è cambiato dal salvataggio della visualizzazione
+	The time scale is the Day and Week views'	La scala temporale è quella delle visualizzazioni Giorno e Settimana
+	Standard	Standard
+	One line	Una riga
+	Sort by	Ordina per

@@ -345,6 +345,11 @@ pub enum Dialog {
     Snooze(Box<crate::pim_dialogs::SnoozeForm>),
     /// Delete a meeting the user organizes (issue #235): the guests told, with a message, or not.
     CancelMeeting(Box<crate::pim_dialogs::CancelForm>),
+    /// View › Current view: the view as it is now saved under a name, the views managed, and
+    /// what the view shown sets (`organize/views.rs`).
+    SaveView(Box<SaveViewForm>),
+    ManageViews(Box<ManageViewsForm>),
+    ViewSettings(Box<ViewSettingsForm>),
 }
 
 impl Dialog {
@@ -438,6 +443,7 @@ impl Dialog {
             Dialog::TaskListChange(f) => f.error = Some(e),
             Dialog::SendCalendar(f) => f.error = Some(e),
             Dialog::CopyCalendar(f) => f.error = Some(e),
+            Dialog::SaveView(f) => f.error = Some(e),
             Dialog::SubscribeCalendar { error, .. } | Dialog::OpenSharedMailbox { error, .. } => *error = Some(e),
             _ => return false,
         }
@@ -575,7 +581,10 @@ fn body(
         | Dialog::EditRule(..)
         | Dialog::SearchFolder(..)
         | Dialog::QuickStep(..)
-        | Dialog::FollowUp(..) => organize::draw(ui, d, s, people, t, acts),
+        | Dialog::FollowUp(..)
+        | Dialog::SaveView(..)
+        | Dialog::ManageViews(..)
+        | Dialog::ViewSettings(..) => organize::draw(ui, d, s, people, t, acts),
         Dialog::AddressBook(f) => names::address_book(ui, f, s, t, acts),
         Dialog::SelectNames(..)
         | Dialog::AttachItem(..)

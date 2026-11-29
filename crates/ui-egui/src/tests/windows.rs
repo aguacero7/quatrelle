@@ -15,6 +15,7 @@ mod sharing_ribbon;
 mod tasks_ribbon;
 mod theme;
 mod title_bar;
+mod views_ribbon;
 mod zoom;
 
 #[test]

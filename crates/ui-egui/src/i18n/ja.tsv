@@ -2932,3 +2932,31 @@ presence	Offline	オフライン
 	a folder can't be copied into itself	フォルダーをそれ自身の中にコピーすることはできません
 	a folder of this account is being copied: once it's done, copy the next	このアカウントのフォルダーをコピー中です。終わってから次をコピーしてください
 	More ways to respond	その他の返信方法
+	Change view	ビューの変更
+	View settings	ビューの設定
+	Reset view	ビューのリセット
+	Save current view as a new view…	現在のビューを新しいビューとして保存…
+	Manage views…	ビューの管理…
+	Manage views	ビューの管理
+	Save the view	ビューの保存
+	{module}: what's shown now, under a name of yours	{module}: 今表示している内容を、自分で付けた名前で保存します
+	You already have a view of that name: saving gives it what's shown now	その名前のビューはすでにあります。保存すると、今表示している内容になります
+	A module keeps {n} views of yours at most: delete one first	1 つのモジュールに保存できる自分のビューは最大 {n} 個です。先に 1 つ削除してください
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: Quatrelle のビューはそのままです。自分のビューは名前の変更や削除ができます
+	Quatrelle's views	Quatrelle のビュー
+	Your views	自分のビュー
+	None yet: Save current view as a new view makes one.	まだありません。「現在のビューを新しいビューとして保存」で作成できます。
+	Shown now	表示中
+	Shown now: {view}	表示中: {view}
+	You have a view of that name	その名前のビューがあります
+	Delete the view “{name}”?	ビュー「{name}」を削除しますか?
+	{module}, the view shown: {view}	{module}、表示中のビュー: {view}
+	Changed since it was saved	保存後に変更されています
+	Changed since it was saved: Reset view puts it back	保存後に変更されています。「ビューのリセット」で元に戻せます
+	Everything the view shown sets, in one place	表示中のビューの設定を 1 か所で
+	Back to what the view was saved with	ビューを保存時の状態に戻します
+	Nothing changed since the view was saved	ビューの保存後、何も変更されていません
+	The time scale is the Day and Week views'	タイム スケールは日と週のビューで使います
+	Standard	標準
+	One line	1 行
+	Sort by	並べ替え

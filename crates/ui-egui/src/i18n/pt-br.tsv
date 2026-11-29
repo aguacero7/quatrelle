@@ -2935,3 +2935,31 @@ presence	Offline	Offline
 	a folder can't be copied into itself	uma pasta não pode ser copiada para dentro dela mesma
 	a folder of this account is being copied: once it's done, copy the next	uma pasta desta conta está sendo copiada: quando terminar, copie a próxima
 	More ways to respond	Mais formas de responder
+	Change view	Alterar modo de exibição
+	View settings	Configurações do modo de exibição
+	Reset view	Redefinir modo de exibição
+	Save current view as a new view…	Salvar o modo de exibição atual como novo…
+	Manage views…	Gerenciar modos de exibição…
+	Manage views	Gerenciar modos de exibição
+	Save the view	Salvar o modo de exibição
+	{module}: what's shown now, under a name of yours	{module}: o que é mostrado agora, com um nome seu
+	You already have a view of that name: saving gives it what's shown now	Você já tem um modo de exibição com esse nome: salvar dá a ele o que é mostrado agora
+	A module keeps {n} views of yours at most: delete one first	Um módulo guarda no máximo {n} modos de exibição seus: exclua um primeiro
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: os modos de exibição do Quatrelle ficam como estão; os seus podem ser renomeados ou excluídos
+	Quatrelle's views	Modos de exibição do Quatrelle
+	Your views	Seus modos de exibição
+	None yet: Save current view as a new view makes one.	Nenhum ainda: “Salvar o modo de exibição atual como novo” cria um.
+	Shown now	Mostrado agora
+	Shown now: {view}	Mostrado agora: {view}
+	You have a view of that name	Você tem um modo de exibição com esse nome
+	Delete the view “{name}”?	Excluir o modo de exibição “{name}”?
+	{module}, the view shown: {view}	{module}, o modo de exibição mostrado: {view}
+	Changed since it was saved	Alterado desde que foi salvo
+	Changed since it was saved: Reset view puts it back	Alterado desde que foi salvo: “Redefinir modo de exibição” o restaura
+	Everything the view shown sets, in one place	Tudo o que o modo de exibição mostrado ajusta, em um só lugar
+	Back to what the view was saved with	Voltar ao que o modo de exibição tinha ao ser salvo
+	Nothing changed since the view was saved	Nada mudou desde que o modo de exibição foi salvo
+	The time scale is the Day and Week views'	A escala de tempo é a dos modos Dia e Semana
+	Standard	Padrão
+	One line	Uma linha
+	Sort by	Classificar por

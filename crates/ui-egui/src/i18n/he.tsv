@@ -2931,3 +2931,31 @@ presence	Offline	לא מחובר
 	a folder can't be copied into itself	אי אפשר להעתיק תיקייה לתוך עצמה
 	a folder of this account is being copied: once it's done, copy the next	תיקייה של החשבון הזה מועתקת כעת: כשהיא תסתיים, העתק את הבאה
 	More ways to respond	דרכים נוספות להשיב
+	Change view	שינוי תצוגה
+	View settings	הגדרות תצוגה
+	Reset view	איפוס תצוגה
+	Save current view as a new view…	שמירת התצוגה הנוכחית כתצוגה חדשה…
+	Manage views…	ניהול תצוגות…
+	Manage views	ניהול תצוגות
+	Save the view	שמירת התצוגה
+	{module}: what's shown now, under a name of yours	{module}: מה שמוצג עכשיו, בשם שתבחרו
+	You already have a view of that name: saving gives it what's shown now	כבר יש לך תצוגה בשם הזה: השמירה תיתן לה את מה שמוצג עכשיו
+	A module keeps {n} views of yours at most: delete one first	כל מודול שומר לכל היותר {n} תצוגות שלך: מחקו אחת קודם
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: התצוגות של Quatrelle נשארות כפי שהן; את שלך אפשר לשנות שם או למחוק
+	Quatrelle's views	התצוגות של Quatrelle
+	Your views	התצוגות שלך
+	None yet: Save current view as a new view makes one.	אין עדיין: "שמירת התצוגה הנוכחית כתצוגה חדשה" יוצרת אחת.
+	Shown now	מוצגת עכשיו
+	Shown now: {view}	מוצגת עכשיו: {view}
+	You have a view of that name	יש לך תצוגה בשם הזה
+	Delete the view “{name}”?	למחוק את התצוגה "{name}"?
+	{module}, the view shown: {view}	{module}, התצוגה המוצגת: {view}
+	Changed since it was saved	השתנתה מאז שנשמרה
+	Changed since it was saved: Reset view puts it back	השתנתה מאז שנשמרה: "איפוס תצוגה" מחזיר אותה
+	Everything the view shown sets, in one place	כל מה שהתצוגה המוצגת קובעת, במקום אחד
+	Back to what the view was saved with	חזרה למה שהתצוגה נשמרה איתו
+	Nothing changed since the view was saved	דבר לא השתנה מאז שהתצוגה נשמרה
+	The time scale is the Day and Week views'	קנה המידה של הזמן שייך לתצוגות יום ושבוע
+	Standard	רגיל
+	One line	שורה אחת
+	Sort by	מיון לפי

@@ -2938,3 +2938,31 @@ presence	Offline	離線
 	a folder can't be copied into itself	無法將資料夾複製到其自身之中
 	a folder of this account is being copied: once it's done, copy the next	正在複製此帳戶的一個資料夾：完成後再複製下一個
 	More ways to respond	更多回覆方式
+	Change view	變更檢視
+	View settings	檢視設定
+	Reset view	重設檢視
+	Save current view as a new view…	將目前檢視另存為新檢視…
+	Manage views…	管理檢視…
+	Manage views	管理檢視
+	Save the view	儲存檢視
+	{module}: what's shown now, under a name of yours	{module}：目前顯示的內容，以您取的名稱儲存
+	You already have a view of that name: saving gives it what's shown now	您已有同名檢視：儲存後它將改為目前顯示的內容
+	A module keeps {n} views of yours at most: delete one first	每個模組最多保留 {n} 個您的檢視：請先刪除一個
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}：Quatrelle 的檢視保持不變；您的檢視可以重新命名或刪除
+	Quatrelle's views	Quatrelle 的檢視
+	Your views	您的檢視
+	None yet: Save current view as a new view makes one.	尚無：「將目前檢視另存為新檢視」可新增一個。
+	Shown now	目前顯示
+	Shown now: {view}	目前顯示：{view}
+	You have a view of that name	您已有同名檢視
+	Delete the view “{name}”?	刪除檢視「{name}」？
+	{module}, the view shown: {view}	{module}，目前檢視：{view}
+	Changed since it was saved	儲存後已變更
+	Changed since it was saved: Reset view puts it back	儲存後已變更：「重設檢視」可還原
+	Everything the view shown sets, in one place	目前檢視的所有設定，集中在一處
+	Back to what the view was saved with	還原為檢視儲存時的設定
+	Nothing changed since the view was saved	檢視儲存後沒有任何變更
+	The time scale is the Day and Week views'	時間刻度用於日檢視和週檢視
+	Standard	標準
+	One line	單行
+	Sort by	排序依據

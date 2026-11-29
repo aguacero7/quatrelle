@@ -2936,3 +2936,31 @@ presence	Offline	Offline
 	a folder can't be copied into itself	ein Ordner kann nicht in sich selbst kopiert werden
 	a folder of this account is being copied: once it's done, copy the next	ein Ordner dieses Kontos wird gerade kopiert: wenn er fertig ist, den nächsten kopieren
 	More ways to respond	Weitere Antwortmöglichkeiten
+	Change view	Ansicht ändern
+	View settings	Ansichtseinstellungen
+	Reset view	Ansicht zurücksetzen
+	Save current view as a new view…	Aktuelle Ansicht als neue Ansicht speichern…
+	Manage views…	Ansichten verwalten…
+	Manage views	Ansichten verwalten
+	Save the view	Ansicht speichern
+	{module}: what's shown now, under a name of yours	{module}: was jetzt angezeigt wird, unter einem Namen Ihrer Wahl
+	You already have a view of that name: saving gives it what's shown now	Sie haben bereits eine Ansicht dieses Namens: Speichern gibt ihr, was jetzt angezeigt wird
+	A module keeps {n} views of yours at most: delete one first	Ein Modul behält höchstens {n} eigene Ansichten: Löschen Sie zuerst eine
+	{module}: Quatrelle's views stay as they are; yours can be renamed or deleted	{module}: Die Ansichten von Quatrelle bleiben, wie sie sind; Ihre lassen sich umbenennen oder löschen
+	Quatrelle's views	Ansichten von Quatrelle
+	Your views	Ihre Ansichten
+	None yet: Save current view as a new view makes one.	Noch keine: „Aktuelle Ansicht als neue Ansicht speichern“ legt eine an.
+	Shown now	Jetzt angezeigt
+	Shown now: {view}	Jetzt angezeigt: {view}
+	You have a view of that name	Sie haben eine Ansicht dieses Namens
+	Delete the view “{name}”?	Ansicht „{name}“ löschen?
+	{module}, the view shown: {view}	{module}, angezeigte Ansicht: {view}
+	Changed since it was saved	Seit dem Speichern geändert
+	Changed since it was saved: Reset view puts it back	Seit dem Speichern geändert: „Ansicht zurücksetzen“ stellt sie wieder her
+	Everything the view shown sets, in one place	Alles, was die angezeigte Ansicht einstellt, an einem Ort
+	Back to what the view was saved with	Zurück zu dem, womit die Ansicht gespeichert wurde
+	Nothing changed since the view was saved	Seit dem Speichern der Ansicht hat sich nichts geändert
+	The time scale is the Day and Week views'	Die Zeitskala gilt für die Tages- und Wochenansicht
+	Standard	Standard
+	One line	Einzeilig
+	Sort by	Sortieren nach

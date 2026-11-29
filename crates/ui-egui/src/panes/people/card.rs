@@ -8,7 +8,7 @@ use super::*;
 /// The main pane: the person picked, or everyone as cards or a phone list.
 pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
     let t = st.tokens;
-    match st.people_view {
+    match s.prefs.people_view {
         PeopleView::Cards => return cards(s, st, ui, acts),
         PeopleView::Phone => return phone_list(s, st, ui, acts),
         PeopleView::People => {}
