@@ -13,10 +13,14 @@ pub mod books;
 pub mod files;
 pub mod markdown;
 pub mod scheduling;
+pub mod task_lists;
 pub mod tasks;
 pub mod teams;
 
 pub use books::{BOOK_NAME_CHARS, BookChange, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
+pub use task_lists::{
+    LOCAL_TASK_LIST, MAX_TASK_LIST_CHANGES, MAX_TASK_LISTS, TASK_LIST_NAME_CHARS, TaskListChange, TaskListInfo, is_local_task_list,
+};
 pub use tasks::{DueGroup, StoredTask, Task, TaskStatus};
 
 /// The id of a calendar or address book that lives on this computer only.
@@ -331,7 +335,8 @@ pub struct Tombstone {
     pub href: String,
     #[serde(default)]
     pub etag: String,
-    /// The calendar it was in, when that decides where it's deleted (someone else's calendar).
+    /// The calendar it was in, when that decides where it's deleted (someone else's calendar);
+    /// for a task, the account's list it was in (where a refused deletion is read back).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub calendar: String,
     /// A meeting the user organizes, on a server that tells its guests it's off as it deletes it
@@ -426,6 +431,12 @@ pub struct Pim {
     /// Tasks (Outlook's Tasks): the server's (Exchange) and those kept here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tasks: Vec<StoredTask>,
+    /// The account's other task lists (its own is always there: [`StoredTask::list`] empty).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub task_lists: Vec<TaskListInfo>,
+    /// Task lists made, renamed or deleted here, for the next sync to do on the server.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub task_list_changes: Vec<TaskListChange>,
     /// Where the server keeps the user's calendars and address books (found once); empty when
     /// it has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -563,6 +574,12 @@ pub struct DavSync {
     pub tasks: Option<Vec<StoredTask>>,
     #[serde(default)]
     pub pushed_tasks: Vec<StoredTask>,
+    /// The account's other task lists, as the server lists them (`None`: not read, so those
+    /// kept stay), and the changes to them it did, or refused for good: no longer waiting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task_lists: Option<Vec<TaskListInfo>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub task_list_changes_done: Vec<TaskListChange>,
     /// The state the server's notes and tasks (`notes`, `tasks`) were read up to, kept with them
     /// ([`Pim::notes_state`]); empty: none.
     #[serde(default, skip_serializing_if = "String::is_empty")]

@@ -9,7 +9,7 @@
 //! midnight as UTC or midnight UTC depending on who wrote them; the nearest UTC midnight is the
 //! day either way (as all-day appointments are read), and a day goes back as its UTC midnight.
 
-use quatrelle_model::pim::{StoredTask, Task, TaskStatus};
+use quatrelle_model::pim::{StoredTask, Task, TaskStatus, Tombstone};
 
 use super::*;
 
@@ -73,7 +73,7 @@ pub fn task_of(it: &El) -> Option<StoredTask> {
         rrule: None,
         modified: it.text_of("LastModifiedTime").and_then(quatrelle_jmap::utc_date).unwrap_or(0),
     };
-    Some(StoredTask { href, etag: id.attr("ChangeKey").unwrap_or("").to_string(), task, dirty: false })
+    Some(StoredTask { href, etag: id.attr("ChangeKey").unwrap_or("").to_string(), task, dirty: false, list: String::new() })
 }
 
 /// A task's fields in the order EWS's schema wants them (the item's, then the task's), each
@@ -120,11 +120,11 @@ pub(super) fn task_fields(t: &Task) -> (Vec<(&'static str, String)>, Vec<&'stati
     (f, absent)
 }
 
-/// A new task in the mailbox's Tasks folder.
-fn create_task(c: &Client, t: &Task) -> Result<(String, String)> {
+/// A new task in the folder `folder` names (the mailbox's Tasks, or another list's).
+fn create_task(c: &Client, t: &Task, folder: &str) -> Result<(String, String)> {
     let body: String = task_fields(t).0.iter().map(|(_, x)| x.as_str()).collect();
     c.call_one(&format!(
-        "<m:CreateItem><m:SavedItemFolderId><t:DistinguishedFolderId Id=\"tasks\"/></m:SavedItemFolderId>\
+        "<m:CreateItem><m:SavedItemFolderId>{folder}</m:SavedItemFolderId>\
          <m:Items><t:Task>{body}</t:Task></m:Items></m:CreateItem>"
     ))
     .map(|m| new_id(&m))
@@ -153,13 +153,16 @@ fn update_task(c: &Client, id: &str, t: &Task) -> Result<(String, String)> {
     })
 }
 
-/// Tasks: what changed here goes up, then the folder is read by its changes (`again`: deletions
-/// refused, to read again). A mailbox without one keeps tasks on this computer.
-pub(super) fn read_tasks(c: &Client, pim: &Pim, again: &[String], out: &mut DavSync) {
+/// Tasks: the lists made, renamed or deleted here first, then what changed here goes up (each
+/// new task into its list's folder), then the Tasks folder and the other lists are read by
+/// their changes (`refused`: deletions refused, to read again). A mailbox without a Tasks folder
+/// keeps tasks on this computer.
+pub(super) fn read_tasks(c: &Client, pim: &Pim, refused: &[Tombstone], out: &mut DavSync) {
+    super::task_folders::apply_changes(c, pim, out);
     for s in pim.tasks.iter().filter(|s| s.dirty) {
         let r = match s.href.strip_prefix("task:") {
             Some(id) => update_task(c, id, &s.task),
-            None => create_task(c, &s.task),
+            None => create_task(c, &s.task, &super::task_folders::folder_of(&s.list)),
         };
         match r {
             // Deleted in Outlook meanwhile: the server wins, as for appointments (the owner's
@@ -168,12 +171,15 @@ pub(super) fn read_tasks(c: &Client, pim: &Pim, again: &[String], out: &mut DavS
                 log::info!("{}: deleted on the server ({why}); the change made here is dropped", s.task.subject);
                 out.gone_tasks.push(s.href.clone());
             }
-            Ok((id, etag)) => out.pushed_tasks.push(StoredTask { href: format!("task:{id}"), etag, task: s.task.clone(), dirty: false }),
+            Ok((id, etag)) => {
+                out.pushed_tasks.push(StoredTask { href: format!("task:{id}"), etag, task: s.task.clone(), dirty: false, list: s.list.clone() })
+            }
             Err(x) => out.errors.push(format!("{}: {x}", s.task.subject)),
         }
     }
-    match super::changes::tasks_read(c, pim, again) {
-        Ok((list, state)) => {
+    match super::changes::tasks_read(c, pim, &super::task_folders::again_in(refused, "")) {
+        Ok((mut list, state)) => {
+            out.task_lists = super::task_folders::read_all(c, pim, refused, &mut list);
             out.tasks = Some(list);
             out.tasks_state = state;
         }

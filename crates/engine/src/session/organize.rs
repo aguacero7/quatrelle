@@ -39,9 +39,14 @@ impl Session {
         if !is_keyword(keyword) {
             return Err(CmdError::Params(format!("`{keyword}` can't be used as a keyword")));
         }
+        let sel = self.selected();
+        self.keyword_on(sel, keyword, category, on)
+    }
+
+    /// [`Self::keyword_selection`] on the messages `sel`.
+    fn keyword_on(&mut self, sel: Vec<Arc<Summary>>, keyword: &str, category: Option<Category>, on: Option<bool>) -> CmdResult {
         let carries = |f: &Flags| category.as_ref().map_or_else(|| f.has(keyword), |c| c.marks(f));
         let name = category.as_ref().map(|c| c.name.clone());
-        let sel = self.selected();
         let first = sel.first().ok_or_else(|| CmdError::Disabled("no message selected".into()))?;
         let on = on.unwrap_or(!carries(&first.flags));
         let mut by_account: HashMap<String, Vec<MessageKey>> = HashMap::new();
@@ -75,6 +80,14 @@ impl Session {
     pub fn categorize_selection(&mut self, name: &str, on: Option<bool>) -> CmdResult {
         let c = self.category(name).cloned().ok_or_else(|| CmdError::Params(format!("no category called {name}")))?;
         self.keyword_selection(&c.keyword.clone(), Some(c), on)
+    }
+
+    /// Categorize the message `id` names (a flagged message of the To-Do List, by its key id),
+    /// not the selection.
+    pub fn categorize_message(&mut self, id: &str, name: &str, on: Option<bool>) -> CmdResult {
+        let m = self.message_by_id(id).ok_or_else(|| CmdError::Params(format!("no message kept as `{id}`")))?;
+        let c = self.category(name).cloned().ok_or_else(|| CmdError::Params(format!("no category called {name}")))?;
+        self.keyword_on(vec![m], &c.keyword.clone(), Some(c), on)
     }
 
     pub fn pin_selection(&mut self, on: Option<bool>) -> CmdResult {

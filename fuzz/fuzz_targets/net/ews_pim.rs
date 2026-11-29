@@ -3,7 +3,7 @@
 //! Exchange's calendars, contacts, tasks and notes read as hostile XML: an appointment (its
 //! times, pattern, guests, categories and reminder), an occurrence of a series changed on its own,
 //! a contact card (its categories, private mark and flag), a note and a task, the folders of
-//! contacts a listing names, and the navigation shortcuts Outlook keeps for the calendars in
+//! contacts and of tasks a listing names, and the navigation shortcuts Outlook keeps for the calendars in
 //! groups of its Calendar pane ([MS-OXOCFG] 2.2.9; their binary address book entry ids are
 //! length-checked before they are read). Guests, categories, deleted occurrences, folders and
 //! shortcuts stay within their caps; nothing is read outside the bytes it says it has.
@@ -11,7 +11,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use quatrelle_net::ews;
-use quatrelle_net::{card_of, contact_folders_listed, event_of, exception_of, note_of, own_organizer, shortcuts_checked, task_of};
+use quatrelle_net::{card_of, contact_folders_listed, event_of, exception_of, note_of, own_organizer, shortcuts_checked, task_folders_listed, task_of};
 
 fuzz_target!(|data: &[u8]| {
     let text = String::from_utf8_lossy(data);
@@ -54,11 +54,14 @@ fuzz_target!(|data: &[u8]| {
     // Outlook's grouped calendars: the production read parser and the write parser, on the same
     // answer.
     let _ = shortcuts_checked(&root);
-    // The folders of contacts under the Contacts, as a listing names them.
+    // The folders of contacts under the Contacts, and of tasks under the Tasks, as a listing
+    // names them.
     let mut answers = Vec::new();
     root.all("FindFolderResponseMessage", &mut answers);
     for m in answers.iter().take(16) {
         let books = contact_folders_listed(m);
         assert!(books.len() <= 64 && books.iter().all(|(id, name)| !id.is_empty() && id.len() <= 512 && name.chars().count() <= 120));
+        let lists = task_folders_listed(m);
+        assert!(lists.len() <= 64 && lists.iter().all(|(id, name)| !id.is_empty() && id.len() <= 512 && name.chars().count() <= 120));
     }
 });

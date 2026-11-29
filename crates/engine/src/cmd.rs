@@ -89,6 +89,7 @@ pub(crate) fn changes_mail(id: &str) -> bool {
     const CONTENT: &[&str] = &[
         "mail.",
         "task.",
+        "taskList.",
         "folder.",
         "archive.",
         "junk.",

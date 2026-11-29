@@ -140,7 +140,7 @@ fn a_day_lists_so_many_tasks_and_counts_the_rest() {
         if done {
             task.status = TaskStatus::Completed;
         }
-        TodoRef::Task(TaskRef { account: "a".into(), task })
+        TodoRef::Task(TaskRef { account: "a".into(), task, list: String::new() })
     };
     let mut list: Vec<TodoRef> = (0..crate::DAILY_TASKS_MAX + 5).map(|n| row(n, 100, false)).collect();
     list.push(row(999, 101, true));

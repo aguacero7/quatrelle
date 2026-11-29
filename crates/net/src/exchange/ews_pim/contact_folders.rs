@@ -64,23 +64,31 @@ fn list(c: &Client) -> Result<Vec<(String, String)>> {
 /// most [`MAX_BOOKS`], each id and name of bounded length: their ids and names. The fuzz target
 /// reads answers so.
 pub fn contact_folders_listed(m: &El) -> Vec<(String, String)> {
+    plain_folders_listed(m, PLAIN, MAX_BOOKS, "Contacts")
+}
+
+/// The folders of class `class` (that class alone: not Exchange's own kinds of it) a
+/// `FindFolder` answer lists, at most `max` of the first `4 × max` it gives, each id of at most
+/// [`MAX_FOLDER_ID`] bytes and name of at most [`NAME_CHARS`] characters (`unnamed` for one
+/// without a name): their ids and names.
+pub(super) fn plain_folders_listed(m: &El, class: &str, max: usize, unnamed: &str) -> Vec<(String, String)> {
     let found = m.child("RootFolder").and_then(|r| r.child("Folders")).map(|f| f.kids.as_slice()).unwrap_or_default();
     let mut out = Vec::new();
     let mut more = 0usize;
-    for f in found.iter().take(LISTED) {
-        if f.text_of("FolderClass").unwrap_or("").trim() != PLAIN {
+    for f in found.iter().take(max.saturating_mul(4)) {
+        if f.text_of("FolderClass").unwrap_or("").trim() != class {
             continue;
         }
         let Some(id) = f.child("FolderId").and_then(|i| i.attr("Id")).filter(|id| !id.is_empty() && id.len() <= MAX_FOLDER_ID) else { continue };
-        if out.len() >= MAX_BOOKS {
+        if out.len() >= max {
             more += 1;
             continue;
         }
         let name: String = plain_name(f.text_of("DisplayName").unwrap_or("")).chars().take(NAME_CHARS).collect();
-        out.push((id.to_string(), if name.is_empty() { "Contacts".into() } else { name }));
+        out.push((id.to_string(), if name.is_empty() { unnamed.into() } else { name }));
     }
     if more > 0 {
-        log::info!("{} other address books: the first {MAX_BOOKS} read, {more} left out", MAX_BOOKS + more);
+        log::info!("{} {class} folders: the first {max} read, {more} left out", max + more);
     }
     out
 }

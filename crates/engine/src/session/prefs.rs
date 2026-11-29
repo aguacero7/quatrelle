@@ -143,6 +143,9 @@ pub struct Prefs {
     pub task_views: BTreeMap<String, quatrelle_model::pim::tasks::TaskView>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub task_arranges: BTreeMap<String, quatrelle_model::pim::tasks::TaskArrange>,
+    /// The My Tasks lists shown the other way round (View › Reverse Sort).
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty", deserialize_with = "checked_lists")]
+    pub task_reversed: BTreeSet<String>,
     /// The people in the To-Do bar's People part (Outlook's favorite people): their addresses,
     /// in the order shown. Kept on this computer (the contacts themselves are in the books).
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "checked_people")]
@@ -421,6 +424,7 @@ impl Default for Prefs {
             address_book: "all".into(),
             task_views: BTreeMap::new(),
             task_arranges: BTreeMap::new(),
+            task_reversed: Default::default(),
             favorite_people: Vec::new(),
             contact_flags: BTreeMap::new(),
             keep_days: KEEP_DAYS,
@@ -668,6 +672,13 @@ fn yes() -> bool {
 fn checked_people<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
     let read = <Vec<String> as serde::Deserialize>::deserialize(d)?;
     Ok(read.into_iter().filter(|a| !a.trim().is_empty() && a.len() <= 254).take(200).collect())
+}
+
+/// The My Tasks lists shown the other way round, as saved: 500 at most, each id of at most 1,024
+/// bytes (a damaged settings file may hold anything).
+fn checked_lists<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeSet<String>, D::Error> {
+    let read = <Vec<String> as serde::Deserialize>::deserialize(d)?;
+    Ok(read.into_iter().filter(|l| !l.is_empty() && l.len() <= 1024).take(500).collect())
 }
 
 /// The To-Do bar's on/off as saved: a bool, or (as a version that gave it parts wrote it) the

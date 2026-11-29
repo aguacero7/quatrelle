@@ -50,7 +50,7 @@ pub(crate) use opened::FromFile;
 pub use opened::{MAX_FILE_CARDS, MAX_FILE_EVENTS};
 pub use people::{BookRefusal, BookServer, FlagChange, MAX_CONTACT_FLAGS, Person};
 pub use reminders::DueReminder;
-pub use tasks::{DAILY_TASKS_MAX, FlaggedMail, TaskChange, TaskList, TaskRef, TodoRef, due_by_day};
+pub use tasks::{DAILY_TASKS_MAX, FlaggedMail, TaskChange, TaskList, TaskListRefusal, TaskListServer, TaskRef, TodoRef, due_by_day};
 pub(crate) use teams::Created;
 pub(crate) use teams::default_settings as default_teams_settings;
 #[cfg(test)]

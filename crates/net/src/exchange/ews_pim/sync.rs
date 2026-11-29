@@ -257,7 +257,7 @@ fn finish(c: &Client, pim: &Pim, refused: &[Tombstone], out: &mut DavSync, calen
         quatrelle_model::pim::separate_shared_uids(&mut out.events);
     } else {
         read_notes(c, pim, &hrefs(refused), out);
-        read_tasks(c, pim, &hrefs(refused), out);
+        read_tasks(c, pim, refused, out);
     }
 }
 
@@ -360,7 +360,7 @@ fn read_other(
 pub fn sync_tasks(c: &Client, pim: &Pim, now: i64) -> DavSync {
     let mut out = DavSync { caldav_home: Some("ews".into()), carddav_home: Some("ews".into()), checked: now, ..Default::default() };
     let refused = delete_gone(c, pim.deleted.iter().filter(|t| t.href.starts_with("task:")), &mut out);
-    read_tasks(c, pim, &hrefs(&refused), &mut out);
+    read_tasks(c, pim, &refused, &mut out);
     out
 }
 

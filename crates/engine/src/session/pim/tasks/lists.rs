@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! Task lists made, renamed and deleted (the Folder tab of Tasks). An account whose server
+//! keeps no tasks (IMAP, Microsoft 365, CalDAV: their tasks stay on this computer) changes its
+//! lists here at once. On-premises Exchange (EWS) changes them here at once and keeps the change
+//! in [`Pim::task_list_changes`] for the next sync to do the same there (a folder of tasks under
+//! its Tasks), which reads the lists again after: a new one shows then, as a new address book
+//! does. The account's own list (its Tasks folder), the online archive's and a shared mailbox's
+//! are never renamed or deleted from here.
+
+use quatrelle_model::pim::{
+    LOCAL_TASK_LIST, MAX_TASK_LIST_CHANGES, MAX_TASK_LISTS, TASK_LIST_NAME_CHARS, TaskListChange, TaskListInfo, is_local_task_list, plain_name,
+};
+
+use super::*;
+
+/// Where an account keeps its task lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaskListServer {
+    /// On this computer alone (an account whose server keeps no tasks).
+    Here,
+    /// On-premises Exchange (EWS): folders of tasks under its Tasks.
+    Exchange,
+}
+
+/// Why a task list can't be made, renamed or deleted here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaskListRefusal {
+    NoAccount,
+    /// The To-Do List: every list's tasks and the flagged mail, not a list of its own.
+    ToDo,
+    /// The account's own (its Tasks folder, where new tasks go).
+    Main,
+    /// The online archive's, read on the server.
+    Archive,
+    /// A shared mailbox's.
+    Shared,
+    /// Not one of the account's.
+    Unknown,
+    /// Too many changes waiting for a sync.
+    Waiting,
+    /// As many lists as an account keeps.
+    Full,
+}
+
+impl TaskListRefusal {
+    pub fn reason(self) -> &'static str {
+        match self {
+            TaskListRefusal::NoAccount => "add an account first",
+            TaskListRefusal::ToDo => "the To-Do List gathers every list's tasks: it isn't a list of its own",
+            TaskListRefusal::Main => "the account's own task list stays as it is",
+            TaskListRefusal::Archive => "the online archive's tasks are read on the server, never changed here",
+            TaskListRefusal::Shared => "a shared mailbox's tasks aren't changed from here",
+            TaskListRefusal::Unknown => "no such task list",
+            TaskListRefusal::Waiting => "too many changes to task lists are waiting: try again after the next sync",
+            TaskListRefusal::Full => "this account has as many task lists as Quatrelle keeps",
+        }
+    }
+}
+
+/// A task list's name as typed: on one line, without control characters, at most
+/// [`TASK_LIST_NAME_CHARS`] characters.
+fn typed_name(name: &str) -> Result<String, CmdError> {
+    let out = plain_name(name);
+    if out.is_empty() {
+        return Err(CmdError::Params("a task list needs a name".into()));
+    }
+    if out.chars().count() > TASK_LIST_NAME_CHARS {
+        return Err(CmdError::Params(format!("a task list's name is at most {TASK_LIST_NAME_CHARS} characters")));
+    }
+    Ok(out)
+}
+
+impl Session {
+    /// The My Tasks lists to work out again: their memo goes by the mail stamp, which a command
+    /// moves before it runs, not after it changed them.
+    fn task_lists_changed(&mut self) {
+        self.mail_stamp = self.mail_stamp.wrapping_add(1);
+    }
+
+    /// Where `account` keeps its task lists (`None`: no such account): on its server where it
+    /// keeps the tasks, else here.
+    pub fn task_list_server(&self, account: &str) -> Option<TaskListServer> {
+        self.account(account)?;
+        Some(if self.tasks_sync(account) { TaskListServer::Exchange } else { TaskListServer::Here })
+    }
+
+    /// Whether a task list can be made in `account`. Decided here alone: the ribbon greys what
+    /// this refuses, with its reason.
+    pub fn task_list_create_refused(&self, account: &str) -> Result<TaskListServer, TaskListRefusal> {
+        let server = self.task_list_server(account).ok_or(TaskListRefusal::NoAccount)?;
+        let p = self.pim.get(account);
+        let waiting = p.map_or(0, |p| p.task_list_changes.len());
+        if server != TaskListServer::Here && waiting >= MAX_TASK_LIST_CHANGES {
+            return Err(TaskListRefusal::Waiting);
+        }
+        let made = p.map_or(0, |p| p.task_lists.len() + p.task_list_changes.iter().filter(|c| matches!(c, TaskListChange::Create { .. })).count());
+        if made >= MAX_TASK_LISTS {
+            return Err(TaskListRefusal::Full);
+        }
+        Ok(server)
+    }
+
+    /// Whether the My Tasks list `id` (a [`Self::task_lists`] id) can be renamed or deleted: its
+    /// account, its id in the account, and where it's kept.
+    pub fn task_list_change(&self, id: &str) -> Result<(String, String, TaskListServer), TaskListRefusal> {
+        let list = self.task_list(id).ok_or(TaskListRefusal::Unknown)?;
+        if list.id == "todo" {
+            return Err(TaskListRefusal::ToDo);
+        }
+        if list.archive {
+            return Err(TaskListRefusal::Archive);
+        }
+        if list.mailbox.is_some() {
+            return Err(TaskListRefusal::Shared);
+        }
+        let account = list.account.ok_or(TaskListRefusal::Unknown)?;
+        let own = list.list.ok_or(TaskListRefusal::Main)?;
+        let server = self.task_list_server(&account).ok_or(TaskListRefusal::NoAccount)?;
+        let waiting = self.pim.get(&account).map_or(0, |p| p.task_list_changes.len());
+        // A list of another kind than the account's (one kept here) is changed here, as it lives
+        // here.
+        let server = if is_local_task_list(&own) { TaskListServer::Here } else { server };
+        if server != TaskListServer::Here && waiting >= MAX_TASK_LIST_CHANGES {
+            return Err(TaskListRefusal::Waiting);
+        }
+        Ok((account, own, server))
+    }
+
+    /// Make a task list called `name` in `account`: here at once when the account keeps its
+    /// tasks here, else on its server at the next sync, which brings it in.
+    pub fn create_task_list(&mut self, account: &str, name: &str) -> CmdResult {
+        let server = self.task_list_create_refused(account).map_err(|r| CmdError::Disabled(r.reason().into()))?;
+        let name = typed_name(name)?;
+        let p = self.pim_mut(account);
+        let taken = p.task_lists.iter().any(|l| l.name.eq_ignore_ascii_case(&name))
+            || p.task_list_changes.iter().any(|c| matches!(c, TaskListChange::Create { name: n } if n.eq_ignore_ascii_case(&name)));
+        if taken {
+            return Err(CmdError::Params(format!("there's a task list called {name} already")));
+        }
+        if server == TaskListServer::Here {
+            let own = format!("{LOCAL_TASK_LIST}{}", self.new_uid());
+            let p = self.pim_mut(account);
+            p.task_lists.push(TaskListInfo { id: own.clone(), name: name.clone(), state: String::new() });
+            self.task_lists_changed();
+            self.after_pim_change(account, false);
+            return Ok(serde_json::json!({"account": account, "list": todo::list_id(account, &own), "name": name}));
+        }
+        p.task_list_changes.push(TaskListChange::Create { name: name.clone() });
+        self.after_pim_change(account, true);
+        Ok(serde_json::json!({"account": account, "name": name, "waiting": true}))
+    }
+
+    /// Rename one of the account's other task lists: here at once, on its server at the next sync.
+    pub fn rename_task_list(&mut self, id: &str, name: &str) -> CmdResult {
+        let (account, own, server) = self.task_list_change(id).map_err(|r| CmdError::Disabled(r.reason().into()))?;
+        let name = typed_name(name)?;
+        let p = self.pim_mut(&account);
+        if p.task_lists.iter().any(|l| l.id != own && l.name.eq_ignore_ascii_case(&name)) {
+            return Err(CmdError::Params(format!("there's a task list called {name} already")));
+        }
+        let was = p.task_lists.iter().find(|l| l.id == own).map(|l| l.name.clone()).unwrap_or_default();
+        if was == name {
+            return Ok(serde_json::json!({"account": account, "list": id, "name": name}));
+        }
+        if let Some(l) = p.task_lists.iter_mut().find(|l| l.id == own) {
+            l.name.clone_from(&name);
+        }
+        self.task_lists_changed();
+        let remote = server != TaskListServer::Here;
+        let p = self.pim_mut(&account);
+        if remote {
+            // The last name given is the one sent.
+            p.task_list_changes.retain(|c| !matches!(c, TaskListChange::Rename { list, .. } if *list == own));
+            p.task_list_changes.push(TaskListChange::Rename { list: own, name: name.clone() });
+        }
+        self.after_pim_change(&account, remote);
+        Ok(serde_json::json!({"account": account, "list": id, "name": name}))
+    }
+
+    /// Delete one of the account's other task lists with its tasks: here at once (what this
+    /// computer keeps of them goes too), on its server at the next sync (Exchange: into Deleted
+    /// Items, the tasks with it). The interface always asks first.
+    pub fn delete_task_list(&mut self, id: &str) -> CmdResult {
+        let (account, own, server) = self.task_list_change(id).map_err(|r| CmdError::Disabled(r.reason().into()))?;
+        let p = self.pim_mut(&account);
+        let gone = p.tasks.iter().filter(|t| t.list == own).count();
+        p.task_lists.retain(|l| l.id != own);
+        // The server deletes them with it: none goes on its own.
+        p.tasks.retain(|t| t.list != own);
+        let remote = server != TaskListServer::Here;
+        if remote {
+            p.task_list_changes.retain(|c| c.list() != Some(own.as_str()));
+            p.task_list_changes.push(TaskListChange::Delete { list: own });
+        }
+        self.prefs.task_views.remove(id);
+        self.prefs.task_arranges.remove(id);
+        self.prefs.task_reversed.remove(id);
+        self.task_lists_changed();
+        self.after_pim_change(&account, remote);
+        Ok(serde_json::json!({"account": account, "list": id, "tasks": gone}))
+    }
+}
+
+/// After a sync: the changes to lists it did (or that its server refused for good) no longer
+/// waiting; the lists it read taken as their server has them (those kept here staying), less
+/// those deleted here still waiting to go, with the names given here still waiting. A task
+/// made here in a list no longer kept goes to the account's own list (nothing typed here is
+/// lost); one the server had goes with its list, as the server deleted it.
+pub(super) fn after_sync(p: &mut Pim, sync: &DavSync) {
+    p.task_list_changes.retain(|c| !sync.task_list_changes_done.contains(c));
+    if let Some(listed) = &sync.task_lists {
+        let mut lists: Vec<TaskListInfo> = listed.iter().take(MAX_TASK_LISTS).cloned().collect();
+        lists.extend(p.task_lists.iter().filter(|l| is_local_task_list(&l.id)).cloned());
+        p.task_lists = lists;
+    }
+    let deleting: Vec<String> =
+        p.task_list_changes.iter().filter_map(|c| if let TaskListChange::Delete { list } = c { Some(list.clone()) } else { None }).collect();
+    p.task_lists.retain(|l| !deleting.contains(&l.id));
+    p.tasks.retain(|t| !deleting.contains(&t.list));
+    for c in &p.task_list_changes {
+        if let TaskListChange::Rename { list, name } = c
+            && let Some(l) = p.task_lists.iter_mut().find(|l| l.id == *list)
+        {
+            l.name.clone_from(name);
+        }
+    }
+    let known: std::collections::HashSet<String> = p.task_lists.iter().map(|l| l.id.clone()).collect();
+    for t in p.tasks.iter_mut().filter(|t| !t.list.is_empty() && !known.contains(&t.list) && t.href.is_empty()) {
+        t.list.clear();
+    }
+}

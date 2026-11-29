@@ -10,7 +10,7 @@ use super::*;
 /// What a task.create or task.update can say, as their params describe it.
 macro_rules! fields {
     () => {
-        r#""subject"?: string, "notes"?: string, "start"?: "YYYY-MM-DD" | null, "due"?: "YYYY-MM-DD" | null, "status"?: "NotStarted"|"InProgress"|"Completed"|"WaitingOnOthers"|"Deferred", "percent"?: 0-100, "importance"?: "high"|"normal"|"low", "reminder"?: "YYYY-MM-DD[THH:MM]" (8:00 when no time) | null, "categories"?: [string] | "Work, Clients", "private"?: bool"#
+        r#""subject"?: string, "notes"?: string, "start"?: "YYYY-MM-DD" | "today"|"tomorrow"|"thisWeek"|"nextWeek" | "none" | null, "due"?: (as "start"), "status"?: "NotStarted"|"InProgress"|"Completed"|"WaitingOnOthers"|"Deferred", "percent"?: 0-100, "importance"?: "high"|"normal"|"low", "reminder"?: "YYYY-MM-DD[THH:MM]" (8:00 when no time) | null, "categories"?: [string] | "Work, Clients", "private"?: bool"#
     };
 }
 
@@ -22,12 +22,12 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                     .iter()
                     .map(|l| json!({
                         "id": l.id, "name": l.name, "account": l.account, "readOnly": l.read_only,
-                        "archive": l.archive, "mailbox": l.mailbox,
+                        "archive": l.archive, "mailbox": l.mailbox, "list": l.list,
                     }))
                     .collect::<Vec<_>>()
             ))
         })
-        .params("(the My Tasks lists: the To-Do List, then each account's, its archive and shared mailboxes)"),
+        .params("(the My Tasks lists: the To-Do List, then each account's own and its other lists, its archive and shared mailboxes)"),
         CommandSpec::new("task.view", "Current View", "Tasks › View", |s, v| {
             let list = p::str(v, "list").unwrap_or("todo").to_string();
             if s.task_list(&list).is_none() {
@@ -42,11 +42,25 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 let arrange = quatrelle_model::pim::tasks::TaskArrange::from_code(code)
                     .ok_or_else(|| CmdError::Params(format!("`{code}` isn't a task arrangement")))?;
                 s.prefs.task_arranges.insert(list.clone(), arrange);
+                // A new arrangement starts in its natural order, as the mail's does.
+                if v.get("reverse").is_none() {
+                    s.prefs.task_reversed.remove(&list);
+                }
+            }
+            match v.get("reverse") {
+                None => {}
+                Some(Value::Bool(true)) => {
+                    s.prefs.task_reversed.insert(list.clone());
+                }
+                Some(Value::Bool(false)) => {
+                    s.prefs.task_reversed.remove(&list);
+                }
+                Some(_) => return Err(CmdError::Params("`reverse` is true or false".into())),
             }
             let (view, arrange) = s.task_view(&list);
-            Ok(json!({"list": list, "view": view.code(), "arrange": arrange.code()}))
+            Ok(json!({"list": list, "view": view.code(), "arrange": arrange.code(), "reverse": s.task_reversed(&list)}))
         })
-        .params(r#"{"list"?: string (a task.lists id; default the To-Do List), "view"?: "simple"|"detailed"|"active"|"completed"|"next7"|"overdue"|"prioritized", "arrange"?: "due"|"start"|"importance"|"categories"|"folder"|"type"}"#),
+        .params(r#"{"list"?: string (a task.lists id; default the To-Do List), "view"?: "simple"|"detailed"|"active"|"completed"|"next7"|"overdue"|"prioritized", "arrange"?: "due"|"start"|"importance"|"categories"|"folder"|"type" (a new one starts in its natural order), "reverse"?: bool (the other way round)}"#),
         CommandSpec::new("task.list", "Tasks", "Tasks", |s, v| {
             let list = p::str(v, "list").unwrap_or("todo");
             if s.task_list(list).is_none() {
@@ -65,7 +79,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("task.create", "New task", "Tasks", |s, v| {
             let change = change_of(v, &s.clock)?;
-            let account = match p::str(v, "list") {
+            let (account, own) = match p::str(v, "list") {
                 Some(id) => {
                     let list = s.task_list(id).ok_or_else(|| CmdError::Params(format!("no task list `{id}`")))?;
                     if list.read_only {
@@ -77,11 +91,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                             "that list is a shared mailbox's: a task made there isn't kept in it yet".into(),
                         ));
                     }
-                    list.account
+                    (list.account, list.list.unwrap_or_default())
                 }
-                None => p::str(v, "account").map(str::to_string),
+                None => (p::str(v, "account").map(str::to_string), String::new()),
             };
-            s.create_task(account.as_deref(), change)
+            s.create_task(account.as_deref(), &own, change)
         })
         .params(concat!(
             r#"{"subject": string, "#,
@@ -98,6 +112,24 @@ pub(super) fn commands() -> Vec<CommandSpec> {
         })
         .params(r#"{"uid": string, "done"?: bool (false: not complete again; default true)}"#),
         CommandSpec::new("task.delete", "Delete task", "Tasks", |s, v| s.delete_task(p::req_str(v, "uid")?)).params(r#"{"uid": string}"#),
+        CommandSpec::new("task.move", "Move task", "Tasks › Home › Actions", |s, v| s.move_task(p::req_str(v, "uid")?, p::req_str(v, "list")?))
+            .params(r#"{"uid": string, "list": string (a task.lists id: an account's own list or one of its others)} (where its server keeps it, or to another account, the task gets a uid of its own)"#),
+        CommandSpec::new("task.categorize", "Categorize", "Tasks › Home › Tags", |s, v| {
+            let (uid, category, on) = (p::req_str(v, "uid")?, p::req_str(v, "category")?, p::bool(v, "on"));
+            // A To-Do List row: a task, or a flagged message by its key.
+            if s.find_task(uid).is_some() { s.categorize_task(uid, category, on) } else { s.categorize_message(uid, category, on) }
+        })
+        .params(r#"{"uid": string (a task's, or a flagged message's key as the To-Do List names it), "category": string (a message takes one of category.list), "on"?: bool (default: the other way from how it is)}"#),
+        CommandSpec::new("taskList.create", "New task list", "Tasks › Folder", |s, v| {
+            s.create_task_list(p::req_str(v, "account")?, p::req_str(v, "name")?)
+        })
+        .params(r#"{"account": string, "name": string} (kept here at once, or made on the Exchange server at the next sync, which brings it in)"#),
+        CommandSpec::new("taskList.rename", "Rename task list", "Tasks › Folder", |s, v| {
+            s.rename_task_list(p::req_str(v, "list")?, p::req_str(v, "name")?)
+        })
+        .params(r#"{"list": string (a task.lists id of one of an account's other lists), "name": string}"#),
+        CommandSpec::new("taskList.delete", "Delete task list", "Tasks › Folder", |s, v| s.delete_task_list(p::req_str(v, "list")?))
+            .params(r#"{"list": string (a task.lists id of one of an account's other lists)} (its tasks with it; never the account's own list)"#),
     ]
 }
 
@@ -113,20 +145,24 @@ fn task_json(r: &crate::TaskRef) -> Value {
     json!({
         "uid": t.uid, "subject": t.subject, "notes": t.notes, "start": day(t.start), "due": day(t.due), "status": t.status.name(),
         "percent": t.percent, "completed": day(t.completed), "importance": t.importance, "reminder": t.reminder,
-        "categories": t.categories, "private": t.private, "account": r.account,
+        "categories": t.categories, "private": t.private, "account": r.account, "list": r.list,
     })
 }
 
 /// What the params change (each one absent stays as it is).
 fn change_of(v: &Value, clock: &quatrelle_model::dates::Clock) -> Result<TaskChange, CmdError> {
+    // A day as Follow Up's presets name it too (as a flag's, `mail.flag`), or none.
     let date = |k: &str| -> Result<Option<Option<i64>>, CmdError> {
         match v.get(k) {
             None => Ok(None),
             Some(Value::Null) => Ok(Some(None)),
-            Some(Value::String(x)) if x.trim().is_empty() => Ok(Some(None)),
+            Some(Value::String(x)) if x.trim().is_empty() || x.trim().eq_ignore_ascii_case("none") => Ok(Some(None)),
+            Some(Value::String(x)) if quatrelle_model::dates::FollowUp::from_code(x).is_some() => {
+                Ok(quatrelle_model::dates::FollowUp::from_code(x).map(|f| Some(f.due(clock))))
+            }
             Some(Value::String(x)) => match parse_local(x, clock) {
                 Some((t, true)) => Ok(Some(Some(t.div_euclid(86_400)))),
-                _ => Err(CmdError::Params(format!("`{k}` is a day, YYYY-MM-DD"))),
+                _ => Err(CmdError::Params(format!("`{k}` is a day, YYYY-MM-DD, or today, tomorrow, thisWeek, nextWeek or none"))),
             },
             Some(_) => Err(CmdError::Params(format!("`{k}` is a day, YYYY-MM-DD"))),
         }

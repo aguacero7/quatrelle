@@ -8,11 +8,13 @@ use quatrelle_model::pim::tasks::{DueGroup, TaskArrange, TaskView, due_group_for
 
 use super::*;
 
-/// A list in the Tasks module's My Tasks pane: the To-Do List (everything), an account's tasks,
-/// the online archive's (read on the server, never changed here), or a shared mailbox's.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A list in the Tasks module's My Tasks pane: the To-Do List (everything), an account's tasks
+/// (its own, and its other lists), the online archive's (read on the server, never changed
+/// here), or a shared mailbox's.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TaskList {
-    /// `todo`; an account id; `<account>|archive`; `<account>|mailbox:<address>`.
+    /// `todo`; an account id (its own list); `<account>|list:<id>` (another of its lists);
+    /// `<account>|archive`; `<account>|mailbox:<address>`.
     pub id: String,
     pub name: String,
     /// The account tasks typed in it go to (none for the To-Do List, which takes the first).
@@ -22,6 +24,13 @@ pub struct TaskList {
     pub archive: bool,
     /// A shared mailbox's, opened in the account.
     pub mailbox: Option<String>,
+    /// One of the account's other lists: its id there ([`Pim::task_lists`]); none for its own.
+    pub list: Option<String>,
+}
+
+/// The My Tasks id of `account`'s other list `list`.
+pub(crate) fn list_id(account: &str, list: &str) -> String {
+    format!("{account}|list:{list}")
 }
 
 impl Session {
@@ -46,12 +55,25 @@ impl Session {
 
     /// [`Session::task_lists`], computed from the accounts and folders as they are now.
     fn build_task_lists(&self) -> Vec<TaskList> {
-        let mut out = vec![TaskList { id: "todo".into(), name: "To-Do List".into(), account: None, read_only: false, archive: false, mailbox: None }];
+        let mut out = vec![TaskList { id: "todo".into(), name: "To-Do List".into(), ..Default::default() }];
         for a in &self.accounts {
             // By its address, as the folder pane heads the account: several accounts carry the
             // same person's name.
             let name = if a.config.email.trim().is_empty() { a.config.name.clone() } else { a.config.email.clone() };
-            out.push(TaskList { id: a.config.id.clone(), name, account: Some(a.config.id.clone()), read_only: false, archive: false, mailbox: None });
+            out.push(TaskList { id: a.config.id.clone(), name, account: Some(a.config.id.clone()), ..Default::default() });
+            // Its other lists, by name, as Outlook lists the folders of tasks under its Tasks.
+            let mut others: Vec<&quatrelle_model::pim::TaskListInfo> =
+                self.pim.get(&a.config.id).map(|p| p.task_lists.iter().collect()).unwrap_or_default();
+            others.sort_by_cached_key(|l| (l.name.to_lowercase(), l.id.clone()));
+            for l in others {
+                out.push(TaskList {
+                    id: list_id(&a.config.id, &l.id),
+                    name: l.name.clone(),
+                    account: Some(a.config.id.clone()),
+                    list: Some(l.id.clone()),
+                    ..Default::default()
+                });
+            }
             // The online archive's list only when the account has one (an archive folder among
             // its folders), not for every Exchange account.
             if a.folders.iter().any(|f| f.archive) {
@@ -61,7 +83,7 @@ impl Session {
                     account: Some(a.config.id.clone()),
                     read_only: true,
                     archive: true,
-                    mailbox: None,
+                    ..Default::default()
                 });
             }
             // The online archive's folders name a mailbox too: it has its own list above.
@@ -73,9 +95,8 @@ impl Session {
                     id: format!("{}|mailbox:{mailbox}", a.config.id),
                     name: mailbox.to_string(),
                     account: Some(a.config.id.clone()),
-                    read_only: false,
-                    archive: false,
                     mailbox: Some(mailbox.to_string()),
+                    ..Default::default()
                 });
             }
         }
@@ -90,6 +111,24 @@ impl Session {
     /// The view and arrangement remembered for a list (Simple List, by due day, when none is).
     pub fn task_view(&self, list: &str) -> (TaskView, TaskArrange) {
         (self.prefs.task_views.get(list).copied().unwrap_or_default(), self.prefs.task_arranges.get(list).copied().unwrap_or_default())
+    }
+
+    /// Whether a list is shown the other way round (View › Reverse Sort).
+    pub fn task_reversed(&self, list: &str) -> bool {
+        self.prefs.task_reversed.contains(list)
+    }
+
+    /// The name of the list task `t` is in, as the Folder arrangement heads it: the account's
+    /// (by its name, else its address) for its own list, else the other list's.
+    pub fn task_folder_name(&self, t: &TaskRef) -> String {
+        let other = (!t.list.is_empty())
+            .then(|| self.pim.get(&t.account).and_then(|p| p.task_lists.iter().find(|l| l.id == t.list)).map(|l| l.name.clone()))
+            .flatten();
+        other.unwrap_or_else(|| {
+            self.account(&t.account)
+                .map(|a| if a.config.name.trim().is_empty() { a.config.email.clone() } else { a.config.name.clone() })
+                .unwrap_or_else(|| t.account.clone())
+        })
     }
 
     /// A list as a view shows it: its items filtered (Active, Completed, the next seven days,
@@ -127,12 +166,15 @@ impl Session {
             }),
             TaskArrange::Folder => items.sort_by_cached_key(|r| {
                 let folder = match r {
-                    TodoRef::Task(t) => t.account.to_lowercase(),
+                    TodoRef::Task(t) => format!("{}/{}", t.account, self.task_folder_name(t)).to_lowercase(),
                     TodoRef::Mail(m) => format!("{}/{}", m.account, m.key.folder).to_lowercase(),
                 };
                 (folder, due(r), r.subject().to_lowercase(), r.uid())
             }),
             TaskArrange::Type => items.sort_by_cached_key(|r| (r.mail().is_some(), due(r), r.subject().to_lowercase(), r.uid())),
+        }
+        if self.task_reversed(list) {
+            items.reverse();
         }
         items
     }
@@ -149,7 +191,14 @@ impl Session {
             return Vec::new();
         }
         let Some(account) = &list.account else { return Vec::new() };
-        self.tasks(query, completed).into_iter().filter(|t| &t.account == account).map(TodoRef::Task).collect()
+        // The account's own list: those in no other list (or one no longer kept).
+        let others: std::collections::HashSet<&str> =
+            self.pim.get(account).map(|p| p.task_lists.iter().map(|l| l.id.as_str()).collect()).unwrap_or_default();
+        let wanted = |t: &TaskRef| match &list.list {
+            Some(l) => t.list == *l,
+            None => t.list.is_empty() || !others.contains(t.list.as_str()),
+        };
+        self.tasks(query, completed).into_iter().filter(|t| &t.account == account && wanted(t)).map(TodoRef::Task).collect()
     }
 }
 

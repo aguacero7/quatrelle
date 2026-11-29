@@ -493,6 +493,7 @@ mod push;
 mod reminders;
 pub mod scheduling;
 mod sync;
+mod task_folders;
 mod tasks;
 
 pub use categories::master_categories;
@@ -515,6 +516,9 @@ pub(crate) use push::item_gone_code;
 use push::{answer_pending, push_events};
 use sync::read_calendar;
 pub use sync::{sync, sync_calendars, sync_changes, sync_tasks};
+#[cfg(test)]
+pub(crate) use task_folders::TASK_LIST;
+pub use task_folders::task_folders_listed;
 use tasks::read_tasks;
 pub use tasks::task_of;
 

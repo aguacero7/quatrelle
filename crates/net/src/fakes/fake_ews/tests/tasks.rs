@@ -105,3 +105,5 @@ fn tasks_sync_with_the_tasks_folder() {
     assert!(alone.calendars.is_none() && alone.books.is_none() && alone.notes.is_none() && alone.deleted.is_empty());
     assert!(alone.tasks.unwrap().iter().any(|s| s.href == made), "the Tasks folder read");
 }
+
+mod lists;

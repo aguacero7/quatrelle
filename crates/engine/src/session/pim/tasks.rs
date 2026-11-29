@@ -9,15 +9,19 @@ use quatrelle_model::pim::{DavSync, HeldKind, StoredTask, Task, TaskStatus};
 use super::*;
 
 mod daily;
+mod lists;
+mod moving;
 mod todo;
 pub use daily::{DAILY_TASKS_MAX, due_by_day};
+pub use lists::{TaskListRefusal, TaskListServer};
 pub use todo::{FlaggedMail, TaskList, TodoRef};
 
-/// A task with the account it's in.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A task with the account it's in, and the account's list it's in (empty: its own).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TaskRef {
     pub account: String,
     pub task: Task,
+    pub list: String,
 }
 
 /// What a new task has, or what a change changes: each field left `None` stays as it is; a
@@ -54,7 +58,7 @@ impl Session {
             .flat_map(|(a, p)| p.tasks.iter().map(move |t| (a, t)))
             .filter(|(_, t)| completed || !t.task.is_complete())
             .filter(|(_, t)| q.is_empty() || has(&t.task.subject) || has(&t.task.notes))
-            .map(|(a, t)| TaskRef { account: a.clone(), task: t.task.clone() })
+            .map(|(a, t)| TaskRef { account: a.clone(), task: t.task.clone(), list: t.list.clone() })
             .collect();
         list.sort_by_cached_key(|r| {
             let t = &r.task;
@@ -65,7 +69,9 @@ impl Session {
 
     /// A task by its uid, with its account.
     pub fn find_task(&self, uid: &str) -> Option<TaskRef> {
-        self.pim.iter().find_map(|(a, p)| p.tasks.iter().find(|t| t.task.uid == uid).map(|t| TaskRef { account: a.clone(), task: t.task.clone() }))
+        self.pim.iter().find_map(|(a, p)| {
+            p.tasks.iter().find(|t| t.task.uid == uid).map(|t| TaskRef { account: a.clone(), task: t.task.clone(), list: t.list.clone() })
+        })
     }
 
     fn task_account(&self, uid: &str) -> Result<String, CmdError> {
@@ -77,8 +83,8 @@ impl Session {
         self.account(account).is_some_and(|a| !a.is_local() && a.config.ews.is_some())
     }
 
-    /// A new task; returns its uid.
-    pub fn create_task(&mut self, account: Option<&str>, change: TaskChange) -> CmdResult {
+    /// A new task in `list` of `account` (empty: the account's own); returns its uid.
+    pub fn create_task(&mut self, account: Option<&str>, list: &str, change: TaskChange) -> CmdResult {
         if change.subject.as_deref().is_none_or(|s| s.trim().is_empty()) {
             return Err(CmdError::Params("a task needs a subject".into()));
         }
@@ -92,7 +98,10 @@ impl Session {
         if p.tasks.len() >= MAX_TASKS {
             return Err(CmdError::Params(format!("an account keeps at most {MAX_TASKS} tasks")));
         }
-        p.tasks.push(StoredTask { task, dirty: remote, ..Default::default() });
+        if !list.is_empty() && !p.task_lists.iter().any(|l| l.id == list) {
+            return Err(CmdError::Params(format!("no task list `{list}` in that account")));
+        }
+        p.tasks.push(StoredTask { task, dirty: remote, list: list.to_string(), ..Default::default() });
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"uid": uid, "account": account}))
     }
@@ -129,14 +138,24 @@ impl Session {
     }
 
     pub fn delete_task(&mut self, uid: &str) -> CmdResult {
+        let (account, _, remote) = self.take_task(uid)?;
+        self.after_pim_change(&account, remote);
+        Ok(serde_json::json!({"deleted": uid}))
+    }
+
+    /// Take a task out of its account (deleted on its server at the next sync): its account, the
+    /// task as it was, and whether the server has anything to learn.
+    fn take_task(&mut self, uid: &str) -> Result<(String, StoredTask, bool), CmdError> {
         let account = self.task_account(uid)?;
         let synced = self.tasks_sync(&account);
         let p = self.pim_mut(&account);
         let mut remote = false;
+        let was = p.tasks.iter().find(|t| t.task.uid == uid).cloned().unwrap_or_default();
         for t in p.tasks.iter().filter(|t| t.task.uid == uid) {
             if !t.href.is_empty() {
                 remote = true;
-                p.deleted.push(Tombstone { href: t.href.clone(), etag: t.etag.clone(), ..Default::default() });
+                // With the list it was in, for a refusal to read it back there.
+                p.deleted.push(Tombstone { href: t.href.clone(), etag: t.etag.clone(), calendar: t.list.clone(), ..Default::default() });
             } else if synced {
                 // Not on the server as far as this computer knows, but a sync may be making it
                 // there now: held until a result says where (see `Pim::held`).
@@ -144,8 +163,7 @@ impl Session {
             }
         }
         p.tasks.retain(|t| t.task.uid != uid);
-        self.after_pim_change(&account, remote);
-        Ok(serde_json::json!({"deleted": uid}))
+        Ok((account, was, remote))
     }
 }
 
@@ -228,5 +246,6 @@ pub(super) fn merge_tasks(p: &mut Pim, sync: &DavSync) -> usize {
             }
         }
     }
+    lists::after_sync(p, sync);
     buried.len()
 }

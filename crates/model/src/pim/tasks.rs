@@ -160,6 +160,10 @@ impl Task {
 pub struct StoredTask {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub href: String,
+    /// The account's list it's in: empty for its own (Exchange's Tasks folder, or the one kept
+    /// here), else one of [`super::Pim::task_lists`].
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub list: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub etag: String,
     pub task: Task,
