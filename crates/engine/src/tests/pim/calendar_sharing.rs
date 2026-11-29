@@ -52,10 +52,47 @@ fn a_calendar_goes_by_mail_in_a_file_without_guests() {
     assert_eq!(c.subject, "My week Bcc: x@y.example", "the subject on one line");
     assert!(c.to.is_empty() && !c.sending, "left to address and send");
     assert_eq!(s.module, crate::Module::Mail, "the sample writes messages in a window of their own: the module shown stays");
+    // A meeting whose place is the link to join it: the link stays out with the notes (anyone
+    // with it can join); the rest of a place stays.
+    let day = format!("{}T15:00", ymd(today + 1));
+    let link = "https://studio.webex.com/meet/zoe.lab";
+    s.run("event.create", &json!({"summary": "Lab call", "start": day, "location": link})).unwrap();
+    let day = format!("{}T17:00", ymd(today + 1));
+    s.run("event.create", &json!({"summary": "Mix review", "start": day, "location": "Suite B https://meet.example/mix-42"})).unwrap();
+    s.run("calendar.sendByMail", &around).unwrap();
+    let (_, _, text) = attached(&s);
+    assert!(text.contains("Lab call") && text.contains("Mix review"), "{text}");
+    assert!(!text.contains("webex.com") && !text.contains("meet.example"), "no link to join: {text}");
+    assert!(text.contains("LOCATION:Suite B"), "the rest of the place: {text}");
+    // A private series whose one occurrence changed lost the mark: the occurrence stays out too.
+    let series = quatrelle_model::ical::CalEvent {
+        uid: "series-1".into(),
+        summary: "Therapy".into(),
+        start: s.clock.utc((today + 2) * 86_400 + 9 * 3_600),
+        end: s.clock.utc((today + 2) * 86_400 + 10 * 3_600),
+        rrule: Some("FREQ=WEEKLY".into()),
+        private: true,
+        ..Default::default()
+    };
+    let moved = quatrelle_model::ical::CalEvent {
+        recurrence_id: Some(series.start),
+        summary: "Therapy, moved".into(),
+        start: series.start + 3_600,
+        end: series.end + 3_600,
+        rrule: None,
+        private: false,
+        ..series.clone()
+    };
+    for event in [series, moved] {
+        s.pim_mut("sample").events.push(quatrelle_model::pim::StoredEvent { calendar: LOCAL.into(), event, ..Default::default() });
+    }
+    s.run("calendar.sendByMail", &around).unwrap();
+    assert!(!attached(&s).2.contains("Therapy"), "a private series goes whole or not at all");
     // The notes too, when asked for.
     let weeks = json!({"account": "sample", "calendar": LOCAL, "from": ymd(today - 14), "to": ymd(today + 14), "notes": true});
     s.run("calendar.sendByMail", &weeks).unwrap();
     assert!(attached(&s).2.contains("Revised frames"), "the notes, asked for");
+    assert!(attached(&s).2.contains(link), "and the links");
     // Private ones too, when asked for; the subject the calendar's name when none is given.
     s.run("calendar.sendByMail", &json!({"account": "sample", "calendar": LOCAL, "from": ymd(today), "to": ymd(today), "private": true})).unwrap();
     let (_, _, text) = attached(&s);

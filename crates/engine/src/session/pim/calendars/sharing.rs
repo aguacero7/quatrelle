@@ -7,7 +7,7 @@
 //! What it protects: only the user's own calendars go, never one someone shared with them; the
 //! file carries the appointments only, as others may read them. Private ones stay out unless
 //! asked for, and so do the appointments' notes and the links to join a meeting online (anyone
-//! with one can join); no guest's or organizer's address goes, nor the user's answers, nor what
+//! with one can join), the place's own included; no guest's or organizer's address goes, nor the user's answers, nor what
 //! Quatrelle keeps with an appointment for itself (a Teams or Webex meeting's ids, lines it
 //! doesn't read, the files kept with it). It's bounded in days, appointments and size.
 
@@ -35,15 +35,41 @@ pub struct MailedDays {
     pub notes: bool,
 }
 
+/// `location` without the links in it (a web address, the meeting's own join links): the place
+/// is very often the link itself (Quatrelle puts a Webex room's there when the place is empty, and
+/// one is pasted there by hand), and anyone with it can join. What's left of the place stays.
+fn place_without_links(location: &str, links: &[&str]) -> String {
+    let mut rest = location.to_string();
+    for l in links.iter().filter(|l| !l.trim().is_empty()) {
+        rest = rest.replace(l.trim(), " ");
+    }
+    let kept: Vec<&str> = rest
+        .split_whitespace()
+        .filter(|w| {
+            let w = w.trim_matches(|c: char| matches!(c, '<' | '>' | '(' | ')' | '[' | ']' | '"' | '\'' | ',' | ';')).to_ascii_lowercase();
+            !(w.contains("://") || w.starts_with("www.") || w.starts_with("mailto:") || w.starts_with("tel:") || w.starts_with("sip:"))
+        })
+        .collect();
+    kept.join(" ").trim_matches(|c: char| c.is_whitespace() || matches!(c, '-' | '|' | ',' | ';' | ':' | '·' | '/')).to_string()
+}
+
 /// An appointment as it goes in a calendar sent to someone: what it is and when (its notes and
-/// the link to join it only with `notes`), without whose it is or what's kept with it here.
+/// the links to join it only with `notes`, the place without its links otherwise), without whose
+/// it is or what's kept with it here.
 fn shared_copy(e: &CalEvent, notes: bool) -> CalEvent {
     let (description, join_url, conference) =
         if notes { (e.description.clone(), e.join_url.clone(), e.conference.clone()) } else { (String::new(), String::new(), None) };
+    let location = if notes {
+        e.location.clone()
+    } else {
+        let conference = e.conference.as_ref().map_or("", |c| c.url.as_str());
+        place_without_links(&e.location, &[e.join_url.as_str(), conference])
+    };
     CalEvent {
         description,
         join_url,
         conference,
+        location,
         organizer: None,
         attendees: Vec::new(),
         my_answer: String::new(),
@@ -83,13 +109,17 @@ impl Session {
         }
         let (from, to) = (self.local_midnight(first), self.local_midnight(last.saturating_add(1)));
         let events: Vec<&CalEvent> = p.events.iter().filter(|e| e.calendar == calendar).map(|e| &e.event).collect();
+        // A series private in part is private whole: an occurrence changed without the mark
+        // doesn't go alone, with the subject and time of a series kept private.
+        let kept_private: std::collections::BTreeSet<&str> =
+            if private { Default::default() } else { events.iter().filter(|e| e.private).map(|e| e.uid.as_str()).collect() };
         // The series and appointments that have an occurrence in those days (all-day ones are
         // dates: the window widened by a day each way, then each checked in local time).
         let mut uids: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
         for o in ical::occurrences(&events, from.saturating_sub(86_400), to.saturating_add(86_400)) {
             let Some(e) = events.get(o.event) else { continue };
             let (start, end) = if e.all_day { (self.clock.utc(o.start), self.clock.utc(o.end)) } else { (o.start, o.end) };
-            if start >= to || end.max(start.saturating_add(1)) <= from || (e.private && !private) {
+            if start >= to || end.max(start.saturating_add(1)) <= from || kept_private.contains(e.uid.as_str()) {
                 continue;
             }
             uids.insert(e.uid.as_str());
@@ -129,5 +159,23 @@ impl Session {
             self.module = Module::Mail;
         }
         Ok(serde_json::json!({"compose": id, "attached": name, "events": count}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::place_without_links;
+
+    /// A link in the place goes, whatever it is (the meeting's join link, any web address, a
+    /// dial-in); what's left of the place stays.
+    #[test]
+    fn a_place_keeps_no_link() {
+        assert_eq!(place_without_links("https://studio.webex.com/meet/zoe", &["https://studio.webex.com/meet/zoe", ""]), "");
+        assert_eq!(place_without_links("Room 4 · https://meet.example/abc-def", &["", ""]), "Room 4");
+        assert_eq!(place_without_links("Room 4 (www.meet.example/x)", &["", ""]), "Room 4");
+        assert_eq!(place_without_links("Call tel:+33100000000,,1234#", &["", ""]), "Call");
+        assert_eq!(place_without_links("Join at Meet.example/J/42", &["meet.example/j/42", "Meet.example/J/42"]), "Join at");
+        assert_eq!(place_without_links("Suite B", &["https://x.example/j", ""]), "Suite B");
+        assert_eq!(place_without_links("", &["", ""]), "");
     }
 }
