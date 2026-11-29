@@ -200,6 +200,8 @@ pub struct UiState {
     pub(crate) craft_apps: Vec<(&'static str, PathBuf)>,
     /// The interface language setting (`auto` or a language code).
     pub language: String,
+    /// The language the meeting mail is written in (`i18n::mail_words`, issue #235).
+    pub(crate) words_lang: Option<&'static str>,
     /// The fonts installed, kept to add a CJK fallback later (and for PDF thumbnails).
     pub(crate) fonts: thumbs::Fonts,
     /// A fallback font for Arabic and Hebrew (when the main font hasn't them).

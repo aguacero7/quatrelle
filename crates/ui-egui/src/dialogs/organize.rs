@@ -230,7 +230,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
                                 if f.runnable {
                                     // On this computer's Inbox, for a Sieve rule too: the server's
                                     // own "Run now" is not what Quatrelle can do there.
-                                    let tip = if sieve { "Run this rule on this computer's Inbox" } else { "Run now" };
+                                    let tip = if sieve { tl!("Run this rule on this computer's Inbox") } else { tl!("Run now") };
                                     if widgets::tiny_icon_button(ui, Icon::Sync, tip, t).clicked() {
                                         acts.push(Action::Run("rules.server.run", json!({"account": f.account, "id": f.id})));
                                     }
@@ -251,10 +251,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
                                     let name = RichText::new(text).color(if f.enabled { t.text } else { t.faint }).small();
                                     // A rule Quatrelle can say in its own terms is described in the
                                     // interface's language; the others keep the server's words.
-                                    let hover =
-                                        f.rule.as_ref().map(|r| describe(s, r)).unwrap_or_else(|| {
-                                            if f.summary.is_empty() { tl!("a Sieve script").to_string() } else { f.summary.clone() }
-                                        });
+                                    // A rule every part of which Quatrelle knows is described in the
+                                    // interface's language; the others too, from their parts.
+                                    let hover = f.rule.as_ref().map(|r| describe(s, r)).unwrap_or_else(|| say_summary(f));
                                     ui.add(egui::Label::new(name).truncate()).on_hover_text(hover);
                                 });
                             });

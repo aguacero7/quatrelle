@@ -107,16 +107,19 @@ impl Session {
 /// The text of a saved message, from its HTML, into `c` with its formatting; a signature written
 /// in HTML ([`mime::SIGNATURE_CLASS`]) stands where it was, as that HTML again.
 fn own_text(c: &mut Compose, html: &str) {
-    let rich = |h: &str| {
-        let (mut text, mut styles) = mime::rich::from_rich(&mime::html_to_rich(h));
+    // Each table the message went out with (issue #268) is its text again, kept in `tables`.
+    let mut tables = Vec::new();
+    let rich = |h: &str, tables: &mut Vec<mime::PastedTable>| {
+        let (mut text, mut styles) = super::tables::text_with_tables(h, tables);
         tight_rules(&mut text, &mut styles);
         (text, styles)
     };
     let Some((before, code, after)) = mime::split_marked(html, mime::SIGNATURE_CLASS).filter(|(_, code, _)| !code.trim().is_empty()) else {
-        (c.body, c.styles) = rich(html);
+        let (text, styles) = rich(html, &mut tables);
+        (c.body, c.styles, c.tables) = (text, styles, tables);
         return;
     };
-    let (mut text, mut styles) = rich(&before);
+    let (mut text, mut styles) = rich(&before, &mut tables);
     while text.ends_with('\n') {
         text.pop();
         styles.fit(&text);
@@ -126,13 +129,14 @@ fn own_text(c: &mut Compose, html: &str) {
         mime::rich::append(&mut text, &mut styles, "\n", &mime::rich::Styles::plain("\n"));
     }
     mime::rich::append(&mut text, &mut styles, &sig, &mime::rich::Styles::plain(&sig));
-    let (rest, rest_styles) = rich(&after);
+    let (rest, rest_styles) = rich(&after, &mut tables);
     if !rest.trim().is_empty() {
         mime::rich::append(&mut text, &mut styles, "\n", &mime::rich::Styles::plain("\n"));
         mime::rich::append(&mut text, &mut styles, &rest, &rest_styles);
     }
     c.body = text;
     c.styles = styles;
+    c.tables = tables;
     c.signature = sig;
     c.signature_html = code;
 }

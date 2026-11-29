@@ -289,6 +289,7 @@ impl MailApp {
                 people: Default::default(),
                 craft_apps: Vec::new(),
                 language: i18n::AUTO.into(),
+                words_lang: None,
                 fonts: (None, None),
                 rtl_font: None,
                 emoji_asked: false,
@@ -378,6 +379,13 @@ impl MailApp {
     fn apply_language(&mut self, ctx: &egui::Context) {
         let lang = i18n::Lang::from_pref(&self.ui.language);
         i18n::set_current(lang);
+        // Meeting mail in the window's language, and the default categories, untouched, named
+        // in it (issue #235).
+        if self.ui.words_lang != Some(lang.code()) {
+            self.ui.words_lang = Some(lang.code());
+            self.session.mail_words = i18n::mail_words();
+            self.session.name_default_categories();
+        }
         self.sync_quote_words();
         let first = if lang.cjk() { lang.code() } else { "zh-hans" };
         // Shown text with Chinese characters no font has (the browser has only the fonts it

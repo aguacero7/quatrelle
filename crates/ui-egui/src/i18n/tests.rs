@@ -15,7 +15,8 @@ fn rust_sources(dir: &std::path::Path) -> Vec<String> {
         for p in paths {
             let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             if p.is_dir() {
-                if !matches!(name, "i18n" | "tests" | "fakes") {
+                // `i18n/` too: the meeting mail's words are there (`mail.rs`).
+                if !matches!(name, "tests" | "fakes") {
                     walk(&p, out);
                 }
             } else if name.ends_with(".rs") && name != "tests.rs" {
@@ -200,7 +201,8 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
     // Every UI source file, wherever it sits (a file split into a folder stays covered); tests
     // and the catalogs' own code left out.
     let sources = ui_sources();
-    let prefixes: [(&str, &[usize]); 31] = [
+    let prefixes: [(&str, &[usize]); 32] = [
+        ("primary_button(ui, ", &[0]),
         ("big_button(ui, Icon::", &[0]),
         ("small_button(ui, Icon::", &[0]),
         ("small_toggle(ui, Icon::", &[0]),
@@ -276,6 +278,9 @@ pub(crate) fn interface_strings() -> BTreeSet<String> {
         out.insert(p.label().to_string());
     }
     for a in quatrelle_engine::Arrange::ALL {
+        out.insert(a.label().to_string());
+    }
+    for a in quatrelle_engine::RowAction::ALL {
         out.insert(a.label().to_string());
     }
     // A rule's conditions: `tl!(match …)` isn't seen by the literal scan.

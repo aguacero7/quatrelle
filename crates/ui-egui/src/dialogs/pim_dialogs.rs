@@ -6,8 +6,8 @@
 //! its address book in `attendees`, its Webex meeting in `webex`, its Webex rooms in
 //! `webex_rooms` and its Teams meeting in `teams_meeting`), the contact form in `contact`; the
 //! files kept with either in `files`; People's address books made, renamed, deleted and
-//! described in `books`; Tasks' lists made, renamed and deleted, and a task deleted, in
-//! `task_lists`.
+//! described in `collections::books`; Tasks' lists made, renamed and deleted, and a task
+//! deleted, in `collections::task_lists`.
 
 use egui::{Margin, RichText, Sense, Ui, vec2};
 use quatrelle_engine::Session;
@@ -20,7 +20,8 @@ use crate::theme::{self, Tokens};
 use crate::{Action, widgets};
 
 mod attendees;
-mod books;
+mod cancelling;
+mod collections;
 mod contact;
 mod event;
 pub(crate) mod files;
@@ -29,7 +30,7 @@ pub(crate) mod pickers;
 pub(crate) mod recurrence;
 pub(crate) mod rooms;
 pub(crate) mod scheduling;
-mod task_lists;
+mod snooze;
 pub(crate) mod teams_meeting;
 #[cfg(test)]
 mod tests;
@@ -37,10 +38,15 @@ pub(crate) mod webex;
 pub(crate) mod webex_rooms;
 
 pub use attendees::{AttendeesUi, Line, line_button_id};
+pub use cancelling::{CancelForm, cancel};
 #[cfg(test)]
-pub use books::BookAsk;
-pub use books::BookForm;
-pub(crate) use books::{draw_book_change, draw_book_properties};
+pub use collections::BookAsk;
+pub use collections::BookForm;
+#[cfg(test)]
+pub use collections::TaskListAsk;
+pub use collections::TaskListForm;
+pub(crate) use collections::{draw_book_change, draw_book_properties};
+pub(crate) use collections::{draw_delete_task, draw_task_list_change};
 pub use contact::{ContactForm, contact};
 pub(crate) use event::TeamsPrompt;
 pub use event::{EventForm, event};
@@ -49,10 +55,7 @@ pub use meeting::meeting;
 pub(crate) use meeting::{prepare, show_as_label};
 pub use rooms::RoomFinderUi;
 pub use scheduling::SchedDrag;
-#[cfg(test)]
-pub use task_lists::TaskListAsk;
-pub use task_lists::TaskListForm;
-pub(crate) use task_lists::{draw_delete_task, draw_task_list_change};
+pub use snooze::{SnoozeForm, snooze};
 
 /// A new event's reminder (Outlook's default for appointments).
 pub const DEFAULT_REMINDER: i64 = 15;
@@ -310,6 +313,15 @@ impl Dialog {
             }
         }
         f.guests = quatrelle_engine::model::addr::format_list(&guests);
+        f.description = p.text.chars().take(4000).collect();
+        Dialog::Event(Box::new(f))
+    }
+
+    /// An event from a message, inviting no one (Reply with meeting invites the people on it):
+    /// its subject the event's, its text the notes, as Outlook's message made into an appointment.
+    pub fn event_from(s: &Session, p: &quatrelle_engine::mime::Parsed) -> Dialog {
+        let mut f = EventForm::new(s, None);
+        f.summary = p.subject.clone();
         f.description = p.text.chars().take(4000).collect();
         Dialog::Event(Box::new(f))
     }

@@ -14,7 +14,7 @@ use super::pick;
 use super::{Pick, open};
 use crate::dialogs::pim_dialogs::{all_categories, show_as_label};
 use crate::icons::Icon;
-use crate::{Action, theme, widgets};
+use crate::{Action, Dialog, theme, widgets};
 
 /// Whether the user may change `item` here: its calendar isn't read-only, and it's the event the
 /// uid finds (the user's own copy first), what the commands change. A colleague's copy of a
@@ -23,6 +23,21 @@ pub(super) fn changeable(s: &Session, item: &AgendaItem) -> bool {
     let writable = s.pim.get(&item.account).and_then(|p| p.calendars.iter().find(|c| c.id == item.calendar)).is_some_and(|c| !c.read_only);
     let this_one = s.find_event(&item.uid).is_some_and(|(account, e)| account == item.account && e.calendar == item.calendar);
     writable && this_one
+}
+
+/// The action that deletes `item` (one `occurrence` of a series, or the series itself when
+/// `None`): a meeting the user organizes with guests goes through the box asking how the guests
+/// are told, unless their server tells them itself (issue #235).
+pub(super) fn delete_action(s: &Session, item: &AgendaItem, occurrence: Option<i64>) -> Action {
+    if item.organized && !s.server_tells_guests(&item.account) {
+        Action::Dialog(Dialog::CancelMeeting(crate::pim_dialogs::CancelForm::new(&item.uid, &item.summary, occurrence)))
+    } else {
+        let mut p = json!({ "uid": item.uid });
+        if let Some(at) = occurrence {
+            p["occurrence"] = json!(at);
+        }
+        Action::Run("event.delete", p)
+    }
 }
 
 /// The menu a right click on empty time opens, over the half hour or the days selected: a new
@@ -117,16 +132,16 @@ pub(super) fn menu(ui: &mut Ui, s: &Session, item: &AgendaItem, acts: &mut Vec<A
     if item.recurring {
         ui.menu_button((widgets::menu_icon(Some(Icon::Delete)), tl!("Delete")), |ui| {
             if ui.button((widgets::menu_icon(Some(Icon::Delete)), tl!("Delete this occurrence"))).clicked() {
-                acts.push(Action::Run("event.delete", json!({"uid": uid, "occurrence": item.occurrence})));
+                acts.push(delete_action(s, item, Some(item.occurrence)));
                 ui.close();
             }
             if ui.button((widgets::menu_icon(Some(Icon::Delete)), tl!("Delete the series"))).clicked() {
-                acts.push(Action::Run("event.delete", json!({"uid": uid})));
+                acts.push(delete_action(s, item, None));
                 ui.close();
             }
         });
     } else if ui.button((widgets::menu_icon(Some(Icon::Delete)), tl!("Delete"))).clicked() {
-        acts.push(Action::Run("event.delete", json!({"uid": uid})));
+        acts.push(delete_action(s, item, None));
         ui.close();
     }
 }

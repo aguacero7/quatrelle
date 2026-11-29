@@ -19,7 +19,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 
 use quatrelle_model::job::{Vacation, is_day};
-use quatrelle_model::organize::{Condition, ForeignRule, Rule, RuleAction};
+use quatrelle_model::organize::{Condition, ForeignRule, HeaderField, Rule, RuleAction, RulePart, RuleSummary};
 use quatrelle_model::{PINNED, Security, ServerConfig, keyword_for, utf7};
 
 use crate::stream::{self, Stream};
@@ -546,6 +546,7 @@ fn condition_test(c: &Condition) -> Option<String> {
         Condition::To(t) => format!("header :contains [\"to\", \"cc\"] {}", text(t)?),
         Condition::Subject(t) => format!("header :contains \"subject\" {}", text(t)?),
         Condition::AnyText(t) => format!("header :contains [\"subject\", \"from\", \"to\", \"cc\"] {}", text(t)?),
+        Condition::ListId(t) => format!("header :contains \"list-id\" {}", text(t)?),
         Condition::HasAttachment | Condition::Bulk => return None,
         // A list of values, any of which matches (`header :contains "from" ["a", "b"]`).
         Condition::FromAny(v) => format!("header :contains \"from\" {}", list(v)?),
@@ -616,6 +617,7 @@ pub fn included_scripts(script: &str) -> Vec<String> {
 
 mod parse;
 
+pub(crate) use parse::clean;
 pub use parse::parse_rules;
 
 #[cfg(test)]

@@ -228,6 +228,14 @@ pub struct Prefs {
     /// Replies and forwards open in a window of their own too, not in the reading pane (issue
     /// #11: Pop out each time).
     pub reply_window: bool,
+    /// The interface's text size in percent (the comment on issue #267): everything in the
+    /// window drawn larger or smaller, as a browser zooms; 100 is Quatrelle's own.
+    #[serde(default = "normal_text", skip_serializing_if = "is_normal_text", deserialize_with = "checked_text_size")]
+    pub text_size: u16,
+    /// The size, in points, new messages, replies and forwards are written in (issue #267);
+    /// `None`: Quatrelle's own ([`quatrelle_mime::rich::DEFAULT_SIZE`]).
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_size")]
+    pub compose_size: Option<u8>,
     /// What Ctrl+Enter does in a message being written.
     pub ctrl_enter: CtrlEnter,
     /// The folder pane shows Favorites at its top (issue #11: it could only be collapsed).
@@ -241,6 +249,9 @@ pub struct Prefs {
     /// The reading pane always shows the list of a conversation's messages above the one read
     /// (View › Conversation settings), rather than folded to one line.
     pub expand_conversation: bool,
+    /// The buttons a message in the list shows under the pointer (issue #274), as chosen.
+    #[serde(deserialize_with = "checked_row_actions")]
+    pub row_actions: Vec<crate::RowAction>,
     /// Work offline (Send / Receive › Work Offline): no account connects; kept across starts.
     pub work_offline: bool,
     /// Ignored conversations (Delete › Ignore): their messages' Message-IDs; replies to any of
@@ -453,12 +464,15 @@ impl Default for Prefs {
             safe_senders: BTreeSet::new(),
             new_mail_window: true,
             reply_window: false,
+            text_size: NORMAL_TEXT,
+            compose_size: None,
             ctrl_enter: CtrlEnter::Ask,
             show_favorites: true,
             arrange: Arrange::Date,
             reverse_sort: false,
             hidden_columns: BTreeSet::new(),
             expand_conversation: false,
+            row_actions: crate::RowAction::DEFAULT.to_vec(),
             work_offline: false,
             ignored: BTreeSet::new(),
             follow_up: BTreeMap::new(),
@@ -651,6 +665,45 @@ const MAX_FOLLOW_UP_ID: usize = 998;
 /// Follow-up days read from disk: only what are days (a key empty or too long, a day before
 /// 1601 or after 9999, past [`MAX_FOLLOW_UP`](super::mailboxes::MAX_FOLLOW_UP) are left out), as
 /// a damaged or hostile file may have them.
+/// The interface's own text size, in percent.
+pub const NORMAL_TEXT: u16 = 100;
+/// The text sizes File › Options › General offers, in percent.
+pub const TEXT_SIZES: [u16; 8] = [80, 90, NORMAL_TEXT, 110, 125, 150, 175, 200];
+/// The least and most text size kept, in percent: the keys go no further.
+pub const TEXT_SIZE_RANGE: std::ops::RangeInclusive<u16> = 80..=200;
+
+/// The next text size up or down from `percent`, by tens, within [`TEXT_SIZE_RANGE`].
+pub fn text_size_step(percent: u16, up: bool) -> u16 {
+    let next = if up { (percent / 10).saturating_add(1).saturating_mul(10) } else { percent.saturating_sub(1) / 10 * 10 };
+    next.clamp(*TEXT_SIZE_RANGE.start(), *TEXT_SIZE_RANGE.end())
+}
+
+fn normal_text() -> u16 {
+    NORMAL_TEXT
+}
+
+fn is_normal_text(percent: &u16) -> bool {
+    *percent == NORMAL_TEXT
+}
+
+/// The size for new messages read from disk: only one the size box offers
+/// ([`quatrelle_mime::rich::SIZES`]).
+fn checked_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u8>, D::Error> {
+    let read = <Option<serde_json::Value> as serde::Deserialize>::deserialize(d)?;
+    Ok(quatrelle_mime::rich::font_size(read.and_then(|v| v.as_u64()).and_then(|v| u8::try_from(v).ok())))
+}
+
+/// The text size read from disk: within [`TEXT_SIZE_RANGE`], else the interface's own.
+/// A row's buttons read from disk: each once, as many as a row holds.
+fn checked_row_actions<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<crate::RowAction>, D::Error> {
+    Ok(crate::RowAction::tidy(<Vec<crate::RowAction> as serde::Deserialize>::deserialize(d)?))
+}
+
+fn checked_text_size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u16, D::Error> {
+    let read = <Option<serde_json::Value> as serde::Deserialize>::deserialize(d)?;
+    Ok(read.and_then(|v| v.as_u64()).and_then(|v| u16::try_from(v).ok()).filter(|v| TEXT_SIZE_RANGE.contains(v)).unwrap_or(NORMAL_TEXT))
+}
+
 fn checked_days<'de, D: serde::Deserializer<'de>>(d: D) -> Result<BTreeMap<String, i64>, D::Error> {
     use quatrelle_model::dates::days_from_civil;
     let read = <BTreeMap<String, i64> as serde::Deserialize>::deserialize(d)?;

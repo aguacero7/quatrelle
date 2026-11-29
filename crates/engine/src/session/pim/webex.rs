@@ -207,7 +207,7 @@ impl Session {
                 c.url = link.to_string();
             }
         })?;
-        self.tell_guests(&account, &uid, None, true)?;
+        self.tell_guests(&account, &uid, None, true, false)?;
         Ok(())
     }
 

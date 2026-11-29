@@ -31,6 +31,25 @@ pub enum RulesScope {
 }
 
 impl Session {
+    /// The categories a new profile starts with, still as they started (English, issue #235),
+    /// named in the window's language ([`crate::MailWords::categories`]): their keywords, and
+    /// so the mail they're on, stay. Any one changed, renamed or taken away, they're the user's
+    /// and are left as they are. Whether they were renamed.
+    pub fn name_default_categories(&mut self) -> bool {
+        let defaults = quatrelle_model::organize::default_categories();
+        if self.prefs.categories != defaults {
+            return false;
+        }
+        let names = self.mail_words.categories.clone();
+        if names.iter().zip(&defaults).all(|(n, d)| *n == d.name) || names.iter().any(|n| n.trim().is_empty()) {
+            return false;
+        }
+        for (c, name) in self.prefs.categories.iter_mut().zip(names) {
+            c.name = name.trim().chars().take(100).collect();
+        }
+        true
+    }
+
     // ----- categories and pins -----
 
     /// Add or remove a keyword on the selection (`on: None` toggles, following the first message);

@@ -130,7 +130,7 @@ pub(super) fn delete(s: &Session, st: &UiState, ui: &mut Ui, items: &[AgendaItem
         let (uid, occurrence, name) = (item.uid.clone(), item.occurrence, title(item));
         acts.push(Action::Dialog(Dialog::DeleteOccurrence { uid, occurrence, name }));
     } else {
-        acts.push(Action::Run("event.delete", json!({"uid": item.uid})));
+        acts.push(menu::delete_action(s, item, None));
     }
 }
 

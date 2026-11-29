@@ -89,6 +89,8 @@ pub enum Condition {
     HasAttachment,
     /// Newsletters, lists, automatic mail.
     Bulk,
+    /// The mailing list it came through (`List-Id`: its id, or its name, issue #288).
+    ListId(String),
     /// The sender is one of these (Exchange keeps "from these people" as a list).
     FromAny(Vec<String>),
     /// Sent to one of these addresses (Exchange's "sent to people or groups").
@@ -108,6 +110,7 @@ impl Condition {
             Condition::AnyText(t) => has(&m.subject, t) || has(&addr(&m.from), t) || m.to.iter().chain(&m.cc).any(|a| has(&addr(a), t)),
             Condition::HasAttachment => m.has_attachments,
             Condition::Bulk => m.bulk,
+            Condition::ListId(t) => has(&m.list_id, t),
             Condition::FromAny(any) => any.iter().any(|t| has(&addr(&m.from), t)),
             Condition::ToAny(any) => any.iter().any(|t| m.to.iter().chain(&m.cc).any(|a| has(&addr(a), t))),
             Condition::SubjectAny(any) => any.iter().any(|t| has(&m.subject, t)),
@@ -196,8 +199,10 @@ impl Rule {
             match c {
                 Condition::AnyText(_) if kind == ServerKind::Exchange => out.push("looking in the subject, sender and recipients at once"),
                 Condition::Bulk => out.push("newsletters and automatic mail"),
+                Condition::ListId(_) if kind == ServerKind::Exchange => out.push("telling a mailing list by its List-Id"),
                 Condition::HasAttachment if kind == ServerKind::Sieve => out.push("checking for attachments"),
                 Condition::From(_)
+                | Condition::ListId(_)
                 | Condition::To(_)
                 | Condition::Subject(_)
                 | Condition::AnyText(_)
@@ -279,8 +284,80 @@ pub struct ForeignRule {
     pub runnable: bool,
     /// The rule in Quatrelle's terms, when it can be run here.
     pub rule: Option<Rule>,
-    /// What it does, in a line (the server's own words where Quatrelle has none).
-    pub summary: String,
+    /// What it does, as parts the interface says in its own language (the server's own words
+    /// where Quatrelle has none are values in them, cleaned).
+    #[serde(default)]
+    pub summary: RuleSummary,
+}
+
+/// What a foreign rule does, as parts: `when` is the test, `then` the actions in their order,
+/// `stop` whether the script `stop`s after them.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleSummary {
+    pub when: RulePart,
+    pub then: Vec<RulePart>,
+    pub stop: bool,
+}
+
+/// One part of what a foreign rule does, as the interface can say it in its own language. The
+/// script's own words (a subject, a folder's name, a header's name, an unknown command) are
+/// values, cleaned of what would only spoof the text shown — they aren't labels.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+// Not externally tagged on purpose: an internally tagged enum whose variants nest (Not, All,
+// Any) makes serde's derives recurse without end in the trait solver (E0275) once a test
+// serializes one to a Vec<u8>.
+#[serde(rename_all = "camelCase")]
+pub enum RulePart {
+    /// An `if` with no test: every message.
+    #[default]
+    EveryMessage,
+    /// The `else` block: otherwise.
+    Otherwise,
+    /// A `not` around another part.
+    Not(Box<RulePart>),
+    /// `allof`: every part of it.
+    All(Vec<RulePart>),
+    /// `anyof`: any part of it.
+    Any(Vec<RulePart>),
+    /// A `header :contains` test Quatrelle can say: the field, the values it looks for, and
+    /// whether they were written as a list (a list is "one of these", even with one value).
+    Field { field: HeaderField, values: Vec<String>, list: bool },
+    /// A `header` test Quatrelle can't say: its fields and values as the script wrote them.
+    Header { fields: Vec<String>, values: Vec<String>, list: bool },
+    /// A word of the script the parser doesn't know (a command of an extension, a bare atom);
+    /// empty when there was no test at all.
+    Word(String),
+    /// `fileinto` a mailbox.
+    FileInto(String),
+    /// `fileinto` with a tag (`:copy`…) Quatrelle can't do.
+    FileIntoTagged(String),
+    /// `addflag "\\Seen"`: mark as read.
+    MarkRead,
+    /// `addflag "\\Flagged"`: flag.
+    Flag,
+    /// `addflag` the pinned keyword: pin.
+    Pin,
+    /// `addflag` one of the account's category keywords.
+    Categorise(String),
+    /// `addflag` some other keyword.
+    AddFlag(String),
+    /// `discard`: delete.
+    Delete,
+    /// The message has an attachment.
+    HasAttachment,
+    /// A rule the server runs that gave no words for it (Microsoft 365's list has none).
+    Unsaid,
+}
+
+/// Which header(s) a `header` test looks in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HeaderField {
+    From,
+    To,
+    Subject,
+    AnyText,
 }
 
 /// A snoozed message: it waits in the Snoozed folder and comes back to `back_to` at `until`.
@@ -400,6 +477,18 @@ mod tests {
         assert!(!subjects.matches(&m("x@y", "hello", false)));
         let to = Condition::ToAny(vec!["team@x.example".into()]);
         assert!(!to.matches(&m("x@y", "hello", false)), "the message goes to me@x.example, not to that list");
+    }
+
+    /// Issue #288: a rule can be for one mailing list, by its `List-Id`'s id or name, in any
+    /// case; mail from no list isn't.
+    #[test]
+    fn a_rule_can_be_for_one_mailing_list() {
+        let listed = Summary { list_id: "Debian developers <debian-devel.lists.debian.org>".into(), ..m("x@y", "", true) };
+        assert!(Condition::ListId("debian-devel.lists".into()).matches(&listed));
+        assert!(Condition::ListId("DEBIAN DEVELOPERS".into()).matches(&listed));
+        assert!(!Condition::ListId("debian-user".into()).matches(&listed));
+        assert!(!Condition::ListId("debian".into()).matches(&m("x@y", "", true)));
+        assert!(!Condition::ListId(" ".into()).matches(&listed), "nothing to look for");
     }
 
     #[test]

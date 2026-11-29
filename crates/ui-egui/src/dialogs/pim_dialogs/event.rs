@@ -13,6 +13,9 @@ use super::*;
 /// An event being added or edited.
 #[derive(Clone, Debug, Default)]
 pub struct EventForm {
+    /// The user's own meeting with guests, whose cancellation Quatrelle sends: deleting it asks
+    /// how they're told (issue #235). Exchange, through Graph, sends its own.
+    pub asks_cancel: bool,
     /// `None`: a new event.
     pub uid: Option<String>,
     /// The account an existing event is in (a new one's is its calendar's).
@@ -238,6 +241,9 @@ impl EventForm {
             rooms: e.attendees.iter().filter(|a| a.is_resource()).map(|a| (shown(a), a.email.clone())).collect(),
             rooms_line: line_of(e.attendees.iter().filter(|a| a.is_resource()).map(|a| room_entry(&a.name, &a.email))),
             can_invite: e.organizer.as_ref().is_none_or(|o| mine.contains(&o.email.to_ascii_lowercase())),
+            asks_cancel: e.organizer.as_ref().is_none_or(|o| mine.contains(&o.email.to_ascii_lowercase()))
+                && !e.attendees.is_empty()
+                && !s.server_tells_guests(account),
             links: e.links(),
             join: e.join_link(),
             reading_notes: read_only || !e.links().is_empty(),
@@ -714,15 +720,27 @@ pub fn event(ui: &mut Ui, f: &mut EventForm, s: &Session, t: &Tokens, acts: &mut
     let mut keep = true;
     ui.horizontal(|ui| {
         if let Some(uid) = f.uid.clone().filter(|_| !f.read_only) {
+            // The user's own meeting with guests: how they're told is asked first (issue #235).
+            let mut delete = |occurrence: Option<i64>| {
+                if f.asks_cancel {
+                    acts.push(Action::Dialog(crate::Dialog::CancelMeeting(CancelForm::new(&uid, &f.summary, occurrence))));
+                } else {
+                    let mut p = json!({"uid": uid});
+                    if let Some(at) = occurrence {
+                        p["occurrence"] = json!(at);
+                    }
+                    acts.push(Action::Submit("event.delete", p));
+                }
+            };
             if f.recurring {
                 if ui.button(tl!("Delete this occurrence")).clicked() {
-                    acts.push(Action::Submit("event.delete", json!({"uid": uid, "occurrence": f.occurrence})));
+                    delete(f.occurrence);
                 }
                 if ui.button(tl!("Delete the series")).clicked() {
-                    acts.push(Action::Submit("event.delete", json!({"uid": uid})));
+                    delete(None);
                 }
             } else if ui.button(tl!("Delete")).clicked() {
-                acts.push(Action::Submit("event.delete", json!({"uid": uid})));
+                delete(None);
             }
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

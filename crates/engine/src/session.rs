@@ -55,8 +55,8 @@ use listing::{ArrangeKeys, Preview, arrange_list_with, arranged, flag_rank, impo
 pub(crate) use mailboxes::none_offered;
 pub use mailboxes::{
     ARCHIVE_READ_ONLY, CompactPhase, Compacted, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, FolderSizes, INDEX_MAX, MAX_SHOWN_MEMBERS,
-    MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, PermissionsRefusal, PermissionsView, RecoverBlock, Recovered, Recovering, ShareNotice, SharedFolder,
-    Sizes, Source, Suggestion, directory_people, fill_name,
+    MAX_SUGGESTIONS, MAX_TOTAL, MessagePolicy, PermissionsRefusal, PermissionsView, ROW_ACTIONS_MAX, RecoverBlock, Recovered, Recovering, RowAction,
+    ShareNotice, SharedFolder, Sizes, Source, Suggestion, directory_people, fill_name,
 };
 use mailboxes::{Contacts, Folded, bare_name, directory_key};
 pub use opening::SenderMarks;
@@ -69,9 +69,10 @@ pub use opening::{
 };
 pub use organize::{RulesScope, junk, quick_steps, search_folders};
 pub use prefs::{
-    CalendarLook, CtrlEnter, LIST_COLUMNS, ListLayout, MEETINGS_PROFILE, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI, ReadInPane,
-    ReadingPane, SenderAddresses, TIME_SCALE, TIME_SCALES, TodoBar, WEBEX_ROOM_LINE_MAX, WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX,
-    WORK_HOURS, WORK_STEP, WebexRoom, is_profile_dir, parse_time_of_day, time_of_day_text, work_hours_valid,
+    CalendarLook, CtrlEnter, LIST_COLUMNS, ListLayout, MEETINGS_PROFILE, NORMAL_TEXT, NotesOrder, PictureLoading, Prefs, READING_ZOOM, RECENT_EMOJI,
+    ReadInPane, ReadingPane, SenderAddresses, TEXT_SIZE_RANGE, TEXT_SIZES, TIME_SCALE, TIME_SCALES, TodoBar, WEBEX_ROOM_LINE_MAX,
+    WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WORK_HOURS, WORK_STEP, WebexRoom, is_profile_dir, parse_time_of_day, text_size_step,
+    time_of_day_text, work_hours_valid,
 };
 use searching::SearchIndex;
 pub use searching::{IndexWork, SearchClock, SearchScope, ServerSearch};
@@ -427,6 +428,8 @@ pub struct Session {
     pub foreign_rules: Vec<quatrelle_model::organize::ForeignRule>,
     /// Snoozed messages and when they come back (`snoozes.json`).
     pub snoozes: Vec<quatrelle_model::organize::Snooze>,
+    /// What the meeting mail Quatrelle writes says, in the window's language (issue #235).
+    pub mail_words: invite::MailWords,
     /// The Other tab of a Focused/Other Inbox is showing.
     pub focus_other: bool,
     /// Pictures from the web, by address: downloaded only after the user asked.
@@ -653,6 +656,7 @@ impl Session {
             rules: Vec::new(),
             foreign_rules: Vec::new(),
             snoozes: Vec::new(),
+            mail_words: invite::MailWords::default(),
             focus_other: false,
             pictures: HashMap::new(),
             pictures_for: BTreeSet::new(),

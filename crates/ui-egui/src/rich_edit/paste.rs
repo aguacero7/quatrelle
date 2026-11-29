@@ -157,6 +157,28 @@ fn paste_formatted(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, id: egui::Id, 
     }
     let (html, ms) = clipboard_html_once();
     let read = html.as_ref().map_or_else(|| format!("none, asked in {ms} ms"), |h| format!("{} bytes, read in {ms} ms", h.len()));
+    // Tables (cells copied in Excel, a table on a web page) stay tables (issue #268) — in a
+    // message's own text only: the signature editor's and a block of a reply's original paste
+    // their text, as before.
+    if let Some(html) = &html
+        && !c.plain
+        && c.id != crate::rich_edit::SIGNATURE_ID
+        && !ed.in_quote
+        && let Some(parts) = quatrelle_engine::mime::pasted_tables(html)
+    {
+        take_pastes(ui, false);
+        snap(ed, c.body.clone(), c.styles.clone(), ed.sel.start);
+        c.styles.fit(&c.body);
+        let n = c.body.chars().count();
+        let sel = ed.sel.start.min(n)..ed.sel.end.min(n);
+        let end = c.paste_parts(sel, parts);
+        set_selection(ui.ctx(), id, end..end);
+        ed.sel = end..end;
+        ed.typing = None;
+        ui.ctx().request_repaint();
+        tell(&read, "as its tables, kept as tables");
+        return;
+    }
     let went = match html {
         None => {
             if raw.is_some_and(|raw| paste_markdown(ui, ed, c, id, raw, false)) {

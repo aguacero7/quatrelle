@@ -19,6 +19,7 @@ mod reopen;
 mod senders;
 mod sending;
 mod signature_web;
+mod tables;
 mod vote;
 pub use assistant::{AssistKind, Assistant, Filing, LlmModels, Rewrite, RewriteProblem};
 use compose::with_html_signature;
@@ -248,7 +249,7 @@ impl Session {
         let body = if signature.is_empty() { String::new() } else { format!("\n\n{signature}") };
         let window = self.prefs.new_mail_window;
         let styles = mime::rich::Styles::plain(&body);
-        self.open_compose(Compose { id, account, body, styles, window, signature, ..Default::default() });
+        self.open_compose(Compose { id, account, body, styles, window, signature, size: self.prefs.compose_size, ..Default::default() });
         self.style_signature();
         self.compose.as_mut().ok_or_else(|| CmdError::Failed("compose".into()))
     }
@@ -339,6 +340,7 @@ impl Session {
             styles,
             in_reply_to: d.in_reply_to,
             references: d.references,
+            size: self.prefs.compose_size,
             attachments,
             inline,
             mode: Some(mode),
@@ -408,12 +410,17 @@ impl Session {
 
     pub(super) fn compose_draft(&self, c: &Compose) -> Result<mime::Draft, CmdError> {
         let parse = |field: &str, s: &str| addr::parse_list(s).map_err(|bad| CmdError::Params(format!("{field}: not an email address: {bad}")));
-        let (body, html, inline) = c.own_bodies();
         // A signature written in HTML goes as it was written, where its text stands (one that
         // stands as itself already went in); the original kept as it came after it all.
         let raw = self.account(&c.account).map(|a| a.config.signature_raw_html.clone()).unwrap_or_default();
-        let html =
-            if raw.trim().is_empty() || c.plain || c.body.contains(mime::rich::SIGNATURE) { html } else { with_html_signature(c, &raw).or(html) };
+        // With tables pasted in (issue #268), own_bodies puts the raw signature around them itself;
+        // without, that path would write the HTML from the text alone and drop them.
+        let (body, html, inline) = c.own_bodies(&raw);
+        let html = if raw.trim().is_empty() || c.plain || c.body.contains(mime::rich::SIGNATURE) || !c.tables.is_empty() {
+            html
+        } else {
+            with_html_signature(c, &raw).or(html)
+        };
         let (body, html, inline) = c.with_quote((body, html, inline));
         Ok(mime::Draft {
             reply_to: parse("Replies to", &c.reply_to)?,

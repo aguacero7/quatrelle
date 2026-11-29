@@ -5,6 +5,7 @@
 //! pinned mail first), built with the list and kept ([`Session::rows`]); the headings collapsed,
 //! their mail hidden under them.
 
+pub mod row_buttons;
 use super::nav::NO_ROW;
 use super::*;
 

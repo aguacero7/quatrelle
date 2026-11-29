@@ -84,7 +84,11 @@ impl Client {
                             enabled: r.get("isEnabled").and_then(Value::as_bool).unwrap_or(true),
                             runnable: false,
                             rule: None,
-                            summary: "a rule Microsoft 365 runs".into(),
+                            summary: quatrelle_model::organize::RuleSummary {
+                                when: quatrelle_model::organize::RulePart::Unsaid,
+                                then: Vec::new(),
+                                stop: false,
+                            },
                         })
                     })
                     .collect()
@@ -160,7 +164,7 @@ fn message_rule_json(r: &Rule, folder: Option<&str>, sequence: usize) -> Value {
             Condition::HasAttachment => {
                 conditions.insert("hasAttachments".into(), Value::Bool(true));
             }
-            Condition::AnyText(_) | Condition::Bulk => {}
+            Condition::AnyText(_) | Condition::Bulk | Condition::ListId(_) => {}
         }
     }
     if !subjects.is_empty() {

@@ -111,6 +111,7 @@ impl Worker {
     pub(crate) fn read_server_rules(
         &mut self,
         ours: Vec<String>,
+        categories: &[(String, String)],
     ) -> Result<(Vec<(String, String)>, Vec<quatrelle_model::organize::ForeignRule>, Vec<String>)> {
         if self.conn.is_none() {
             self.connect()?;
@@ -144,7 +145,7 @@ impl Worker {
             let included = own_body.as_deref().map(crate::sieve::included_scripts).unwrap_or_default();
             let is_on =
                 |n: &str| active.as_deref() == Some(n) || (active.as_deref() == Some(crate::sieve::SCRIPT) && included.iter().any(|i| i == n));
-            let others = foreign_rules(&self.acc.id, &names, &bodies, is_on, &[]);
+            let others = foreign_rules(&self.acc.id, &names, &bodies, is_on, categories);
             return Ok((ids, others, cleared));
         }
         let all = match self.conn.as_ref() {
@@ -190,7 +191,7 @@ impl Worker {
 
     /// Change one of the server's own rules (one Quatrelle didn't make): only that rule is sent,
     /// with the place it already has there, so the other rules and their order stay as they are.
-    pub(crate) fn edit_server_rule(&mut self, id: &str, rule: &quatrelle_model::organize::Rule, ours: Vec<String>) {
+    pub(crate) fn edit_server_rule(&mut self, id: &str, rule: &quatrelle_model::organize::Rule, ours: Vec<String>, categories: &[(String, String)]) {
         use quatrelle_model::organize::RuleAction;
         let r = (|| -> Result<()> {
             if self.conn.is_none() {
@@ -218,7 +219,7 @@ impl Worker {
             }
         })();
         match r {
-            Ok(()) => match self.read_server_rules(ours) {
+            Ok(()) => match self.read_server_rules(ours, categories) {
                 Ok((ids, others, cleared)) => self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None }),
                 Err(e) => self.sink.emit(Event::ServerRules {
                     account: self.id(),
@@ -240,7 +241,7 @@ impl Worker {
 
     /// Turn one of the server's own rules on or off, or remove it; then read them all back, so
     /// the dialog shows what the server now keeps.
-    pub(crate) fn change_server_rule(&mut self, id: &str, enabled: Option<bool>, delete: bool, ours: Vec<String>) {
+    pub(crate) fn change_server_rule(&mut self, id: &str, enabled: Option<bool>, delete: bool, ours: Vec<String>, categories: &[(String, String)]) {
         let r = (|| -> Result<()> {
             if self.conn.is_none() {
                 self.connect()?;
@@ -264,7 +265,7 @@ impl Worker {
             }
         })();
         match r {
-            Ok(()) => match self.read_server_rules(ours) {
+            Ok(()) => match self.read_server_rules(ours, categories) {
                 Ok((ids, others, cleared)) => self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None }),
                 Err(e) => self.sink.emit(Event::ServerRules {
                     account: self.id(),
@@ -399,7 +400,11 @@ fn foreign_rules(
             enabled: false,
             runnable: false,
             rule: None,
-            summary: String::new(),
+            summary: quatrelle_model::organize::RuleSummary {
+                when: quatrelle_model::organize::RulePart::Word(String::new()),
+                then: Vec::new(),
+                stop: false,
+            },
         });
     }
     rules
@@ -417,12 +422,18 @@ fn foreign_script(
 ) -> Vec<quatrelle_model::organize::ForeignRule> {
     let stub = || quatrelle_model::organize::ForeignRule {
         account: account.to_string(),
+        // The id goes back to the server as it named the script; the name is shown, cleaned.
         id: format!("sieve:{name}"),
-        name: name.to_string(),
+        name: crate::sieve::clean(name),
         enabled: active,
         runnable: false,
         rule: None,
-        summary: String::new(),
+        // An empty word for the test: the interface says what it is, in its own language.
+        summary: quatrelle_model::organize::RuleSummary {
+            when: quatrelle_model::organize::RulePart::Word(String::new()),
+            then: Vec::new(),
+            stop: false,
+        },
     };
     match body {
         Some(b) => {

@@ -7,7 +7,7 @@ use super::*;
 use crate::dialogs::people_field::{DIALOG_WINDOWS, PeopleFields, accepts_of, dialog_field};
 use quatrelle_engine::FieldId;
 use quatrelle_engine::model::addr::matched;
-use quatrelle_engine::model::organize::ForeignRule;
+use quatrelle_engine::model::organize::{ForeignRule, HeaderField, RulePart};
 
 /// How wide a condition's contacts field is; the row's × follows it.
 const RULE_FIELD_W: f32 = 260.0;
@@ -244,6 +244,8 @@ pub enum RuleTest {
     AnyText,
     HasAttachment,
     Bulk,
+    /// A mailing list, by its `List-Id` (issue #288).
+    ListId,
     /// A list of senders, any of which matches (Exchange's "from these people").
     FromAny,
     /// A list of recipients.
@@ -253,13 +255,14 @@ pub enum RuleTest {
 }
 
 impl RuleTest {
-    pub(crate) const ALL: [RuleTest; 9] = [
+    pub(crate) const ALL: [RuleTest; 10] = [
         RuleTest::From,
         RuleTest::To,
         RuleTest::Subject,
         RuleTest::AnyText,
         RuleTest::HasAttachment,
         RuleTest::Bulk,
+        RuleTest::ListId,
         RuleTest::FromAny,
         RuleTest::ToAny,
         RuleTest::SubjectAny,
@@ -272,13 +275,14 @@ impl RuleTest {
             RuleTest::AnyText => "Sender, recipients or subject contain",
             RuleTest::HasAttachment => "Has attachments",
             RuleTest::Bulk => "Is a newsletter or list mail",
+            RuleTest::ListId => "Mailing list (List-Id) contains",
             RuleTest::FromAny => "From one of these",
             RuleTest::ToAny => "To or Cc one of these",
             RuleTest::SubjectAny => "Subject has one of these (comma-separated)",
         })
     }
     pub(crate) fn needs_text(self) -> bool {
-        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk)
+        !matches!(self, RuleTest::HasAttachment | RuleTest::Bulk | RuleTest::ListId)
     }
 }
 
@@ -361,6 +365,7 @@ impl RuleForm {
                 RuleTest::AnyText => Condition::AnyText(t),
                 RuleTest::HasAttachment => Condition::HasAttachment,
                 RuleTest::Bulk => Condition::Bulk,
+                RuleTest::ListId => Condition::ListId(t),
                 RuleTest::FromAny => Condition::FromAny(entries),
                 RuleTest::ToAny => Condition::ToAny(entries),
                 RuleTest::SubjectAny => Condition::SubjectAny(several()),
@@ -514,6 +519,7 @@ pub(crate) fn describe(s: &Session, r: &Rule) -> String {
             Condition::AnyText(t) => tf!("mentions “{text}”", text = t),
             Condition::HasAttachment => tl!("has attachments").to_string(),
             Condition::Bulk => tl!("is list mail").to_string(),
+            Condition::ListId(t) => tf!("is from the list “{text}”", text = t),
             Condition::FromAny(v) => tf!("from “{text}”", text = v.join(", ")),
             Condition::ToAny(v) => tf!("to “{text}”", text = v.join(", ")),
             Condition::SubjectAny(v) => tf!("subject has “{text}”", text = v.join(", ")),
@@ -535,6 +541,57 @@ pub(crate) fn describe(s: &Session, r: &Rule) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     tf!("If it {condition}: {action}", condition = cond, action = act)
+}
+
+/// One part of a foreign rule's summary, said in the interface's language. The script's own
+/// words (a subject, a folder's name, a header's name, a command of an extension) are values,
+/// shown as they were cleaned — they aren't labels.
+pub(crate) fn say_part(p: &RulePart) -> String {
+    let values = |v: &[String], list: bool| {
+        let q: Vec<String> = v.iter().map(|s| format!("“{s}”")).collect();
+        if list { format!("[{}]", q.join(", ")) } else { q.join(", ") }
+    };
+    match p {
+        RulePart::EveryMessage => tl!("every message").to_string(),
+        RulePart::Otherwise => tl!("otherwise").to_string(),
+        RulePart::Not(inner) => tf!("not {part}", part = say_part(inner)),
+        RulePart::All(v) => v.iter().map(say_part).collect::<Vec<_>>().join(&format!(" {} ", tl!("and"))),
+        RulePart::Any(v) => v.iter().map(say_part).collect::<Vec<_>>().join(&format!(" {} ", tl!("or"))),
+        RulePart::Field { field, values: v, list } => {
+            let text = values(v, *list);
+            match field {
+                HeaderField::From => tf!("from “{text}”", text = text),
+                HeaderField::To => tf!("to “{text}”", text = text),
+                HeaderField::Subject => tf!("subject has “{text}”", text = text),
+                HeaderField::AnyText => tf!("mentions “{text}”", text = text),
+            }
+        }
+        RulePart::Header { fields, values: v, list } => tf!("header {fields} {values}", fields = values(fields, true), values = values(v, *list)),
+        RulePart::Word(w) if w.is_empty() => tl!("a Sieve script").to_string(),
+        RulePart::Word(w) => w.clone(),
+        RulePart::FileInto(n) => tf!("file into “{name}”", name = n),
+        RulePart::FileIntoTagged(n) => tf!("file into “{name}” with a tag Quatrelle can't do", name = n),
+        RulePart::MarkRead => tl!("mark read").to_string(),
+        RulePart::Flag => tl!("flag").to_string(),
+        RulePart::Pin => tl!("pin").to_string(),
+        RulePart::Categorise(n) => tf!("categorize {category}", category = n),
+        RulePart::AddFlag(f) => tf!("addflag “{flag}”", flag = f),
+        RulePart::Delete => tl!("delete").to_string(),
+        RulePart::HasAttachment => tl!("has attachments").to_string(),
+        RulePart::Unsaid => tl!("a rule Microsoft 365 runs").to_string(),
+    }
+}
+
+/// What a foreign rule does, in a line in the interface's language.
+pub(crate) fn say_summary(f: &ForeignRule) -> String {
+    let when = say_part(&f.summary.when);
+    let then =
+        if f.summary.then.is_empty() { tl!("nothing").to_string() } else { f.summary.then.iter().map(say_part).collect::<Vec<_>>().join(", ") };
+    let mut out = tf!("{when} → {then}", when = when, then = then);
+    if f.summary.stop {
+        out.push_str(&format!(", {}", tl!("then stops")));
+    }
+    out
 }
 
 /// One test of a rule being written.
@@ -562,6 +619,7 @@ impl RuleCond {
             Condition::AnyText(t) => (RuleTest::AnyText, t.clone()),
             Condition::HasAttachment => (RuleTest::HasAttachment, String::new()),
             Condition::Bulk => (RuleTest::Bulk, String::new()),
+            Condition::ListId(t) => (RuleTest::ListId, t.clone()),
             Condition::FromAny(v) => (RuleTest::FromAny, matched_text(v)),
             Condition::ToAny(v) => (RuleTest::ToAny, matched_text(v)),
             // "; " between them, so a subject that has a comma keeps it.

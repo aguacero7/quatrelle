@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! An HTML body: converted to text (a MailTip's short piece too), to formatted lines and to
+//! An HTML body (or Windows' clipboard HTML): converted to text (a MailTip's short piece too), to formatted lines and to
 //! columns, and searched for its pictures and links; quoted under a reply as it came (its columns
 //! as blocks of text, cleaned and its pictures renamed, its layout written out again); plus the
 //! plain-text markup Quatrelle writes itself.
@@ -36,6 +36,10 @@ fuzz_target!(|input: &[u8]| {
     let words: Vec<String> = page.split_whitespace().take(8).map(str::to_string).collect();
     let given: Vec<(String, String)> = words.iter().map(|w| (w.clone(), format!("{w}@x"))).collect();
     let _ = mime::layout::quote_html(&page, &given, &words);
+    // Copied on Windows: its clipboard's header read for what was copied.
+    let _ = mime::windows_clipboard_html(input);
+    // Pasted into a message being written (Excel, a web page): a table of Quatrelle's writing.
+    let _ = mime::pasted_tables(&page);
     let blocks = mime::layout::text_blocks(&layout);
     let _ = mime::layout::to_html(&layout, &mut |n| {
         blocks.get(n).map(|(lines, align)| mime::layout::cell_text(lines, *align)).map(|(t, s)| rich::to_html(&t, &s)).unwrap_or_default()

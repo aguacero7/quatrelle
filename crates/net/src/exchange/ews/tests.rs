@@ -534,7 +534,14 @@ fn a_server_rule_is_read_as_far_as_quatrelle_can_say_it() {
     assert_eq!((r.id.as_str(), r.name.as_str(), r.enabled), ("AgAABUdELrU=", "GRC:", true));
     assert!(!r.runnable, "a body condition isn't one Quatrelle can run");
     assert_eq!(r.rule, None);
-    assert!(r.summary.contains("body \"DGA\"") && r.summary.contains("subject \"GRC:\"") && r.summary.contains("delete"), "{}", r.summary);
+    let quatrelle_model::organize::RulePart::All(parts) = &r.summary.when else { panic!("{:?}", r.summary) };
+    assert!(
+        matches!(&parts[0], quatrelle_model::organize::RulePart::Header { fields, values, .. } if fields == &["body".to_string()] && values == &["DGA".to_string()])
+    );
+    assert!(
+        matches!(&parts[1], quatrelle_model::organize::RulePart::Field { field: quatrelle_model::organize::HeaderField::Subject, values, .. } if values == &["GRC:".to_string()])
+    );
+    assert!(r.summary.then.contains(&quatrelle_model::organize::RulePart::Delete) && r.summary.stop, "{:?}", r.summary);
 
     // One Quatrelle can say entirely is kept whole: what it does, and on/off.
     let doc = parse(
@@ -564,7 +571,7 @@ fn a_rule_from_several_people_can_be_changed_here() {
          <t:Actions><t:Delete>true</t:Delete></t:Actions></t:Rule>",
     );
     let r = server_rule(&doc.kids[0]);
-    assert!(r.runnable, "{}", r.summary);
+    assert!(r.runnable, "{:?}", r.summary);
     let rule = r.rule.unwrap();
     assert_eq!(rule.conditions, vec![Condition::FromAny(vec!["nagios@asp.example".into(), "zabbix@asp.example".into()])]);
     assert_eq!(rule.actions, vec![RuleAction::Delete]);

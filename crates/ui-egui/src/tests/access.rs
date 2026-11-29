@@ -166,7 +166,13 @@ fn esc_leaves_a_file_page_field_before_the_page() {
         let mut out = ctx.run_ui(input, |ui| a.ui(ui));
         out.textures_delta.clear();
         let nodes = out.platform_output.accesskit_update.expect("AccessKit is on").nodes;
-        field = nodes.iter().find(|(_, n)| n.role() == Role::TextInput && !n.is_disabled()).and_then(|(_, n)| n.bounds());
+        // One on the screen: the page scrolls, and a field below the fold takes no click.
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2400.0));
+        field = nodes.iter().filter(|(_, n)| n.role() == Role::TextInput && !n.is_disabled()).find_map(|(_, n)| {
+            let b = n.bounds()?;
+            let at = egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32);
+            screen.contains(at).then_some(b)
+        });
     }
     let r = field.expect("the Options page has a text field");
     let at = egui::pos2(((r.x0 + r.x1) / 2.0) as f32, ((r.y0 + r.y1) / 2.0) as f32);

@@ -185,3 +185,31 @@ fn delete_in_a_text_box_does_nothing() {
     assert!(a.session.find_event(&lunch.uid).is_some(), "nothing deleted");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Delete on a meeting the user organizes, with guests, asks how they're told first (issue #235),
+/// as the meeting window's Delete does; an appointment without guests is deleted at once.
+#[test]
+fn delete_on_a_meeting_with_guests_asks_how_they_are_told() {
+    let (mut a, dir, ctx) = day_view("delete-meeting-guests", 0);
+    let day = quatrelle_engine::model::dates::day_string(a.session.cal_days().0);
+    a.run(
+        "event.create",
+        json!({"summary": "Budget review", "start": format!("{day}T10:00"), "end": format!("{day}T10:30"), "attendees": "Zoe Park <zoe@studio.example>"}),
+    );
+    for _ in 0..5 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let meeting = shown(&a, "Budget review");
+    assert!(meeting.organized, "organized by the user, with a guest (the sample's server tells no one)");
+    select_and_delete(&ctx, &mut a, &meeting);
+    assert!(matches!(a.ui.dialog, Some(Dialog::CancelMeeting(_))), "asked first: {:?}", a.ui.dialog);
+    assert!(a.session.find_event(&meeting.uid).is_some(), "nothing deleted before the answer");
+    press(&ctx, &mut a, "Cancel");
+    assert!(a.ui.dialog.is_none(), "the question closed");
+    // An appointment without guests: no question, deleted at once.
+    let lunch = shown(&a, "Lunch with Jun");
+    select_and_delete(&ctx, &mut a, &lunch);
+    assert!(a.ui.dialog.is_none(), "no question for an appointment without guests");
+    assert!(a.session.find_event(&lunch.uid).is_none(), "deleted at once");
+    let _ = std::fs::remove_dir_all(dir);
+}

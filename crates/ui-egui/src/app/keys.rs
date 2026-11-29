@@ -263,6 +263,11 @@ impl MailApp {
                     }
                 }
                 self.run(id, params);
+                // The text size keys say where they leave it, as a switch says on or off.
+                if matches!(id, "view.textSize" | "view.textBigger" | "view.textSmaller" | "view.textNormal") {
+                    let percent = self.session.prefs.text_size;
+                    self.session.notice(tf!("Text size: {percent}%", percent = percent), false);
+                }
                 if moves_focus(id) {
                     self.ui.scroll_to_focus = true;
                 }

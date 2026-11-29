@@ -24,12 +24,15 @@ impl MailApp {
             let key = v.key.clone();
             let subject = if v.subject.trim().is_empty() { tl!("(no subject)").to_string() } else { v.subject.trim().to_string() };
             let id = egui::ViewportId::from_hash_of(("source-window", key.to_id()));
-            let mut builder = crate::os_window().with_title(tf!("{subject} – Message source", subject = subject)).with_min_inner_size([420.0, 300.0]);
+            let zoom = ctx.zoom_factor();
+            let mut builder = crate::os_window()
+                .with_title(tf!("{subject} – Message source", subject = subject))
+                .with_min_inner_size(super::windows::at_zoom([420.0, 300.0], zoom));
             // Where the last one was, and its size: at its opening only (see `first_frame`).
             if first_frame(ctx, id) {
                 builder = match st.places.get("source") {
-                    Some(p) => p.apply(builder),
-                    None => builder.with_inner_size([860.0, 680.0]),
+                    Some(p) => p.apply(builder, zoom),
+                    None => builder.with_inner_size(super::windows::at_zoom([860.0, 680.0], zoom)),
                 };
             }
             let close = ctx.show_viewport_immediate(id, builder, |ui, _| {

@@ -4,12 +4,15 @@
 //! UI tests: rules, junk lists, Search Folders and Quick Steps.
 
 use quatrelle_engine::FieldId;
-use quatrelle_engine::model::organize::{Condition, Rule, RuleAction};
+use quatrelle_engine::model::organize::{Condition, HeaderField, Rule, RuleAction, RulePart, RuleSummary};
 
 use super::*;
 use crate::dialogs::people_field::{dialog_field, egui_id};
 use crate::dialogs::{RuleCond, RuleTest, rule_field};
 use crate::look::people_field::{Piece, input_id};
+
+mod row_buttons;
+mod server_rules;
 
 #[test]
 fn the_follow_up_dialog_sets_start_due_and_reminder() {
@@ -101,7 +104,11 @@ fn organising_renders_and_rules_save() {
         enabled: true,
         runnable: false,
         rule: None,
-        summary: "subject \"x\" → delete".into(),
+        summary: RuleSummary {
+            when: RulePart::Field { field: HeaderField::Subject, values: vec!["x".into()], list: false },
+            then: vec![RulePart::Delete],
+            stop: false,
+        },
     });
     a.ui.dialog = Some(Dialog::Rules);
     frame(&ctx, &mut a, vec![]);
@@ -130,7 +137,11 @@ fn a_long_rule_stays_inside_the_rules_dialog() {
         enabled: true,
         runnable: false,
         rule: None,
-        summary: "from robots → move".into(),
+        summary: RuleSummary {
+            when: RulePart::Field { field: HeaderField::From, values: vec!["robots".into()], list: false },
+            then: vec![RulePart::Word("move".into())],
+            stop: false,
+        },
     });
     a.ui.dialog = Some(Dialog::Rules);
     let size = egui::vec2(1280.0, 800.0);
@@ -583,6 +594,22 @@ fn a_saved_rule_with_a_comma_saves_unchanged() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Issue #288: a rule for one mailing list, by its List-Id, reopens in the editor with its test
+/// and its text, and saves the same.
+#[test]
+fn a_saved_rule_for_one_mailing_list_saves_unchanged() {
+    let (mut a, dir) = app("rule-list-id");
+    let ctx = egui::Context::default();
+    let rule = saved(vec![Condition::ListId("debian-devel.lists.debian.org".into())]);
+    let f = crate::dialogs::RuleForm::from_rule(0, &rule);
+    assert_eq!(f.conditions.len(), 1);
+    assert_eq!((f.conditions[0].test, f.conditions[0].text.as_str()), (RuleTest::ListId, "debian-devel.lists.debian.org"));
+    assert_eq!(f.to_rule().unwrap().conditions, rule.conditions, "saved, the same rule");
+    open(&ctx, &mut a, Dialog::EditRule(Box::new(f)));
+    assert!(settled_text_at(&ctx, &mut a, "Mailing list (List-Id) contains", SIZE).is_some(), "the list test is shown");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// The × buttons of the dialog, top to bottom.
 fn remove_buttons(ctx: &egui::Context, a: &mut MailApp) -> Vec<egui::Pos2> {
     ctx.enable_accesskit();
@@ -820,73 +847,6 @@ fn the_follow_up_dialog_refuses_a_start_after_the_due() {
     assert_eq!(f.check(), None, "the same day is fine");
     f.start = "2026-11-30".into();
     assert_eq!(f.check(), None, "before is fine");
-    let _ = std::fs::remove_dir_all(dir);
-}
-
-/// A rule in an IMAP account's Sieve script is shown as managed on the server: no switch, no
-/// Delete or Edit for it, and the dialog says where it is changed — while a rule the server
-/// runs but Quatrelle made itself keeps its switch.
-#[test]
-fn a_sieve_rule_is_shown_as_managed_on_the_server() {
-    let (mut a, dir) = app("sieve-rules");
-    let ctx = egui::Context::default();
-    let rule = Rule {
-        name: "filters #0".into(),
-        enabled: true,
-        account: Some("sample".into()),
-        conditions: vec![Condition::Subject("invoice".into())],
-        match_all: true,
-        actions: vec![RuleAction::MarkRead],
-        stop: false,
-        server: true,
-        remote_id: Some("sieve:filters#0".into()),
-        priority: None,
-        refused: None,
-    };
-    a.session.foreign_rules.push(quatrelle_engine::model::organize::ForeignRule {
-        account: "sample".into(),
-        id: "sieve:filters#0".into(),
-        name: "filters #0".into(),
-        enabled: true,
-        runnable: true,
-        rule: Some(rule),
-        summary: String::new(),
-    });
-    a.session.foreign_rules.push(quatrelle_engine::model::organize::ForeignRule {
-        account: "sample".into(),
-        id: "R3".into(),
-        name: "Outlook rule".into(),
-        enabled: true,
-        runnable: true,
-        rule: Some(Rule { remote_id: Some("R3".into()), ..a.session.foreign_rules[0].rule.clone().unwrap() }),
-        summary: "subject \"x\" → mark as read".into(),
-    });
-    open(&ctx, &mut a, Dialog::Rules);
-    let shapes = frame_shapes(&ctx, &mut a, vec![], SIZE);
-    let texts: Vec<String> = shapes
-        .iter()
-        .filter_map(|s| match s {
-            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
-            _ => None,
-        })
-        .collect();
-    assert!(texts.iter().any(|t| t == "Managed on the server"), "the Sieve rule says so: {texts:?}");
-    // Only the Sieve rules are managed on the server, so the dialog keeps its own sentence.
-    assert!(texts.iter().any(|t| t.starts_with("These rules run on the server")), "{texts:?}");
-    // The non-Sieve rule still has its switch drawn (a small square widget, not a label).
-    assert!(texts.iter().any(|t| t == "Outlook rule"), "{texts:?}");
-    assert!(texts.iter().any(|t| t == "filters #0"), "{texts:?}");
-    // Only Sieve rules: the dialog says they are changed where they were made.
-    a.session.foreign_rules.truncate(1);
-    let shapes = frame_shapes(&ctx, &mut a, vec![], SIZE);
-    let texts: Vec<String> = shapes
-        .iter()
-        .filter_map(|s| match s {
-            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
-            _ => None,
-        })
-        .collect();
-    assert!(texts.iter().any(|t| t == "These rules are managed on the server; change them where they were made."), "{texts:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
 

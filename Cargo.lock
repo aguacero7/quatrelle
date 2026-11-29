@@ -5371,6 +5371,7 @@ version = "1.7.0"
 dependencies = [
  "arboard",
  "async-io",
+ "clipboard-win",
  "dispatch2",
  "drag",
  "eframe",

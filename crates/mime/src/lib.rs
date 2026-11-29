@@ -19,6 +19,7 @@ mod css;
 mod fonts;
 pub mod layout;
 use html::links;
+pub use layout::{Pasted, PastedTable, TABLE_CLASS, TABLE_CODE_MAX, pasted_tables};
 pub use links::{find_links, link_written_addresses, share_link, share_parts, share_runs_code};
 pub mod markup;
 pub mod office;
@@ -177,6 +178,7 @@ fn summary_from_message(m: &Message<'_>, key: MessageKey, flags: Flags, size: u3
         preview,
         modseq: 0,
         bulk: is_bulk(m),
+        list_id: list_id(m),
         smime: m.root_part().content_type().map_or(quatrelle_model::Smime::None, |c| {
             quatrelle_model::Smime::from_content_type(
                 c.ctype(),
@@ -193,6 +195,16 @@ fn summary_from_message(m: &Message<'_>, key: MessageKey, flags: Flags, size: u3
         kind: attachments::from_header(m),
     }
 }
+
+/// The list a message came through, as its `List-Id` says (RFC 2919), on one line: at most
+/// [`LIST_ID_MAX`] characters of it (a hostile header's length aside).
+fn list_id(m: &Message<'_>) -> String {
+    let v = header_raw(m.root(), "List-Id").unwrap_or_default();
+    v.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(LIST_ID_MAX).collect()
+}
+
+/// The most of a `List-Id` kept (RFC 2919's list id is at most 255 characters, a name before it).
+const LIST_ID_MAX: usize = 400;
 
 /// How important the sender marked a message: 1 high, -1 low, 0 normal. `Importance` (RFC 2156),
 /// else the de-facto `X-Priority` (1–2 high, 4–5 low), else `Priority` (urgent, non-urgent).

@@ -22,6 +22,14 @@ impl MailApp {
     /// announced nothing (and synced nothing new into view) until it was shown again.
     pub fn logic(&mut self, ctx: &egui::Context) {
         self.ui.logic_ran = true;
+        // A notification clicked (issue #273): Quatrelle comes forward, at the message it named,
+        // minimized or in the notification area too.
+        if let Some(opens) = self.services.notification_clicked() {
+            self.bring_forward(ctx);
+            if let Some(key) = opens {
+                self.run("message.reveal", json!({"key": key.to_id()}));
+            }
+        }
         #[cfg(test)]
         self.panic_at(PanicAt::Logic);
         // An update ready while the window is minimized or behind others: the system says so
@@ -347,9 +355,19 @@ impl MailApp {
         // no system theme and would say dark: the resolved one is said.
         let said = if cfg!(all(unix, not(target_os = "macos"))) { Some(dark) } else { self.ui.dark };
         super::title_bars_in(&ctx, said);
+        // The text size (the comment on issue #267), as egui zooms every window: kept with the
+        // preferences, its keys Quatrelle's commands rather than egui's own, which kept nothing.
+        if ctx.options(|o| o.zoom_with_keyboard) {
+            ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        }
+        let zoom = f32::from(self.session.prefs.text_size) / 100.0;
+        if ctx.zoom_factor() != zoom {
+            ctx.set_zoom_factor(zoom);
+        }
         self.shortcuts(&ctx);
 
         let mut acts: Vec<Action> = Vec::new();
+        self.messages_onto_windows(&ctx, &mut acts);
         let t = self.ui.tokens;
         if self.ui.page_message.is_none() {
             self.files_dropped_on_window(&ctx, &mut acts);

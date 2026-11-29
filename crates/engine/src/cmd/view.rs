@@ -26,6 +26,43 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"percent": s.prefs.reading_zoom}))
         })
         .params(r#"{"percent": number (the message read, 50 to 400; 100 as written), "key"?: string (the message of a window of its own: that window's zoom alone)}"#),
+        CommandSpec::new("options.composeSize", "Font size for new messages", "File › Options › Mail", |s, v| {
+            s.prefs.compose_size = match v.get("size") {
+                Some(serde_json::Value::Null) | None => None,
+                Some(z) => {
+                    let z = z.as_u64().and_then(|z| u8::try_from(z).ok());
+                    let ok = quatrelle_mime::rich::font_size(z).ok_or_else(|| CmdError::Params(format!("`size` is one of {:?} or null", quatrelle_mime::rich::SIZES)))?;
+                    (ok != quatrelle_mime::rich::DEFAULT_SIZE).then_some(ok)
+                }
+            };
+            Ok(json!({ "size": s.prefs.compose_size }))
+        })
+        .params(r#"{"size"?: number (points: 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28 or 36; new messages, replies and forwards are written in it) | null (Quatrelle's own, 11)}"#),
+        CommandSpec::new("view.textSize", "Text size", "File › Options › General", |s, v| {
+            s.prefs.text_size = match v.get("percent") {
+                Some(serde_json::Value::Null) | None => crate::NORMAL_TEXT,
+                Some(z) => z.as_u64().and_then(|z| u16::try_from(z).ok()).filter(|z| crate::TEXT_SIZE_RANGE.contains(z)).ok_or_else(|| {
+                    CmdError::Params(format!("`percent` is from {} to {}, or null", crate::TEXT_SIZE_RANGE.start(), crate::TEXT_SIZE_RANGE.end()))
+                })?,
+            };
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .params(r#"{"percent"?: number (80 to 200: the whole window's text and controls, larger or smaller) | null (its own size, 100)}"#),
+        CommandSpec::new("view.textBigger", "Larger text", "View", |s, _| {
+            s.prefs.text_size = crate::text_size_step(s.prefs.text_size, true);
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .key("Mod+Plus / Mod+Shift+Plus / Mod+Equals"),
+        CommandSpec::new("view.textSmaller", "Smaller text", "View", |s, _| {
+            s.prefs.text_size = crate::text_size_step(s.prefs.text_size, false);
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .key("Mod+Minus"),
+        CommandSpec::new("view.textNormal", "Text at its own size", "View", |s, _| {
+            s.prefs.text_size = crate::NORMAL_TEXT;
+            Ok(json!({ "percent": s.prefs.text_size }))
+        })
+        .key("Mod+0"),
         CommandSpec::new("view.conversations", "Show as conversations", "View › Messages", |s, v| {
             s.prefs.conversations = p::bool(v, "on").unwrap_or(!s.prefs.conversations);
             s.refresh_list();
@@ -347,6 +384,25 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"does": s.prefs.ctrl_enter}))
         })
         .params(r#"{"does"?: "ask"|"send"|"nothing"}"#),
+        // Issue #274: Archive (or Pin) among a row's buttons, as the user chooses.
+        CommandSpec::new("options.rowActions", "Buttons on a message in the list", "File › Options › Mail", |s, v| {
+            if let Some(given) = v.get("actions") {
+                let codes = given.as_array().ok_or_else(|| CmdError::Params("`actions` is a list".into()))?;
+                let mut chosen = Vec::new();
+                for c in codes {
+                    let code = c.as_str().unwrap_or_default();
+                    chosen.push(crate::RowAction::from_code(code).ok_or_else(|| CmdError::Params(format!("`{c}` isn't delete, archive, flag, read or pin")))?);
+                }
+                chosen.sort();
+                chosen.dedup();
+                if chosen.len() > crate::ROW_ACTIONS_MAX {
+                    return Err(CmdError::Params(format!("a row has room for {} buttons", crate::ROW_ACTIONS_MAX)));
+                }
+                s.prefs.row_actions = chosen;
+            }
+            Ok(json!({"actions": s.prefs.row_actions}))
+        })
+        .params(r#"{"actions"?: ["delete"|"archive"|"flag"|"read"|"pin"] (up to 4; [] for none)}"#),
         CommandSpec::new("view.favorites", "Show Favorites", "View › Layout", |s, v| {
             s.prefs.show_favorites = p::bool(v, "on").unwrap_or(!s.prefs.show_favorites);
             Ok(json!({"on": s.prefs.show_favorites}))

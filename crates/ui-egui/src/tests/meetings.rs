@@ -557,3 +557,101 @@ fn a_profile_for_meetings_not_opened_is_not_chosen() {
     assert!(settled_text_at(&ctx, &mut a, "Create a profile for meetings", tall).is_some());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Every AccessKit node drawn: its label and where.
+fn mail_test_nodes(ctx: &egui::Context, a: &mut MailApp) -> Vec<(String, egui::Pos2)> {
+    let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), ..Default::default() };
+    let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+    out.textures_delta.clear();
+    out.platform_output
+        .accesskit_update
+        .map(|u| u.nodes)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|(_, n)| {
+            Some((n.label()?.to_string(), n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32))?))
+        })
+        .collect()
+}
+
+/// Click what a screen reader names `label`: among those, the lowest one (the event window's
+/// own button, not the ribbon's above it).
+fn click_named(ctx: &egui::Context, a: &mut MailApp, label: &str) {
+    let all = mail_test_nodes(ctx, a);
+    let at = all.iter().filter(|(n, _)| n == label).map(|(_, at)| *at).max_by(|a, b| a.y.total_cmp(&b.y).then(a.x.total_cmp(&b.x)));
+    let at = at.unwrap_or_else(|| panic!("no {label} to click: {:?}", all.iter().map(|(n, _)| n).collect::<Vec<_>>()));
+    click_at(ctx, a, at, 1, egui::vec2(1280.0, 800.0));
+}
+
+/// The uid of the (non-recurring) event of that summary.
+fn uid_of(a: &MailApp, summary: &str) -> String {
+    a.session
+        .pim
+        .values()
+        .flat_map(|p| p.events.iter())
+        .find(|e| e.event.summary == summary && e.event.recurrence_id.is_none())
+        .unwrap_or_else(|| panic!("no event {summary}"))
+        .event
+        .uid
+        .clone()
+}
+
+/// Issue #235: deleting the user's own meeting with guests asks first, as Outlook: the
+/// cancellation goes with the user's words; asked not to, none goes. In German the mail is in
+/// German, and the default categories, untouched, take German names.
+#[test]
+fn deleting_a_meeting_asks_how_its_guests_are_told() {
+    let (mut a, dir) = app("cancel-meeting");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let made = |a: &mut MailApp, summary: &str| {
+        a.run("event.create", json!({"summary": summary, "start": "2026-10-21T15:00", "attendees": "Zoe Park <zoe@studio.example>"}));
+        uid_of(a, summary)
+    };
+    let delete = |a: &mut MailApp, uid: &str, button: &str| {
+        let start = a.session.find_event(uid).unwrap().1.event.start;
+        a.ui.dialog = crate::Dialog::open_event(&a.session, uid, start);
+        frame(&ctx, a, vec![]);
+        // Only this meeting's window stays: its Delete is the one to click.
+        a.ui.event_windows.retain(|(_, f)| f.uid.as_deref() == Some(uid));
+        for _ in 0..2 {
+            frame(&ctx, a, vec![]);
+        }
+        click_named(&ctx, a, "Delete");
+        let Some(Dialog::CancelMeeting(f)) = a.ui.dialog.as_mut() else { panic!("asked first: {:?}", a.ui.dialog) };
+        f.message = "The room is gone; next week instead.".into();
+        for _ in 0..2 {
+            frame(&ctx, a, vec![]);
+        }
+        click_named(&ctx, a, button);
+        frame(&ctx, a, vec![]);
+        assert!(a.ui.dialog.is_none(), "done: {:?}", a.ui.dialog);
+        assert!(a.session.find_event(uid).is_none(), "deleted");
+    };
+    let sent = |a: &MailApp, subject: &str| {
+        let st = a.session.store.as_ref().unwrap().load_folder("sample", "Sent").unwrap();
+        st.messages.iter().find(|m| m.subject == subject).map(|m| {
+            let raw = a.session.store.as_ref().unwrap().read_body(&m.key).unwrap();
+            quatrelle_engine::mime::parse(&raw).unwrap().text
+        })
+    };
+    let uid = made(&mut a, "Grading");
+    delete(&mut a, &uid, "Send cancellation");
+    let text = sent(&a, "Cancelled: Grading").expect("the guests told");
+    assert!(text.contains("Grading has been cancelled.") && text.contains("The room is gone; next week instead."), "{text}");
+    let uid = made(&mut a, "Pitch");
+    delete(&mut a, &uid, "Delete without sending");
+    assert!(sent(&a, "Cancelled: Pitch").is_none(), "nobody told");
+
+    // In German: the mail, and the categories as they came.
+    a.session.prefs.categories = quatrelle_engine::model::organize::default_categories();
+    a.ui.language = "de".into();
+    frame(&ctx, &mut a, vec![]);
+    let uid = made(&mut a, "Schnitt");
+    assert!(sent(&a, "Einladung: Schnitt").is_some(), "the invitation in German");
+    a.run("event.delete", json!({"uid": uid}));
+    assert_eq!(sent(&a, "Abgesagt: Schnitt").as_deref().map(str::trim), Some("Schnitt wurde abgesagt."));
+    assert_eq!(a.session.prefs.categories[0].name, "Wichtig");
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    let _ = std::fs::remove_dir_all(dir);
+}

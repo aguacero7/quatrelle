@@ -246,7 +246,12 @@ const REPLY_GROUP: [(Icon, &str); 3] = [(Icon::Reply, "Reply"), (Icon::ReplyAll,
 
 /// How wide [`action_row`] is, its icons alone when `compact`.
 fn action_width(ui: &Ui, s: &Session, compact: bool) -> f32 {
-    widgets::button_group_width(ui, &REPLY_GROUP.map(|(_, l)| l), compact) + assistant::width(ui, s, compact) + 6.0 + 34.0
+    let snooze = if s.selection.is_empty() {
+        0.0
+    } else {
+        ui.painter().layout_no_wrap(tl!("Snooze").to_string(), theme::regular(13.0), egui::Color32::WHITE).size().x + 34.0 + 6.0
+    };
+    widgets::button_group_width(ui, &REPLY_GROUP.map(|(_, l)| l), compact) + assistant::width(ui, s, compact) + 6.0 + 34.0 + snooze
 }
 
 /// Reply | Reply all | Forward as one group, as Outlook's, then Assistant (with a language model
@@ -269,6 +274,11 @@ fn action_row(
         Some(_) => acts.push(Action::Run("mail.forward", json!({}))),
         None => {}
     }
+    // Issue #274: Snooze beside the message, as the ribbon's (what's selected: the message open).
+    if !s.selection.is_empty() {
+        let snooze = widgets::pill_button(ui, Icon::Clock, "Snooze", t);
+        egui::Popup::menu(&snooze).show(|ui| crate::organize::snooze_menu(ui, s, t, acts));
+    }
     assistant::button(s, t, ui, compact, acts);
     // More, as Outlook's ⋯ beside Forward: printing and saving too.
     let more = widgets::more_pill(ui, "More actions", t);
@@ -290,6 +300,20 @@ fn action_row(
         if item(ui, Icon::Calendar, "Reply with meeting") {
             // Its text alone: someone it went to can have no address yet, and would be left out.
             acts.push(if r.text_first { Action::Refuse(still_coming(r)) } else { Action::Dialog(crate::Dialog::meeting_from(s, p)) });
+            ui.close();
+        }
+        // The message made into an event or a task of the user's own: its subject and text go in,
+        // and the task is due on the day its follow-up flag is, when it has one.
+        if item(ui, Icon::Calendar, "Create event") {
+            acts.push(Action::Dialog(crate::Dialog::event_from(s, p)));
+            ui.close();
+        }
+        if item(ui, Icon::Tasks, "Create task") {
+            let mut params = json!({ "subject": p.subject, "notes": p.text.chars().take(4000).collect::<String>() });
+            if let Some(day) = s.summary(&r.key).and_then(|m| s.follow_up_due(m)) {
+                params["due"] = json!(quatrelle_engine::model::dates::day_string(day));
+            }
+            acts.push(Action::Run("task.create", params));
             ui.close();
         }
         if item(ui, Icon::Forward, "Forward as attachment") {

@@ -2551,6 +2551,17 @@ presence	Offline	Offline
 	Managed on the server	Gerenciada no servidor
 	These rules are managed on the server; change them where they were made.	Essas regras são gerenciadas no servidor; altere-as onde foram criadas.
 	a Sieve script	um script do Sieve
+	every message	cada mensagem
+	otherwise	caso contrário
+	not {part}	não {part}
+	header {fields} {values}	cabeçalho {fields} {values}
+	file into “{name}”	mover para “{name}”
+	file into “{name}” with a tag Quatrelle can't do	para “{name}” com uma marca que o Quatrelle não consegue fazer
+	addflag “{flag}”	adicionar a marca “{flag}”
+	{when} → {then}	{when} → {then}
+	then stops	e então para
+	nothing	nada
+	a rule Microsoft 365 runs	uma regra que o Microsoft 365 executa
 	Run this rule on this computer's Inbox	Executar esta regra na Caixa de entrada deste computador
 	Type the task's subject, then Enter: its dates, reminder and notes follow	Digite o assunto da tarefa e pressione Enter: as datas, o lembrete e as notas vêm em seguida
 	Translate	Traduzir
@@ -2831,3 +2842,51 @@ presence	Offline	Offline
 	Read-only: someone else's task	Somente leitura: tarefa de outra pessoa
 	Close these contacts	Fechar estes contatos
 	Close these tasks	Fechar estas tarefas
+	Create event	Criar evento
+	Create task	Criar tarefa
+	Attach messages	Anexar mensagens
+	Attach 1 message	Anexar 1 mensagem
+	Attach {n} messages	Anexar {n} mensagens
+	Text size	Tamanho do texto
+	Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.	Tudo na janela, maior ou menor. Ctrl e + ou − também o mudam, e Ctrl+0 o restaura.
+	Text size: {percent}%	Tamanho do texto: {percent}%
+	Font size for new messages	Tamanho da fonte para novas mensagens
+	New messages, replies and forwards are written in it. Text you set a size on keeps its own.	Novas mensagens, respostas e encaminhamentos são escritos neste tamanho. O texto em que você define um tamanho mantém o dele.
+	Show the message in its folder	Mostrar a mensagem na pasta dela
+	Mailing list (List-Id) contains	A lista de e-mails (List-Id) contém
+	is from the list “{text}”	for da lista “{text}”
+	Buttons on a message in the list	Botões em uma mensagem da lista
+	Shown when the pointer is over a message, up to {n}.	Aparecem com o ponteiro sobre uma mensagem, até {n}.
+	Mark read or unread	Marcar como lida ou não lida
+	Choose a date…	Escolher uma data…
+	Pick a time in the future.	Escolha um horário futuro.
+	Invitation: {summary}	Convite: {summary}
+	Updated: {summary}	Atualizado: {summary}
+	Cancelled: {summary}	Cancelado: {summary}
+	Cancelled: {summary} ({when})	Cancelado: {summary} ({when})
+	{summary} has been cancelled.	{summary} foi cancelado.
+	{summary} on {when} has been cancelled.	{summary} em {when} foi cancelado.
+	When: {when}	Quando: {when}
+	Where: {place}	Onde: {place}
+	Fwd: {summary}	ENC: {summary}
+	{who} forwarded you this meeting, organized by {organizer}.	{who} encaminhou esta reunião para você. A reunião é organizada por {organizer}.
+	{who} asked you to go to this meeting in their place. It's organized by {organizer}.	{who} pediu que você vá a esta reunião em seu lugar. A reunião é organizada por {organizer}.
+	Accepted: {summary}	Aceito: {summary}
+	Tentative: {summary}	Provisório: {summary}
+	Declined: {summary}	Recusado: {summary}
+	Delegated: {summary}	Delegado: {summary}
+	{who} accepted the invitation to {summary}.	{who} aceitou o convite para {summary}.
+	{who} tentatively accepted the invitation to {summary}.	{who} aceitou provisoriamente o convite para {summary}.
+	{who} declined the invitation to {summary}.	{who} recusou o convite para {summary}.
+	{who} asked {delegate} to go to {summary} in their place.	{who} pediu a {delegate} que vá a {summary} em seu lugar.
+	New time proposed: {summary}	Novo horário proposto: {summary}
+	{who} proposes a new time for {summary}: {when}.	{who} propõe um novo horário para {summary}: {when}.
+	New time declined: {summary}	Novo horário recusado: {summary}
+	The proposed new time for {summary} was declined. The meeting stays as it was.	O novo horário proposto para {summary} foi recusado. A reunião continua como estava.
+	Cancel meeting	Cancelar reunião
+	Cancel this occurrence	Cancelar esta ocorrência
+	Send cancellation	Enviar cancelamento
+	Delete without sending	Excluir sem enviar
+	Message to your guests	Mensagem aos participantes
+	Your guests are sent a cancellation. Add a message to them, if you like.	Os participantes recebem um cancelamento. Se quiser, adicione uma mensagem para eles.
+	A table, as it will be sent. Backspace after it takes it out.	Uma tabela, como será enviada. Backspace logo depois a remove.

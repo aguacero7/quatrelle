@@ -223,14 +223,26 @@ pub trait Services {
     /// Show a desktop notification (new mail, Teams' new messages): `body` is plain text. The
     /// default does nothing.
     fn notify(&mut self, _title: &str, _body: &str) {}
-    /// A new-mail notification: as [`Services::notify`], kept so [`Services::withdraw_mail`] can
-    /// take it back once the mail it announced is read (a dock counts the notifications left up).
-    fn notify_mail(&mut self, title: &str, body: &str) {
-        self.notify(title, body);
+    /// A new-mail notification, `key` the newest message it announced: clicked, the window comes
+    /// forward at that message where the desktop says so (issue #273). Kept so
+    /// [`Services::withdraw_mail`] can take it back once the mail it announced is read (a dock
+    /// counts the notifications left up). The default is [`Services::notify_about`].
+    fn notify_mail(&mut self, title: &str, body: &str, key: Option<quatrelle_engine::model::MessageKey>) {
+        self.notify_about(title, body, key);
     }
     /// Take back the new-mail notifications still up: the mail they announced is read. The
     /// default does nothing.
     fn withdraw_mail(&mut self) {}
+    /// Show a desktop notification, `key` the message it is about (issue #273): clicked, the
+    /// window comes forward at that message. The default is a plain notification.
+    fn notify_about(&mut self, title: &str, body: &str, _key: Option<quatrelle_engine::model::MessageKey>) {
+        self.notify(title, body);
+    }
+    /// A desktop notification clicked since the last frame (issue #273): the message it named,
+    /// when it named one. `None`: nothing clicked.
+    fn notification_clicked(&mut self) -> Option<Option<quatrelle_engine::model::MessageKey>> {
+        None
+    }
     /// Tell of a calendar reminder (`key`: the reminder's, for answering it): a notification
     /// that stays until answered, with `snooze` and `dismiss` buttons where the desktop has
     /// them; what was pressed comes back through [`Services::take_reminder_actions`]. The

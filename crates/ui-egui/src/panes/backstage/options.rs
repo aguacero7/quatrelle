@@ -68,6 +68,32 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
                 }
             });
         });
+        // The interface's text size (the comment on issue #267): the whole window larger or
+        // smaller, as a browser zooms; the keys say the same.
+        setting(
+            ui,
+            false,
+            tl!("Text size"),
+            Some(tl!("Everything in the window, larger or smaller. Ctrl and + or − change it too, and Ctrl+0 puts it back.")),
+            &mut |ui| {
+                use quatrelle_engine::TEXT_SIZES;
+                let now = s.prefs.text_size;
+                let shown = |p: u16| tf!("{percent}%", percent = p);
+                egui::ComboBox::from_id_salt("text-size")
+                    .width(90.0)
+                    .selected_text(shown(now))
+                    .show_ui(ui, |ui| {
+                        for p in TEXT_SIZES {
+                            if ui.selectable_label(now == p, shown(p)).clicked() {
+                                acts.push(Action::Run("view.textSize", json!({"percent": p})));
+                            }
+                        }
+                    })
+                    .response
+                    // The setting's name is beside it in the row, which doesn't hand it on.
+                    .accessible_name(tl!("Text size"));
+            },
+        );
     });
 
     // Where the data files are (one per account, as Outlook's .pst files); movable as those are.
@@ -147,6 +173,28 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
         setting(ui, false, tl!("Compact list"), None, &mut |ui| {
             switch(ui, s.prefs.compact, tl!("Compact list"), "view.compact", acts);
         });
+        // The buttons a message in the list shows under the pointer (issue #274), each on or off,
+        // as many as a row has room for.
+        {
+            use quatrelle_engine::{ROW_ACTIONS_MAX, RowAction};
+            let chosen = &s.prefs.row_actions;
+            let about = tf!("Shown when the pointer is over a message, up to {n}.", n = ROW_ACTIONS_MAX);
+            setting(ui, false, tl!("Buttons on a message in the list"), Some(&about), &mut |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    for a in RowAction::ALL {
+                        let mut on = chosen.contains(&a);
+                        let room = on || chosen.len() < ROW_ACTIONS_MAX;
+                        if ui.add_enabled(room, egui::Checkbox::new(&mut on, tl!(a.label()))).changed() {
+                            let mut now: Vec<RowAction> = chosen.iter().copied().filter(|x| *x != a).collect();
+                            if on {
+                                now.push(a);
+                            }
+                            acts.push(Action::Run("options.rowActions", json!({"actions": RowAction::tidy(now)})));
+                        }
+                    }
+                });
+            });
+        }
         // When the reading pane marks mail read, as Outlook's Reading Pane options: when shown
         // (after a wait), once another message is chosen, or not at all (only a message opened
         // in its own window is then).
@@ -182,6 +230,31 @@ pub(super) fn options(s: &Session, st: &UiState, ui: &mut Ui, acts: &mut Vec<Act
             });
             ui.add_space(8.0);
         }
+        // The size new messages are written in (issue #267): one the message's size box offers,
+        // Quatrelle's own 11 points unless chosen.
+        setting(
+            ui,
+            false,
+            tl!("Font size for new messages"),
+            Some(tl!("New messages, replies and forwards are written in it. Text you set a size on keeps its own.")),
+            &mut |ui| {
+                use quatrelle_engine::mime::rich::{DEFAULT_SIZE, SIZES};
+                let now = s.prefs.compose_size.unwrap_or(DEFAULT_SIZE);
+                egui::ComboBox::from_id_salt("compose-size")
+                    .width(60.0)
+                    .selected_text(now.to_string())
+                    .show_ui(ui, |ui| {
+                        for z in SIZES {
+                            if ui.selectable_label(now == z, z.to_string()).clicked() {
+                                acts.push(Action::Run("options.composeSize", json!({"size": z})));
+                            }
+                        }
+                    })
+                    .response
+                    // The setting's name is beside it in the row, which doesn't hand it on.
+                    .accessible_name(tl!("Font size for new messages"));
+            },
+        );
         setting(ui, false, tl!("Write new messages in a window of their own"), None, &mut |ui| {
             switch(ui, s.prefs.new_mail_window, tl!("Write new messages in a window of their own"), "view.newMailWindow", acts);
         });

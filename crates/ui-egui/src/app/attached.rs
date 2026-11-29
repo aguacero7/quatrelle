@@ -23,12 +23,15 @@ impl MailApp {
             let key = json!(l.key.to_id());
             let subject = if l.parsed.subject.trim().is_empty() { tl!("(no subject)").to_string() } else { l.parsed.subject.trim().to_string() };
             let id = egui::ViewportId::from_hash_of(("attached-window", l.key.to_id()));
-            let mut builder = crate::os_window().with_title(tf!("{subject} – Message", subject = subject)).with_min_inner_size([480.0, 360.0]);
+            let zoom = ctx.zoom_factor();
+            let mut builder = crate::os_window()
+                .with_title(tf!("{subject} – Message", subject = subject))
+                .with_min_inner_size(super::windows::at_zoom([480.0, 360.0], zoom));
             // Where the last one was, and its size: at its opening only (see `first_frame`).
             if first_frame(ctx, id) {
                 builder = match st.places.get("attached") {
-                    Some(p) => p.apply(builder),
-                    None => builder.with_inner_size([900.0, 760.0]),
+                    Some(p) => p.apply(builder, zoom),
+                    None => builder.with_inner_size(super::windows::at_zoom([900.0, 760.0], zoom)),
                 };
             }
             let close = ctx.show_viewport_immediate(id, builder, |ui, _| {

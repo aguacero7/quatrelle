@@ -89,7 +89,7 @@ fn long_aligned_paragraphs_are_aligned_whole() {
     let ctx = egui::Context::default();
     let tokens = theme::Tokens::light();
     let mut out = ctx.run_ui(Default::default(), |ui| {
-        let g = layout_aligned(ui, text, &st, false, &tokens, 120.0, &Check::default(), &HashMap::new());
+        let g = layout_aligned(ui, text, &st, false, &tokens, 120.0, &Check::default(), &HashMap::new(), rich::DEFAULT_SIZE, &[]);
         let centred: Vec<_> = g.rows.iter().take_while(|r| !r.ends_with_newline).collect();
         assert!(centred.len() >= 3, "{} rows", centred.len());
         // Each row sits in the middle of what's left (a row that fills the width stays).
@@ -101,7 +101,7 @@ fn long_aligned_paragraphs_are_aligned_whole() {
         assert!(g.rows.last().is_some_and(|r| r.pos.x == 0.0), "the left-aligned one stays");
         // Right-aligned: against the edge, each row.
         st.relayout(text, 0..1, |p| p.align = Align::Right);
-        let g = layout_aligned(ui, text, &st, false, &tokens, 120.0, &Check::default(), &HashMap::new());
+        let g = layout_aligned(ui, text, &st, false, &tokens, 120.0, &Check::default(), &HashMap::new(), rich::DEFAULT_SIZE, &[]);
         for r in g.rows.iter().take_while(|r| !r.ends_with_newline) {
             assert!((r.rect().max.x - 120.0).abs() < 1.0, "{:?}", r.rect());
         }
@@ -143,7 +143,7 @@ English stays left.
     for plain in [false, true] {
         let mut rows = Vec::new();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let g = layout::layout(ui, text, &Styles::plain(text), plain, &t, wrap, &Check::default(), &HashMap::new());
+            let g = layout::layout(ui, text, &Styles::plain(text), plain, &t, wrap, &Check::default(), &HashMap::new(), rich::DEFAULT_SIZE, &[]);
             rows = g
                 .rows
                 .iter()
@@ -183,7 +183,7 @@ fn a_picture_sits_where_it_is_in_the_text() {
             }
         }
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let g = layout::layout(ui, body, &st, false, &t, 600.0, &Check::default(), &HashMap::new());
+            let g = layout::layout(ui, body, &st, false, &t, 600.0, &Check::default(), &HashMap::new(), rich::DEFAULT_SIZE, &[]);
             let (a, b) = (g.pos_from_cursor(CCursor::new(at)), g.pos_from_cursor(CCursor::new(at + 1)));
             let mut glyphs = g.rows.iter().flat_map(|r| r.row.glyphs.iter().map(move |gl| (r.pos.x + gl.pos.x, r.rect().center().y, gl.chr)));
             let here = glyphs.any(|(x, y, c)| c == PICTURE && (x - a.min.x).abs() < 1.0 && (y - a.center().y).abs() < 40.0);
@@ -210,7 +210,7 @@ fn a_picture_shows_at_its_own_size_up_to_the_width() {
     assert_eq!(layout::shown_size(Some(vec2(600.0, 300.0)), 404.0), vec2(400.0, 200.0));
     for (wrap, want, b_beside) in [(1000.0, vec2(600.0, 300.0), true), (404.0, vec2(400.0, 200.0), false)] {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let g = layout::layout(ui, body, &st, false, &t, wrap, &Check::default(), &sizes);
+            let g = layout::layout(ui, body, &st, false, &t, wrap, &Check::default(), &sizes, rich::DEFAULT_SIZE, &[]);
             let (a, b) = (g.pos_from_cursor(CCursor::new(0)), g.pos_from_cursor(CCursor::new(2)));
             assert!((a.height() - want.y).abs() < 2.0, "wrap {wrap}: a line {} tall, not {}", a.height(), want.y);
             if b_beside {
@@ -221,7 +221,7 @@ fn a_picture_shows_at_its_own_size_up_to_the_width() {
                 let rows: Vec<f32> = g.rows.iter().map(|r| r.pos.y).collect();
                 assert!(rows.len() == 2 && rows[1] >= a.max.y - 1.0, "wrap {wrap}: b on the next line, under the picture: {rows:?}");
             }
-            let unknown = layout::layout(ui, body, &st, false, &t, wrap, &Check::default(), &HashMap::new());
+            let unknown = layout::layout(ui, body, &st, false, &t, wrap, &Check::default(), &HashMap::new(), rich::DEFAULT_SIZE, &[]);
             let (a, b) = (unknown.pos_from_cursor(CCursor::new(0)), unknown.pos_from_cursor(CCursor::new(1)));
             assert!(b.min.x - a.min.x >= PICTURE_PX && a.height() >= PICTURE_PX - 1.0, "a placeholder's room");
         });
@@ -278,8 +278,22 @@ fn what_is_typed_is_drawn_with_its_styles_at_once() {
         runs
     };
     let mut out = ctx.run_ui(Default::default(), |ui| {
-        let fresh = layout::layout(ui, &c.body, &c.styles, false, &t, drawn.job.wrap.max_width, &Check::default(), &HashMap::new());
+        let fresh =
+            layout::layout(ui, &c.body, &c.styles, false, &t, drawn.job.wrap.max_width, &Check::default(), &HashMap::new(), rich::DEFAULT_SIZE, &[]);
         assert_eq!(colours(&drawn), colours(&fresh), "drawn with the styles of the text before it");
     });
     out.textures_delta.clear();
+}
+
+/// Text with no size of its own is drawn in the message's size (issue #267): `format` takes it
+/// as the base, where `Style::size` alone would say 11.
+#[test]
+fn text_with_no_size_is_drawn_in_the_messages_size() {
+    let tokens = theme::Tokens::light();
+    let typefaces = std::collections::BTreeSet::new();
+    let plain = rich::Style::default();
+    let at_own = layout::format(&plain, rich::DEFAULT_SIZE, &tokens, &typefaces).font_id.size;
+    let at_base = layout::format(&plain, 14, &tokens, &typefaces).font_id.size;
+    let set_14 = layout::format(&rich::Style { size: Some(14), ..Default::default() }, rich::DEFAULT_SIZE, &tokens, &typefaces).font_id.size;
+    assert!(at_base > at_own && at_base == set_14, "{at_own} < {at_base} == {set_14}");
 }
