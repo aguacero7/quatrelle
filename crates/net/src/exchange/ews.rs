@@ -363,6 +363,11 @@ pub fn check_message(m: &El) -> Result<()> {
                      Change this rule in Outlook, or let Quatrelle replace Outlook's copy (Outlook's rules that run only on its computer would be lost)"
                         .into(),
                 ),
+                // A tenant can switch EWS off for an account: said plainly, so the rule watch
+                // can show « unavailable » with the reason, never as « no rules ».
+                "ErrorAccessDenied" if text.to_lowercase().contains("ews") => {
+                    NetError::No(format!("EWS is disabled for this account, so its rules can't be read from here: {text}"))
+                }
                 "ErrorAccessDenied" => NetError::No(text),
                 // From an address the account may not send from.
                 "ErrorSendAsDenied" => NetError::No(

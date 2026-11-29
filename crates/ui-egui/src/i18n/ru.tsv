@@ -1743,6 +1743,8 @@ month	May	Май
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	Не удалось отправить письмо: {error}
 	Back from snooze: {subject}	Отложенное письмо вернулось: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Правило этого аккаунта похоже на правило злоумышленника — оно пересылает почту наружу или удаляет её: {rule}
+	A rule on this account looks suspicious: {rule}	Правило этого аккаунта выглядит подозрительно: {rule}
 	Clean Up moved 1 message to Deleted Items	Очистка переместила 1 письмо в «Удалённые»
 	Clean Up moved {n} messages to Deleted Items	Очистка переместила в «Удалённые» писем: {n}
 	Downloading {total} messages…	Загрузка писем: {total}…

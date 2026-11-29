@@ -241,15 +241,38 @@ impl Worker {
             }
             Job::SetServerRules { rules, delete, categories, .. } => self.set_server_rules(rules, delete, categories),
             Job::GetServerRules { ours, categories, .. } => match self.read_server_rules(ours, &categories) {
-                Ok((ids, others, cleared)) => {
+                Ok((ids, others, cleared, watch)) => {
                     log::info!("{}: the server keeps {} rules ({} of ours, {} others)", self.id(), ids.len() + others.len(), ids.len(), others.len());
-                    self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None });
+                    self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None, watch });
                 }
                 // Read by itself on connecting: one that fails (the server busy, a connection
                 // dropped) is only logged — the list kept is still right, and a red "the server's
                 // rules weren't changed" for a read nobody asked for was one more false alarm.
                 Err(e) => {
                     log::warn!("{}: the server's rules couldn't be read: {e}", self.id());
+                    if e.is_fatal() || matches!(e, NetError::Auth(_)) {
+                        self.failed(e);
+                    }
+                }
+            },
+            // The rule watch asked for this read: every answer is an event, a failure included —
+            // the watch must be able to say « unavailable », and an error must never look like
+            // « no rules » (and must never replace the baseline).
+            Job::AuditRules { ours, categories, .. } => match self.read_server_rules(ours, &categories) {
+                Ok((ids, others, cleared, watch)) => {
+                    log::info!("{}: rule watch: the server keeps {} rules", self.id(), watch.len());
+                    self.sink.emit(Event::ServerRules { account: self.id(), ids, others, cleared, error: None, watch });
+                }
+                Err(e) => {
+                    log::warn!("{}: rule watch: the server's rules couldn't be read: {e}", self.id());
+                    self.sink.emit(Event::ServerRules {
+                        account: self.id(),
+                        ids: Vec::new(),
+                        others: Vec::new(),
+                        cleared: Vec::new(),
+                        error: Some(e.to_string()),
+                        watch: Vec::new(),
+                    });
                     if e.is_fatal() || matches!(e, NetError::Auth(_)) {
                         self.failed(e);
                     }

@@ -353,6 +353,49 @@ fn run() -> Result<(), String> {
                 print(&s.run("account.list", &json!({})).map_err(|e| e.to_string())?);
             }
         }
+        "rules" => {
+            if args.positional(1).as_deref() != Some("audit") {
+                return Err("usage: quatrelle-cli rules audit [--account X] [--json] [--timeout N]".into());
+            }
+            let account = pick_account(&s, &args)?;
+            let mut pool = start(&mut s, &store, &account)?;
+            // Queues the read; the answer here is the last audit's.
+            s.run("security.rules.audit", &json!({"account": account})).map_err(|e| e.to_string())?;
+            let timeout = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(120));
+            let acc = account.clone();
+            drive(&mut s, &mut pool, timeout, |e| match e {
+                Event::ServerRules { account, .. } if *account == acc => Some(Ok(())),
+                Event::Status { status: SyncStatus::NeedsPassword { error }, .. } => Some(Err(format!("sign-in failed: {error}"))),
+                Event::Status { status: SyncStatus::NeedsTrust { site }, .. } => Some(Err(format!("{site} isn't allowed for this account"))),
+                _ => None,
+            })?;
+            let report = s.run("security.rules.audit", &json!({"account": account})).map_err(|e| e.to_string())?;
+            if args.flag("--json") {
+                print(&report);
+            } else {
+                outln!("account {account}: {} rules on the server, watch {}", report["rules"], report["state"]);
+                if let Some(err) = report["lastError"].as_str() {
+                    outln!("  last error: {err}");
+                }
+                let findings = report["findings"].as_array().cloned().unwrap_or_default();
+                if findings.is_empty() {
+                    outln!("  no finding");
+                }
+                for f in &findings {
+                    outln!(
+                        "  {} {} \"{}\": {}",
+                        f["severity"].as_str().unwrap_or("?"),
+                        f["change"].as_str().unwrap_or("?"),
+                        f["ruleName"].as_str().unwrap_or(""),
+                        f["reasons"]
+                    );
+                }
+            }
+            // A Critical finding means a non-zero exit, for scripts.
+            if report["findings"].as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical")) {
+                std::process::exit(2);
+            }
+        }
         "list" => {
             if let Some(folder) = args.opt("--folder") {
                 let account = pick_account(&s, &args)?;

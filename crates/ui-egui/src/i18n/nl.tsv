@@ -1740,6 +1740,8 @@ month	May	mei
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	Een bericht kon niet worden verzonden: {error}
 	Back from snooze: {subject}	Uitstel voorbij: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Een regel van dit account lijkt van een indringer — hij stuurt mail door naar buiten of wist deze: {rule}
+	A rule on this account looks suspicious: {rule}	Een regel van dit account ziet er verdacht uit: {rule}
 	Clean Up moved 1 message to Deleted Items	Opruimen heeft 1 bericht naar Verwijderde items verplaatst
 	Clean Up moved {n} messages to Deleted Items	Opruimen heeft {n} berichten naar Verwijderde items verplaatst
 	Downloading {total} messages…	{total} berichten downloaden…

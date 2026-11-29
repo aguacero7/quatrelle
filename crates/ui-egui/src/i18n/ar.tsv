@@ -1740,6 +1740,8 @@ month	May	مايو
 # The engine's notices, and the wording of errors that come up to the status bar (i18n::notice, i18n::error).
 	A message couldn't be sent: {error}	تعذّر إرسال رسالة: {error}
 	Back from snooze: {subject}	انتهى التأجيل: {subject}
+	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	قاعدة في هذا الحساب تبدو كأنها من متطفل — تُحوِّل البريد إلى الخارج أو تحذفه: {rule}
+	A rule on this account looks suspicious: {rule}	قاعدة في هذا الحساب تبدو مشبوهة: {rule}
 	Clean Up moved 1 message to Deleted Items	نقل التنظيف رسالة واحدة إلى العناصر المحذوفة
 	Clean Up moved {n} messages to Deleted Items	عدد الرسائل التي نقلها التنظيف إلى العناصر المحذوفة: {n}
 	Downloading {total} messages…	جارٍ تنزيل الرسائل: {total}…

@@ -247,6 +247,7 @@ impl Session {
         self.web_calendars_due();
         self.refresh_rooms_due();
         self.scam_tick();
+        self.watch_tick();
         // A new day moves the list's date headings (before the snoozes' early return).
         self.follow_the_day();
         let now = self.clock.now;
