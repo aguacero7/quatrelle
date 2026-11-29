@@ -32,6 +32,7 @@
 //! stores them.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+use std::collections::HashSet;
 use std::io::{BufRead, Write};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -564,8 +565,24 @@ fn run() -> Result<(), String> {
             if queued > 0 {
                 errln!("{queued} change(s) queued for the server: `sync` sends them");
             }
-            if other > 0 {
-                errln!("{other} other network job(s) skipped: they run in the app");
+            // Imports, exports and data-file work run in the app, as before: a PST that isn't
+            // there would fail here and take the account it opened with it.
+            let (other, skipped): (Vec<Job>, Vec<Job>) = other.into_iter().partition(|j| {
+                !matches!(
+                    j,
+                    Job::ImportPst { .. }
+                        | Job::StopImport { .. }
+                        | Job::ResumeImport { .. }
+                        | Job::ExportPst { .. }
+                        | Job::CompactDataFile { .. }
+                        | Job::ReadMessageFile { .. }
+                )
+            });
+            if !skipped.is_empty() {
+                errln!("{} import/export job(s) skipped: they run in the app", skipped.len());
+            }
+            if !other.is_empty() {
+                run_network_jobs(&mut s, &store, other);
             }
         }
         _ => {
@@ -575,11 +592,82 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
+/// Run the network jobs a command queued (an event made pushed to its calendar, an answer to an
+/// invitation sent): each account they belong to is started with its password and waited for
+/// until it's online, or 45 s, since the pool drops a DAV job whose account has no worker yet;
+/// then the jobs go, and what comes back is applied (90 s at most, or 10 s without news).
+fn run_network_jobs(s: &mut Session, store: &Store, jobs: Vec<Job>) {
+    errln!("running {} network job(s)…", jobs.len());
+    let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+    pool.opts.parallel = 4;
+    let (mut seen, mut waiting) = (HashSet::new(), HashSet::new());
+    for j in &jobs {
+        let a = j.account().to_string();
+        if !seen.insert(a.clone()) {
+            continue;
+        }
+        let Some(cfg) = s.account(&a).map(|x| x.config.clone()) else { continue };
+        if cfg.is_local() {
+            continue;
+        }
+        match password(&cfg.email) {
+            Ok(pw) => {
+                pool.submit(Job::Start { account: cfg, password: Some(Secret(pw)) });
+                waiting.insert(a);
+            }
+            Err(e) => errln!("no password for {a}: {e}"),
+        }
+    }
+    // An account online, or one that won't be (a refused password, a site not trusted), is
+    // waited for no longer.
+    let started = Instant::now() + Duration::from_secs(45);
+    while Instant::now() < started && !waiting.is_empty() {
+        let Some(e) = pool.wait(Duration::from_millis(500)) else { continue };
+        if let Event::Status { account, status: SyncStatus::Online { .. } | SyncStatus::NeedsPassword { .. } | SyncStatus::NeedsTrust { .. } } = &e {
+            waiting.remove(account);
+        }
+        applied(s, store, &mut pool, e);
+    }
+    for j in jobs {
+        pool.submit(j);
+    }
+    let end = Instant::now() + Duration::from_secs(90);
+    let mut quiet = 0;
+    while Instant::now() < end && quiet <= 20 {
+        match pool.wait(Duration::from_millis(500)) {
+            Some(e) => {
+                quiet = 0;
+                applied(s, store, &mut pool, e);
+            }
+            None => quiet += 1,
+        }
+    }
+}
+
+/// An event from the pool: said when it says something, applied to the session, and the jobs
+/// that brings handed on (changes to mail kept for `sync`, as `run` keeps them).
+fn applied(s: &mut Session, store: &Store, pool: &mut Pool, e: Event) {
+    if let Some(p) = progress(&e) {
+        errln!("{p}");
+    }
+    s.apply(e);
+    for j in s.take_jobs() {
+        if matches!(j, Job::Apply { .. }) {
+            if let Err(e) = keep_changes(store, vec![j]) {
+                errln!("a change couldn't be kept: {e}");
+            }
+        } else {
+            pool.submit(j);
+        }
+    }
+}
+
 /// Changes to mail (moves, flags, deletions, folders) kept as the app keeps them: made in the
 /// cache and queued for the server, which the next `sync` sends (they were dropped before).
 /// How many were kept, and how many other jobs (sending, fetching) were left to the app.
-fn keep_changes(store: &Store, jobs: Vec<Job>) -> Result<(usize, usize), String> {
-    let (mut queued, mut other) = (0, 0);
+fn keep_changes(store: &Store, jobs: Vec<Job>) -> Result<(usize, Vec<Job>), String> {
+    let mut queued = 0;
+    let mut other = Vec::new();
     for job in jobs {
         match job {
             Job::Apply { account, op } => {
@@ -587,13 +675,55 @@ fn keep_changes(store: &Store, jobs: Vec<Job>) -> Result<(usize, usize), String>
                 store.add_op(&account, op).map_err(|e| e.to_string())?;
                 queued += 1;
             }
-            _ => other += 1,
+            j => other.push(j),
         }
     }
     Ok((queued, other))
 }
 
+/// A minimal logger: `RUST_LOG=debug` (or `info`, `quatrelle_net=debug`, …) shows the workers'
+/// log lines on stderr. Without it, warnings and errors only: a command's own output stays
+/// what it was.
+struct CliLogger;
+
+impl log::Log for CliLogger {
+    fn enabled(&self, m: &log::Metadata) -> bool {
+        let want = std::env::var("RUST_LOG").unwrap_or_default();
+        if want.is_empty() {
+            return m.level() <= log::Level::Warn;
+        }
+        for part in want.split(',') {
+            let (target, level) = match part.split_once('=') {
+                Some((t, l)) => (t.trim(), l.trim().to_ascii_lowercase()),
+                None => ("", part.trim().to_ascii_lowercase()),
+            };
+            let max = match level.as_str() {
+                "error" => log::LevelFilter::Error,
+                "warn" => log::LevelFilter::Warn,
+                "info" => log::LevelFilter::Info,
+                "debug" => log::LevelFilter::Debug,
+                "trace" => log::LevelFilter::Trace,
+                "off" => log::LevelFilter::Off,
+                _ => continue,
+            };
+            if (target.is_empty() || m.target().starts_with(target)) && m.level() <= max {
+                return true;
+            }
+        }
+        false
+    }
+    fn log(&self, r: &log::Record) {
+        if self.enabled(r.metadata()) {
+            errln!("[{}] {}: {}", r.level(), r.target(), r.args());
+        }
+    }
+    fn flush(&self) {}
+}
+
 fn main() -> ExitCode {
+    static LOGGER: CliLogger = CliLogger;
+    let _ = log::set_logger(&LOGGER);
+    log::set_max_level(log::LevelFilter::Trace);
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -619,6 +749,16 @@ fn progress(e: &Event) -> Option<String> {
         Event::TrustAsked { site, .. } => format!("{site} isn't allowed for this account"),
         Event::Notice { message, .. } => format!("note: {message}"),
         Event::OpFailed { error, .. } => format!("change refused: {error}"),
+        Event::DavSynced { account, sync } => {
+            if sync.errors.is_empty() && sync.pushed_events.is_empty() && sync.pushed_cards.is_empty() {
+                return None;
+            }
+            let mut s = format!("dav {account}: {} pushed", sync.pushed_events.len() + sync.pushed_cards.len() + sync.pushed_notes.len());
+            for e in &sync.errors {
+                s.push_str(&format!("; error: {e}"));
+            }
+            s
+        }
         _ => return None,
     })
 }
@@ -682,7 +822,7 @@ mod tests {
         let key = MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 7 };
         let op = Op::SetFlag { keys: vec![key], flag: Flag::Flagged, on: true, all: false };
         let jobs = vec![Job::Apply { account: "a1".into(), op: op.clone() }, Job::SyncAll { account: "a1".into() }];
-        assert_eq!(keep_changes(&store, jobs).unwrap(), (1, 1));
+        assert_eq!(keep_changes(&store, jobs).unwrap(), (1, vec![Job::SyncAll { account: "a1".into() }]));
         assert_eq!(store.load_ops("a1").unwrap(), vec![op]);
         let _ = std::fs::remove_dir_all(&dir);
     }
