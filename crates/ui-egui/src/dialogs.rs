@@ -102,6 +102,11 @@ pub enum Dialog {
         uid: String,
         name: String,
     },
+    /// Confirmation before `task.delete` (Tasks › Delete, Remove from List on a task).
+    ConfirmDeleteTask {
+        uid: String,
+        subject: String,
+    },
     /// A link to a network share on a server not trusted yet: opened once the user says so
     /// (`link`: `file://server/share/…`; `path`: as Windows writes it), and from then on
     /// without asking when `always` is ticked.
@@ -200,6 +205,8 @@ pub enum Dialog {
         account: String,
         book: String,
     },
+    /// Tasks › Folder: a task list made, renamed or deleted.
+    TaskListChange(Box<pim_dialogs::TaskListForm>),
     /// Subscribe to a calendar by its link (Outlook's Add Calendar › From Internet, issue #7).
     SubscribeCalendar {
         url: String,
@@ -335,10 +342,12 @@ impl Dialog {
             || matches!(self, Dialog::CalendarChange(f) if f.deleting())
             || matches!(self, Dialog::CalendarGroupChange(f) if f.deleting())
             || matches!(self, Dialog::BookChange(f) if f.deleting())
+            || matches!(self, Dialog::TaskListChange(f) if f.deleting())
             || matches!(
                 self,
                 Dialog::ConfirmDelete { .. }
                     | Dialog::ConfirmDeleteContact { .. }
+                    | Dialog::ConfirmDeleteTask { .. }
                     | Dialog::DeleteOccurrence { .. }
                     | Dialog::ConfirmEmpty { .. }
                     | Dialog::DeleteFolder { .. }
@@ -411,6 +420,7 @@ impl Dialog {
             Dialog::CalendarChange(f) => f.error = Some(e),
             Dialog::CalendarGroupChange(f) => f.error = Some(e),
             Dialog::BookChange(f) => f.error = Some(e),
+            Dialog::TaskListChange(f) => f.error = Some(e),
             Dialog::SendCalendar(f) => f.error = Some(e),
             Dialog::CopyCalendar(f) => f.error = Some(e),
             Dialog::SubscribeCalendar { error, .. } | Dialog::OpenSharedMailbox { error, .. } => *error = Some(e),
@@ -583,6 +593,8 @@ fn body(
         Dialog::CalendarProperties { account, calendar } => calendars::draw_properties(ui, account, calendar, s, t),
         Dialog::BookChange(f) => pim_dialogs::draw_book_change(ui, f, s, t, acts),
         Dialog::BookProperties { account, book } => pim_dialogs::draw_book_properties(ui, account, book, s, t),
+        Dialog::TaskListChange(f) => pim_dialogs::draw_task_list_change(ui, f, s, t, acts),
+        Dialog::ConfirmDeleteTask { uid, subject } => pim_dialogs::draw_delete_task(ui, uid, subject, s, t, acts),
         Dialog::MoveEvent(f) => moving::draw(ui, f, t, acts),
     }
 }

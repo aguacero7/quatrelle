@@ -2692,3 +2692,36 @@ presence	Offline	غير متصل
 	Followed up	تمت المتابعة
 	Follow up by {date}	متابعة قبل {date}
 	Flagged to follow up	معلّم للمتابعة
+	New email	بريد جديد
+	Task	مهمة
+	New task list	قائمة مهام جديدة
+	Rename task list	إعادة تسمية قائمة المهام
+	Delete task list	حذف قائمة المهام
+	Task lists	قوائم المهام
+	Open shared tasks	فتح المهام المشتركة
+	Expand this group	توسيع هذه المجموعة
+	Collapse this group	طي هذه المجموعة
+	Task list name	اسم قائمة المهام
+	Delete this task?	هل تريد حذف هذه المهمة؟
+	For a flagged message, not a task	لرسالة معلّمة، لا لمهمة
+	For a task, not a flagged message	لمهمة، لا لرسالة معلّمة
+	A meeting about it, those it went to invited	اجتماع بشأنها، مع دعوة مستلميها
+	Its flag is taken off: the message stays where it is	تُزال علامتها: تبقى الرسالة في مكانها
+	The task is deleted (asked first)	تُحذف المهمة (بعد السؤال)
+	A start date, a due date and a reminder of your choosing	تاريخ بدء وتاريخ استحقاق وتذكير من اختيارك
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	القوائم التي أنشأتها فقط: لا قائمة الحساب نفسه ولا قائمة المهام ولا قائمة الأرشيف عبر الإنترنت أو صندوق بريد مشترك
+	Opening someone else's tasks comes with the sharing of folders, in a later version	سيأتي فتح مهام شخص آخر مع مشاركة المجلدات في إصدار لاحق
+	The Prioritized view is by importance	عرض «حسب الأولوية» مرتب حسب الأهمية
+	The list has no groups as it's arranged	لا توجد مجموعات في القائمة بهذا الترتيب
+	Collapse the selected task's group	طي مجموعة المهمة المحددة
+	Expand the selected task's group	توسيع مجموعة المهمة المحددة
+	Delete the task list {name} and the {count} tasks in it?	حذف قائمة المهام {name} و{count} من المهام فيها؟
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	سيتم حذف هذه المهمة هنا وعلى خادم Exchange، حيث تنتقل إلى العناصر المحذوفة.
+	This task will be deleted. This can't be undone.	سيتم حذف هذه المهمة. لا يمكن التراجع عن ذلك.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	قائمة المهام تجمع مهام كل القوائم: ليست قائمة مستقلة
+	the account's own task list stays as it is	تبقى قائمة مهام الحساب نفسه كما هي
+	the online archive's tasks are read on the server, never changed here	تُقرأ مهام الأرشيف عبر الإنترنت على الخادم ولا تُغيَّر هنا أبدًا
+	a shared mailbox's tasks aren't changed from here	لا تُغيَّر مهام صندوق بريد مشترك من هنا
+	no such task list	لا توجد قائمة مهام بهذا الاسم
+	too many changes to task lists are waiting: try again after the next sync	تنتظر تغييرات كثيرة جدًا على قوائم المهام: أعد المحاولة بعد المزامنة التالية
+	this account has as many task lists as Quatrelle keeps	لدى هذا الحساب أكبر عدد من قوائم المهام يحتفظ به Quatrelle

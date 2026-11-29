@@ -2697,3 +2697,36 @@ presence	Offline	Hors ligne
 	Followed up	Suivi terminé
 	Follow up by {date}	Suivi à faire d'ici le {date}
 	Flagged to follow up	Marqué pour un suivi
+	New email	Nouveau courrier
+	Task	Tâche
+	New task list	Nouvelle liste de tâches
+	Rename task list	Renommer la liste de tâches
+	Delete task list	Supprimer la liste de tâches
+	Task lists	Listes de tâches
+	Open shared tasks	Ouvrir les tâches partagées
+	Expand this group	Développer ce groupe
+	Collapse this group	Réduire ce groupe
+	Task list name	Nom de la liste de tâches
+	Delete this task?	Supprimer cette tâche ?
+	For a flagged message, not a task	Pour un message avec indicateur, pas pour une tâche
+	For a task, not a flagged message	Pour une tâche, pas pour un message avec indicateur
+	A meeting about it, those it went to invited	Une réunion à son sujet, ses destinataires invités
+	Its flag is taken off: the message stays where it is	Son indicateur est retiré : le message reste où il est
+	The task is deleted (asked first)	La tâche est supprimée (après confirmation)
+	A start date, a due date and a reminder of your choosing	Une date de début, une échéance et un rappel à votre choix
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Seulement les listes que vous avez créées : ni celle d'un compte, ni la Liste des tâches, ni celle de l'archive en ligne ou d'une boîte partagée
+	Opening someone else's tasks comes with the sharing of folders, in a later version	L'ouverture des tâches d'une autre personne viendra avec le partage des dossiers, dans une prochaine version
+	The Prioritized view is by importance	L'affichage Prioritaires est rangé par importance
+	The list has no groups as it's arranged	La liste n'a pas de groupes dans ce classement
+	Collapse the selected task's group	Réduire le groupe de la tâche sélectionnée
+	Expand the selected task's group	Développer le groupe de la tâche sélectionnée
+	Delete the task list {name} and the {count} tasks in it?	Supprimer la liste de tâches {name} et les {count} tâches qu'elle contient ?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Cette tâche sera supprimée ici et sur le serveur Exchange, où elle va dans Éléments supprimés.
+	This task will be deleted. This can't be undone.	Cette tâche sera supprimée. Cette action est irréversible.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	la Liste des tâches réunit les tâches de toutes les listes : ce n'est pas une liste à part
+	the account's own task list stays as it is	la liste de tâches du compte reste telle qu'elle est
+	the online archive's tasks are read on the server, never changed here	les tâches de l'archive en ligne sont lues sur le serveur, jamais modifiées ici
+	a shared mailbox's tasks aren't changed from here	les tâches d'une boîte partagée ne se modifient pas d'ici
+	no such task list	cette liste de tâches n'existe pas
+	too many changes to task lists are waiting: try again after the next sync	trop de changements de listes de tâches attendent : réessayez après la prochaine synchronisation
+	this account has as many task lists as Quatrelle keeps	ce compte a autant de listes de tâches que Quatrelle peut en garder

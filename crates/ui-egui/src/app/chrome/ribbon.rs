@@ -135,13 +135,14 @@ impl MailApp {
                     (_, RibbonTab::Search) => shared::close_search(s, st, ui, groups),
                     (Module::Calendar, RibbonTab::View) => calendar::view(s, st, ui, groups, acts),
                     (Module::People, RibbonTab::View) => people::view(s, st, ui, groups, acts),
+                    (Module::Tasks, RibbonTab::View) => tasks::view(s, st, ui, groups, acts),
                     (_, RibbonTab::View) => shared::view(s, st, ui, groups, acts),
                     (Module::Calendar, RibbonTab::Home) => calendar::home(s, st, ui, groups, acts),
                     (Module::Calendar, RibbonTab::Folder) => calendar::folder(s, st, ui, groups, acts),
                     (Module::People, RibbonTab::Home) => people::home(s, st, ui, groups, acts),
                     (Module::People, RibbonTab::Folder) => people::folder(s, st, ui, groups, acts),
                     (Module::Tasks, RibbonTab::Home) => tasks::home(s, st, ui, groups, acts),
-                    (Module::Tasks, RibbonTab::Folder) => tasks::folder(s, st, ui, groups),
+                    (Module::Tasks, RibbonTab::Folder) => tasks::folder(s, st, ui, groups, acts),
                     // Notes have no Folder tab: Home's buttons (`tabs_of`).
                     (Module::Notes, RibbonTab::Home | RibbonTab::Folder) => notes::home(s, st, ui, groups, acts),
                     // Nothing to do from Home yet: no new conversation from Quatrelle.

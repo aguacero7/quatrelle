@@ -10,6 +10,7 @@ mod guard;
 pub(super) mod main_ribbon;
 mod message_ribbon;
 mod people_ribbon;
+mod tasks_ribbon;
 mod theme;
 mod title_bar;
 

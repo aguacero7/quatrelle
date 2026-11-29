@@ -2695,3 +2695,36 @@ presence	Offline	Offline
 	Followed up	Completato
 	Follow up by {date}	Da completare entro il {date}
 	Flagged to follow up	Contrassegnato da completare
+	New email	Nuova e-mail
+	Task	Attività
+	New task list	Nuovo elenco attività
+	Rename task list	Rinomina elenco attività
+	Delete task list	Elimina elenco attività
+	Task lists	Elenchi attività
+	Open shared tasks	Apri attività condivise
+	Expand this group	Espandi questo gruppo
+	Collapse this group	Comprimi questo gruppo
+	Task list name	Nome dell'elenco attività
+	Delete this task?	Eliminare questa attività?
+	For a flagged message, not a task	Per un messaggio contrassegnato, non per un'attività
+	For a task, not a flagged message	Per un'attività, non per un messaggio contrassegnato
+	A meeting about it, those it went to invited	Una riunione su di esso, con i suoi destinatari invitati
+	Its flag is taken off: the message stays where it is	Il contrassegno viene tolto: il messaggio resta dov'è
+	The task is deleted (asked first)	L'attività viene eliminata (dopo conferma)
+	A start date, a due date and a reminder of your choosing	Una data di inizio, una scadenza e un promemoria a scelta
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Solo gli elenchi che hai creato: non quello di un account, l'Elenco attività, quello dell'archivio online o di una cassetta condivisa
+	Opening someone else's tasks comes with the sharing of folders, in a later version	L'apertura delle attività di un'altra persona arriverà con la condivisione delle cartelle, in una versione futura
+	The Prioritized view is by importance	La visualizzazione Con priorità è ordinata per importanza
+	The list has no groups as it's arranged	L'elenco non ha gruppi con questa disposizione
+	Collapse the selected task's group	Comprimi il gruppo dell'attività selezionata
+	Expand the selected task's group	Espandi il gruppo dell'attività selezionata
+	Delete the task list {name} and the {count} tasks in it?	Eliminare l'elenco attività {name} e le {count} attività che contiene?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Questa attività verrà eliminata qui e sul server Exchange, dove va in Posta eliminata.
+	This task will be deleted. This can't be undone.	Questa attività verrà eliminata. L'operazione non si può annullare.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	l'Elenco attività riunisce le attività di tutti gli elenchi: non è un elenco a sé
+	the account's own task list stays as it is	l'elenco attività dell'account resta com'è
+	the online archive's tasks are read on the server, never changed here	le attività dell'archivio online sono lette sul server, mai cambiate qui
+	a shared mailbox's tasks aren't changed from here	le attività di una cassetta condivisa non si cambiano da qui
+	no such task list	questo elenco attività non esiste
+	too many changes to task lists are waiting: try again after the next sync	troppe modifiche agli elenchi attività sono in attesa: riprova dopo la prossima sincronizzazione
+	this account has as many task lists as Quatrelle keeps	questo account ha tanti elenchi attività quanti Quatrelle ne conserva

@@ -2692,3 +2692,36 @@ presence	Offline	לא מחובר
 	Followed up	המעקב הושלם
 	Follow up by {date}	מעקב עד {date}
 	Flagged to follow up	מסומן למעקב
+	New email	דואר חדש
+	Task	משימה
+	New task list	רשימת משימות חדשה
+	Rename task list	שינוי שם רשימת המשימות
+	Delete task list	מחיקת רשימת המשימות
+	Task lists	רשימות משימות
+	Open shared tasks	פתיחת משימות משותפות
+	Expand this group	הרחבת קבוצה זו
+	Collapse this group	כיווץ קבוצה זו
+	Task list name	שם רשימת המשימות
+	Delete this task?	למחוק את המשימה הזו?
+	For a flagged message, not a task	להודעה מסומנת, לא למשימה
+	For a task, not a flagged message	למשימה, לא להודעה מסומנת
+	A meeting about it, those it went to invited	פגישה בנושא, עם הזמנת הנמענים שלה
+	Its flag is taken off: the message stays where it is	הסימון מוסר: ההודעה נשארת במקומה
+	The task is deleted (asked first)	המשימה נמחקת (אחרי שאלה)
+	A start date, a due date and a reminder of your choosing	תאריך התחלה, תאריך יעד ותזכורת לבחירתך
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	רק הרשימות שיצרת: לא הרשימה של החשבון עצמו, לא רשימת המשימות ולא זו של הארכיון המקוון או של תיבת דואר משותפת
+	Opening someone else's tasks comes with the sharing of folders, in a later version	פתיחת משימות של אדם אחר תגיע עם שיתוף התיקיות בגרסה עתידית
+	The Prioritized view is by importance	התצוגה 'לפי עדיפות' ממוינת לפי חשיבות
+	The list has no groups as it's arranged	ברשימה אין קבוצות בסידור הזה
+	Collapse the selected task's group	כיווץ הקבוצה של המשימה שנבחרה
+	Expand the selected task's group	הרחבת הקבוצה של המשימה שנבחרה
+	Delete the task list {name} and the {count} tasks in it?	למחוק את רשימת המשימות {name} ואת {count} המשימות שבה?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	משימה זו תימחק כאן ובשרת Exchange, שבו היא עוברת לפריטים שנמחקו.
+	This task will be deleted. This can't be undone.	משימה זו תימחק. אי אפשר לבטל זאת.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	רשימת המשימות מאגדת את המשימות של כל הרשימות: אין זו רשימה בפני עצמה
+	the account's own task list stays as it is	רשימת המשימות של החשבון עצמו נשארת כפי שהיא
+	the online archive's tasks are read on the server, never changed here	המשימות של הארכיון המקוון נקראות בשרת ולעולם אינן משתנות כאן
+	a shared mailbox's tasks aren't changed from here	המשימות של תיבת דואר משותפת אינן משתנות מכאן
+	no such task list	אין רשימת משימות כזו
+	too many changes to task lists are waiting: try again after the next sync	יותר מדי שינויים ברשימות משימות ממתינים: נסו שוב אחרי הסנכרון הבא
+	this account has as many task lists as Quatrelle keeps	לחשבון זה יש מספר רשימות המשימות המרבי ש-Quatrelle שומר

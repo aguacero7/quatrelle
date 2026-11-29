@@ -193,9 +193,9 @@ fn esc_leaves_a_file_page_field_before_the_page() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// The ribbon's buttons that open a menu (To-Do bar in Mail's View tab, Current View and Arrange
-/// By in Tasks' Home) show their icon and their name, as the other big buttons do, not a bare
-/// arrow.
+/// The ribbon's buttons that open a menu (To-Do bar in Mail's View tab, Categorize and Move in
+/// Tasks' Home, Expand/Collapse in its View) show their icon and their name, as the other
+/// buttons do, not a bare arrow.
 #[test]
 fn the_ribbons_menu_buttons_show_their_names() {
     let (mut a, dir) = app("ribbon-menu-names");
@@ -219,6 +219,9 @@ fn the_ribbons_menu_buttons_show_their_names() {
     a.run("view.module", json!({"name": "tasks"}));
     a.ui.tab = crate::RibbonTab::Home;
     let tasks = drawn(&mut a, &ctx);
-    assert!(tasks.iter().any(|t| t == "Current View") && tasks.iter().any(|t| t == "Arrange By"), "{tasks:?}");
+    assert!(tasks.iter().any(|t| t == "Categorize") && tasks.iter().any(|t| t == "Move"), "{tasks:?}");
+    a.ui.tab = crate::RibbonTab::View;
+    let view = drawn(&mut a, &ctx);
+    assert!(view.iter().any(|t| t == "Expand/Collapse"), "{view:?}");
     let _ = std::fs::remove_dir_all(dir);
 }

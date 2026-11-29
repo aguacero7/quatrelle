@@ -2693,3 +2693,36 @@ presence	Offline	オフライン
 	Followed up	完了
 	Follow up by {date}	{date} までにフォローアップ
 	Flagged to follow up	フォローアップのフラグ付き
+	New email	新しいメール
+	Task	タスク
+	New task list	新しいタスク リスト
+	Rename task list	タスク リストの名前を変更
+	Delete task list	タスク リストを削除
+	Task lists	タスク リスト
+	Open shared tasks	共有タスクを開く
+	Expand this group	このグループを展開
+	Collapse this group	このグループを折りたたむ
+	Task list name	タスク リストの名前
+	Delete this task?	このタスクを削除しますか?
+	For a flagged message, not a task	フラグ付きメッセージ用です (タスクには使えません)
+	For a task, not a flagged message	タスク用です (フラグ付きメッセージには使えません)
+	A meeting about it, those it went to invited	このメッセージについての会議 (受信者を招待)
+	Its flag is taken off: the message stays where it is	フラグが外れます。メッセージはそのままの場所に残ります
+	The task is deleted (asked first)	タスクが削除されます (確認のあとで)
+	A start date, a due date and a reminder of your choosing	開始日、期限、アラームを自由に指定
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	作成したリストのみ: アカウント自体のリスト、To Do リスト、オンライン アーカイブや共有メールボックスのリストは対象外です
+	Opening someone else's tasks comes with the sharing of folders, in a later version	他の人のタスクを開く機能は、フォルダーの共有とともに今後のバージョンで追加されます
+	The Prioritized view is by importance	優先度順ビューは重要度で並びます
+	The list has no groups as it's arranged	この並べ方ではリストにグループがありません
+	Collapse the selected task's group	選択したタスクのグループを折りたたむ
+	Expand the selected task's group	選択したタスクのグループを展開
+	Delete the task list {name} and the {count} tasks in it?	タスク リスト {name} とその中の {count} 件のタスクを削除しますか?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	このタスクはここと Exchange サーバーで削除され、サーバーでは削除済みアイテムに移ります。
+	This task will be deleted. This can't be undone.	このタスクは削除されます。元に戻すことはできません。
+	the To-Do List gathers every list's tasks: it isn't a list of its own	To Do リストはすべてのリストのタスクをまとめたもので、独立したリストではありません
+	the account's own task list stays as it is	アカウント自体のタスク リストはそのままです
+	the online archive's tasks are read on the server, never changed here	オンライン アーカイブのタスクはサーバーで読むだけで、ここでは変更しません
+	a shared mailbox's tasks aren't changed from here	共有メールボックスのタスクはここからは変更しません
+	no such task list	そのタスク リストはありません
+	too many changes to task lists are waiting: try again after the next sync	タスク リストの変更が多数待機しています。次の同期のあとでもう一度お試しください
+	this account has as many task lists as Quatrelle keeps	このアカウントには Quatrelle が保持できる上限までタスク リストがあります

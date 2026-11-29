@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! Follow Up › Custom… and Add Reminder…: a flagged message's title, its start and due days
-//! and the time its reminder rings, as Outlook's small Follow Up window has them.
+//! and the time its reminder rings, as Outlook's small Follow Up window has them; or a task's
+//! start and due days and its reminder (Tasks › Follow Up › Custom…).
 
 use quatrelle_engine::model::dates;
 use serde_json::Value;
@@ -27,6 +28,9 @@ pub struct FollowUpForm {
     /// The message the change is for when it isn't the list's selection: the To-Do List's row or
     /// the To-Do bar's entry the menu was opened on, by its key (`mail.flag`'s `key`).
     pub key: Option<String>,
+    /// A task's uid, when the form is for a task (`task.update`): no title then, the task's
+    /// subject is its own.
+    pub task: Option<String>,
 }
 
 impl FollowUpForm {
@@ -62,7 +66,45 @@ impl FollowUpForm {
             dates,
             error: None,
             key: key.map(str::to_string),
+            task: None,
         }
+    }
+
+    /// Custom… for task `uid`: its start and due days and its reminder, as it has them.
+    pub fn of_task(s: &Session, uid: &str) -> FollowUpForm {
+        let Some(t) = s.find_task(uid) else {
+            return FollowUpForm { dates: true, task: Some(uid.to_string()), ..Default::default() };
+        };
+        let day = |d: Option<i64>| d.map(pickers::text_of).unwrap_or_default();
+        let (remind_day, remind_time) = match t.task.reminder {
+            Some(at) => {
+                let c = dates::civil(at, &s.clock);
+                (format!("{:04}-{:02}-{:02}", c.year, c.month, c.day), format!("{:02}:{:02}", c.hour, c.minute))
+            }
+            None => (String::new(), String::new()),
+        };
+        FollowUpForm {
+            start: day(t.task.start),
+            due: day(t.task.due),
+            remind: t.task.reminder.is_some(),
+            remind_day,
+            remind_time,
+            dates: true,
+            task: Some(uid.to_string()),
+            ..Default::default()
+        }
+    }
+
+    /// The command the form's OK runs, with its params: `task.update` for a task, else
+    /// `mail.flag` ([`Self::params`]).
+    pub(crate) fn command(&self) -> (&'static str, Value) {
+        let Some(uid) = &self.task else { return ("mail.flag", self.params()) };
+        let day = |text: &str| {
+            let text = text.trim();
+            if text.is_empty() { json!("none") } else { json!(text) }
+        };
+        let reminder = if self.remind { json!(format!("{}T{}", self.remind_day.trim(), self.remind_time.trim())) } else { Value::Null };
+        ("task.update", json!({"uid": uid, "start": day(&self.start), "due": day(&self.due), "reminder": reminder}))
     }
 
     /// What `mail.flag` is given: the message's `key` when the form was opened on a To-Do List
@@ -134,12 +176,14 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
     ui.set_width(380.0);
     title(ui, t, if f.dates { "Custom Follow Up" } else { "Add Reminder" });
     let today = dates::today(&s.clock);
-    if f.dates {
+    if f.dates && f.task.is_none() {
         egui::Grid::new("follow-up-title").num_columns(2).spacing([14.0, 10.0]).show(ui, |ui| {
             ui.label(RichText::new(tl!("Title")).color(t.dim));
             ui.add(egui::TextEdit::singleline(&mut f.title).desired_width(280.0).hint_text(tl!("Follow up")));
             ui.end_row();
         });
+    }
+    if f.dates {
         ui.add_space(4.0);
         egui::Grid::new("follow-up-dates").num_columns(2).spacing([14.0, 10.0]).show(ui, |ui| {
             for (label, text, id) in [("Start date", &mut f.start, "follow-up-start"), ("Due date", &mut f.due, "follow-up-due")] {
@@ -171,7 +215,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             Some(e) => f.error = Some(e),
             None => {
                 f.error = None;
-                acts.push(Action::Run("mail.flag", f.params()));
+                let (id, p) = f.command();
+                acts.push(Action::Run(id, p));
             }
         }
     }

@@ -2697,3 +2697,36 @@ presence	Offline	Offline
 	Followed up	Erledigt
 	Follow up by {date}	Nachverfolgen bis {date}
 	Flagged to follow up	Zur Nachverfolgung gekennzeichnet
+	New email	Neue E-Mail
+	Task	Aufgabe
+	New task list	Neue Aufgabenliste
+	Rename task list	Aufgabenliste umbenennen
+	Delete task list	Aufgabenliste löschen
+	Task lists	Aufgabenlisten
+	Open shared tasks	Freigegebene Aufgaben öffnen
+	Expand this group	Diese Gruppe erweitern
+	Collapse this group	Diese Gruppe reduzieren
+	Task list name	Name der Aufgabenliste
+	Delete this task?	Diese Aufgabe löschen?
+	For a flagged message, not a task	Für eine markierte Nachricht, nicht für eine Aufgabe
+	For a task, not a flagged message	Für eine Aufgabe, nicht für eine markierte Nachricht
+	A meeting about it, those it went to invited	Eine Besprechung dazu, ihre Empfänger eingeladen
+	Its flag is taken off: the message stays where it is	Ihre Markierung wird entfernt: die Nachricht bleibt, wo sie ist
+	The task is deleted (asked first)	Die Aufgabe wird gelöscht (nach Rückfrage)
+	A start date, a due date and a reminder of your choosing	Ein Beginn, ein Fälligkeitsdatum und eine Erinnerung nach Wahl
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Nur die Listen, die Sie angelegt haben: nicht die eines Kontos, die Aufgabenliste, die des Online-Archivs oder eines freigegebenen Postfachs
+	Opening someone else's tasks comes with the sharing of folders, in a later version	Das Öffnen der Aufgaben anderer kommt mit der Freigabe von Ordnern in einer späteren Version
+	The Prioritized view is by importance	Die Ansicht „Mit Priorität“ ist nach Wichtigkeit geordnet
+	The list has no groups as it's arranged	Die Liste hat in dieser Anordnung keine Gruppen
+	Collapse the selected task's group	Gruppe der ausgewählten Aufgabe reduzieren
+	Expand the selected task's group	Gruppe der ausgewählten Aufgabe erweitern
+	Delete the task list {name} and the {count} tasks in it?	Die Aufgabenliste {name} und die {count} Aufgaben darin löschen?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Diese Aufgabe wird hier und auf dem Exchange-Server gelöscht, wo sie in „Gelöschte Elemente“ kommt.
+	This task will be deleted. This can't be undone.	Diese Aufgabe wird gelöscht. Das lässt sich nicht rückgängig machen.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	die Aufgabenliste fasst die Aufgaben aller Listen zusammen: sie ist keine eigene Liste
+	the account's own task list stays as it is	die eigene Aufgabenliste des Kontos bleibt, wie sie ist
+	the online archive's tasks are read on the server, never changed here	die Aufgaben des Online-Archivs werden auf dem Server gelesen, hier nie geändert
+	a shared mailbox's tasks aren't changed from here	die Aufgaben eines freigegebenen Postfachs werden nicht von hier geändert
+	no such task list	diese Aufgabenliste gibt es nicht
+	too many changes to task lists are waiting: try again after the next sync	zu viele Änderungen an Aufgabenlisten warten: versuchen Sie es nach der nächsten Synchronisierung erneut
+	this account has as many task lists as Quatrelle keeps	dieses Konto hat so viele Aufgabenlisten, wie Quatrelle aufbewahrt

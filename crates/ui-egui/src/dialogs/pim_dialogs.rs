@@ -6,7 +6,8 @@
 //! its address book in `attendees`, its Webex meeting in `webex`, its Webex rooms in
 //! `webex_rooms` and its Teams meeting in `teams_meeting`), the contact form in `contact`; the
 //! files kept with either in `files`; People's address books made, renamed, deleted and
-//! described in `books`.
+//! described in `books`; Tasks' lists made, renamed and deleted, and a task deleted, in
+//! `task_lists`.
 
 use egui::{Margin, RichText, Sense, Ui, vec2};
 use quatrelle_engine::Session;
@@ -28,6 +29,7 @@ pub(crate) mod pickers;
 pub(crate) mod recurrence;
 pub(crate) mod rooms;
 pub(crate) mod scheduling;
+mod task_lists;
 pub(crate) mod teams_meeting;
 #[cfg(test)]
 mod tests;
@@ -47,6 +49,10 @@ pub use meeting::meeting;
 pub(crate) use meeting::{prepare, show_as_label};
 pub use rooms::RoomFinderUi;
 pub use scheduling::SchedDrag;
+#[cfg(test)]
+pub use task_lists::TaskListAsk;
+pub use task_lists::TaskListForm;
+pub(crate) use task_lists::{draw_delete_task, draw_task_list_change};
 
 /// A new event's reminder (Outlook's default for appointments).
 pub const DEFAULT_REMINDER: i64 = 15;

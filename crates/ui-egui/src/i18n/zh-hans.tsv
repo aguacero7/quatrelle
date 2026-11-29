@@ -2696,3 +2696,36 @@ presence	Offline	离线
 	Followed up	已完成
 	Follow up by {date}	{date} 前跟进
 	Flagged to follow up	已标记待跟进
+	New email	新建邮件
+	Task	任务
+	New task list	新建任务列表
+	Rename task list	重命名任务列表
+	Delete task list	删除任务列表
+	Task lists	任务列表
+	Open shared tasks	打开共享任务
+	Expand this group	展开此组
+	Collapse this group	折叠此组
+	Task list name	任务列表名称
+	Delete this task?	删除此任务?
+	For a flagged message, not a task	用于已标记邮件，不用于任务
+	For a task, not a flagged message	用于任务，不用于已标记邮件
+	A meeting about it, those it went to invited	关于此邮件的会议，邀请其收件人
+	Its flag is taken off: the message stays where it is	取消其标记：邮件留在原处
+	The task is deleted (asked first)	删除此任务（先确认）
+	A start date, a due date and a reminder of your choosing	自选的开始日期、截止日期和提醒
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	仅限你创建的列表：不包括账户自身的列表、待办事项列表、在线存档或共享邮箱的列表
+	Opening someone else's tasks comes with the sharing of folders, in a later version	打开他人的任务将随文件夹共享功能在以后的版本中提供
+	The Prioritized view is by importance	“按优先级”视图按重要性排序
+	The list has no groups as it's arranged	按此排列时列表没有分组
+	Collapse the selected task's group	折叠所选任务所在的组
+	Expand the selected task's group	展开所选任务所在的组
+	Delete the task list {name} and the {count} tasks in it?	删除任务列表 {name} 及其中的 {count} 个任务？
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	此任务将在此处和 Exchange 服务器上删除，在服务器上移到“已删除邮件”。
+	This task will be deleted. This can't be undone.	此任务将被删除。此操作无法撤消。
+	the To-Do List gathers every list's tasks: it isn't a list of its own	待办事项列表汇集所有列表的任务：它不是单独的列表
+	the account's own task list stays as it is	账户自身的任务列表保持不变
+	the online archive's tasks are read on the server, never changed here	在线存档的任务在服务器上读取，从不在此处更改
+	a shared mailbox's tasks aren't changed from here	共享邮箱的任务不从此处更改
+	no such task list	没有这个任务列表
+	too many changes to task lists are waiting: try again after the next sync	等待中的任务列表更改太多：请在下次同步后重试
+	this account has as many task lists as Quatrelle keeps	此账户的任务列表已达到 Quatrelle 保留的上限

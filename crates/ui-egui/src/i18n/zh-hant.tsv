@@ -2699,3 +2699,36 @@ presence	Offline	離線
 	Followed up	已完成
 	Follow up by {date}	{date} 前待處理
 	Flagged to follow up	已標記待處理
+	New email	新增郵件
+	Task	工作
+	New task list	新增工作清單
+	Rename task list	重新命名工作清單
+	Delete task list	刪除工作清單
+	Task lists	工作清單
+	Open shared tasks	開啟共用工作
+	Expand this group	展開此群組
+	Collapse this group	摺疊此群組
+	Task list name	工作清單名稱
+	Delete this task?	刪除此工作?
+	For a flagged message, not a task	用於已加上旗標的郵件，不用於工作
+	For a task, not a flagged message	用於工作，不用於已加上旗標的郵件
+	A meeting about it, those it went to invited	關於此郵件的會議，邀請其收件者
+	Its flag is taken off: the message stays where it is	移除其旗標：郵件留在原處
+	The task is deleted (asked first)	刪除此工作（先確認）
+	A start date, a due date and a reminder of your choosing	自選的開始日期、到期日和提醒
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	僅限您建立的清單：不包括帳戶本身的清單、待辦事項清單、線上封存或共用信箱的清單
+	Opening someone else's tasks comes with the sharing of folders, in a later version	開啟他人的工作將隨資料夾共用功能在之後的版本提供
+	The Prioritized view is by importance	「依優先順序」檢視依重要性排序
+	The list has no groups as it's arranged	依此排列時清單沒有群組
+	Collapse the selected task's group	摺疊所選工作所在的群組
+	Expand the selected task's group	展開所選工作所在的群組
+	Delete the task list {name} and the {count} tasks in it?	刪除工作清單 {name} 及其中的 {count} 個工作？
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	此工作將在此處和 Exchange 伺服器上刪除，在伺服器上移到「刪除的郵件」。
+	This task will be deleted. This can't be undone.	此工作將被刪除。此動作無法復原。
+	the To-Do List gathers every list's tasks: it isn't a list of its own	待辦事項清單匯集所有清單的工作：它不是單獨的清單
+	the account's own task list stays as it is	帳戶本身的工作清單保持不變
+	the online archive's tasks are read on the server, never changed here	線上封存的工作在伺服器上讀取，從不在此處變更
+	a shared mailbox's tasks aren't changed from here	共用信箱的工作不從此處變更
+	no such task list	沒有這個工作清單
+	too many changes to task lists are waiting: try again after the next sync	等待中的工作清單變更太多：請在下次同步後重試
+	this account has as many task lists as Quatrelle keeps	此帳戶的工作清單已達 Quatrelle 保留的上限

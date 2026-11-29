@@ -2693,3 +2693,36 @@ presence	Offline	Offline
 	Followed up	Opgevolgd
 	Follow up by {date}	Opvolgen vóór {date}
 	Flagged to follow up	Gemarkeerd om op te volgen
+	New email	Nieuwe e-mail
+	Task	Taak
+	New task list	Nieuwe takenlijst
+	Rename task list	Takenlijst een andere naam geven
+	Delete task list	Takenlijst verwijderen
+	Task lists	Takenlijsten
+	Open shared tasks	Gedeelde taken openen
+	Expand this group	Deze groep uitvouwen
+	Collapse this group	Deze groep samenvouwen
+	Task list name	Naam van de takenlijst
+	Delete this task?	Deze taak verwijderen?
+	For a flagged message, not a task	Voor een gemarkeerd bericht, niet voor een taak
+	For a task, not a flagged message	Voor een taak, niet voor een gemarkeerd bericht
+	A meeting about it, those it went to invited	Een vergadering erover, met de geadresseerden uitgenodigd
+	Its flag is taken off: the message stays where it is	De markering gaat eraf: het bericht blijft waar het is
+	The task is deleted (asked first)	De taak wordt verwijderd (na een vraag)
+	A start date, a due date and a reminder of your choosing	Een begindatum, een einddatum en een herinnering naar keuze
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Alleen de lijsten die u hebt gemaakt: niet die van een account, de Takenlijst, die van het online-archief of van een gedeeld postvak
+	Opening someone else's tasks comes with the sharing of folders, in a later version	Taken van iemand anders openen komt met het delen van mappen, in een latere versie
+	The Prioritized view is by importance	De weergave Met prioriteit is op urgentie geordend
+	The list has no groups as it's arranged	De lijst heeft in deze schikking geen groepen
+	Collapse the selected task's group	De groep van de geselecteerde taak samenvouwen
+	Expand the selected task's group	De groep van de geselecteerde taak uitvouwen
+	Delete the task list {name} and the {count} tasks in it?	De takenlijst {name} en de {count} taken erin verwijderen?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Deze taak wordt hier en op de Exchange-server verwijderd, waar ze naar Verwijderde items gaat.
+	This task will be deleted. This can't be undone.	Deze taak wordt verwijderd. Dit kan niet ongedaan worden gemaakt.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	de Takenlijst brengt de taken van alle lijsten samen: het is geen eigen lijst
+	the account's own task list stays as it is	de eigen takenlijst van het account blijft zoals ze is
+	the online archive's tasks are read on the server, never changed here	de taken van het online-archief worden op de server gelezen, hier nooit gewijzigd
+	a shared mailbox's tasks aren't changed from here	de taken van een gedeeld postvak worden niet van hieruit gewijzigd
+	no such task list	die takenlijst bestaat niet
+	too many changes to task lists are waiting: try again after the next sync	er wachten te veel wijzigingen van takenlijsten: probeer het opnieuw na de volgende synchronisatie
+	this account has as many task lists as Quatrelle keeps	dit account heeft zoveel takenlijsten als Quatrelle bewaart

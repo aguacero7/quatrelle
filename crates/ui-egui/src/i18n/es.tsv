@@ -2697,3 +2697,36 @@ presence	Offline	Desconectado
 	Followed up	Completado
 	Follow up by {date}	Seguimiento antes del {date}
 	Flagged to follow up	Marcado para seguimiento
+	New email	Nuevo correo
+	Task	Tarea
+	New task list	Nueva lista de tareas
+	Rename task list	Cambiar el nombre de la lista de tareas
+	Delete task list	Eliminar la lista de tareas
+	Task lists	Listas de tareas
+	Open shared tasks	Abrir tareas compartidas
+	Expand this group	Expandir este grupo
+	Collapse this group	Contraer este grupo
+	Task list name	Nombre de la lista de tareas
+	Delete this task?	¿Eliminar esta tarea?
+	For a flagged message, not a task	Para un mensaje marcado, no para una tarea
+	For a task, not a flagged message	Para una tarea, no para un mensaje marcado
+	A meeting about it, those it went to invited	Una reunión sobre él, con sus destinatarios invitados
+	Its flag is taken off: the message stays where it is	Se le quita la marca: el mensaje se queda donde está
+	The task is deleted (asked first)	Se elimina la tarea (tras preguntar)
+	A start date, a due date and a reminder of your choosing	Una fecha de inicio, un vencimiento y un aviso a su elección
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Solo las listas que ha creado: ni la de una cuenta, ni la Lista de tareas, ni la del archivo en línea o de un buzón compartido
+	Opening someone else's tasks comes with the sharing of folders, in a later version	Abrir las tareas de otra persona llegará con el uso compartido de carpetas, en una versión futura
+	The Prioritized view is by importance	La vista Prioritarias se ordena por importancia
+	The list has no groups as it's arranged	La lista no tiene grupos con esta organización
+	Collapse the selected task's group	Contraer el grupo de la tarea seleccionada
+	Expand the selected task's group	Expandir el grupo de la tarea seleccionada
+	Delete the task list {name} and the {count} tasks in it?	¿Eliminar la lista de tareas {name} y las {count} tareas que contiene?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Esta tarea se eliminará aquí y en el servidor Exchange, donde va a Elementos eliminados.
+	This task will be deleted. This can't be undone.	Esta tarea se eliminará. No se puede deshacer.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	la Lista de tareas reúne las tareas de todas las listas: no es una lista propia
+	the account's own task list stays as it is	la lista de tareas propia de la cuenta se queda como está
+	the online archive's tasks are read on the server, never changed here	las tareas del archivo en línea se leen en el servidor, nunca se cambian aquí
+	a shared mailbox's tasks aren't changed from here	las tareas de un buzón compartido no se cambian desde aquí
+	no such task list	no existe esa lista de tareas
+	too many changes to task lists are waiting: try again after the next sync	hay demasiados cambios de listas de tareas esperando: vuelva a intentarlo tras la próxima sincronización
+	this account has as many task lists as Quatrelle keeps	esta cuenta tiene tantas listas de tareas como guarda Quatrelle

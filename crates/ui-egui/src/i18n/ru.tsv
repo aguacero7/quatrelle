@@ -2697,3 +2697,36 @@ presence	Offline	Не в сети
 	Followed up	Выполнено
 	Follow up by {date}	Выполнить до {date}
 	Flagged to follow up	Отмечено к исполнению
+	New email	Новое письмо
+	Task	Задача
+	New task list	Новый список задач
+	Rename task list	Переименовать список задач
+	Delete task list	Удалить список задач
+	Task lists	Списки задач
+	Open shared tasks	Открыть общие задачи
+	Expand this group	Развернуть эту группу
+	Collapse this group	Свернуть эту группу
+	Task list name	Название списка задач
+	Delete this task?	Удалить эту задачу?
+	For a flagged message, not a task	Для помеченного сообщения, а не для задачи
+	For a task, not a flagged message	Для задачи, а не для помеченного сообщения
+	A meeting about it, those it went to invited	Собрание по нему, с приглашением его получателей
+	Its flag is taken off: the message stays where it is	Флажок снимается: сообщение остаётся на месте
+	The task is deleted (asked first)	Задача удаляется (после подтверждения)
+	A start date, a due date and a reminder of your choosing	Дата начала, срок и напоминание на ваш выбор
+	Only the lists you made: not an account's own, the To-Do List, the online archive's or a shared mailbox's	Только созданные вами списки: не список учётной записи, не Список задач, не список онлайн-архива или общего ящика
+	Opening someone else's tasks comes with the sharing of folders, in a later version	Открытие чужих задач появится вместе с общим доступом к папкам в одной из следующих версий
+	The Prioritized view is by importance	Представление «По приоритету» упорядочено по важности
+	The list has no groups as it's arranged	При таком упорядочении в списке нет групп
+	Collapse the selected task's group	Свернуть группу выбранной задачи
+	Expand the selected task's group	Развернуть группу выбранной задачи
+	Delete the task list {name} and the {count} tasks in it?	Удалить список задач {name} и {count} задач в нём?
+	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Эта задача будет удалена здесь и на сервере Exchange, где она попадёт в «Удалённые».
+	This task will be deleted. This can't be undone.	Эта задача будет удалена. Это действие нельзя отменить.
+	the To-Do List gathers every list's tasks: it isn't a list of its own	Список задач объединяет задачи всех списков: это не отдельный список
+	the account's own task list stays as it is	собственный список задач учётной записи остаётся как есть
+	the online archive's tasks are read on the server, never changed here	задачи онлайн-архива читаются на сервере и никогда не меняются здесь
+	a shared mailbox's tasks aren't changed from here	задачи общего ящика отсюда не меняются
+	no such task list	такого списка задач нет
+	too many changes to task lists are waiting: try again after the next sync	слишком много изменений списков задач ждут отправки: повторите после следующей синхронизации
+	this account has as many task lists as Quatrelle keeps	у этой учётной записи столько списков задач, сколько хранит Quatrelle
