@@ -2954,11 +2954,12 @@ presence	Offline	离线
 	You have a view of that name	您已有同名视图
 	Delete the view “{name}”?	删除视图“{name}”？
 	{module}, the view shown: {view}	{module}，当前视图：{view}
-	Changed since it was saved	保存后已更改
-	Changed since it was saved: Reset view puts it back	保存后已更改：“重置视图”可还原
+	Changed: Reset view puts back how Quatrelle made it	已更改：“重置视图”可恢复原始设置
+	Back to how Quatrelle made this view	将此视图恢复为原始设置
+	Your own views keep each change: there is nothing to reset	您自己的视图会保留每项更改：没有可重置的内容
+	This view is as Quatrelle made it	此视图为原始设置
+	Changed from how Quatrelle made it	与原始设置不同
 	Everything the view shown sets, in one place	当前视图的所有设置，集中在一处
-	Back to what the view was saved with	恢复为视图保存时的设置
-	Nothing changed since the view was saved	视图保存后没有任何更改
 	The time scale is the Day and Week views'	时间刻度用于日视图和周视图
 	Standard	标准
 	One line	单行

@@ -81,6 +81,13 @@ pub(crate) fn leaves_marks_waiting(id: &str) -> bool {
     leaves_body_waiting(id) || matches!(id, "mail.markRead" | "mail.markUnread" | "mail.toggleRead" | "mail.flag")
 }
 
+/// Whether a command is one of the saved views' own (`cmd/view/views.rs`), which sets the views
+/// itself: any other's change to what a view sets is kept in the view shown
+/// ([`crate::session::Session::keep_views`]).
+pub(crate) fn manages_views(id: &str) -> bool {
+    matches!(id, "view.views" | "view.apply" | "view.saveAs" | "view.renameView" | "view.deleteView" | "view.reset")
+}
+
 /// Whether a command can change what the To-Do List and the reminders read (the mail, the
 /// tasks, the folders, the accounts): the view-only ones — moving about, looking, searching,
 /// opening a message to read it — don't, so the mail stamp, and with it the memoized lists,

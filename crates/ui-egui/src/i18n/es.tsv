@@ -2955,11 +2955,12 @@ presence	Offline	Desconectado
 	You have a view of that name	Ya tiene una vista con ese nombre
 	Delete the view “{name}”?	¿Eliminar la vista «{name}»?
 	{module}, the view shown: {view}	{module}, la vista mostrada: {view}
-	Changed since it was saved	Cambiada desde que se guardó
-	Changed since it was saved: Reset view puts it back	Cambiada desde que se guardó: «Restablecer vista» la devuelve
+	Changed: Reset view puts back how Quatrelle made it	Cambiada: «Restablecer vista» devuelve su configuración original
+	Back to how Quatrelle made this view	Volver a la configuración original de esta vista
+	Your own views keep each change: there is nothing to reset	Sus vistas guardan cada cambio: no hay nada que restablecer
+	This view is as Quatrelle made it	Esta vista tiene su configuración original
+	Changed from how Quatrelle made it	Cambiada respecto a su configuración original
 	Everything the view shown sets, in one place	Todo lo que ajusta la vista mostrada, en un solo lugar
-	Back to what the view was saved with	Volver a lo que tenía la vista al guardarla
-	Nothing changed since the view was saved	Nada cambió desde que se guardó la vista
 	The time scale is the Day and Week views'	La escala de tiempo es la de las vistas Día y Semana
 	Standard	Estándar
 	One line	Una línea

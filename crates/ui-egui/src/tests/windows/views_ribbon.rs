@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! UI tests: View › Current view in Mail, the Calendar, People and Tasks: Change view lists the
-//! module's views and applies the one picked; a view saved under a name, renamed and deleted from
-//! its dialogs; View settings drawn for each module, its changes made at once; Reset view greyed
-//! until something changes; People's look kept in the preferences, carried over from the
-//! window's settings of before.
+//! module's views and applies the one picked; a change kept in the view shown, after a restart
+//! too; a view saved under a name, renamed and deleted from its dialogs; View settings drawn for
+//! each module, its changes made at once; Reset view greyed until one of Quatrelle's changes, and
+//! for the person's; People's look kept in the preferences, carried over from the window's
+//! settings of before.
 
 use quatrelle_engine::{Module, ViewModule, ViewRef};
 
@@ -75,7 +76,8 @@ fn every_modules_view_tab_has_its_current_view() {
 }
 
 /// Change view: Quatrelle's views then the person's, and the two ways to save and manage them;
-/// one picked is applied. Reset view does nothing until something changes, then puts it back.
+/// one picked is applied, as it's kept. Reset view does nothing until one of Quatrelle's changes,
+/// then puts it back as made; for the person's, it stays greyed.
 #[test]
 fn change_view_applies_and_reset_view_puts_back() {
     let (mut a, dir, ctx) = in_view_tab("views-change", "mail");
@@ -94,10 +96,41 @@ fn change_view_applies_and_reset_view_puts_back() {
     assert_eq!(a.session.prefs.arrange, arrange);
     a.run("view.arrange", json!({"by": "subject"}));
     assert!(a.session.view_changed(ViewModule::Mail, ""));
+    // Another view, then back: the change is there again.
+    click(&ctx, &mut a, "Change view");
+    click(&ctx, &mut a, "Standard");
+    assert_eq!(a.session.prefs.arrange, quatrelle_engine::Arrange::Date);
+    click(&ctx, &mut a, "Change view");
+    click(&ctx, &mut a, "One line");
+    assert_eq!(a.session.prefs.arrange, quatrelle_engine::Arrange::Subject);
     click(&ctx, &mut a, "Reset view");
     assert_eq!(a.session.prefs.arrange, quatrelle_engine::Arrange::Date);
     assert!(!a.session.view_changed(ViewModule::Mail, ""));
+    // The person's keeps each change: Reset view stays greyed, a click does nothing.
+    click(&ctx, &mut a, "Change view");
+    click(&ctx, &mut a, "Zoe's view");
+    a.run("view.arrange", json!({"by": "from"}));
+    assert_eq!(a.session.prefs.views.own_of(ViewModule::Mail)[0].settings["arrange"], json!("from"));
+    click(&ctx, &mut a, "Reset view");
+    assert_eq!(a.session.prefs.arrange, quatrelle_engine::Arrange::From);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A change kept in the view shown comes back with the app: the filter too, which only the view
+/// keeps.
+#[test]
+fn a_views_changes_come_back_after_a_restart() {
+    let (mut a, dir, ctx) = in_view_tab("views-restart", "mail");
+    a.run("list.filter", json!({"value": "unread"}));
+    a.run("view.arrange", json!({"by": "from"}));
+    let saved = a.saved_state();
+    let (mut b, dir_b) = app("views-restart-again");
+    b.restore_state(&saved);
+    frame(&ctx, &mut b, vec![]);
+    assert_eq!((b.session.filter, b.session.prefs.arrange), (quatrelle_engine::ListFilter::Unread, quatrelle_engine::Arrange::From));
+    assert!(b.session.view_changed(ViewModule::Mail, ""), "Standard, as it was changed");
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(dir_b);
 }
 
 /// Save the view: a name typed, saved and shown; the same name again says it replaces, and does;
@@ -174,10 +207,10 @@ fn view_settings_gather_what_the_view_sets() {
     a.ui.dialog = Some(Dialog::ViewSettings(Box::new(crate::dialogs::ViewSettingsForm::new(ViewModule::Mail, ""))));
     click(&ctx, &mut a, "Message icon");
     assert!(a.session.prefs.hidden_columns.contains("icon"));
-    assert!(has(&texts(&ctx, &mut a), "Changed since it was saved"));
+    assert!(has(&texts(&ctx, &mut a), "Changed from how Quatrelle made it"));
     // The dialog's, drawn over the ribbon's.
     click(&ctx, &mut a, "Reset view");
-    assert!(a.session.prefs.hidden_columns.is_empty(), "back as the view was saved");
+    assert!(a.session.prefs.hidden_columns.is_empty(), "back as the view was made");
     let _ = std::fs::remove_dir_all(dir);
 }
 

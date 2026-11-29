@@ -2951,11 +2951,12 @@ presence	Offline	Offline
 	You have a view of that name	U hebt een weergave met die naam
 	Delete the view “{name}”?	Weergave ‘{name}’ verwijderen?
 	{module}, the view shown: {view}	{module}, de getoonde weergave: {view}
-	Changed since it was saved	Gewijzigd sinds het opslaan
-	Changed since it was saved: Reset view puts it back	Gewijzigd sinds het opslaan: ‘Weergave herstellen’ zet haar terug
+	Changed: Reset view puts back how Quatrelle made it	Gewijzigd: ‘Weergave herstellen’ zet de oorspronkelijke instellingen terug
+	Back to how Quatrelle made this view	Terug naar de oorspronkelijke instellingen van deze weergave
+	Your own views keep each change: there is nothing to reset	Uw eigen weergaven bewaren elke wijziging: er is niets te herstellen
+	This view is as Quatrelle made it	Deze weergave heeft haar oorspronkelijke instellingen
+	Changed from how Quatrelle made it	Gewijzigd ten opzichte van de oorspronkelijke instellingen
 	Everything the view shown sets, in one place	Alles wat de getoonde weergave instelt, op één plek
-	Back to what the view was saved with	Terug naar waarmee de weergave werd opgeslagen
-	Nothing changed since the view was saved	Niets gewijzigd sinds de weergave werd opgeslagen
 	The time scale is the Day and Week views'	De tijdschaal is die van de dag- en weekweergave
 	Standard	Standaard
 	One line	Eén regel

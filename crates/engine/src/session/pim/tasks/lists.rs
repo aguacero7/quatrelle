@@ -208,7 +208,7 @@ impl Session {
         self.prefs.task_views.remove(id);
         self.prefs.task_arranges.remove(id);
         self.prefs.task_reversed.remove(id);
-        self.prefs.views.current.remove(&format!("tasks:{id}"));
+        self.prefs.views.forget_list(id);
         self.task_lists_changed();
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"account": account, "list": id, "tasks": gone}))

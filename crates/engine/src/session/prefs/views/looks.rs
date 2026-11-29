@@ -119,18 +119,38 @@ pub(super) fn quatrelle_look(m: ViewModule, code: &str) -> Option<Look> {
     Some(look)
 }
 
+/// Whether setting `key` is one a view keeps where `look` is in place: the time scale but in
+/// Month, the List view's columns and sort in it, the arrangement but in Prioritized.
+fn applies(m: ViewModule, look: &Look, key: &str) -> bool {
+    let is = |code: &str| primary(m).and_then(|p| look.get(p)).and_then(Value::as_str) == Some(code);
+    match (m, key) {
+        (ViewModule::Calendar, "timeScale") => !is(pim::CalMode::Month.code()),
+        (ViewModule::People, "columns" | "sort" | "descending") => is(PeopleView::Phone.code()),
+        (ViewModule::Tasks, "arrange") => !is(TaskView::Prioritized.code()),
+        _ => true,
+    }
+}
+
+/// A task list's view, arrangement and order, as a view keeps them (whole: [`applies`] says
+/// what of it a view keeps).
+pub(super) fn task_look(view: TaskView, arrange: TaskArrange, reversed: bool) -> Look {
+    [("view", Value::from(view.code())), ("arrange", arrange.code().into()), ("reverse", reversed.into())]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect()
+}
+
 impl Session {
-    /// What module `m`'s View tab sets now (Tasks: for list `list`), as a view keeps it: only
-    /// what applies (the time scale but in Month, the List view's columns and sort in the List
-    /// view, the arrangement but in Prioritized).
-    pub fn look_now(&self, m: ViewModule, list: &str) -> Look {
+    /// Everything module `m`'s View tab sets now (Tasks: for list `list`), whether it applies or
+    /// not: a command's change is told by it ([`Session::keep_views`]).
+    pub(super) fn whole_look(&self, m: ViewModule, list: &str) -> Look {
         let mut look = Look::new();
         let mut put = |k: &str, v: Value| {
             look.insert(k.to_string(), v);
         };
+        let p = &self.prefs;
         match m {
             ViewModule::Mail => {
-                let p = &self.prefs;
                 put("arrange", p.arrange.code().into());
                 put("reverse", p.reverse_sort.into());
                 put("hiddenColumns", hidden_columns(p.hidden_columns.iter().map(String::as_str)));
@@ -141,29 +161,29 @@ impl Session {
             }
             ViewModule::Calendar => {
                 put("mode", self.cal_mode.code().into());
-                if self.cal_mode != pim::CalMode::Month {
-                    put("timeScale", self.prefs.calendar_look.scale().into());
-                }
+                put("timeScale", p.calendar_look.scale().into());
             }
             ViewModule::People => {
-                put("view", self.prefs.people_view.code().into());
-                if self.prefs.people_view == PeopleView::Phone {
-                    let l = &self.prefs.people_list;
-                    put("columns", people_columns(l.columns.iter().map(|c| c.code())));
-                    put("sort", l.sort.map_or(Value::Null, |c| c.code().into()));
-                    put("descending", l.descending.into());
-                }
+                let l = &p.people_list;
+                put("view", p.people_view.code().into());
+                put("columns", people_columns(l.columns.iter().map(|c| c.code())));
+                put("sort", l.sort.map_or(Value::Null, |c| c.code().into()));
+                put("descending", l.descending.into());
             }
             ViewModule::Tasks => {
                 let (view, arrange) = self.task_view(list);
-                put("view", view.code().into());
-                if view != TaskView::Prioritized {
-                    put("arrange", arrange.code().into());
-                }
-                put("reverse", self.task_reversed(list).into());
+                return task_look(view, arrange, self.task_reversed(list));
             }
         }
         look
+    }
+
+    /// What module `m`'s View tab sets now (Tasks: for list `list`), as a view keeps it: only
+    /// what applies (the time scale but in Month, the List view's columns and sort in the List
+    /// view, the arrangement but in Prioritized).
+    pub fn look_now(&self, m: ViewModule, list: &str) -> Look {
+        let whole = self.whole_look(m, list);
+        whole.iter().filter(|(k, _)| applies(m, &whole, k)).map(|(k, v)| (k.clone(), v.clone())).collect()
     }
 
     /// What `look` says set in module `m` (Tasks: for list `list`): each setting the module's

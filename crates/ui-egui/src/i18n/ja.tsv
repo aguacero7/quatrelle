@@ -2951,11 +2951,12 @@ presence	Offline	オフライン
 	You have a view of that name	その名前のビューがあります
 	Delete the view “{name}”?	ビュー「{name}」を削除しますか?
 	{module}, the view shown: {view}	{module}、表示中のビュー: {view}
-	Changed since it was saved	保存後に変更されています
-	Changed since it was saved: Reset view puts it back	保存後に変更されています。「ビューのリセット」で元に戻せます
+	Changed: Reset view puts back how Quatrelle made it	変更されています。「ビューのリセット」で元の設定に戻せます
+	Back to how Quatrelle made this view	このビューを元の設定に戻します
+	Your own views keep each change: there is nothing to reset	自分のビューは変更をすべて保持するため、リセットするものはありません
+	This view is as Quatrelle made it	このビューは元の設定のままです
+	Changed from how Quatrelle made it	元の設定から変更されています
 	Everything the view shown sets, in one place	表示中のビューの設定を 1 か所で
-	Back to what the view was saved with	ビューを保存時の状態に戻します
-	Nothing changed since the view was saved	ビューの保存後、何も変更されていません
 	The time scale is the Day and Week views'	タイム スケールは日と週のビューで使います
 	Standard	標準
 	One line	1 行

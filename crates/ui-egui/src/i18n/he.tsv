@@ -2950,11 +2950,12 @@ presence	Offline	לא מחובר
 	You have a view of that name	יש לך תצוגה בשם הזה
 	Delete the view “{name}”?	למחוק את התצוגה "{name}"?
 	{module}, the view shown: {view}	{module}, התצוגה המוצגת: {view}
-	Changed since it was saved	השתנתה מאז שנשמרה
-	Changed since it was saved: Reset view puts it back	השתנתה מאז שנשמרה: "איפוס תצוגה" מחזיר אותה
+	Changed: Reset view puts back how Quatrelle made it	השתנתה: "איפוס תצוגה" מחזיר את ההגדרות המקוריות
+	Back to how Quatrelle made this view	חזרה להגדרות המקוריות של תצוגה זו
+	Your own views keep each change: there is nothing to reset	התצוגות שלך שומרות כל שינוי: אין מה לאפס
+	This view is as Quatrelle made it	לתצוגה זו ההגדרות המקוריות שלה
+	Changed from how Quatrelle made it	השתנתה לעומת ההגדרות המקוריות
 	Everything the view shown sets, in one place	כל מה שהתצוגה המוצגת קובעת, במקום אחד
-	Back to what the view was saved with	חזרה למה שהתצוגה נשמרה איתו
-	Nothing changed since the view was saved	דבר לא השתנה מאז שהתצוגה נשמרה
 	The time scale is the Day and Week views'	קנה המידה של הזמן שייך לתצוגות יום ושבוע
 	Standard	רגיל
 	One line	שורה אחת

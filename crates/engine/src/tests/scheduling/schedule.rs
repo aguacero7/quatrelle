@@ -47,7 +47,8 @@ fn the_schedule_view_is_a_mode_kept_for_next_time() {
     assert_eq!((s.cal_mode, s.prefs.calendar_look.mode()), (CalMode::Schedule, CalMode::Schedule));
     s.run("calendar.timeScale", &json!({"minutes": 15})).unwrap();
     s.run("view.saveAs", &json!({"module": "calendar", "name": "Team day"})).unwrap();
-    s.run("calendar.view", &json!({"mode": "week"})).unwrap();
+    s.run("view.apply", &json!({"module": "calendar", "view": "week"})).unwrap();
+    assert_eq!((s.cal_mode, s.prefs.calendar_look.scale()), (CalMode::Week, 30));
     s.run("view.apply", &json!({"module": "calendar", "name": "Team day"})).unwrap();
     assert_eq!((s.cal_mode, s.prefs.calendar_look.scale()), (CalMode::Schedule, 15));
     done(s);

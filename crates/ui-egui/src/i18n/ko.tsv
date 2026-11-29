@@ -2953,11 +2953,12 @@ presence	Offline	오프라인
 	You have a view of that name	같은 이름의 보기가 있습니다
 	Delete the view “{name}”?	"{name}" 보기를 삭제할까요?
 	{module}, the view shown: {view}	{module}, 표시된 보기: {view}
-	Changed since it was saved	저장한 뒤 변경됨
-	Changed since it was saved: Reset view puts it back	저장한 뒤 변경됨: "보기 다시 설정"으로 되돌릴 수 있습니다
+	Changed: Reset view puts back how Quatrelle made it	변경됨: "보기 다시 설정"으로 원래 설정으로 되돌릴 수 있습니다
+	Back to how Quatrelle made this view	이 보기를 원래 설정으로 되돌립니다
+	Your own views keep each change: there is nothing to reset	내 보기는 변경 사항을 모두 유지하므로 다시 설정할 것이 없습니다
+	This view is as Quatrelle made it	이 보기는 원래 설정 그대로입니다
+	Changed from how Quatrelle made it	원래 설정에서 변경됨
 	Everything the view shown sets, in one place	표시된 보기의 모든 설정을 한곳에서
-	Back to what the view was saved with	보기를 저장했을 때의 상태로 되돌립니다
-	Nothing changed since the view was saved	보기를 저장한 뒤 바뀐 것이 없습니다
 	The time scale is the Day and Week views'	시간 간격은 일 보기와 주 보기에 적용됩니다
 	Standard	표준
 	One line	한 줄

@@ -2950,11 +2950,12 @@ presence	Offline	غير متصل
 	You have a view of that name	لديك طريقة عرض بهذا الاسم
 	Delete the view “{name}”?	حذف طريقة العرض «{name}»؟
 	{module}, the view shown: {view}	{module}، طريقة العرض المعروضة: {view}
-	Changed since it was saved	تغيّرت منذ حفظها
-	Changed since it was saved: Reset view puts it back	تغيّرت منذ حفظها: «إعادة تعيين طريقة العرض» تُرجعها
+	Changed: Reset view puts back how Quatrelle made it	تغيّرت: «إعادة تعيين طريقة العرض» تُرجع إعداداتها الأصلية
+	Back to how Quatrelle made this view	العودة إلى الإعدادات الأصلية لطريقة العرض هذه
+	Your own views keep each change: there is nothing to reset	طرق العرض الخاصة بك تحتفظ بكل تغيير: لا شيء لإعادة تعيينه
+	This view is as Quatrelle made it	طريقة العرض هذه بإعداداتها الأصلية
+	Changed from how Quatrelle made it	تغيّرت عن إعداداتها الأصلية
 	Everything the view shown sets, in one place	كل ما تضبطه طريقة العرض المعروضة، في مكان واحد
-	Back to what the view was saved with	العودة إلى ما حُفظت به طريقة العرض
-	Nothing changed since the view was saved	لم يتغيّر شيء منذ حفظ طريقة العرض
 	The time scale is the Day and Week views'	المقياس الزمني خاص بطرق عرض اليوم والأسبوع
 	Standard	قياسي
 	One line	سطر واحد

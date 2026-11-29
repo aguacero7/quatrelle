@@ -2957,11 +2957,12 @@ presence	Offline	離線
 	You have a view of that name	您已有同名檢視
 	Delete the view “{name}”?	刪除檢視「{name}」？
 	{module}, the view shown: {view}	{module}，目前檢視：{view}
-	Changed since it was saved	儲存後已變更
-	Changed since it was saved: Reset view puts it back	儲存後已變更：「重設檢視」可還原
+	Changed: Reset view puts back how Quatrelle made it	已變更：「重設檢視」可還原原始設定
+	Back to how Quatrelle made this view	將此檢視還原為原始設定
+	Your own views keep each change: there is nothing to reset	您自己的檢視會保留每項變更：沒有可重設的內容
+	This view is as Quatrelle made it	此檢視為原始設定
+	Changed from how Quatrelle made it	與原始設定不同
 	Everything the view shown sets, in one place	目前檢視的所有設定，集中在一處
-	Back to what the view was saved with	還原為檢視儲存時的設定
-	Nothing changed since the view was saved	檢視儲存後沒有任何變更
 	The time scale is the Day and Week views'	時間刻度用於日檢視和週檢視
 	Standard	標準
 	One line	單行

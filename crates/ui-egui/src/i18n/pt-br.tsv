@@ -2954,11 +2954,12 @@ presence	Offline	Offline
 	You have a view of that name	Você tem um modo de exibição com esse nome
 	Delete the view “{name}”?	Excluir o modo de exibição “{name}”?
 	{module}, the view shown: {view}	{module}, o modo de exibição mostrado: {view}
-	Changed since it was saved	Alterado desde que foi salvo
-	Changed since it was saved: Reset view puts it back	Alterado desde que foi salvo: “Redefinir modo de exibição” o restaura
+	Changed: Reset view puts back how Quatrelle made it	Alterado: “Redefinir modo de exibição” restaura as configurações originais
+	Back to how Quatrelle made this view	Voltar às configurações originais deste modo de exibição
+	Your own views keep each change: there is nothing to reset	Seus modos de exibição guardam cada alteração: não há nada a redefinir
+	This view is as Quatrelle made it	Este modo de exibição está com as configurações originais
+	Changed from how Quatrelle made it	Alterado em relação às configurações originais
 	Everything the view shown sets, in one place	Tudo o que o modo de exibição mostrado ajusta, em um só lugar
-	Back to what the view was saved with	Voltar ao que o modo de exibição tinha ao ser salvo
-	Nothing changed since the view was saved	Nada mudou desde que o modo de exibição foi salvo
 	The time scale is the Day and Week views'	A escala de tempo é a dos modos Dia e Semana
 	Standard	Padrão
 	One line	Uma linha

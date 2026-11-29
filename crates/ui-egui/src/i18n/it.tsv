@@ -2953,11 +2953,12 @@ presence	Offline	Offline
 	You have a view of that name	Hai una visualizzazione con questo nome
 	Delete the view “{name}”?	Eliminare la visualizzazione «{name}»?
 	{module}, the view shown: {view}	{module}, la visualizzazione mostrata: {view}
-	Changed since it was saved	Modificata dal salvataggio
-	Changed since it was saved: Reset view puts it back	Modificata dal salvataggio: «Reimposta visualizzazione» la ripristina
+	Changed: Reset view puts back how Quatrelle made it	Modificata: «Reimposta visualizzazione» ripristina le impostazioni originali
+	Back to how Quatrelle made this view	Torna alle impostazioni originali di questa visualizzazione
+	Your own views keep each change: there is nothing to reset	Le tue visualizzazioni conservano ogni modifica: non c’è nulla da reimpostare
+	This view is as Quatrelle made it	Questa visualizzazione ha le impostazioni originali
+	Changed from how Quatrelle made it	Modificata rispetto alle impostazioni originali
 	Everything the view shown sets, in one place	Tutto ciò che imposta la visualizzazione mostrata, in un solo posto
-	Back to what the view was saved with	Torna alle impostazioni con cui la visualizzazione è stata salvata
-	Nothing changed since the view was saved	Nulla è cambiato dal salvataggio della visualizzazione
 	The time scale is the Day and Week views'	La scala temporale è quella delle visualizzazioni Giorno e Settimana
 	Standard	Standard
 	One line	Una riga

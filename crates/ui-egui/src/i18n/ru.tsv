@@ -2955,11 +2955,12 @@ presence	Offline	Не в сети
 	You have a view of that name	У вас есть представление с таким названием
 	Delete the view “{name}”?	Удалить представление «{name}»?
 	{module}, the view shown: {view}	{module}, показанное представление: {view}
-	Changed since it was saved	Изменено после сохранения
-	Changed since it was saved: Reset view puts it back	Изменено после сохранения: «Сбросить представление» вернёт его
+	Changed: Reset view puts back how Quatrelle made it	Изменено: «Сбросить представление» вернёт исходные настройки
+	Back to how Quatrelle made this view	Вернуть исходные настройки этого представления
+	Your own views keep each change: there is nothing to reset	Ваши представления сохраняют каждое изменение: сбрасывать нечего
+	This view is as Quatrelle made it	У этого представления исходные настройки
+	Changed from how Quatrelle made it	Изменено по сравнению с исходными настройками
 	Everything the view shown sets, in one place	Всё, что задаёт показанное представление, в одном месте
-	Back to what the view was saved with	Вернуть то, с чем представление было сохранено
-	Nothing changed since the view was saved	С момента сохранения представления ничего не изменилось
 	The time scale is the Day and Week views'	Шкала времени относится к представлениям «День» и «Неделя»
 	Standard	Обычный
 	One line	В одну строку

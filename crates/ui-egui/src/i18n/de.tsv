@@ -2955,11 +2955,12 @@ presence	Offline	Offline
 	You have a view of that name	Sie haben eine Ansicht dieses Namens
 	Delete the view “{name}”?	Ansicht „{name}“ löschen?
 	{module}, the view shown: {view}	{module}, angezeigte Ansicht: {view}
-	Changed since it was saved	Seit dem Speichern geändert
-	Changed since it was saved: Reset view puts it back	Seit dem Speichern geändert: „Ansicht zurücksetzen“ stellt sie wieder her
+	Changed: Reset view puts back how Quatrelle made it	Geändert: „Ansicht zurücksetzen“ stellt die ursprünglichen Einstellungen wieder her
+	Back to how Quatrelle made this view	Zurück zu den ursprünglichen Einstellungen dieser Ansicht
+	Your own views keep each change: there is nothing to reset	Ihre eigenen Ansichten behalten jede Änderung: Es gibt nichts zurückzusetzen
+	This view is as Quatrelle made it	Diese Ansicht hat ihre ursprünglichen Einstellungen
+	Changed from how Quatrelle made it	Gegenüber den ursprünglichen Einstellungen geändert
 	Everything the view shown sets, in one place	Alles, was die angezeigte Ansicht einstellt, an einem Ort
-	Back to what the view was saved with	Zurück zu dem, womit die Ansicht gespeichert wurde
-	Nothing changed since the view was saved	Seit dem Speichern der Ansicht hat sich nichts geändert
 	The time scale is the Day and Week views'	Die Zeitskala gilt für die Tages- und Wochenansicht
 	Standard	Standard
 	One line	Einzeilig

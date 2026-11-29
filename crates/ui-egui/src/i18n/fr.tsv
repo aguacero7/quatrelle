@@ -2955,11 +2955,12 @@ presence	Offline	Hors ligne
 	You have a view of that name	Vous avez un affichage de ce nom
 	Delete the view “{name}”?	Supprimer l’affichage « {name} » ?
 	{module}, the view shown: {view}	{module}, l’affichage en place : {view}
-	Changed since it was saved	Modifié depuis son enregistrement
-	Changed since it was saved: Reset view puts it back	Modifié depuis son enregistrement : « Rétablir l’affichage » le remet
+	Changed: Reset view puts back how Quatrelle made it	Modifié : « Rétablir l’affichage » remet ses réglages d’origine
+	Back to how Quatrelle made this view	Revenir aux réglages d’origine de cet affichage
+	Your own views keep each change: there is nothing to reset	Vos affichages gardent chaque changement : il n’y a rien à rétablir
+	This view is as Quatrelle made it	Cet affichage a ses réglages d’origine
+	Changed from how Quatrelle made it	Modifié par rapport à ses réglages d’origine
 	Everything the view shown sets, in one place	Tout ce que règle l’affichage en place, au même endroit
-	Back to what the view was saved with	Revenir aux réglages enregistrés de l’affichage
-	Nothing changed since the view was saved	Rien n’a changé depuis l’enregistrement de l’affichage
 	The time scale is the Day and Week views'	L’échelle de temps est celle des affichages Jour et Semaine
 	Standard	Standard
 	One line	Sur une ligne

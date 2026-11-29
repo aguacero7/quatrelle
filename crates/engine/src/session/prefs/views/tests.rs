@@ -20,8 +20,9 @@ fn names_are_bounded() {
 }
 
 /// A damaged file: lists that aren't, views without a name or a name too long, the same name
-/// twice, more than 30, settings that are objects or long texts, views shown for nothing known.
-/// What's a view is kept, the rest left out; reading never fails.
+/// twice, more than 30, settings that are objects or long texts, views shown for nothing known,
+/// Quatrelle's views changed for nothing known, nothing at all or too many. What's a view is
+/// kept, the rest left out; reading never fails.
 #[test]
 fn a_damaged_file_keeps_what_is_a_view() {
     let many: Vec<Value> = (0..200).map(|i| json!({"name": format!("V{i}"), "settings": {"arrange": "from"}})).collect();
@@ -47,6 +48,12 @@ fn a_damaged_file_keeps_what_is_a_view() {
             "notes": {"own": "Nothing"},
             "people": "a name",
             "MAIL": {"own": "Mine"}
+        },
+        "changed": {
+            "mail": {"oneLine": {"arrange": "from", "fromLater": {"a": 1}}, "": {"arrange": "to"}, "standard": {}, "preview": "x"},
+            "tasks:todo": (0..40).map(|i| (format!("v{i}"), json!({"reverse": true}))).collect::<serde_json::Map<_, _>>(),
+            "calendar": [1, 2],
+            "nowhere": {"day": {"timeScale": 15}}
         }
     });
     let read = SavedViews::read(&saved);
@@ -57,6 +64,10 @@ fn a_damaged_file_keeps_what_is_a_view() {
     assert!(read.own_of(ViewModule::Calendar).is_empty());
     assert_eq!(read.own_of(ViewModule::People).len(), VIEWS_MAX);
     assert_eq!(read.current.keys().map(String::as_str).collect::<Vec<_>>(), ["mail", "tasks:todo"]);
+    assert_eq!(read.changed.keys().map(String::as_str).collect::<Vec<_>>(), ["mail", "tasks:todo"]);
+    assert_eq!(read.changed["mail"].keys().map(String::as_str).collect::<Vec<_>>(), ["oneLine"], "a code, with settings");
+    assert_eq!(read.changed["mail"]["oneLine"].keys().map(String::as_str).collect::<Vec<_>>(), ["arrange"]);
+    assert_eq!(read.changed["tasks:todo"].len(), CHANGED_MAX);
     // Nothing at all, or the wrong kind: none, without an error.
     for odd in [json!(null), json!(3), json!("views"), json!([1, 2]), json!({"own": [], "current": []})] {
         assert!(SavedViews::read(&odd).is_empty(), "{odd}");
@@ -80,8 +91,10 @@ fn views_read_back_as_saved() {
     );
     p.views.current.insert("tasks:todo".into(), ViewRef::Own("Late first".into()));
     p.views.current.insert("mail".into(), ViewRef::Quatrelle("oneLine".into()));
+    p.views.changed.insert("tasks:todo".into(), [("simple".to_string(), [("arrange".to_string(), json!("importance"))].into())].into());
     let saved = serde_json::to_value(&p).unwrap();
     assert_eq!(saved["views"]["current"]["mail"], json!({"quatrelle": "oneLine"}));
+    assert_eq!(saved["views"]["changed"], json!({"tasks:todo": {"simple": {"arrange": "importance"}}}));
     let (q, unread) = Prefs::from_saved(&saved).unwrap();
     assert!(unread.is_empty());
     assert_eq!(q.views, p.views);

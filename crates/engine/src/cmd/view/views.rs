@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Didier Gaudin
 //! Commands: saved views (View › Current view in Mail, the Calendar, People and Tasks): the
 //! module's views listed, one applied, what's shown saved as a view of the person's own, theirs
-//! renamed and deleted, and the view shown reset to what it was saved with. Each takes the
-//! module (default: the one shown) and, in Tasks, the list (default: the To-Do List).
+//! renamed and deleted, and Quatrelle's view shown reset to how it was made (a view keeps each
+//! change made while it's shown, whichever command makes it). Each takes the module (default:
+//! the one shown) and, in Tasks, the list (default: the To-Do List).
 
 use crate::session::{ViewModule, ViewRef, quatrelle_views};
 
@@ -62,7 +63,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.delete_view(m, p::req_str(v, "name")?)?;
             Ok(views_json(s, m, &list))
         })
-        .params(concat!("{", target!(), r#", "name": string (one of yours)} (Quatrelle's views can't be deleted; where it was shown, what's set stays and Quatrelle's view is shown)"#)),
+        .params(concat!("{", target!(), r#", "name": string (one of yours)} (Quatrelle's views can't be deleted; where it was shown, Quatrelle's view is shown, as it's kept)"#)),
         CommandSpec::new("view.reset", "Reset view", "View › Current view", |s, v| {
             let (m, list) = target(s, v)?;
             let changed = s.reset_view(m, &list);
@@ -70,7 +71,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             out["reset"] = json!(changed);
             Ok(out)
         })
-        .params(concat!("{", target!(), r#"} → as view.views, and "reset": bool (whether anything had changed since the view was saved; Quatrelle's: since it was made)"#)),
+        .params(concat!("{", target!(), r#"} → as view.views, and "reset": bool (whether Quatrelle's view shown had changed since it was made; yours keep each change, and have nothing to reset)"#)),
     ]
 }
 
@@ -99,7 +100,7 @@ fn target(s: &Session, v: &Value) -> Result<(ViewModule, String), CmdError> {
 fn views_json(s: &Session, m: ViewModule, list: &str) -> Value {
     let current = s.current_view(m, list);
     let views: Vec<Value> = s
-        .views_of(m)
+        .views_of(m, list)
         .into_iter()
         .map(|item| {
             let mut v = item.view.to_json();

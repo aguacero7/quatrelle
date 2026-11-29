@@ -68,6 +68,15 @@ pub(crate) fn view_params(m: ViewModule, list: &str, r: Option<&ViewRef>) -> ser
     p
 }
 
+/// Why Reset view is greyed for view `current`: the person's keep each change; Quatrelle's is
+/// as it was made.
+pub(crate) fn nothing_to_reset(current: &ViewRef) -> &'static str {
+    match current {
+        ViewRef::Own(_) => tl!("Your own views keep each change: there is nothing to reset"),
+        ViewRef::Quatrelle(_) => tl!("This view is as Quatrelle made it"),
+    }
+}
+
 /// A view's name as it's shown: Quatrelle's in the interface's language, the person's as named.
 pub(crate) fn view_label(s: &Session, m: ViewModule, r: &ViewRef) -> String {
     match r {
@@ -260,7 +269,7 @@ pub(super) fn draw_settings(ui: &mut Ui, f: &ViewSettingsForm, s: &Session, t: &
     let shown = tf!("{module}, the view shown: {view}", module = tl!(module_name(m)), view = view_label(s, m, &current));
     ui.label(RichText::new(shown).color(t.dim));
     if changed {
-        ui.label(RichText::new(tl!("Changed since it was saved")).color(t.warn).small());
+        ui.label(RichText::new(tl!("Changed from how Quatrelle made it")).color(t.warn).small());
     }
     ui.add_space(8.0);
     egui::Grid::new(("view-settings", m.code())).num_columns(2).spacing(vec2(16.0, 8.0)).show(ui, |ui| match m {
@@ -272,7 +281,7 @@ pub(super) fn draw_settings(ui: &mut Ui, f: &ViewSettingsForm, s: &Session, t: &
     ui.add_space(10.0);
     button_row(ui, |ui| {
         let keep = !ui.button(tl!("Close")).clicked();
-        let r = ui.add_enabled(changed, egui::Button::new(tl!("Reset view"))).on_disabled_hover_text(tl!("Nothing changed since the view was saved"));
+        let r = ui.add_enabled(changed, egui::Button::new(tl!("Reset view"))).on_disabled_hover_text(nothing_to_reset(&current));
         if r.clicked() {
             acts.push(Action::Run("view.reset", view_params(m, list, None)));
         }
