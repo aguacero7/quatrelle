@@ -40,6 +40,7 @@ fn calendar_home_tab_buttons_run_their_commands() {
         "Today",
         "Next 7 days",
         "Work week",
+        "Schedule",
         "Open calendar",
         "Calendar groups",
         "Email calendar",
@@ -62,6 +63,10 @@ fn calendar_home_tab_buttons_run_their_commands() {
     assert_eq!(event(&mut a), Some(true), "a meeting, guests to invite");
     click(&ctx, &mut a, "Next 7 days");
     assert_eq!(a.session.cal_mode, CalMode::SevenDays);
+    click(&ctx, &mut a, "Week");
+    assert_eq!(a.session.cal_mode, CalMode::Week);
+    click(&ctx, &mut a, "Schedule");
+    assert_eq!(a.session.cal_mode, CalMode::Schedule);
     click(&ctx, &mut a, "Week");
     assert_eq!(a.session.cal_mode, CalMode::Week);
     click(&ctx, &mut a, "Open calendar");

@@ -94,15 +94,20 @@ fn new_meeting(s: &Session, st: &UiState) -> Action {
     })
 }
 
-/// Day, Work week, Week and Month, the one shown lit (Home's Arrange, View's Arrangement).
+/// Day, Work week, Week, Month and Schedule view, the one shown lit (Home's Arrange, View's
+/// Arrangement).
 fn arrangement(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     for (mode, icon, label) in [
         (CalMode::Day, Icon::CalendarDay, "Day"),
         (CalMode::WorkWeek, Icon::CalendarWorkWeek, "Work week"),
         (CalMode::Week, Icon::CalendarWeek, "Week"),
         (CalMode::Month, Icon::CalendarMonth, "Month"),
+        // Shorter than the view's name: the Home tab fits 1100 points with it.
+        (CalMode::Schedule, Icon::DistributionList, "Schedule"),
     ] {
-        if widgets::big_toggle(ui, icon, label, t, s.cal_mode == mode).clicked() {
+        let r = widgets::big_toggle(ui, icon, label, t, s.cal_mode == mode);
+        let r = if mode == CalMode::Schedule { r.on_hover_text(tl!("Each calendar shown a row, the day across")) } else { r };
+        if r.clicked() {
             acts.push(Action::Run("calendar.view", json!({"mode": mode.code()})));
         }
     }

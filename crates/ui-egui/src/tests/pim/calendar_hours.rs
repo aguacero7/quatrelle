@@ -37,6 +37,7 @@ pub(in crate::tests) fn tour(a: &mut MailApp, ctx: &egui::Context) {
         frame(ctx, a, vec![]);
     }
     a.ui.dialog = None;
+    crate::tests::scheduling::schedule_view::tour(a, ctx);
 }
 
 fn settle(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2) {

@@ -51,8 +51,9 @@ fn snap(t: i64) -> i64 {
     (t + SNAP / 2).div_euclid(SNAP) * SNAP
 }
 
-/// The colours a kind of busy time is drawn in: its fill and its edge.
-fn colors(kind: BusyKind, t: &Tokens) -> (Color32, Color32) {
+/// The colours a kind of busy time is drawn in: its fill and its edge (the calendar's Schedule
+/// view draws a server's free/busy so too).
+pub(crate) fn colors(kind: BusyKind, t: &Tokens) -> (Color32, Color32) {
     match kind {
         BusyKind::Free => (Color32::TRANSPARENT, Color32::TRANSPARENT),
         BusyKind::Busy => (t.accent, t.accent),
@@ -63,7 +64,7 @@ fn colors(kind: BusyKind, t: &Tokens) -> (Color32, Color32) {
     }
 }
 
-fn kind_label(kind: BusyKind) -> &'static str {
+pub(crate) fn kind_label(kind: BusyKind) -> &'static str {
     match kind {
         BusyKind::Free => "Free",
         BusyKind::Busy => "Busy",

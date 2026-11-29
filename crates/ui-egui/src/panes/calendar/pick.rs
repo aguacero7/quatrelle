@@ -4,7 +4,8 @@
 //! empty half hour, a drag selects a stretch of them, a double click opens it (or a new
 //! appointment there), Enter opens the appointment selected or a meeting over the stretch,
 //! Delete deletes the appointment (a series asks which first); in the Month view a click selects
-//! a day. One thing at a time; one that's no longer shown just isn't drawn.
+//! a day, in the Schedule view free time on a row. One thing at a time; one that's no longer
+//! shown just isn't drawn.
 
 use super::*;
 
@@ -24,6 +25,9 @@ pub enum Pick {
     /// Several days of the Month view, dragged out from the one pressed to the one under the
     /// pointer, in reading order (both included).
     Days { first: i64, last: i64 },
+    /// Free time on a row of the Schedule view: the day, the first and the last line selected
+    /// (counted from midnight, as [`Pick::Slot`]'s), and the row's calendar.
+    Lane { day: i64, first: i64, last: i64, account: String, calendar: String },
 }
 
 /// Days being dragged out in the Month view, from the one pressed (`anchor`) to the one under
@@ -79,9 +83,11 @@ pub(super) fn enter(s: &Session, st: &UiState, ui: &mut Ui, items: &[AgendaItem]
 }
 
 /// The meeting Enter opens over the stretch of half hours or the days selected, when the view
-/// still shows it: an all-day meeting over the days, in their calendar.
+/// still shows it: an all-day meeting over the days, in their calendar; over the free time
+/// selected on a row of the Schedule view, with whose row it is invited (a room booked).
 pub(crate) fn new_meeting(s: &Session, pick: Option<&Pick>) -> Option<Action> {
     match pick {
+        Some(Pick::Lane { .. }) => schedule::meeting(s, pick?),
         Some(Pick::Slot { day, half, last, pane }) if slot_shown(s, *day, *pane) => {
             let cals = if s.prefs.calendars_side_by_side { s.shown_calendars() } else { Vec::new() };
             let cal = cals.get(*pane).filter(|_| cals.len() > 1);
@@ -110,7 +116,7 @@ fn days_shown(s: &Session, first: i64, last: i64) -> bool {
 
 /// Whether the Day, Work week or Week view still shows `day` in the calendar's `pane`.
 fn slot_shown(s: &Session, day: i64, pane: usize) -> bool {
-    if s.cal_mode == CalMode::Month {
+    if matches!(s.cal_mode, CalMode::Month | CalMode::Schedule) {
         return false;
     }
     let (d0, d1) = s.cal_days();
@@ -147,8 +153,14 @@ fn pressed<'a>(st: &UiState, ui: &mut Ui, items: &'a [AgendaItem], key: Key) -> 
 
 /// The new appointment Ctrl+N opens, as Outlook's: over the stretch of half hours selected (in
 /// its calendar, side by side, as a double click there), on the day selected at 9:00 (as a
-/// double click on it), else as the ribbon's New event.
+/// double click on it), over the free time selected on a row of the Schedule view (in that
+/// calendar when it's the user's), else as the ribbon's New event.
 pub(crate) fn new_event(s: &Session, pick: Option<&Pick>) -> Action {
+    if let Some(lane @ Pick::Lane { .. }) = pick
+        && let Some(event) = schedule::event(s, lane)
+    {
+        return event;
+    }
     match pick {
         Some(Pick::Slot { day, half, last, pane }) if slot_shown(s, *day, *pane) => {
             let cals = if s.prefs.calendars_side_by_side { s.shown_calendars() } else { Vec::new() };

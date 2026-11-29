@@ -7,6 +7,7 @@
 use super::*;
 
 mod room_options;
+pub(in crate::tests) mod schedule_view;
 mod teams_button;
 mod teams_mailbox;
 mod teams_meeting;

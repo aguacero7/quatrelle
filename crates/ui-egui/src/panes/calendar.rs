@@ -2,8 +2,9 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The Calendar: a month to pick days from and the calendars in the side pane; a day, a week,
-//! seven days or a month in the main one. A click selects an event or an empty half hour, a double click
-//! opens it or adds an event there ([`pick`]); drag one to move it ([`drag`]).
+//! seven days or a month in the main one, or a day across a row a calendar ([`schedule`]). A
+//! click selects an event or an empty half hour, a double click opens it or adds an event there
+//! ([`pick`]); drag one to move it ([`drag`]).
 
 use egui::{Align2, Color32, Key, Margin, Rect, RichText, Sense, Ui, pos2, vec2};
 use quatrelle_engine::model::dates::{self, civil_from_days, days_from_civil};
@@ -22,6 +23,7 @@ mod found;
 mod hours;
 mod menu;
 mod pick;
+mod schedule;
 mod side;
 use days::days;
 pub use drag::Drag;
@@ -31,6 +33,8 @@ pub(crate) use found::{CalSearch, found};
 pub(crate) use hours::{Hours, LINE};
 pub use pick::Pick;
 pub(crate) use pick::{DayDrag, SlotDrag, new_event, new_meeting};
+#[cfg(test)]
+pub(crate) use schedule::lane_id as schedule_lane_id;
 pub(crate) use side::{color_menu, group_refusal_text, refusal_text};
 pub use side::{nav, todo_bar};
 
@@ -125,6 +129,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                     (CalMode::Week, "Week", "week"),
                     (CalMode::SevenDays, "Next 7 days", "sevenDays"),
                     (CalMode::Month, "Month", "month"),
+                    (CalMode::Schedule, "Schedule view", "schedule"),
                 ];
                 let current = views.iter().find(|(m, _, _)| *m == s.cal_mode).map_or("Week", |(_, l, _)| *l);
                 egui::ComboBox::from_id_salt("calendar-view").selected_text(tl!(current)).show_ui(ui, |ui| {
@@ -143,19 +148,23 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     let panes = if s.prefs.calendars_side_by_side { s.shown_calendars().len().max(1) } else { 1 };
     let shown_view = (s.cal_mode, d0, d1, panes, Hours::of(s));
     if st.cal_slot_view.is_some_and(|v| v != shown_view) {
-        if matches!(st.cal_pick, Some(Pick::Slot { .. } | Pick::Days { .. })) {
+        if matches!(st.cal_pick, Some(Pick::Slot { .. } | Pick::Days { .. } | Pick::Lane { .. })) {
             st.cal_pick = None;
         }
         st.cal_day_drag = None;
     }
     st.cal_slot_view = Some(shown_view);
     let began = web_time::Instant::now();
-    let items = s.agenda(s.local_midnight(d0), s.local_midnight(d1));
+    let items = if s.cal_mode == CalMode::Schedule {
+        s.schedule_agenda(&s.schedule_rows().0, s.local_midnight(d0), s.local_midnight(d1))
+    } else {
+        s.agenda(s.local_midnight(d0), s.local_midnight(d1))
+    };
     let found = began.elapsed();
     match s.cal_mode {
         CalMode::Month => month(s, st, ui, &items, d0, acts),
-        // The Schedule view's own drawing comes with its interface: a day until then.
-        CalMode::Day | CalMode::WorkWeek | CalMode::Week | CalMode::SevenDays | CalMode::Schedule => days(s, st, ui, &items, d0, d1, acts),
+        CalMode::Schedule => schedule::schedule(s, st, ui, &items, d0, acts),
+        CalMode::Day | CalMode::WorkWeek | CalMode::Week | CalMode::SevenDays => days(s, st, ui, &items, d0, d1, acts),
     }
     pick::enter(s, st, ui, &items, acts);
     pick::delete(s, st, ui, &items, acts);

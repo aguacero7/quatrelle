@@ -177,6 +177,12 @@ fn remove_entry(ui: &mut Ui, s: &Session, account: &str, id: &str, acts: &mut Ve
 /// doesn't).
 pub(super) fn group_menu(ui: &mut Ui, s: &Session, a: &AccountState, group: &str, acts: &mut Vec<Action>) {
     let account = a.config.id.as_str();
+    // Its members in the Schedule view, a row each, the day across.
+    if entry(ui, Icon::DistributionList, tl!("Schedule view"), false, true, None) {
+        acts.push(Action::Run("calendar.schedule", json!({"account": account, "group": group})));
+        acts.push(Action::Run("calendar.view", json!({"mode": "schedule"})));
+    }
+    ui.separator();
     let create = s.calendar_groups_change(account).err().map(group_refusal_text);
     if entry(ui, Icon::CalendarAdd, tl!("New calendar group…"), false, create.is_none(), create) {
         acts.push(Action::Dialog(Dialog::new_calendar_group(account)));
