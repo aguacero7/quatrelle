@@ -20,6 +20,7 @@ quatrelle-ui-egui = { workspace = true }
 # a feature of its own; leaving it out leaves the app without a clipboard).
 eframe = { workspace = true, features = ["clipboard", "default_fonts", "system_fonts", "wgpu", "accesskit", "wayland", "x11"] }
 egui = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 # The local UTC offset for message times.

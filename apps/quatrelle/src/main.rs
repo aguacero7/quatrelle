@@ -69,7 +69,7 @@ mod windows_manifest;
 mod xdnd;
 
 use desktop::{Desktop, drag_out, system_fonts};
-use desktop::{appearance, keychain::Keychain, opening};
+use desktop::{appearance, keychain, opening};
 
 struct PoolBackend(Pool);
 
@@ -415,6 +415,9 @@ fn main() -> eframe::Result {
     session.set_trust_roots(quatrelle_net::trust_roots());
     session.set_card_modules(quatrelle_net::card_modules());
     session.portable = portable.dir.is_some();
+    // Passwords and sign-ins under this data folder's own names (`desktop/keychain.rs`).
+    let ids: Vec<String> = session.accounts.iter().map(|a| a.config.id.clone()).collect();
+    let store = store.zip(root.as_deref()).map(|(s, r)| (s, keychain::credentials(r, session.portable, base.is_some(), &ids)));
     // A release build's commit, so File › About can tell its test build from a later one.
     session.build_sha = option_env!("QUATRELLE_BUILD_SHA").filter(|s| !s.trim().is_empty()).map(str::to_string);
     let state_path = root.as_ref().map(|r| r.join("ui.json"));
@@ -526,7 +529,7 @@ fn cant_open(why: &str) -> String {
 fn run(
     options: eframe::NativeOptions,
     sample: bool,
-    store: Option<Store>,
+    store: Option<(Store, Arc<dyn Credentials>)>,
     session: Session,
     desktop_data: Option<PathBuf>,
     base: Option<PathBuf>,
@@ -550,12 +553,10 @@ fn run(
         options,
         Box::new(move |cc| {
             let args = cmd_args;
+            #[cfg(windows)]
             let app_portable = session.portable;
             let backend: Box<dyn Backend> = match store {
-                Some(store) => {
-                    // Portable: passwords and sign-ins in memory only, never the system's keychain.
-                    let creds: Arc<dyn Credentials> =
-                        if app_portable { Arc::new(quatrelle_net::worker::MemoryCredentials::default()) } else { Arc::new(Keychain) };
+                Some((store, creds)) => {
                     let mut pool = Pool::new(store, creds);
                     // Folders read on two connections of their own: the main one stays free
                     // for what someone is waiting on (see `SyncOptions::parallel`).
