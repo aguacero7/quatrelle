@@ -83,6 +83,9 @@ pub enum Action {
     NewNote,
     /// Show a task in Tasks (from its reminder).
     OpenTask(String),
+    /// A task made from a message (⋯ › Create task, `task.create`'s parameters), then shown in
+    /// Tasks. (A task typed in the To-Do bar is `task.create` alone: the view stays where it is.)
+    TaskFromMessage(Value),
     /// Make the task New Task's form was typed into (its subject, in `list`, or the default
     /// one), then show its full form.
     NewTask {

@@ -247,7 +247,7 @@ impl MailApp {
                 Err(e) => self.session.notice(e.to_string(), true),
             },
             // A task made from a message (⋯ › Create task): made, then shown in Tasks.
-            Action::Run("task.create", p) => match self.session.run("task.create", &p) {
+            Action::TaskFromMessage(p) => match self.session.run("task.create", &p) {
                 Ok(v) => {
                     if let Some(uid) = v.get("uid").and_then(Value::as_str) {
                         self.session.module = quatrelle_engine::Module::Tasks;

@@ -313,7 +313,7 @@ fn action_row(
             if let Some(day) = s.summary(&r.key).and_then(|m| s.follow_up_due(m)) {
                 params["due"] = json!(quatrelle_engine::model::dates::day_string(day));
             }
-            acts.push(Action::Run("task.create", params));
+            acts.push(Action::TaskFromMessage(params));
             ui.close();
         }
         if item(ui, Icon::Forward, "Forward as attachment") {

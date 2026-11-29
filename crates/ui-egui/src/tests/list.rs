@@ -217,3 +217,20 @@ fn the_todo_bars_line_between_two_parts_is_dragged() {
     assert!(kept[0] > 45, "the calendar grew: {kept:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A task typed in the To-Do bar is made where it's typed: Mail stays on screen (it switched to
+/// Tasks, as a task made from a message does), the next can be typed at once.
+#[test]
+fn a_task_typed_in_the_todo_bar_leaves_mail_on_screen() {
+    let (mut a, dir) = app_big("todo-bar-task", 3, 1);
+    a.run("view.module", json!({"name": "mail"}));
+    a.act(crate::Action::Run("task.create", json!({"subject": "Call Anne back"})));
+    assert_eq!(a.session.module, quatrelle_engine::Module::Mail, "still in Mail");
+    assert_eq!(a.session.tasks("Call Anne back", false).len(), 1, "made");
+    assert!(a.ui.tasks.selected.is_none());
+    // From a message: made, then shown in Tasks.
+    a.act(crate::Action::TaskFromMessage(json!({"subject": "Reply to the gallery"})));
+    assert_eq!(a.session.module, quatrelle_engine::Module::Tasks);
+    assert!(a.ui.tasks.selected.is_some());
+    let _ = std::fs::remove_dir_all(dir);
+}
