@@ -2893,3 +2893,48 @@ presence	Offline	離線
 	Message to your guests	給與會者的訊息
 	Your guests are sent a cancellation. Add a message to them, if you like.	與會者會收到取消通知。如有需要，可以附上一則訊息給他們。
 	A table, as it will be sent. Backspace after it takes it out.	表格，依傳送時的樣子顯示。在它後面按 Backspace 可將其刪除。
+	Copy folder	複製資料夾
+	Copy folder…	複製資料夾…
+	Show all folders A to Z	依 A 到 Z 顯示所有資料夾
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	收件匣、草稿、寄件備份和刪除的郵件留在最上方；其他資料夾都依 A 到 Z 排列
+	Show progress	顯示進度
+	The work going on in each account	每個帳戶中正在進行的工作
+	Cancel all	全部取消
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	停止全部下載、伺服器搜尋、匯入和資料夾複製，保留已完成的部分
+	Nothing going on can be stopped	沒有可以停止的進行中工作
+	Copy “{folder}” to	將「{folder}」複製到
+	The folder and every folder in it are copied on the server; nothing is taken from it.	此資料夾及其中所有資料夾會在伺服器上複製；不會從中拿走任何內容。
+	Progress	進度
+	Nothing is going on.	沒有正在進行的工作。
+	Updating {folder}	正在更新 {folder}
+	{n} messages waiting in the Outbox	寄件匣中有 {n} 封郵件等待寄出
+	{n} changes waiting for the server	{n} 項變更等待伺服器
+	Download all: {done} of {total} messages	全部下載：{done} / {total} 封郵件
+	Searching the servers for “{words}”	正在伺服器上搜尋「{words}」
+	Importing: {done} of {total} messages	正在匯入：{done} / {total} 封郵件
+	Importing: {done} messages	正在匯入：{done} 封郵件
+	Compacting the data file	正在壓縮資料檔
+	Copying {folder}: {done} of {total} messages	正在複製 {folder}：{done} / {total} 封郵件
+	Never cancelled: mail waiting to be sent goes as soon as it can	不會取消：等待寄出的郵件一有機會就會寄出
+	Never cancelled: your changes reach the server as soon as it answers	不會取消：伺服器一回應，你的變更就會送達
+	Can't be stopped midway: Work offline closes the connections	無法中途停止：離線工作會關閉連線
+	Can't be stopped midway: the data file is finished first	無法中途停止：會先完成資料檔
+	Every account	所有帳戶
+	Cancelled	已取消
+	{work} — cancelled, what was done is kept	{work} — 已取消，已完成的部分保留
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	全部取消會停止全部下載、伺服器搜尋、匯入和資料夾複製，並保留已完成的部分。它絕不會動到等待伺服器的變更、寄件匣或草稿。
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	{folder} 的複製在 {n} 封郵件後停止，未從中拿走任何內容：{error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	{folder} 的複製在 {max} 封郵件時停止，這是一次複製的上限
+	{folder} copied	已複製 {folder}
+	{folder} copied, with {n} messages	已複製 {folder}，共 {n} 封郵件
+	Copying {folder} cancelled after {n} messages; what was copied stays	{folder} 的複製在 {n} 封郵件後已取消；已複製的部分保留
+	Download all cancelled: {done} of {total} messages came	全部下載已取消：已收到 {done} / {total} 封郵件
+	The search of the servers was cancelled	伺服器搜尋已取消
+	The import of {file} stops at its next message; it can be gone on with later	{file} 的匯入會在下一封郵件處停止；之後可以繼續
+	a mailbox kept on this computer doesn't copy folders from here yet	保存在這台電腦上的信箱暫時無法在這裡複製資料夾
+	a POP account keeps its folders on this computer: they aren't copied from here	POP 帳戶將資料夾保存在這台電腦上：不會在這裡複製
+	copying a folder isn't offered for Microsoft 365 yet	Microsoft 365 尚未提供複製資料夾
+	copying a folder isn't offered for this server (JMAP) yet	此伺服器 (JMAP) 尚未提供複製資料夾
+	a folder can't be copied into itself	無法將資料夾複製到其自身之中
+	a folder of this account is being copied: once it's done, copy the next	正在複製此帳戶的一個資料夾：完成後再複製下一個
+	More ways to respond	更多回覆方式

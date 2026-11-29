@@ -47,6 +47,18 @@ pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
     {
         acts.push(Action::Dialog(Dialog::rename_folder(f)));
     }
+    // Copied with every folder in it, on its server: greyed, saying why, where it isn't offered.
+    let refused = own.and_then(|f| s.folder_copy_refused(&f.account));
+    let r = widgets::big_button(ui, Icon::Copy, "Copy folder", &t, own.is_some() && refused.is_none());
+    let r = match refused {
+        Some(why) => r.on_disabled_hover_text(crate::i18n::error(why)),
+        None => r,
+    };
+    if r.clicked()
+        && let Some(f) = own
+    {
+        acts.push(Action::Dialog(Dialog::copy_folder(f)));
+    }
     if widgets::big_button(ui, Icon::Move, "Move folder", &t, own.is_some()).clicked()
         && let Some(f) = own
     {
@@ -99,6 +111,14 @@ pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
                 ui.close();
             }
         });
+    }
+    // Show All Folders A to Z: the folder pane's order, the top four staying first.
+    let az = s.prefs.folders_a_to_z;
+    if widgets::big_toggle(ui, Icon::ListBullet, "Show all folders A to Z", &t, az)
+        .on_hover_text(tl!("Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z"))
+        .clicked()
+    {
+        acts.push(Action::Run("view.foldersAToZ", json!({"on": !az})));
     }
     let tip = tl!("Messages quoted in full by a later reply go to Deleted Items");
     if widgets::big_button(ui, Icon::Ignore, "Clean up folder", &t, enabled("folder.cleanUp") && !s.view_read_only()).on_hover_text(tip).clicked() {

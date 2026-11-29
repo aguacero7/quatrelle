@@ -5,8 +5,9 @@
 //! after it the shared mailboxes it opens, each a mailbox of its own as Outlook shows them.
 //! Messages dragged from the list drop onto a folder to move them; a folder dragged onto another
 //! moves inside it; an account dragged onto another takes its place. Right-click a folder to
-//! create, rename, move, delete or pin it to Favorites. Favorites, accounts and folders with
-//! folders in them collapse, and stay so from one start to the next.
+//! create, rename, copy, move, delete or pin it to Favorites. Favorites, accounts and folders
+//! with folders in them collapse, and stay so from one start to the next ([`order`]: the tree's
+//! order, A to Z or not).
 
 use egui::{RichText, Sense, Ui, vec2};
 use quatrelle_engine::model::{Folder, FolderRole};
@@ -17,6 +18,9 @@ use crate::icons::{self, Icon};
 use crate::list::DragKeys;
 use crate::theme::{self, Tokens};
 use crate::{Action, Dialog};
+
+mod order;
+use order::{ancestors, folder_key};
 
 /// What a folder's row counts: the unread of the mail you receive, the items of Drafts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,18 +94,6 @@ pub struct DragAccount(pub String);
 /// one: every drop in this pane asks through here.
 fn dropped<T: std::any::Any + Send + Sync>(resp: &egui::Response) -> Option<std::sync::Arc<T>> {
     if egui::DragAndDrop::has_payload_of_type::<T>(&resp.ctx) { resp.dnd_release_payload::<T>() } else { None }
-}
-
-/// The key a folder is collapsed under (see `Prefs::collapsed`).
-fn folder_key(account: &str, path: &str) -> String {
-    format!("folder:{account}/{path}")
-}
-
-/// The folders a folder is inside (`A/B/C` → `A`, `A/B`).
-fn ancestors(f: &Folder) -> Vec<String> {
-    let d = f.delimiter.unwrap_or('/');
-    let parts: Vec<&str> = f.path.split(d).collect();
-    (1..parts.len()).map(|n| parts.get(..n).unwrap_or_default().join(&d.to_string())).collect()
 }
 
 /// A section's heading that collapses it (Favorites), with its arrow; whether it was clicked.
@@ -327,7 +319,7 @@ pub fn show(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
                 if a.folders.is_empty() {
                     ui.label(RichText::new(tl!("  Loading folders…")).color(t.faint).small());
                 }
-                for f in a.folders.iter().filter(|f| f.mailbox.is_none()) {
+                for f in order::own_folders(ui, s, a) {
                     if hidden(f) {
                         continue;
                     }
@@ -704,6 +696,11 @@ fn folder_row(s: &Session, t: &Tokens, ui: &mut Ui, acts: &mut Vec<Action>, f: &
         if user_folder {
             if ui.button(tl!("Rename folder…")).clicked() {
                 acts.push(Action::Dialog(Dialog::rename_folder(f)));
+                ui.close();
+            }
+            let refused = s.folder_copy_refused(&f.account);
+            if ui.add_enabled(refused.is_none(), egui::Button::new(tl!("Copy folder…"))).clicked() {
+                acts.push(Action::Dialog(Dialog::copy_folder(f)));
                 ui.close();
             }
             if ui.button(tl!("Move folder…")).clicked() {

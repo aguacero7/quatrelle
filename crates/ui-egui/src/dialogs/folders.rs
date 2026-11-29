@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Dialogs: moving mail, and making, renaming, moving, deleting and emptying folders; a folder's
-//! permissions ([`permissions`]).
+//! Dialogs: moving mail, and making, renaming, moving, copying, deleting and emptying folders; a
+//! folder's permissions ([`permissions`]).
 
 use super::*;
 
@@ -122,10 +122,16 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             }
             !cancel
         }
-        Dialog::MoveFolder { account, folder, filter, error } => {
+        Dialog::MoveFolder { account, folder, filter, error, copy } => {
             ui.set_width(340.0);
             let name = s.folder(account, folder).map(Folder::display_name).unwrap_or_default();
-            title(ui, t, &tf!("Move “{folder}” to", folder = name));
+            title(ui, t, &if *copy { tf!("Copy “{folder}” to", folder = name) } else { tf!("Move “{folder}” to", folder = name) });
+            if *copy {
+                ui.label(
+                    RichText::new(tl!("The folder and every folder in it are copied on the server; nothing is taken from it.")).color(t.dim).small(),
+                );
+                ui.add_space(4.0);
+            }
             let r = ui.add(egui::TextEdit::singleline(filter).hint_text(tl!("Search folders")).desired_width(f32::INFINITY));
             if ui.memory(|m| m.focused().is_none()) {
                 r.request_focus();
@@ -133,12 +139,16 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             let needle = filter.to_lowercase();
             let Some(acc) = s.account(account) else { return false };
             let d = acc.folders.iter().find_map(|f| f.delimiter);
+            // A copy goes only among the account's own folders (not another mailbox's, not the
+            // public folders).
+            let own =
+                |f: &Folder| f.mailbox.is_none() && acc.folder_mailbox(&f.path).is_none() && !quatrelle_engine::model::is_public_folder(&f.path);
             let mut chosen: Option<Option<String>> = None;
             egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                 if needle.is_empty() && ui.selectable_label(false, RichText::new(tl!("(Top level)")).italics()).clicked() {
                     chosen = Some(None);
                 }
-                for f in acc.folders.iter().filter(|f| !f.archive && !quatrelle_engine::model::is_within(&f.path, folder, d)) {
+                for f in acc.folders.iter().filter(|f| !f.archive && !quatrelle_engine::model::is_within(&f.path, folder, d) && (!*copy || own(f))) {
                     if !quatrelle_engine::model::utf7::decode(&f.path).to_lowercase().contains(&needle) {
                         continue;
                     }
@@ -149,13 +159,14 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 }
             });
             if let Some(e) = error {
-                ui.label(RichText::new(e.as_str()).color(t.danger).small());
+                ui.label(RichText::new(crate::i18n::error(e)).color(t.danger).small());
             }
             if let Some(parent) = chosen {
                 *error = None;
-                acts.push(Action::Submit("folder.move", json!({"account": account, "folder": folder, "parent": parent})));
+                let id = if *copy { "folder.copy" } else { "folder.move" };
+                acts.push(Action::Submit(id, json!({"account": account, "folder": folder, "parent": parent})));
             }
-            !buttons(ui, t, "Move", false).1
+            !buttons(ui, t, if *copy { "Copy" } else { "Move" }, false).1
         }
         Dialog::DeleteFolder { account, folder, name, permanent, error } => {
             ui.set_width(380.0);
@@ -273,7 +284,12 @@ impl Dialog {
     }
 
     pub fn move_folder(f: &Folder) -> Dialog {
-        Dialog::MoveFolder { account: f.account.clone(), folder: f.path.clone(), filter: String::new(), error: None }
+        Dialog::MoveFolder { account: f.account.clone(), folder: f.path.clone(), filter: String::new(), error: None, copy: false }
+    }
+
+    /// Copy a folder, with every folder in it, into another of its account (Folder › Copy folder).
+    pub fn copy_folder(f: &Folder) -> Dialog {
+        Dialog::MoveFolder { account: f.account.clone(), folder: f.path.clone(), filter: String::new(), error: None, copy: true }
     }
 
     /// Delete a folder: into Deleted Items, or for good when it's already there.

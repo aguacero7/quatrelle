@@ -2,8 +2,8 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Mail's Home tab: new mail, deleting (Ignore and Clean up stacked beside Delete), moving (and
-//! the rules), answering, Quick Steps, tags (and Exchange's policies), and finding (a contact,
-//! the address book, a filter, a translation).
+//! the rules), answering (and a meeting about the message), Quick Steps, tags (and Exchange's
+//! policies), and finding (a contact, the address book, a filter, a translation).
 
 use super::*;
 
@@ -65,6 +65,26 @@ pub(crate) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
             acts.push(Action::Run(id, json!({})));
         }
     }
+    // More ways to respond, beside Forward (its arrow joins Forward when the group is drawn
+    // compact, where a fourth button took a column the window hadn't): Reply with Meeting, as a
+    // message's own window has it, for the one message selected — its sender and those it went
+    // to invited, nothing sent until the meeting is — and Forward as attachment.
+    let one = s.first_selected().filter(|_| s.selection.len() == 1).map(|m| m.key.clone());
+    let r = widgets::big_more(ui, "More ways to respond", &t);
+    egui::Popup::menu(&r).show(|ui| {
+        let item = egui::Button::new((widgets::menu_icon(Some(Icon::Calendar)), tl!("Reply with meeting")));
+        if ui.add_enabled(one.is_some() && !s.accounts.is_empty(), item).clicked() {
+            if let Some(d) = one.as_ref().and_then(|k| shared::meeting_about(s, k)) {
+                acts.push(Action::Dialog(d));
+            }
+            ui.close();
+        }
+        let item = egui::Button::new((widgets::menu_icon(Some(Icon::Forward)), tl!("Forward as attachment")));
+        if ui.add_enabled(enabled("mail.forwardAsAttachment"), item).clicked() {
+            acts.push(Action::Run("mail.forwardAsAttachment", json!({})));
+            ui.close();
+        }
+    });
     groups.end(ui, &t, "Respond");
     // Quick Steps: each done to the selection in one click (Ctrl+Shift+1…9).
     let r = widgets::big_button(ui, Icon::Steps, "Quick steps", &t, true);

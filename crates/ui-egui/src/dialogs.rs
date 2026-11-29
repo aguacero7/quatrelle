@@ -291,11 +291,14 @@ pub enum Dialog {
         name: String,
         error: Option<String>,
     },
+    /// Move a folder, or copy it (`copy`: with every folder in it, on its server), into another
+    /// of the same account.
     MoveFolder {
         account: String,
         folder: String,
         filter: String,
         error: Option<String>,
+        copy: bool,
     },
     DeleteFolder {
         account: String,

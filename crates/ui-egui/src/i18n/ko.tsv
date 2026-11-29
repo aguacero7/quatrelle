@@ -2889,3 +2889,48 @@ presence	Offline	오프라인
 	Message to your guests	참석자에게 보낼 메시지
 	Your guests are sent a cancellation. Add a message to them, if you like.	참석자에게 취소 알림이 갑니다. 원하면 메시지를 덧붙이세요.
 	A table, as it will be sent. Backspace after it takes it out.	보내질 모습 그대로의 표입니다. 바로 뒤에서 Backspace를 누르면 없어집니다.
+	Copy folder	폴더 복사
+	Copy folder…	폴더 복사…
+	Show all folders A to Z	모든 폴더를 A부터 Z까지 표시
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	받은 편지함, 임시 보관함, 보낸 편지함, 지운 편지함은 맨 위에 있고 나머지 폴더는 모두 A부터 Z까지 정렬됩니다
+	Show progress	진행 상황 표시
+	The work going on in each account	각 계정에서 진행 중인 작업
+	Cancel all	모두 취소
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	모두 다운로드, 서버 검색, 가져오기, 폴더 복사를 중지합니다(끝난 부분은 유지)
+	Nothing going on can be stopped	중지할 수 있는 진행 중인 작업이 없습니다
+	Copy “{folder}” to	"{folder}" 복사 위치
+	The folder and every folder in it are copied on the server; nothing is taken from it.	폴더와 그 안의 모든 폴더가 서버에서 복사됩니다. 원래 폴더에서는 아무것도 빠지지 않습니다.
+	Progress	진행 상황
+	Nothing is going on.	진행 중인 작업이 없습니다.
+	Updating {folder}	{folder} 업데이트 중
+	{n} messages waiting in the Outbox	보낼 편지함에서 메시지 {n}개가 대기 중
+	{n} changes waiting for the server	변경 내용 {n}개가 서버를 기다리는 중
+	Download all: {done} of {total} messages	모두 다운로드: 메시지 {total}개 중 {done}개
+	Searching the servers for “{words}”	서버에서 "{words}" 검색 중
+	Importing: {done} of {total} messages	가져오는 중: 메시지 {total}개 중 {done}개
+	Importing: {done} messages	가져오는 중: 메시지 {done}개
+	Compacting the data file	데이터 파일 압축 중
+	Copying {folder}: {done} of {total} messages	{folder} 복사 중: 메시지 {total}개 중 {done}개
+	Never cancelled: mail waiting to be sent goes as soon as it can	취소되지 않음: 보낼 메일은 가능한 대로 바로 보내집니다
+	Never cancelled: your changes reach the server as soon as it answers	취소되지 않음: 변경 내용은 서버가 응답하는 대로 전달됩니다
+	Can't be stopped midway: Work offline closes the connections	중간에 멈출 수 없음: 오프라인 작업을 사용하면 연결이 닫힙니다
+	Can't be stopped midway: the data file is finished first	중간에 멈출 수 없음: 데이터 파일 작업을 먼저 마칩니다
+	Every account	모든 계정
+	Cancelled	취소됨
+	{work} — cancelled, what was done is kept	{work} — 취소됨, 끝난 부분은 유지됨
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	모두 취소는 모두 다운로드, 서버 검색, 가져오기, 폴더 복사를 중지하고 끝난 부분은 유지합니다. 서버를 기다리는 변경 내용, 보낼 편지함, 임시 보관 메일은 절대 건드리지 않습니다.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	{folder} 복사가 메시지 {n}개 후 중지됨, 원래 폴더에서 빠진 것 없음: {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	{folder} 복사가 메시지 {max}개에서 중지됨(한 번 복사의 최대치)
+	{folder} copied	{folder} 복사됨
+	{folder} copied, with {n} messages	{folder} 복사됨, 메시지 {n}개
+	Copying {folder} cancelled after {n} messages; what was copied stays	{folder} 복사가 메시지 {n}개 후 취소됨, 복사된 부분은 남아 있음
+	Download all cancelled: {done} of {total} messages came	모두 다운로드 취소됨: 메시지 {total}개 중 {done}개 받음
+	The search of the servers was cancelled	서버 검색이 취소되었습니다
+	The import of {file} stops at its next message; it can be gone on with later	{file} 가져오기는 다음 메시지에서 멈춥니다. 나중에 이어서 할 수 있습니다
+	a mailbox kept on this computer doesn't copy folders from here yet	이 컴퓨터에 보관된 사서함은 아직 여기서 폴더를 복사하지 않습니다
+	a POP account keeps its folders on this computer: they aren't copied from here	POP 계정은 폴더를 이 컴퓨터에 보관하므로 여기서 복사하지 않습니다
+	copying a folder isn't offered for Microsoft 365 yet	Microsoft 365에서는 아직 폴더 복사를 사용할 수 없습니다
+	copying a folder isn't offered for this server (JMAP) yet	이 서버(JMAP)에서는 아직 폴더 복사를 사용할 수 없습니다
+	a folder can't be copied into itself	폴더를 그 자신 안에 복사할 수 없습니다
+	a folder of this account is being copied: once it's done, copy the next	이 계정의 폴더를 복사하는 중입니다. 끝나면 다음 폴더를 복사하세요
+	More ways to respond	다른 회신 방법

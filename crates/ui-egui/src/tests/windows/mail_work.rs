@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! UI tests: the ribbon's last small pieces. Mail's Home makes a meeting about the message
+//! selected (Respond's arrow); Folder copies a folder where its server can (greyed where it can't) and orders the
+//! folder pane from A to Z; Send / Receive shows the work going on in a small window and
+//! cancels what stops with nothing lost, saying so.
+
+use super::main_ribbon::{click, size, texts};
+use super::*;
+use crate::RibbonTab;
+
+/// Where `label` is drawn on top, once settled.
+fn at(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Option<egui::Pos2> {
+    settled_text_at(ctx, a, label, size())
+}
+
+/// Where a screen reader tells the control named `label` to be (a menu's arrow draws no text).
+fn node_at(ctx: &egui::Context, a: &mut MailApp, label: &str) -> Option<egui::Pos2> {
+    let mut found = None;
+    for _ in 0..10 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size())), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        let at = out.platform_output.accesskit_update.and_then(|tree| {
+            tree.nodes
+                .iter()
+                .filter(|(_, n)| n.label().is_some_and(|l| l == label))
+                .filter_map(|(_, n)| n.bounds().map(|b| egui::pos2(((b.x0 + b.x1) / 2.0) as f32, ((b.y0 + b.y1) / 2.0) as f32)))
+                .next_back()
+        });
+        found = at.or(found);
+    }
+    found
+}
+
+/// Reply with Meeting from Respond's arrow: greyed without a message; for the one selected, its
+/// subject, its sender invited, never the user, its text; nothing sent.
+fn meeting_from_the_menu(ctx: &egui::Context, a: &mut MailApp) {
+    let arrow = node_at(ctx, a, "More ways to respond").expect("Respond's arrow");
+    click_at(ctx, a, arrow, 1, size());
+    let item = at(ctx, a, "Reply with meeting").expect("Reply with meeting in its menu");
+    click_at(ctx, a, item, 1, size());
+}
+
+#[test]
+fn mail_home_meeting_invites_those_the_message_went_to() {
+    let (mut a, dir) = app("ribbon-meeting");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    a.ui.tab = RibbonTab::Home;
+    a.session.selection.clear();
+    meeting_from_the_menu(&ctx, &mut a);
+    assert!(a.ui.dialog.is_none() && a.ui.event_windows.is_empty(), "greyed without a message");
+    let me = a.session.accounts.first().map(|x| x.config.email.clone()).unwrap();
+    let m = a.session.list.iter().find(|m| m.from.email != me && !m.from.email.is_empty()).cloned().unwrap();
+    a.run("list.open", json!({"key": m.key.to_id()}));
+    meeting_from_the_menu(&ctx, &mut a);
+    // In a window of its own, as every appointment opens (or a dialog where there are none).
+    let f = match a.ui.dialog.take() {
+        Some(Dialog::Event(f)) => Some(*f),
+        _ => a.ui.event_windows.pop().map(|(_, f)| *f),
+    };
+    let Some(f) = f else { panic!("a meeting opens") };
+    assert_eq!(f.summary, m.subject);
+    assert!(f.guests.contains(&m.from.email), "its sender invited: {}", f.guests);
+    assert!(!f.guests.to_lowercase().contains(&me.to_lowercase()), "never the user: {}", f.guests);
+    assert!(!f.description.trim().is_empty(), "the message read: its text goes in");
+    assert!(a.session.outbox.is_empty(), "nothing sent");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Copy folder: greyed, saying why, for the sample mailbox (kept on this computer); where the
+/// server copies folders, the destination chosen as Move does, the copy goes to the engine.
+#[test]
+fn the_folder_tab_copies_a_folder_where_its_server_can() {
+    let (mut a, dir) = app("ribbon-copy-folder");
+    let ctx = egui::Context::default();
+    a.run("folder.open", json!({"account": "sample", "folder": "Projects"}));
+    a.ui.tab = RibbonTab::Folder;
+    click(&ctx, &mut a, "Copy folder");
+    assert!(a.ui.dialog.is_none(), "greyed: the sample mailbox doesn't copy folders from here");
+    // As an IMAP account's.
+    a.session.accounts.iter_mut().for_each(|x| x.config.imap.host = "imap.studio.example".into());
+    click(&ctx, &mut a, "Copy folder");
+    assert!(matches!(&a.ui.dialog, Some(Dialog::MoveFolder { folder, copy: true, .. }) if folder == "Projects"), "{:?}", a.ui.dialog.is_some());
+    let shown = texts(&ctx, &mut a);
+    assert!(shown.iter().any(|t| t == "Copy “Projects” to"), "{shown:?}");
+    assert!(shown.iter().any(|t| t == "The folder and every folder in it are copied on the server; nothing is taken from it."));
+    let to = at(&ctx, &mut a, "Archive").expect("Archive offered");
+    click_at(&ctx, &mut a, to, 1, size());
+    assert!(a.ui.dialog.is_none(), "chosen: the copy goes");
+    let lines = a.session.work_lines();
+    assert!(lines.iter().any(|l| l.kind == quatrelle_engine::WorkKind::CopyFolder && l.what == "Projects"), "{lines:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Show all folders A to Z: the special folders but the top four go among the rest from A to
+/// Z (Deleted Items comes up above Archive), and back again.
+#[test]
+fn show_all_folders_a_to_z_orders_the_folder_pane() {
+    let (mut a, dir) = app("ribbon-a-to-z");
+    let ctx = egui::Context::default();
+    a.run("folder.open", json!({"account": "sample", "folder": "Projects"}));
+    a.ui.tab = RibbonTab::Folder;
+    let ys = |ctx: &egui::Context, a: &mut MailApp| {
+        (at(ctx, a, "Deleted Items").unwrap().y, at(ctx, a, "Archive").unwrap().y, at(ctx, a, "Junk Email").unwrap().y)
+    };
+    let (trash, archive, junk) = ys(&ctx, &mut a);
+    assert!(archive < junk && junk < trash, "every special folder first, in its order");
+    click(&ctx, &mut a, "Show all folders A to Z");
+    assert!(a.session.prefs.folders_a_to_z);
+    let (trash, archive, junk) = ys(&ctx, &mut a);
+    assert!(trash < archive && archive < junk, "the top four, then from A to Z");
+    click(&ctx, &mut a, "Show all folders A to Z");
+    assert!(!a.session.prefs.folders_a_to_z);
+    let (trash, archive, _) = ys(&ctx, &mut a);
+    assert!(archive < trash, "back as it was");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Show progress opens a small window of the work going on; Cancel all stops what stops with
+/// nothing lost, the window saying it was cancelled; the window closes.
+#[test]
+fn send_receive_shows_progress_and_cancels_all() {
+    let (mut a, dir) = app("ribbon-progress");
+    let ctx = egui::Context::default();
+    a.ui.tab = RibbonTab::SendReceive;
+    click(&ctx, &mut a, "Cancel all");
+    assert!(a.session.notices.iter().all(|n| !n.text.contains("cancelled")), "greyed: nothing to cancel");
+    click(&ctx, &mut a, "Show progress");
+    assert!(a.ui.progress.is_some());
+    let shown = texts(&ctx, &mut a);
+    assert!(shown.iter().any(|t| t == "Progress") && shown.iter().any(|t| t == "Nothing is going on."), "{shown:?}");
+    // A search of the servers going on: listed, then cancelled from the window.
+    a.session.server_search =
+        Some(quatrelle_engine::ServerSearch { id: 4, query: "storyboard".into(), pending: 1, found: Default::default(), errors: Vec::new() });
+    // Read again at once (the window reads the work each second of its clock).
+    a.ui.progress = Some(Default::default());
+    let shown = texts(&ctx, &mut a);
+    assert!(shown.iter().any(|t| t == "Searching the servers for “storyboard”"), "{shown:?}");
+    assert!(shown.iter().any(|t| t == "Every account"), "{shown:?}");
+    click(&ctx, &mut a, "Cancel all");
+    assert!(a.session.server_search.as_ref().is_some_and(|ss| ss.pending == 0), "stopped, what it found kept");
+    assert!(a.session.notices.iter().any(|n| n.text == "The search of the servers was cancelled"), "{:?}", a.session.notices);
+    let shown = texts(&ctx, &mut a);
+    assert!(shown.iter().any(|t| t == "Searching the servers for “storyboard” — cancelled, what was done is kept"), "{shown:?}");
+    click(&ctx, &mut a, "Close");
+    assert!(a.ui.progress.is_none(), "closed");
+    let _ = std::fs::remove_dir_all(dir);
+}

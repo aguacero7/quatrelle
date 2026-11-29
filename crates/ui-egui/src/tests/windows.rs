@@ -7,6 +7,7 @@ use super::*;
 
 mod calendar_ribbon;
 mod guard;
+mod mail_work;
 pub(super) mod main_ribbon;
 mod message_ribbon;
 mod people_ribbon;

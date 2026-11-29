@@ -129,25 +129,11 @@ fn respond(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&TodoRef>
             if on_task { r.on_disabled_hover_text(tl!(FOR_MESSAGES)) } else { r.on_hover_text(tl!("A meeting about it, those it went to invited")) };
         if r.clicked()
             && let Some(m) = mail
-            && let Some(d) = meeting_about(s, &m.key)
+            && let Some(d) = shared::meeting_about(s, &m.key)
         {
             acts.push(Action::Dialog(d));
         }
     });
-}
-
-/// A meeting about a flagged message, as Reply with Meeting makes one: with its text when it's
-/// the message being read, else its subject and those it went to.
-fn meeting_about(s: &Session, key: &quatrelle_engine::model::MessageKey) -> Option<Dialog> {
-    if let Some(r) = s.reading.as_ref().filter(|r| &r.key == key && !r.text_first)
-        && let Some(p) = &r.parsed
-    {
-        return Some(Dialog::meeting_from(s, p));
-    }
-    let m = s.message_by_id(&key.to_id())?;
-    let p =
-        quatrelle_engine::mime::Parsed { subject: m.subject.clone(), from: m.from.clone(), to: m.to.clone(), cc: m.cc.clone(), ..Default::default() };
-    Some(Dialog::meeting_from(s, &p))
 }
 
 /// Manage Task: Mark Complete (or not complete again), and Remove from List: a flagged message's

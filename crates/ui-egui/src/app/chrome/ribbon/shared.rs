@@ -24,8 +24,24 @@ pub(super) fn find_people(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     }
 }
 
+/// A meeting about a message, as Reply with Meeting makes one (Mail's Home, a message's window,
+/// a flagged message in Tasks): its sender and those it went to invited, never the user's own
+/// accounts; its subject; its text when it's the message being read and its text is here (else
+/// none: it isn't read then). Nothing goes out until the meeting is sent from its own window.
+pub(super) fn meeting_about(s: &Session, key: &quatrelle_engine::model::MessageKey) -> Option<Dialog> {
+    if let Some(r) = s.reading.as_ref().filter(|r| &r.key == key && !r.text_first)
+        && let Some(p) = &r.parsed
+    {
+        return Some(Dialog::meeting_from(s, p));
+    }
+    let m = s.message_by_id(&key.to_id())?;
+    let p =
+        quatrelle_engine::mime::Parsed { subject: m.subject.clone(), from: m.from.clone(), to: m.to.clone(), cc: m.cc.clone(), ..Default::default() };
+    Some(Dialog::meeting_from(s, &p))
+}
+
 /// Send / Receive, the same in every module.
-pub(super) fn send_receive(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
+pub(super) fn send_receive(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widgets::Groups, acts: &mut Vec<Action>) {
     let t = st.tokens;
     let enabled = |id: &str| can_run(s, id);
     if widgets::big_button(ui, Icon::Sync, "Send / Receive all folders", &t, enabled("mail.sync")).on_hover_text("F9").clicked() {
@@ -45,9 +61,30 @@ pub(super) fn send_receive(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut 
     {
         acts.push(Action::Run("outbox.send", json!({})));
     }
+    groups.end(ui, &t, "Send & Receive");
+    // Download: the work going on in each account, and Cancel all, which stops what stops with
+    // nothing lost (never the changes waiting, the Outbox or a draft).
+    if widgets::big_toggle(ui, Icon::Clock, "Show progress", &t, st.progress.is_some())
+        .on_hover_text(tl!("The work going on in each account"))
+        .clicked()
+    {
+        st.progress = if st.progress.is_some() { None } else { Some(crate::app::ProgressWindow::default()) };
+    }
+    let r = widgets::big_button(ui, Icon::Close, "Cancel all", &t, enabled("work.cancelAll"));
+    let r = if enabled("work.cancelAll") {
+        r.on_hover_text(tl!("Stop Download all, the search of the servers, imports and folder copies, keeping what's done"))
+    } else {
+        r.on_disabled_hover_text(tl!("Nothing going on can be stopped"))
+    };
+    if r.clicked() {
+        if let Some(w) = st.progress.as_mut() {
+            w.note_cancel(s);
+        }
+        acts.push(Action::Run("work.cancelAll", json!({})));
+    }
     // Working offline: no connections; mail you send waits in the Outbox.
     if st.has_files {
-        groups.end(ui, &t, "Send & Receive");
+        groups.end(ui, &t, "Download");
         let off = s.prefs.work_offline;
         if widgets::big_toggle(ui, Icon::Away, "Work offline", &t, off)
             .on_hover_text(tl!("Close every connection: changes, mail you send and drafts wait on this computer"))
@@ -57,7 +94,7 @@ pub(super) fn send_receive(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut 
         }
         groups.last(ui, &t, "Preferences");
     } else {
-        groups.last(ui, &t, "Send & Receive");
+        groups.last(ui, &t, "Download");
     }
 }
 

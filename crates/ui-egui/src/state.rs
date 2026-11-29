@@ -61,6 +61,8 @@ pub struct UiState {
     pub(crate) close_asked: bool,
     /// Calendar reminders come due ([`reminders`]).
     pub reminders: reminders::State,
+    /// Send / Receive › Show progress, while its window is open.
+    pub(crate) progress: Option<app::ProgressWindow>,
     pub tokens: Tokens,
     /// The platform has files (temporary ones for other apps): not in the browser.
     pub has_files: bool,

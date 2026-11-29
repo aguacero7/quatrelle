@@ -2886,3 +2886,48 @@ presence	Offline	غير متصل
 	Message to your guests	رسالة إلى الحضور
 	Your guests are sent a cancellation. Add a message to them, if you like.	يتلقى الحضور إشعارًا بالإلغاء. أضف رسالة إليهم إن شئت.
 	A table, as it will be sent. Backspace after it takes it out.	جدول كما سيُرسَل. يحذفه مفتاح Backspace بعده.
+	Copy folder	نسخ المجلد
+	Copy folder…	نسخ المجلد…
+	Show all folders A to Z	إظهار كل المجلدات من A إلى Z
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	تبقى علبة الوارد والمسودات والعناصر المرسلة والعناصر المحذوفة في الأعلى؛ وتُرتَّب كل المجلدات الأخرى من A إلى Z
+	Show progress	إظهار التقدم
+	The work going on in each account	العمل الجاري في كل حساب
+	Cancel all	إلغاء الكل
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	إيقاف تنزيل الكل والبحث في الخوادم والاستيراد ونسخ المجلدات، مع الاحتفاظ بما أُنجز
+	Nothing going on can be stopped	لا شيء جارٍ يمكن إيقافه
+	Copy “{folder}” to	نسخ «{folder}» إلى
+	The folder and every folder in it are copied on the server; nothing is taken from it.	يُنسخ المجلد وكل المجلدات التي فيه على الخادم؛ ولا يُؤخذ منه شيء.
+	Progress	التقدم
+	Nothing is going on.	لا شيء جارٍ.
+	Updating {folder}	جارٍ تحديث {folder}
+	{n} messages waiting in the Outbox	{n} رسائل تنتظر في علبة الصادر
+	{n} changes waiting for the server	{n} تغييرات تنتظر الخادم
+	Download all: {done} of {total} messages	تنزيل الكل: {done} من {total} رسالة
+	Searching the servers for “{words}”	جارٍ البحث في الخوادم عن «{words}»
+	Importing: {done} of {total} messages	جارٍ الاستيراد: {done} من {total} رسالة
+	Importing: {done} messages	جارٍ الاستيراد: {done} رسالة
+	Compacting the data file	جارٍ ضغط ملف البيانات
+	Copying {folder}: {done} of {total} messages	جارٍ نسخ {folder}: {done} من {total} رسالة
+	Never cancelled: mail waiting to be sent goes as soon as it can	لا يُلغى أبدًا: يُرسَل البريد المنتظر حالما يمكن
+	Never cancelled: your changes reach the server as soon as it answers	لا يُلغى أبدًا: تصل تغييراتك إلى الخادم حالما يجيب
+	Can't be stopped midway: Work offline closes the connections	لا يمكن إيقافه في منتصفه: العمل دون اتصال يغلق الاتصالات
+	Can't be stopped midway: the data file is finished first	لا يمكن إيقافه في منتصفه: يُنهى ملف البيانات أولًا
+	Every account	كل الحسابات
+	Cancelled	أُلغي
+	{work} — cancelled, what was done is kept	{work} — أُلغي، ويبقى ما أُنجز
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	يوقف «إلغاء الكل» تنزيل الكل والبحث في الخوادم والاستيراد ونسخ المجلدات، مع الاحتفاظ بما أُنجز. ولا يمسّ أبدًا التغييرات المنتظرة لخادم ولا علبة الصادر ولا المسودات.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	توقف نسخ {folder} بعد {n} رسالة، ولم يُؤخذ منه شيء: {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	توقف نسخ {folder} عند {max} رسالة، وهو أقصى ما تأخذه نسخة واحدة
+	{folder} copied	نُسخ {folder}
+	{folder} copied, with {n} messages	نُسخ {folder} مع {n} رسالة
+	Copying {folder} cancelled after {n} messages; what was copied stays	أُلغي نسخ {folder} بعد {n} رسالة؛ ويبقى ما نُسخ
+	Download all cancelled: {done} of {total} messages came	أُلغي تنزيل الكل: وصلت {done} من {total} رسالة
+	The search of the servers was cancelled	أُلغي البحث في الخوادم
+	The import of {file} stops at its next message; it can be gone on with later	يتوقف استيراد {file} عند رسالته التالية؛ ويمكن متابعته لاحقًا
+	a mailbox kept on this computer doesn't copy folders from here yet	صندوق البريد المحفوظ على هذا الكمبيوتر لا ينسخ المجلدات من هنا بعد
+	a POP account keeps its folders on this computer: they aren't copied from here	يحفظ حساب POP مجلداته على هذا الكمبيوتر: فلا تُنسخ من هنا
+	copying a folder isn't offered for Microsoft 365 yet	نسخ مجلد غير متاح بعد لـ Microsoft 365
+	copying a folder isn't offered for this server (JMAP) yet	نسخ مجلد غير متاح بعد لهذا الخادم (JMAP)
+	a folder can't be copied into itself	لا يمكن نسخ مجلد داخل نفسه
+	a folder of this account is being copied: once it's done, copy the next	يجري نسخ مجلد من هذا الحساب: عند انتهائه، انسخ التالي
+	More ways to respond	طرق أخرى للرد

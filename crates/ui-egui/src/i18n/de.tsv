@@ -2891,3 +2891,48 @@ presence	Offline	Offline
 	Message to your guests	Nachricht an die Teilnehmer
 	Your guests are sent a cancellation. Add a message to them, if you like.	Die Teilnehmer erhalten eine Absage. Fügen Sie bei Bedarf eine Nachricht für sie hinzu.
 	A table, as it will be sent. Backspace after it takes it out.	Eine Tabelle, so wie sie gesendet wird. Die Rücktaste dahinter entfernt sie.
+	Copy folder	Ordner kopieren
+	Copy folder…	Ordner kopieren…
+	Show all folders A to Z	Alle Ordner von A bis Z anzeigen
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	Posteingang, Entwürfe, Gesendete Elemente und Gelöschte Elemente bleiben oben; alle anderen Ordner stehen von A bis Z
+	Show progress	Fortschritt anzeigen
+	The work going on in each account	Was in jedem Konto gerade läuft
+	Cancel all	Alle abbrechen
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	Alles herunterladen, die Suche auf den Servern, Importe und Ordnerkopien anhalten; Erledigtes bleibt
+	Nothing going on can be stopped	Nichts Laufendes lässt sich anhalten
+	Copy “{folder}” to	„{folder}“ kopieren nach
+	The folder and every folder in it are copied on the server; nothing is taken from it.	Der Ordner und alle Ordner darin werden auf dem Server kopiert; aus ihm wird nichts entfernt.
+	Progress	Fortschritt
+	Nothing is going on.	Gerade läuft nichts.
+	Updating {folder}	{folder} wird aktualisiert
+	{n} messages waiting in the Outbox	{n} Nachrichten warten im Postausgang
+	{n} changes waiting for the server	{n} Änderungen warten auf den Server
+	Download all: {done} of {total} messages	Alles herunterladen: {done} von {total} Nachrichten
+	Searching the servers for “{words}”	Die Server werden nach „{words}“ durchsucht
+	Importing: {done} of {total} messages	Import: {done} von {total} Nachrichten
+	Importing: {done} messages	Import: {done} Nachrichten
+	Compacting the data file	Die Datendatei wird komprimiert
+	Copying {folder}: {done} of {total} messages	{folder} wird kopiert: {done} von {total} Nachrichten
+	Never cancelled: mail waiting to be sent goes as soon as it can	Nie abgebrochen: wartende E-Mails gehen, sobald es geht
+	Never cancelled: your changes reach the server as soon as it answers	Nie abgebrochen: Ihre Änderungen erreichen den Server, sobald er antwortet
+	Can't be stopped midway: Work offline closes the connections	Nicht mittendrin anzuhalten: Offline arbeiten schließt die Verbindungen
+	Can't be stopped midway: the data file is finished first	Nicht mittendrin anzuhalten: die Datendatei wird erst fertig gestellt
+	Every account	Alle Konten
+	Cancelled	Abgebrochen
+	{work} — cancelled, what was done is kept	{work} – abgebrochen, Erledigtes bleibt
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	Alle abbrechen hält Alles herunterladen, die Suche auf den Servern, Importe und Ordnerkopien an; Erledigtes bleibt. Änderungen, die auf einen Server warten, der Postausgang und Entwürfe werden nie angetastet.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	Kopie von {folder} nach {n} Nachrichten angehalten, nichts daraus entfernt: {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	Kopie von {folder} bei {max} Nachrichten angehalten, so viele nimmt eine Kopie
+	{folder} copied	{folder} kopiert
+	{folder} copied, with {n} messages	{folder} kopiert, mit {n} Nachrichten
+	Copying {folder} cancelled after {n} messages; what was copied stays	Kopie von {folder} nach {n} Nachrichten abgebrochen; Kopiertes bleibt
+	Download all cancelled: {done} of {total} messages came	Alles herunterladen abgebrochen: {done} von {total} Nachrichten sind da
+	The search of the servers was cancelled	Die Suche auf den Servern wurde abgebrochen
+	The import of {file} stops at its next message; it can be gone on with later	Der Import von {file} hält bei der nächsten Nachricht an; er kann später fortgesetzt werden
+	a mailbox kept on this computer doesn't copy folders from here yet	ein auf diesem Computer gespeichertes Postfach kopiert hier noch keine Ordner
+	a POP account keeps its folders on this computer: they aren't copied from here	ein POP-Konto hält seine Ordner auf diesem Computer: sie werden hier nicht kopiert
+	copying a folder isn't offered for Microsoft 365 yet	Ordner kopieren ist für Microsoft 365 noch nicht verfügbar
+	copying a folder isn't offered for this server (JMAP) yet	Ordner kopieren ist für diesen Server (JMAP) noch nicht verfügbar
+	a folder can't be copied into itself	ein Ordner kann nicht in sich selbst kopiert werden
+	a folder of this account is being copied: once it's done, copy the next	ein Ordner dieses Kontos wird gerade kopiert: wenn er fertig ist, den nächsten kopieren
+	More ways to respond	Weitere Antwortmöglichkeiten

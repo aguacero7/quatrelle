@@ -228,6 +228,7 @@ impl MailApp {
                 restart_wanted: false,
                 close_asked: false,
                 reminders: reminders::State::default(),
+                progress: None,
                 has_files,
                 browsers: None,
                 meeting_profiles: None,

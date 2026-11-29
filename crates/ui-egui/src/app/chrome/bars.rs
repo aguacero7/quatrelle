@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The top bar (search, sync, settings), the status bar, and notices.
+//! The top bar (search, sync, settings), the status bar, its progress window, and notices.
 
 use crate::*;
 
 use super::caption;
 
 pub(crate) mod importing;
+mod progress;
+pub(crate) use progress::ProgressWindow;
 
 impl MailApp {
     /// The bar at the top of the window: Quatrelle's mark, quick access, the search box, dark mode
@@ -271,6 +273,8 @@ impl MailApp {
         if let Some(percent) = zoom_to {
             self.act(Action::Run("view.zoom", json!({"percent": percent})));
         }
+        // Send / Receive › Show progress, over the window while it's open.
+        self.progress_window(ui.ctx());
     }
 
     pub(crate) fn toasts(&mut self, ctx: &egui::Context) {

@@ -2891,3 +2891,48 @@ presence	Offline	Не в сети
 	Message to your guests	Сообщение участникам
 	Your guests are sent a cancellation. Add a message to them, if you like.	Участники получат уведомление об отмене. При желании добавьте для них сообщение.
 	A table, as it will be sent. Backspace after it takes it out.	Таблица в том виде, в каком она будет отправлена. Backspace сразу после неё удаляет её.
+	Copy folder	Копировать папку
+	Copy folder…	Копировать папку…
+	Show all folders A to Z	Показать все папки от А до Я
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	Входящие, Черновики, Отправленные и Удалённые остаются сверху; все остальные папки идут от А до Я
+	Show progress	Показать ход работы
+	The work going on in each account	Что сейчас выполняется в каждой учётной записи
+	Cancel all	Отменить всё
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	Остановить «Скачать всё», поиск на серверах, импорт и копирование папок, сохранив сделанное
+	Nothing going on can be stopped	Ничего из выполняемого нельзя остановить
+	Copy “{folder}” to	Копировать «{folder}» в
+	The folder and every folder in it are copied on the server; nothing is taken from it.	Папка и все папки в ней копируются на сервере; из неё ничего не убирается.
+	Progress	Ход работы
+	Nothing is going on.	Сейчас ничего не выполняется.
+	Updating {folder}	Обновление: {folder}
+	{n} messages waiting in the Outbox	Сообщений в «Исходящих»: {n}
+	{n} changes waiting for the server	Изменений ждут сервера: {n}
+	Download all: {done} of {total} messages	Скачать всё: {done} из {total}
+	Searching the servers for “{words}”	Поиск на серверах: «{words}»
+	Importing: {done} of {total} messages	Импорт: {done} из {total}
+	Importing: {done} messages	Импорт: сообщений {done}
+	Compacting the data file	Сжатие файла данных
+	Copying {folder}: {done} of {total} messages	Копирование папки {folder}: {done} из {total}
+	Never cancelled: mail waiting to be sent goes as soon as it can	Никогда не отменяется: почта, ждущая отправки, уйдёт, как только сможет
+	Never cancelled: your changes reach the server as soon as it answers	Никогда не отменяется: ваши изменения дойдут до сервера, как только он ответит
+	Can't be stopped midway: Work offline closes the connections	Нельзя остановить на полпути: «Автономная работа» закрывает соединения
+	Can't be stopped midway: the data file is finished first	Нельзя остановить на полпути: сначала файл данных будет завершён
+	Every account	Все учётные записи
+	Cancelled	Отменено
+	{work} — cancelled, what was done is kept	{work} — отменено, сделанное сохранено
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	«Отменить всё» останавливает «Скачать всё», поиск на серверах, импорт и копирование папок, сохраняя сделанное. Изменения, ждущие сервера, «Исходящие» и черновики не затрагиваются никогда.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	Копирование папки {folder} остановлено после {n} сообщ., из неё ничего не убрано: {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	Копирование папки {folder} остановлено на {max} сообщ. — это предел одной копии
+	{folder} copied	Папка {folder} скопирована
+	{folder} copied, with {n} messages	Папка {folder} скопирована, сообщений: {n}
+	Copying {folder} cancelled after {n} messages; what was copied stays	Копирование папки {folder} отменено после {n} сообщ.; скопированное остаётся
+	Download all cancelled: {done} of {total} messages came	«Скачать всё» отменено: получено {done} из {total}
+	The search of the servers was cancelled	Поиск на серверах отменён
+	The import of {file} stops at its next message; it can be gone on with later	Импорт {file} остановится на следующем сообщении; его можно продолжить позже
+	a mailbox kept on this computer doesn't copy folders from here yet	почтовый ящик, хранящийся на этом компьютере, пока не копирует папки отсюда
+	a POP account keeps its folders on this computer: they aren't copied from here	учётная запись POP хранит папки на этом компьютере: отсюда они не копируются
+	copying a folder isn't offered for Microsoft 365 yet	копирование папки пока недоступно для Microsoft 365
+	copying a folder isn't offered for this server (JMAP) yet	копирование папки пока недоступно для этого сервера (JMAP)
+	a folder can't be copied into itself	папку нельзя скопировать в неё саму
+	a folder of this account is being copied: once it's done, copy the next	папка этой учётной записи сейчас копируется: когда закончится, копируйте следующую
+	More ways to respond	Другие способы ответить

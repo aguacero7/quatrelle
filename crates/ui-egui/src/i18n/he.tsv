@@ -2886,3 +2886,48 @@ presence	Offline	לא מחובר
 	Message to your guests	הודעה למשתתפים
 	Your guests are sent a cancellation. Add a message to them, if you like.	המשתתפים יקבלו הודעת ביטול. אפשר להוסיף להם הודעה.
 	A table, as it will be sent. Backspace after it takes it out.	טבלה, כפי שתישלח. Backspace אחריה מוחק אותה.
+	Copy folder	העתק תיקייה
+	Copy folder…	העתק תיקייה…
+	Show all folders A to Z	הצג את כל התיקיות מ-A עד Z
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	דואר נכנס, טיוטות, פריטים שנשלחו ופריטים שנמחקו נשארים למעלה; כל שאר התיקיות מסודרות מ-A עד Z
+	Show progress	הצג התקדמות
+	The work going on in each account	העבודה שמתבצעת בכל חשבון
+	Cancel all	בטל הכול
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	עצור את הורדת הכול, החיפוש בשרתים, הייבוא והעתקת התיקיות, ושמור את מה שכבר נעשה
+	Nothing going on can be stopped	אין משהו פעיל שאפשר לעצור
+	Copy “{folder}” to	העתק את „{folder}” אל
+	The folder and every folder in it are copied on the server; nothing is taken from it.	התיקייה וכל התיקיות שבתוכה מועתקות בשרת; דבר לא נלקח ממנה.
+	Progress	התקדמות
+	Nothing is going on.	אין שום דבר פעיל.
+	Updating {folder}	מעדכן את {folder}
+	{n} messages waiting in the Outbox	{n} הודעות ממתינות בדואר היוצא
+	{n} changes waiting for the server	{n} שינויים ממתינים לשרת
+	Download all: {done} of {total} messages	הורדת הכול: {done} מתוך {total} הודעות
+	Searching the servers for “{words}”	מחפש בשרתים את „{words}”
+	Importing: {done} of {total} messages	מייבא: {done} מתוך {total} הודעות
+	Importing: {done} messages	מייבא: {done} הודעות
+	Compacting the data file	דוחס את קובץ הנתונים
+	Copying {folder}: {done} of {total} messages	מעתיק את {folder}: {done} מתוך {total} הודעות
+	Never cancelled: mail waiting to be sent goes as soon as it can	לעולם לא מבוטל: דואר שממתין לשליחה יוצא ברגע שאפשר
+	Never cancelled: your changes reach the server as soon as it answers	לעולם לא מבוטל: השינויים שלך מגיעים לשרת ברגע שהוא עונה
+	Can't be stopped midway: Work offline closes the connections	אי אפשר לעצור באמצע: עבודה במצב לא מקוון סוגרת את החיבורים
+	Can't be stopped midway: the data file is finished first	אי אפשר לעצור באמצע: קובץ הנתונים מסתיים קודם
+	Every account	כל החשבונות
+	Cancelled	בוטל
+	{work} — cancelled, what was done is kept	{work} — בוטל, מה שנעשה נשמר
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	„בטל הכול” עוצר את הורדת הכול, החיפוש בשרתים, הייבוא והעתקת התיקיות, ושומר את מה שנעשה. הוא לעולם לא נוגע בשינויים שממתינים לשרת, בדואר היוצא או בטיוטה.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	העתקת {folder} נעצרה אחרי {n} הודעות, דבר לא נלקח ממנה: {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	העתקת {folder} נעצרה אחרי {max} הודעות, המרב להעתקה אחת
+	{folder} copied	{folder} הועתקה
+	{folder} copied, with {n} messages	{folder} הועתקה, עם {n} הודעות
+	Copying {folder} cancelled after {n} messages; what was copied stays	העתקת {folder} בוטלה אחרי {n} הודעות; מה שהועתק נשאר
+	Download all cancelled: {done} of {total} messages came	הורדת הכול בוטלה: הגיעו {done} מתוך {total} הודעות
+	The search of the servers was cancelled	החיפוש בשרתים בוטל
+	The import of {file} stops at its next message; it can be gone on with later	הייבוא של {file} נעצר בהודעה הבאה; אפשר להמשיך אותו מאוחר יותר
+	a mailbox kept on this computer doesn't copy folders from here yet	תיבת דואר שנשמרת במחשב הזה עדיין לא מעתיקה תיקיות מכאן
+	a POP account keeps its folders on this computer: they aren't copied from here	חשבון POP שומר את התיקיות שלו במחשב הזה: הן לא מועתקות מכאן
+	copying a folder isn't offered for Microsoft 365 yet	העתקת תיקייה עדיין לא זמינה עבור Microsoft 365
+	copying a folder isn't offered for this server (JMAP) yet	העתקת תיקייה עדיין לא זמינה עבור השרת הזה (JMAP)
+	a folder can't be copied into itself	אי אפשר להעתיק תיקייה לתוך עצמה
+	a folder of this account is being copied: once it's done, copy the next	תיקייה של החשבון הזה מועתקת כעת: כשהיא תסתיים, העתק את הבאה
+	More ways to respond	דרכים נוספות להשיב

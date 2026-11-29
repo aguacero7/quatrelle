@@ -2887,3 +2887,48 @@ presence	Offline	オフライン
 	Message to your guests	出席者へのメッセージ
 	Your guests are sent a cancellation. Add a message to them, if you like.	出席者にキャンセルの通知が送られます。必要ならメッセージを添えてください。
 	A table, as it will be sent. Backspace after it takes it out.	送信されるとおりの表です。直後で Backspace を押すと削除されます。
+	Copy folder	フォルダーをコピー
+	Copy folder…	フォルダーをコピー…
+	Show all folders A to Z	すべてのフォルダーを A から Z の順に表示
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	受信トレイ、下書き、送信済みアイテム、削除済みアイテムは上に残り、ほかのフォルダーはすべて A から Z の順に並びます
+	Show progress	進行状況を表示
+	The work going on in each account	各アカウントで進行中の作業
+	Cancel all	すべてキャンセル
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	すべてダウンロード、サーバーでの検索、インポート、フォルダーのコピーを停止します (済んだ分は残ります)
+	Nothing going on can be stopped	停止できる進行中の作業はありません
+	Copy “{folder}” to	「{folder}」のコピー先
+	The folder and every folder in it are copied on the server; nothing is taken from it.	フォルダーとその中のすべてのフォルダーがサーバー上でコピーされます。元のフォルダーからは何も取り除かれません。
+	Progress	進行状況
+	Nothing is going on.	進行中の作業はありません。
+	Updating {folder}	{folder} を更新しています
+	{n} messages waiting in the Outbox	送信トレイで {n} 件のメッセージが待機中
+	{n} changes waiting for the server	{n} 件の変更がサーバーを待っています
+	Download all: {done} of {total} messages	すべてダウンロード: {total} 件中 {done} 件
+	Searching the servers for “{words}”	サーバーで「{words}」を検索しています
+	Importing: {done} of {total} messages	インポート中: {total} 件中 {done} 件
+	Importing: {done} messages	インポート中: {done} 件
+	Compacting the data file	データ ファイルを圧縮しています
+	Copying {folder}: {done} of {total} messages	{folder} をコピーしています: {total} 件中 {done} 件
+	Never cancelled: mail waiting to be sent goes as soon as it can	キャンセルされません: 送信待ちのメールはできしだい送られます
+	Never cancelled: your changes reach the server as soon as it answers	キャンセルされません: 変更はサーバーが応答しだい届きます
+	Can't be stopped midway: Work offline closes the connections	途中では停止できません: オフライン作業で接続が閉じます
+	Can't be stopped midway: the data file is finished first	途中では停止できません: データ ファイルの処理を先に終えます
+	Every account	すべてのアカウント
+	Cancelled	キャンセル済み
+	{work} — cancelled, what was done is kept	{work} — キャンセルしました (済んだ分は残ります)
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	すべてキャンセルは、すべてダウンロード、サーバーでの検索、インポート、フォルダーのコピーを停止し、済んだ分は残します。サーバーを待っている変更、送信トレイ、下書きには決して触れません。
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	{folder} のコピーは {n} 件で停止しました (元からは何も取り除かれていません): {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	{folder} のコピーは {max} 件で停止しました (1 回のコピーの上限です)
+	{folder} copied	{folder} をコピーしました
+	{folder} copied, with {n} messages	{folder} をコピーしました ({n} 件のメッセージ)
+	Copying {folder} cancelled after {n} messages; what was copied stays	{folder} のコピーを {n} 件でキャンセルしました。コピー済みの分は残ります
+	Download all cancelled: {done} of {total} messages came	すべてダウンロードをキャンセルしました: {total} 件中 {done} 件が届いています
+	The search of the servers was cancelled	サーバーでの検索をキャンセルしました
+	The import of {file} stops at its next message; it can be gone on with later	{file} のインポートは次のメッセージで停止します。後で続けられます
+	a mailbox kept on this computer doesn't copy folders from here yet	このコンピューターに保存されているメールボックスでは、ここからのフォルダーのコピーはまだできません
+	a POP account keeps its folders on this computer: they aren't copied from here	POP アカウントはフォルダーをこのコンピューターに保存するため、ここからはコピーされません
+	copying a folder isn't offered for Microsoft 365 yet	Microsoft 365 ではフォルダーのコピーはまだ使えません
+	copying a folder isn't offered for this server (JMAP) yet	このサーバー (JMAP) ではフォルダーのコピーはまだ使えません
+	a folder can't be copied into itself	フォルダーをそれ自身の中にコピーすることはできません
+	a folder of this account is being copied: once it's done, copy the next	このアカウントのフォルダーをコピー中です。終わってから次をコピーしてください
+	More ways to respond	その他の返信方法

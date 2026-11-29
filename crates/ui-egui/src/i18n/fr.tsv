@@ -2891,3 +2891,48 @@ presence	Offline	Hors ligne
 	Message to your guests	Message aux participants
 	Your guests are sent a cancellation. Add a message to them, if you like.	Les participants reçoivent une annulation. Vous pouvez y ajouter un message pour eux.
 	A table, as it will be sent. Backspace after it takes it out.	Un tableau, tel qu’il sera envoyé. Retour arrière juste après le retire.
+	Copy folder	Copier le dossier
+	Copy folder…	Copier le dossier…
+	Show all folders A to Z	Afficher tous les dossiers de A à Z
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	La Boîte de réception, les Brouillons, les Éléments envoyés et les Éléments supprimés restent en tête ; tous les autres dossiers vont de A à Z
+	Show progress	Afficher la progression
+	The work going on in each account	Le travail en cours dans chaque compte
+	Cancel all	Annuler tout
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	Arrêter Télécharger tout, la recherche sur les serveurs, les importations et les copies de dossiers, en gardant ce qui est fait
+	Nothing going on can be stopped	Rien de ce qui est en cours ne peut être arrêté
+	Copy “{folder}” to	Copier « {folder} » vers
+	The folder and every folder in it are copied on the server; nothing is taken from it.	Le dossier et tous les dossiers qu’il contient sont copiés sur le serveur ; rien n’en est retiré.
+	Progress	Progression
+	Nothing is going on.	Rien n’est en cours.
+	Updating {folder}	Mise à jour du dossier {folder}
+	{n} messages waiting in the Outbox	{n} messages en attente dans la Boîte d’envoi
+	{n} changes waiting for the server	{n} modifications en attente pour le serveur
+	Download all: {done} of {total} messages	Télécharger tout : {done} messages sur {total}
+	Searching the servers for “{words}”	Recherche sur les serveurs : « {words} »
+	Importing: {done} of {total} messages	Importation : {done} messages sur {total}
+	Importing: {done} messages	Importation : {done} messages
+	Compacting the data file	Compactage du fichier de données
+	Copying {folder}: {done} of {total} messages	Copie du dossier {folder} : {done} messages sur {total}
+	Never cancelled: mail waiting to be sent goes as soon as it can	Jamais annulé : le courrier en attente d’envoi part dès que possible
+	Never cancelled: your changes reach the server as soon as it answers	Jamais annulé : vos modifications arrivent sur le serveur dès qu’il répond
+	Can't be stopped midway: Work offline closes the connections	Impossible d’arrêter en cours de route : Travailler hors connexion ferme les connexions
+	Can't be stopped midway: the data file is finished first	Impossible d’arrêter en cours de route : le fichier de données est d’abord terminé
+	Every account	Tous les comptes
+	Cancelled	Annulé
+	{work} — cancelled, what was done is kept	{work} — annulé, ce qui est fait est gardé
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	Annuler tout arrête Télécharger tout, la recherche sur les serveurs, les importations et les copies de dossiers, en gardant ce qui est fait. Il ne touche jamais aux modifications en attente pour un serveur, à la Boîte d’envoi ni aux brouillons.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	Copie du dossier {folder} arrêtée après {n} messages, rien n’en a été retiré : {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	Copie du dossier {folder} arrêtée à {max} messages, le maximum d’une copie
+	{folder} copied	Dossier {folder} copié
+	{folder} copied, with {n} messages	Dossier {folder} copié, avec {n} messages
+	Copying {folder} cancelled after {n} messages; what was copied stays	Copie du dossier {folder} annulée après {n} messages ; ce qui a été copié reste
+	Download all cancelled: {done} of {total} messages came	Télécharger tout annulé : {done} messages sur {total} sont arrivés
+	The search of the servers was cancelled	La recherche sur les serveurs a été annulée
+	The import of {file} stops at its next message; it can be gone on with later	L’importation du fichier {file} s’arrête au prochain message ; elle pourra être reprise plus tard
+	a mailbox kept on this computer doesn't copy folders from here yet	une boîte aux lettres gardée sur cet ordinateur ne copie pas encore de dossiers d’ici
+	a POP account keeps its folders on this computer: they aren't copied from here	un compte POP garde ses dossiers sur cet ordinateur : ils ne sont pas copiés d’ici
+	copying a folder isn't offered for Microsoft 365 yet	la copie d’un dossier n’est pas encore proposée pour Microsoft 365
+	copying a folder isn't offered for this server (JMAP) yet	la copie d’un dossier n’est pas encore proposée pour ce serveur (JMAP)
+	a folder can't be copied into itself	un dossier ne peut pas être copié dans lui-même
+	a folder of this account is being copied: once it's done, copy the next	un dossier de ce compte est en cours de copie : une fois fini, copiez le suivant
+	More ways to respond	Plus de façons de répondre

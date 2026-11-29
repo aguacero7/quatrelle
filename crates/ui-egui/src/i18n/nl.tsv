@@ -2887,3 +2887,48 @@ presence	Offline	Offline
 	Message to your guests	Bericht aan de deelnemers
 	Your guests are sent a cancellation. Add a message to them, if you like.	De deelnemers krijgen een annulering. Voeg er eventueel een bericht voor hen aan toe.
 	A table, as it will be sent. Backspace after it takes it out.	Een tabel, zoals hij wordt verzonden. Backspace erna haalt hem weg.
+	Copy folder	Map kopiëren
+	Copy folder…	Map kopiëren…
+	Show all folders A to Z	Alle mappen van A tot Z tonen
+	Inbox, Drafts, Sent Items and Deleted Items stay at the top; every other folder goes from A to Z	Postvak IN, Concepten, Verzonden items en Verwijderde items blijven bovenaan; alle andere mappen gaan van A tot Z
+	Show progress	Voortgang tonen
+	The work going on in each account	Het werk dat in elk account bezig is
+	Cancel all	Alles annuleren
+	Stop Download all, the search of the servers, imports and folder copies, keeping what's done	Alles downloaden, het zoeken op de servers, importen en mapkopieën stoppen, met behoud van wat klaar is
+	Nothing going on can be stopped	Niets wat bezig is kan worden gestopt
+	Copy “{folder}” to	“{folder}” kopiëren naar
+	The folder and every folder in it are copied on the server; nothing is taken from it.	De map en alle mappen erin worden op de server gekopieerd; er wordt niets uit gehaald.
+	Progress	Voortgang
+	Nothing is going on.	Er is niets bezig.
+	Updating {folder}	{folder} bijwerken
+	{n} messages waiting in the Outbox	{n} berichten wachten in Postvak UIT
+	{n} changes waiting for the server	{n} wijzigingen wachten op de server
+	Download all: {done} of {total} messages	Alles downloaden: {done} van {total} berichten
+	Searching the servers for “{words}”	De servers doorzoeken op “{words}”
+	Importing: {done} of {total} messages	Importeren: {done} van {total} berichten
+	Importing: {done} messages	Importeren: {done} berichten
+	Compacting the data file	Het gegevensbestand comprimeren
+	Copying {folder}: {done} of {total} messages	{folder} kopiëren: {done} van {total} berichten
+	Never cancelled: mail waiting to be sent goes as soon as it can	Nooit geannuleerd: e-mail die wacht om te worden verzonden gaat zodra het kan
+	Never cancelled: your changes reach the server as soon as it answers	Nooit geannuleerd: je wijzigingen bereiken de server zodra die antwoordt
+	Can't be stopped midway: Work offline closes the connections	Kan niet halverwege stoppen: Offline werken sluit de verbindingen
+	Can't be stopped midway: the data file is finished first	Kan niet halverwege stoppen: het gegevensbestand wordt eerst afgemaakt
+	Every account	Alle accounts
+	Cancelled	Geannuleerd
+	{work} — cancelled, what was done is kept	{work} — geannuleerd, wat klaar is blijft
+	Cancel all stops Download all, the search of the servers, imports and folder copies, keeping what's done. It never touches the changes waiting for a server, the Outbox or a draft.	Alles annuleren stopt Alles downloaden, het zoeken op de servers, importen en mapkopieën, met behoud van wat klaar is. Het raakt nooit de wijzigingen die op een server wachten, Postvak UIT of een concept.
+	Copying {folder} stopped after {n} messages, nothing taken from it: {error}	Kopie van {folder} gestopt na {n} berichten, er is niets uit gehaald: {error}
+	Copying {folder} stopped at {max} messages, as many as one copy takes	Kopie van {folder} gestopt bij {max} berichten, zoveel als één kopie neemt
+	{folder} copied	{folder} gekopieerd
+	{folder} copied, with {n} messages	{folder} gekopieerd, met {n} berichten
+	Copying {folder} cancelled after {n} messages; what was copied stays	Kopie van {folder} geannuleerd na {n} berichten; wat gekopieerd is blijft
+	Download all cancelled: {done} of {total} messages came	Alles downloaden geannuleerd: {done} van {total} berichten zijn binnen
+	The search of the servers was cancelled	Het zoeken op de servers is geannuleerd
+	The import of {file} stops at its next message; it can be gone on with later	De import van {file} stopt bij het volgende bericht; je kunt hem later voortzetten
+	a mailbox kept on this computer doesn't copy folders from here yet	een postvak dat op deze computer staat kopieert hier nog geen mappen
+	a POP account keeps its folders on this computer: they aren't copied from here	een POP-account bewaart zijn mappen op deze computer: ze worden hier niet gekopieerd
+	copying a folder isn't offered for Microsoft 365 yet	een map kopiëren is nog niet beschikbaar voor Microsoft 365
+	copying a folder isn't offered for this server (JMAP) yet	een map kopiëren is nog niet beschikbaar voor deze server (JMAP)
+	a folder can't be copied into itself	een map kan niet in zichzelf worden gekopieerd
+	a folder of this account is being copied: once it's done, copy the next	er wordt een map van dit account gekopieerd: kopieer de volgende als die klaar is
+	More ways to respond	Meer manieren om te antwoorden
