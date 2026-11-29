@@ -197,3 +197,52 @@ fn a_sync_failing_after_it_sent_says_what_it_did() {
     let data = server.data.lock().unwrap();
     assert_eq!(data.pim.iter().filter(|(_, f, el)| *f == contacts && el.text_of("DisplayName") == Some("Bruno Costa")).count(), 1, "made once");
 }
+
+/// A contact group given as another element than Exchange's `DistributionList`: grommunio gives
+/// one Outlook made as an `Item` of class `IPM.DistList`, its name in `Subject`; a server could
+/// give it as a `Contact` of that class. Either way it's read as a group by its class, with its
+/// name, and never written as a person: a change made to it here (by a cache that read it as a
+/// nameless person) is said, nothing goes to the server, and the card goes back to what the
+/// server has, rather than keeping the change refused as if it were sent.
+#[test]
+fn a_group_given_as_another_element_is_known_by_its_class() {
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+    let contacts = d.folder("Contacts", None, Some("contacts"), "IPF.Contact");
+    let as_item = "<t:Item><t:ItemClass>IPM.DistList</t:ItemClass><t:Subject>Groupe essais</t:Subject>\
+                   <t:Sensitivity>Normal</t:Sensitivity></t:Item>";
+    let as_contact = "<t:Contact><t:ItemClass>IPM.DistList</t:ItemClass><t:Subject>Liste clients</t:Subject>\
+                      <t:DisplayName>Liste clients</t:DisplayName></t:Contact>";
+    d.pim.push(("G2".into(), contacts.clone(), parse(as_item).kids[0].clone()));
+    d.pim.push(("G3".into(), contacts.clone(), parse(as_contact).kids[0].clone()));
+    let server = serve(d);
+    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "zoe@contoso.example").unwrap();
+    let first = crate::ews_pim::sync(&c, &Pim::default(), 1_792_000_000).unwrap();
+    assert!(first.errors.is_empty(), "{:?}", first.errors);
+    for (href, name) in [("contact:G2", "Groupe essais"), ("contact:G3", "Liste clients")] {
+        let read = first.cards.iter().find(|k| k.href == href).expect("read");
+        assert!(read.card.is_group() && read.card.name == name, "read as a group: {:?}", read.card);
+    }
+    let before = |id: &str| format!("{:?}", server.data.lock().unwrap().pim.iter().find(|(i, _, _)| i == id).map(|(_, _, el)| el.clone()));
+    let (item_was, contact_was) = (before("G2"), before("G3"));
+    let books = first.books.clone().unwrap();
+    for href in ["contact:G2", "contact:G3"] {
+        let read = first.cards.iter().find(|k| k.href == href).expect("read").clone();
+        // As a cache from before had it: a person without a name, renamed and marked private.
+        let base = quatrelle_model::vcard::Card { name: String::new(), extra: Vec::new(), ..read.card.clone() };
+        let mut renamed = base.clone();
+        renamed.name = "Groupe renommé".into();
+        renamed.private = true;
+        let mut pim = Pim { books: books.clone(), ..Default::default() };
+        pim.card_bases.insert(read.href.clone(), CardBase { book: read.book.clone(), card: base });
+        pim.cards.push(StoredCard { card: renamed, dirty: true, ..read.clone() });
+        let after = crate::ews_pim::sync(&c, &pim, 1_792_000_100).unwrap();
+        assert_eq!(after.errors.len(), 1, "said: {:?}", after.errors);
+        assert!(after.errors[0].contains("contact group"), "{:?}", after.errors);
+        let back = after.pushed_cards.iter().find(|k| k.href == href).expect("handed back");
+        assert!(back.card.is_group() && back.card.name == read.card.name && !back.card.private, "the server's, not the change: {:?}", back.card);
+        assert_eq!(back.card.uid, read.card.uid);
+    }
+    assert_eq!((before("G2"), before("G3")), (item_was, contact_was), "nothing written on the server");
+}

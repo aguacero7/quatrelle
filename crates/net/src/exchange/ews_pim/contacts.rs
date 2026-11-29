@@ -238,9 +238,17 @@ fn plain_email(v: &str) -> &str {
     v.trim().trim_start_matches("SMTP:").trim_start_matches("smtp:")
 }
 
-/// A contact as a card; a contact group (a `DistributionList`) as one marked so
-/// ([`Card::is_group`]), never written back as a person.
+/// Whether item `it` is a contact group. Exchange gives one as a `DistributionList`; a server
+/// that gives it as another element (grommunio: an `Item`, its name in `Subject`) still says by
+/// its class (`IPM.DistList`) what it is, and the class is what's believed.
+pub(super) fn is_group_item(it: &El) -> bool {
+    it.name == "DistributionList" || it.text_of("ItemClass").is_some_and(|c| c.trim().to_ascii_lowercase().starts_with("ipm.distlist"))
+}
+
+/// A contact as a card; a contact group (a `DistributionList`, or any item of its class) as one
+/// marked so ([`Card::is_group`]), never written back as a person.
 pub fn card_of(it: &El) -> Option<Card> {
+    let group = is_group_item(it);
     let id = it.child("ItemId").and_then(|i| i.attr("Id"))?.to_string();
     let emails = entries(it, "EmailAddresses")
         .into_iter()
@@ -293,7 +301,8 @@ pub fn card_of(it: &El) -> Option<Card> {
     let body = it.child("Body").map(|b| b.text.trim().to_string()).unwrap_or_default();
     let mut card = Card {
         uid: id,
-        name: text(it, "DisplayName"),
+        // A group given as another element has its name only as its subject.
+        name: Some(text(it, "DisplayName")).filter(|n| !n.trim().is_empty() || !group).unwrap_or_else(|| text(it, "Subject")),
         given: text(it, "GivenName"),
         family: text(it, "Surname"),
         emails,
@@ -319,7 +328,7 @@ pub fn card_of(it: &El) -> Option<Card> {
         ),
         private: matches!(private_kind(it), Some(PrivateKind::Private | PrivateKind::Confidential)),
         flag: flag_of(it),
-        extra: if it.name == "DistributionList" { vec!["KIND:group".into()] } else { Vec::new() },
+        extra: if group { vec!["KIND:group".into()] } else { Vec::new() },
         ..Default::default()
     };
     // Its middle name and suffix have fields; its prefix is in the complete name Exchange makes.

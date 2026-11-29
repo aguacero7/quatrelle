@@ -4,8 +4,8 @@
 //! last had it ([`CardBase`]), field by field (`UpdateItem`), so what Quatrelle doesn't read of
 //! the item stays — its picture and files, the numbers and addresses it has no place for, the
 //! fields it doesn't know, its notes' formatting while they don't change. Its book changed, the
-//! item is then moved (`MoveItem`), which keeps all of it. A contact group (`DistributionList`)
-//! is only ever moved, never written as a person. A new contact is made (`CreateItem`), as is one
+//! item is then moved (`MoveItem`), which keeps all of it. A contact group (`DistributionList`,
+//! or any item of its class) is only ever moved, never written as a person. A new contact is made (`CreateItem`), as is one
 //! deleted on the server meanwhile (as before: what's here isn't lost).
 //!
 //! The item is read first: the entries it keeps tell where each address and number goes, and its
@@ -60,7 +60,10 @@ fn write(c: &Client, pim: &Pim, k: &StoredCard, id: &str, errors: &mut Vec<Strin
     // what the server has now.
     let base = pim.card_bases.get(&k.href).cloned().unwrap_or_else(|| CardBase { book: k.book.clone(), card: card_of(&it).unwrap_or_default() });
     let mut changes = updates(&base.card, &k.card, &it);
-    if it.name != "Contact" && !changes.is_empty() {
+    // Written as a person only when it is one: a `Contact` whose class isn't a group's. What a
+    // group was given here is let go, and the card goes back to what the server has.
+    let refused = (it.name != "Contact" || is_group_item(&it)) && !changes.is_empty();
+    if refused {
         errors.push(format!("{}: a contact group is changed in Outlook, not here", k.card.display()));
         changes.clear();
     }
@@ -90,7 +93,11 @@ fn write(c: &Client, pim: &Pim, k: &StoredCard, id: &str, errors: &mut Vec<Strin
             etag = key;
         }
     }
-    Ok(StoredCard { book: book.into(), href: format!("contact:{id}"), etag, card: k.card.clone(), dirty: false })
+    let card = match card_of(&it).filter(|_| refused) {
+        Some(theirs) => Card { uid: k.card.uid.clone(), ..theirs },
+        None => k.card.clone(),
+    };
+    Ok(StoredCard { book: book.into(), href: format!("contact:{id}"), etag, card, dirty: false })
 }
 
 /// The item as the server has it now.
