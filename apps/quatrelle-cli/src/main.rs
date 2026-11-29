@@ -19,11 +19,14 @@
 //!   search QUERY                   search the cache (from:, subject:, has:attachment…)
 //!   send --to ADDR --subject S --body TEXT [--account ID] [--attach FILE]
 //!   commands                       every engine command, as JSON
-//!   run ID [JSON] [--timeout SECS] run an engine command against the cache (its changes
-//!                                  to mail go to the server with the next `sync`); the
-//!                                  network work it queues runs on the accounts it's for
-//!                                  only, each followed to its answer (180 s at most);
-//!                                  what isn't done is said, and the exit code isn't 0
+//!   run [--online ACCOUNT] ID [JSON] [ID [JSON]]… [--timeout SECS]
+//!                                  run engine commands against the cache, in turn (their
+//!                                  changes to mail go to the server with the next `sync`);
+//!                                  the network work each queues runs on the accounts it's
+//!                                  for only, followed to its answer (180 s at most) before
+//!                                  the next; what isn't done is said, and the exit code
+//!                                  isn't 0. --online starts the account first and waits
+//!                                  until it's online (permissions, sharing)
 //!   teams check [--client ID] [--tenant ID] [--write CHAT] [--files CHAT] [--hour] [--call CHAT]
 //!                                  sign in to Microsoft 365 and check what Graph gives of
 //!                                  Teams chats: numbers only (docs/teams.md)

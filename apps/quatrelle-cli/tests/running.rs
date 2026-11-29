@@ -146,3 +146,35 @@ fn a_password_goes_only_to_the_account_it_was_given_for() {
     assert!(r.stderr.contains("not done") && r.stderr.contains("sign-in failed"), "{}", r.stderr);
     let _ = std::fs::remove_dir_all(&data);
 }
+
+/// What the server keeps (a folder's permissions) needs the account online, and changing them
+/// needs them read first in the same session: `run --online` starts the account and waits until
+/// it's online, its calendars read, then runs the commands in turn, each one's answer in before
+/// the next. Without `--online` the command says how. The server is a fake Exchange of the
+/// test's own.
+#[test]
+fn run_online_reads_then_changes_a_folders_permissions() {
+    let ews = quatrelle_net::ews_sample();
+    let data = std::env::temp_dir().join(format!("quatrelle-cli-run-online-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).unwrap();
+    let add = format!(r#"{{"email":"{}","ews":"{}","username":"{}","deferSignIn":true}}"#, ews.email, ews.url, ews.username.replace('\\', "\\\\"));
+    let r = cli(&data, &["run", "account.add", &add], None, Duration::from_secs(30));
+    assert!(r.ok, "{}", r.stderr);
+    let read = r#"{"account":"a1","kind":"calendar","id":"ews:calendar"}"#;
+    let set = r#"{"entries":[{"who":{"kind":"default"},"level":"reviewer"}],"confirm":true}"#;
+    let r = cli(
+        &data,
+        &["run", "--online", "a1", "folder.permissions", read, "folder.setPermissions", set],
+        Some(ews.password),
+        Duration::from_secs(150),
+    );
+    assert!(r.ok, "{} / {}", r.stdout, r.stderr);
+    assert!(r.stderr.contains("a1 is online"), "{}", r.stderr);
+    let written = ews.permissions_written();
+    assert!(written.iter().any(|x| x.contains("Reviewer")), "written: {written:?} / {}", r.stderr);
+    // Without --online, the account offline as every run starts: refused, saying how.
+    let r = cli(&data, &["run", "folder.permissions", read], Some(ews.password), Duration::from_secs(30));
+    assert!(!r.ok && r.stderr.contains("connect first") && r.stderr.contains("--online"), "{}", r.stderr);
+    let _ = std::fs::remove_dir_all(&data);
+}

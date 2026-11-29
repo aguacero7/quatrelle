@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! `quatrelle-cli run ID [JSON]`: an engine command run against the cache, then what it queued:
-//! changes to mail kept for the next `sync`, calendars subscribed to by their links read, and
-//! the network jobs run on their accounts.
+//! `quatrelle-cli run [--online ACCOUNT] ID [JSON] [ID [JSON]]…`: engine commands run against
+//! the cache, one after the other in one session, each followed by what it queued: changes to
+//! mail kept for the next `sync`, calendars subscribed to by their links read, and the network
+//! jobs run on their accounts (started once for the whole run).
 
 use std::io::{IsTerminal, Write};
 use std::sync::Arc;
@@ -19,17 +20,88 @@ use serde_json::{Value, json};
 use crate::output::progress;
 use crate::{Args, print};
 
-/// `run ID [JSON]`.
+/// The most commands one `run` takes.
+const MOST_COMMANDS: usize = 64;
+
+/// `run [--online ACCOUNT] ID [JSON] [ID [JSON]]…`: each command in turn, in one session, each
+/// one's network work followed to its answer before the next (what the next needs may be in that
+/// answer: a folder's permissions read before they're changed). `--online` starts the account
+/// first and waits until it's online, its calendars and contacts read: what the server keeps
+/// (permissions, sharing) can be asked for then.
 pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result<(), String> {
-    let id = args.positional(1).ok_or("run ID [JSON]")?;
-    let params: Value = match args.positional(2) {
-        Some(p) => serde_json::from_str(&p).map_err(|e| format!("params: {e}"))?,
-        None => json!({}),
-    };
+    let commands = commands_of(args)?;
+    let within = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(180));
     // Session::open queued a start for each account with a server (and Teams'): not this
-    // command's work. What the command queues itself is all that runs.
+    // command's work. What the commands queue themselves is all that runs.
     let _ = s.take_jobs();
-    print(&s.run(&id, &params).map_err(|e| e.to_string())?);
+    let mut net = Accounts::new(store);
+    let mut undone = Vec::new();
+    let ran = run_all(s, store, &mut net, args.opt("--online"), &commands, within, &mut undone);
+    // Every account's threads end before the CLI does, whatever came of the commands.
+    net.finish();
+    ran?;
+    if undone.is_empty() {
+        return Ok(());
+    }
+    for (account, what, why) in &undone {
+        errln!("not done: {what} for {account}: {why}");
+    }
+    Err(format!("{} job(s) not done (see above)", undone.len()))
+}
+
+/// The commands `run` was given, in order: each id with the JSON after it (`{}` without one).
+fn commands_of(args: &Args) -> Result<Vec<(String, Value)>, String> {
+    let mut out: Vec<(String, Option<Value>)> = Vec::new();
+    let mut n = 1;
+    while let Some(a) = args.positional(n) {
+        n += 1;
+        let looks_json = a.trim_start().starts_with(['{', '[']);
+        match out.last_mut() {
+            Some((_, params @ None)) if looks_json => *params = Some(serde_json::from_str(&a).map_err(|e| format!("params: {e}"))?),
+            Some((_, params @ None)) if serde_json::from_str::<Value>(&a).is_ok() => *params = serde_json::from_str(&a).ok(),
+            _ if looks_json => return Err(format!("params without a command before them: {a}")),
+            _ => out.push((a, None)),
+        }
+        if out.len() > MOST_COMMANDS {
+            return Err(format!("at most {MOST_COMMANDS} commands in one run"));
+        }
+    }
+    if out.is_empty() {
+        return Err("run [--online ACCOUNT] ID [JSON] [ID [JSON]]…".into());
+    }
+    Ok(out.into_iter().map(|(id, p)| (id, p.unwrap_or_else(|| json!({})))).collect())
+}
+
+/// Each command run, and its work done, in turn; the first refused stops the others (they may
+/// need what it would have done).
+fn run_all(
+    s: &mut Session,
+    store: &Store,
+    net: &mut Accounts,
+    online: Option<String>,
+    commands: &[(String, Value)],
+    within: Duration,
+    undone: &mut Vec<(String, &'static str, String)>,
+) -> Result<(), String> {
+    let hint = online.is_none();
+    if let Some(a) = online {
+        net.online(s, store, &a, within)?;
+    }
+    for (id, params) in commands {
+        let ran = s.run(id, params).map_err(|e| {
+            let e = if commands.len() > 1 { format!("{id}: {e}") } else { e.to_string() };
+            // What the server keeps needs the account online first: said how.
+            if hint && e.contains("connect first") { format!("{e} (`run --online ACCOUNT {id} …` starts it first)") } else { e }
+        })?;
+        print(&ran);
+        undone.extend(after_command(s, store, net, within)?);
+    }
+    Ok(())
+}
+
+/// What a command queued, done: calendars subscribed to read, changes to mail kept for `sync`,
+/// what's the app's said, and the network work run on its accounts. What wasn't done, and why.
+fn after_command(s: &mut Session, store: &Store, net: &mut Accounts, within: Duration) -> Result<Vec<(String, &'static str, String)>, String> {
     // Calendars subscribed to by their links (issue #7) are read now, needing no account's
     // sign-in: what came of each is said.
     let (calendars, jobs): (Vec<Job>, Vec<Job>) = s.take_jobs().into_iter().partition(|j| matches!(j, Job::FetchCalendar { .. }));
@@ -83,17 +155,9 @@ pub(crate) fn run_command(s: &mut Session, store: &Store, args: &Args) -> Result
         errln!("left to the app, where they run: {}", app.join(", "));
     }
     if work.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
-    let within = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(180));
-    let undone = run_network_jobs(s, store, work, within);
-    if undone.is_empty() {
-        return Ok(());
-    }
-    for (account, what, why) in &undone {
-        errln!("not done: {what} for {account}: {why}");
-    }
-    Err(format!("{} job(s) not done (see above)", undone.len()))
+    Ok(net.run(s, store, work, within))
 }
 
 /// What `run` does with a job a command queued.
@@ -290,125 +354,195 @@ fn password_refusal(starting: usize, from_env: bool, terminal: bool) -> Option<&
     }
 }
 
-/// Run the network jobs a command queued (an event pushed to its calendar, an answer to an
-/// invitation sent): only the accounts they belong to are started, each with its own password,
-/// and each job is followed to its answer (`within` at most). What wasn't done, and why: the
-/// account, what the job was, the reason.
-fn run_network_jobs(s: &mut Session, store: &Store, work: Vec<(Job, Work)>, within: Duration) -> Vec<(String, &'static str, String)> {
-    let mut undone: Vec<(String, &'static str, String)> = Vec::new();
-    // The accounts to start: those the jobs need, each with the password the command was given
-    // for it when it was (a start asked for alone starts nothing: the run ends at once).
-    let mut given: Vec<(String, Secret)> = Vec::new();
-    let mut needed: Vec<String> = Vec::new();
-    for (j, w) in &work {
-        let a = j.account().to_string();
-        match (j, w) {
-            (Job::Start { password: Some(p), .. }, Work::Start) if !given.iter().any(|(x, _)| *x == a) => given.push((a, p.clone())),
-            (_, Work::Account(_)) if !needed.contains(&a) => needed.push(a),
-            _ => {}
-        }
+/// The accounts a `run` starts, on one pool for the whole run: each started once, with its own
+/// password, and kept online for the commands after; those that couldn't be, and why.
+struct Accounts {
+    pool: Pool,
+    started: Vec<String>,
+    refused: Vec<(String, String)>,
+}
+
+impl Accounts {
+    fn new(store: &Store) -> Accounts {
+        let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
+        pool.opts.parallel = 4;
+        Accounts { pool, started: Vec::new(), refused: Vec::new() }
     }
-    let mut starting: Vec<(quatrelle_engine::model::AccountConfig, Option<Secret>)> = Vec::new();
-    let mut not_started: Vec<(String, String)> = Vec::new();
-    for a in needed {
-        match s.account(&a).map(|x| x.config.clone()) {
-            None => not_started.push((a, "no such account".into())),
-            Some(c) if c.is_local() => not_started.push((a, "this account has no server".into())),
-            Some(c) if c.oauth.is_some() => not_started.push((a, "it signs in through the browser: run this in the app".into())),
-            Some(c) => {
-                let pw = given.iter().find(|(x, _)| *x == a).map(|(_, p)| p.clone());
-                starting.push((c, pw));
+
+    /// Start the accounts in `needed` not started yet, each with the password given for it
+    /// (`given`), from the environment or the terminal. Those that can't be are noted, with why.
+    fn start(&mut self, s: &Session, needed: Vec<String>, given: &[(String, Secret)]) {
+        let mut starting: Vec<(quatrelle_engine::model::AccountConfig, Option<Secret>)> = Vec::new();
+        for a in needed {
+            if self.started.contains(&a) || self.refused.iter().any(|(x, _)| *x == a) {
+                continue;
             }
-        }
-    }
-    let env = std::env::var("QUATRELLE_PASSWORD").ok().filter(|p| !p.is_empty());
-    let terminal = std::io::stdin().is_terminal();
-    let asking = starting.iter().filter(|(_, p)| p.is_none()).count();
-    let refusal = if asking == 0 { None } else { password_refusal(starting.len(), env.is_some(), terminal) };
-    let one = starting.len() == 1;
-    let mut started: Vec<String> = Vec::new();
-    let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
-    pool.opts.parallel = 4;
-    for (c, pw) in starting {
-        let pw = match (pw, &env, refusal) {
-            (Some(p), _, _) => Ok(p),
-            (None, _, Some(why)) => Err(why.to_string()),
-            (None, Some(p), None) if one => Ok(Secret(p.clone())),
-            (None, _, None) => crate::ask_password(&c.email).map(Secret),
-        };
-        match pw {
-            Ok(p) => {
-                started.push(c.id.clone());
-                pool.submit(Job::Start { account: c, password: Some(p) });
-            }
-            Err(why) => not_started.push((c.id.clone(), why)),
-        }
-    }
-    let mut waiting: Vec<Waiting> = Vec::new();
-    for (j, w) in work {
-        let account = j.account().to_string();
-        let what = match w {
-            Work::Account(what) => what,
-            Work::Pool(what) => what,
-            _ => continue,
-        };
-        if let Work::Account(_) = w
-            && let Some((_, why)) = not_started.iter().find(|(a, _)| *a == account)
-        {
-            undone.push((account, what, why.clone()));
-            continue;
-        }
-        let later = answered_later(&j);
-        pool.submit(j.clone());
-        if later {
-            waiting.push(Waiting { job: j, account, what });
-        }
-    }
-    if !waiting.is_empty() {
-        errln!("running {} network job(s)…", waiting.len());
-    }
-    let end = Instant::now() + within;
-    while !waiting.is_empty() && Instant::now() < end {
-        let Some(e) = pool.wait(Duration::from_millis(250)) else { continue };
-        // An account that won't come online: what waits on it isn't done.
-        let failed = match &e {
-            Event::Status { account, status: SyncStatus::NeedsPassword { error } } => Some((account.clone(), format!("sign-in failed: {error}"))),
-            Event::Status { account, status: SyncStatus::NeedsTrust { site } } => {
-                Some((account.clone(), format!("{site} isn't allowed for this account (allow it in the app)")))
-            }
-            Event::Status { account, status: SyncStatus::Error { error } } => Some((account.clone(), format!("the connection failed: {error}"))),
-            _ => None,
-        };
-        let mut i = 0;
-        while let Some(w) = waiting.get(i) {
-            let outcome = answer(&w.job, &e).or_else(|| failed.as_ref().filter(|(a, _)| *a == w.account).map(|(_, why)| Err(why.clone())));
-            match outcome {
-                Some(r) => {
-                    let w = waiting.remove(i);
-                    if let Err(why) = r {
-                        undone.push((w.account, w.what, why));
-                    }
+            match s.account(&a).map(|x| x.config.clone()) {
+                None => self.refused.push((a, "no such account".into())),
+                Some(c) if c.is_local() => self.refused.push((a, "this account has no server".into())),
+                Some(c) if c.oauth.is_some() => self.refused.push((a, "it signs in through the browser: run this in the app".into())),
+                Some(c) => {
+                    let pw = given.iter().find(|(x, _)| *x == a).map(|(_, p)| p.clone());
+                    starting.push((c, pw));
                 }
-                None => i += 1,
             }
         }
-        applied(s, store, &mut pool, &started, e);
-    }
-    for w in waiting {
-        undone.push((w.account, w.what, format!("no answer within {} s (--timeout SECS waits longer)", within.as_secs())));
-    }
-    // Every account's threads end before the CLI does: one cut off while it writes the cache
-    // would leave it to be repaired at the next start.
-    if !pool.shutdown_within(Duration::from_secs(30)) {
-        errln!("an account was still busy after 30 s, and was stopped as the CLI ended");
-    }
-    // An account not started whose jobs were all said already isn't said again.
-    for (a, why) in not_started {
-        if !undone.iter().any(|(x, ..)| *x == a) {
-            undone.push((a, "starting the account", why));
+        let env = std::env::var("QUATRELLE_PASSWORD").ok().filter(|p| !p.is_empty());
+        let terminal = std::io::stdin().is_terminal();
+        // The environment's password is one account's in the whole run: never another's.
+        let accounts = starting.len() + self.started.len();
+        let asking = starting.iter().filter(|(_, p)| p.is_none()).count();
+        let refusal = if asking == 0 { None } else { password_refusal(accounts, env.is_some(), terminal) };
+        for (c, pw) in starting {
+            let pw = match (pw, &env, refusal) {
+                (Some(p), _, _) => Ok(p),
+                (None, _, Some(why)) => Err(why.to_string()),
+                (None, Some(p), None) if accounts == 1 => Ok(Secret(p.clone())),
+                (None, _, None) => crate::ask_password(&c.email).map(Secret),
+            };
+            match pw {
+                Ok(p) => {
+                    self.started.push(c.id.clone());
+                    self.pool.submit(Job::Start { account: c, password: Some(p) });
+                }
+                Err(why) => self.refused.push((c.id.clone(), why)),
+            }
         }
     }
-    undone
+
+    /// Start `account` and wait until it's online and, an Exchange account, its calendars and
+    /// contacts are read (`within` at most; online without them, the run goes on, saying so).
+    fn online(&mut self, s: &mut Session, store: &Store, account: &str, within: Duration) -> Result<(), String> {
+        self.start(s, vec![account.to_string()], &[]);
+        if let Some((_, why)) = self.refused.iter().find(|(a, _)| a == account) {
+            return Err(format!("{account} can't be started: {why}"));
+        }
+        let mut pim = s.account(account).is_some_and(|a| a.config.ews.is_some());
+        let mut online = false;
+        let end = Instant::now() + within;
+        while !(online && !pim) {
+            if Instant::now() >= end {
+                if online {
+                    // What needs no calendar can still be done.
+                    errln!("{account}: its calendars and contacts weren't read after {} s", within.as_secs());
+                    break;
+                }
+                return Err(format!("{account}: it isn't online after {} s (--timeout SECS waits longer)", within.as_secs()));
+            }
+            let Some(e) = self.pool.wait(Duration::from_millis(250)) else { continue };
+            let failed = match &e {
+                Event::Status { account: a, status } if a == account => match status {
+                    SyncStatus::Online { .. } => {
+                        online = true;
+                        None
+                    }
+                    SyncStatus::NeedsPassword { error } => Some(format!("sign-in failed: {error}")),
+                    SyncStatus::NeedsTrust { site } => Some(format!("{site} isn't allowed for this account (allow it in the app)")),
+                    SyncStatus::Error { error } => Some(format!("the connection failed: {error}")),
+                    _ => None,
+                },
+                Event::DavSynced { account: a, .. } if a == account => {
+                    pim = false;
+                    None
+                }
+                _ => None,
+            };
+            applied(s, store, &mut self.pool, &self.started, e);
+            if let Some(why) = failed {
+                return Err(format!("{account}: {why}"));
+            }
+        }
+        errln!("{account} is online");
+        Ok(())
+    }
+
+    /// Run the network jobs a command queued (an event pushed to its calendar, an answer to an
+    /// invitation sent): only the accounts they belong to are started, each with its own
+    /// password, and each job is followed to its answer (`within` at most). What wasn't done,
+    /// and why: the account, what the job was, the reason.
+    fn run(&mut self, s: &mut Session, store: &Store, work: Vec<(Job, Work)>, within: Duration) -> Vec<(String, &'static str, String)> {
+        let mut undone: Vec<(String, &'static str, String)> = Vec::new();
+        // The accounts to start: those the jobs need, each with the password the command was
+        // given for it when it was (a start asked for alone starts nothing: the run ends at once).
+        let mut given: Vec<(String, Secret)> = Vec::new();
+        let mut needed: Vec<String> = Vec::new();
+        for (j, w) in &work {
+            let a = j.account().to_string();
+            match (j, w) {
+                (Job::Start { password: Some(p), .. }, Work::Start) if !given.iter().any(|(x, _)| *x == a) => given.push((a, p.clone())),
+                (_, Work::Account(_)) if !needed.contains(&a) => needed.push(a),
+                _ => {}
+            }
+        }
+        let refused_before = self.refused.len();
+        self.start(s, needed, &given);
+        let mut waiting: Vec<Waiting> = Vec::new();
+        for (j, w) in work {
+            let account = j.account().to_string();
+            let what = match w {
+                Work::Account(what) => what,
+                Work::Pool(what) => what,
+                _ => continue,
+            };
+            if let Work::Account(_) = w
+                && let Some((_, why)) = self.refused.iter().find(|(a, _)| *a == account)
+            {
+                undone.push((account, what, why.clone()));
+                continue;
+            }
+            let later = answered_later(&j);
+            self.pool.submit(j.clone());
+            if later {
+                waiting.push(Waiting { job: j, account, what });
+            }
+        }
+        if !waiting.is_empty() {
+            errln!("running {} network job(s)…", waiting.len());
+        }
+        let end = Instant::now() + within;
+        while !waiting.is_empty() && Instant::now() < end {
+            let Some(e) = self.pool.wait(Duration::from_millis(250)) else { continue };
+            // An account that won't come online: what waits on it isn't done.
+            let failed = match &e {
+                Event::Status { account, status: SyncStatus::NeedsPassword { error } } => Some((account.clone(), format!("sign-in failed: {error}"))),
+                Event::Status { account, status: SyncStatus::NeedsTrust { site } } => {
+                    Some((account.clone(), format!("{site} isn't allowed for this account (allow it in the app)")))
+                }
+                Event::Status { account, status: SyncStatus::Error { error } } => Some((account.clone(), format!("the connection failed: {error}"))),
+                _ => None,
+            };
+            let mut i = 0;
+            while let Some(w) = waiting.get(i) {
+                let outcome = answer(&w.job, &e).or_else(|| failed.as_ref().filter(|(a, _)| *a == w.account).map(|(_, why)| Err(why.clone())));
+                match outcome {
+                    Some(r) => {
+                        let w = waiting.remove(i);
+                        if let Err(why) = r {
+                            undone.push((w.account, w.what, why));
+                        }
+                    }
+                    None => i += 1,
+                }
+            }
+            applied(s, store, &mut self.pool, &self.started, e);
+        }
+        for w in waiting {
+            undone.push((w.account, w.what, format!("no answer within {} s (--timeout SECS waits longer)", within.as_secs())));
+        }
+        // An account not started now whose jobs were all said already isn't said again.
+        for (a, why) in self.refused.iter().skip(refused_before) {
+            if !undone.iter().any(|(x, ..)| x == a) {
+                undone.push((a.clone(), "starting the account", why.clone()));
+            }
+        }
+        undone
+    }
+
+    /// Every account's threads end before the CLI does: one cut off while it writes the cache
+    /// would leave it to be repaired at the next start.
+    fn finish(self) {
+        crate::finish(self.pool);
+    }
 }
 
 /// An event from the pool: said when it says something, applied to the session, and the jobs
