@@ -7,8 +7,10 @@
 
 use serde::{Deserialize, Serialize};
 
+mod a_to_z;
 pub(crate) mod archive;
 pub mod utf7;
+pub use a_to_z::a_to_z_order;
 
 /// What a folder is for (RFC 6154 special-use attributes, or the usual names when a server has
 /// none).

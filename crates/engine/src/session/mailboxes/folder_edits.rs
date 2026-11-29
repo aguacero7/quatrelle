@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The session: making, renaming, moving and deleting folders.
+//! The session: making, renaming, moving, copying ([`copy`]) and deleting folders.
 
 use super::*;
+
+mod copy;
+pub(crate) use copy::FolderCopy;
 
 impl Session {
     /// The account's hierarchy delimiter (from any folder that has one).

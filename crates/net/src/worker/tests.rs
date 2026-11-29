@@ -5,6 +5,7 @@
 
 use super::*;
 
+mod copying;
 mod damaged;
 mod drafts;
 mod importing;

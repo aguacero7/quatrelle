@@ -142,6 +142,16 @@ impl Fake {
                     self.say(&format!("{tag} NO no such mailbox"));
                 }
             }
+        } else if upper.starts_with("STATUS ") {
+            let name = quoted_arg(rest);
+            match st.mailbox(&name) {
+                Some(b) => {
+                    let (n, unseen) = (b.msgs.len(), b.msgs.iter().filter(|m| !m.flags.iter().any(|f| f == "\\Seen")).count());
+                    self.say(&format!("* STATUS \"{name}\" (MESSAGES {n} UNSEEN {unseen})"));
+                    ok(self, "");
+                }
+                None => self.say(&format!("{tag} NO [NONEXISTENT] no such mailbox")),
+            }
         } else if upper.starts_with("CREATE ") {
             let name = quoted_arg(rest);
             if st.mailbox(&name).is_some() {

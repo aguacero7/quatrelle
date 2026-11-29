@@ -18,6 +18,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.download_all(p::str(v, "account"), p::str(v, "folder"))
         })
         .params(r#"{"account"?: string, "folder"?: string (one folder; else every folder of the account, or of every account): every message not yet on this computer}"#),
+        // Download: what's going on, account by account, and what of it stops with nothing lost.
+        CommandSpec::new("work.list", "Show progress", "Send / Receive › Download", |s, _| {
+            Ok(json!({"work": s.work_lines().iter().map(crate::WorkLine::to_json).collect::<Vec<_>>()}))
+        }),
+        CommandSpec::new("work.cancelAll", "Cancel all", "Send / Receive › Download", |s, _| s.cancel_all_work())
+            .params(r#"{} (stops Download all, the servers' search, imports and folder copies, keeping what's done; never the changes waiting for a server, the Outbox or a draft)"#)
+            .when(|s| if s.can_cancel_work() { None } else { Some("nothing going on can be stopped") }),
         CommandSpec::new("edit.undo", "Undo", "Quick access", |s, _| s.undo_last())
             .key("Mod+Z")
             .when(|s| if s.undo.is_empty() { Some("nothing to undo") } else { None }),
@@ -65,6 +72,13 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.move_folder(&account, p::req_str(v, "folder")?, p::str(v, "parent").filter(|x| !x.is_empty()))
         })
         .params(r#"{"folder": string, "parent"?: string (empty or absent: top level), "account"?: string}"#)
+        .when(has_account),
+        // On the server, a step at a time; nothing is taken from the folder copied.
+        CommandSpec::new("folder.copy", "Copy folder", "Folder › Actions", |s, v| {
+            let account = account_param(s, v)?;
+            s.copy_folder(&account, p::req_str(v, "folder")?, p::str(v, "parent").filter(|x| !x.is_empty()))
+        })
+        .params(r#"{"folder": string, "parent"?: string (empty or absent: top level), "account"?: string} (the folder and every folder in it, into another of the same account, on its server: IMAP and Exchange)"#)
         .when(has_account),
         CommandSpec::new("folder.delete", "Delete folder", "Folder › Actions", |s, v| {
             let account = account_param(s, v)?;

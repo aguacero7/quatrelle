@@ -476,6 +476,19 @@ fn split_path(st: &State, path: &str) -> Result<(Option<String>, String)> {
     }
 }
 
+/// Copy a folder and every folder in it (with their items) into `to`'s parent, as Outlook's
+/// Copy Folder does (`CopyFolder`): the copy keeps the folder's name. Nothing is taken from it.
+pub fn copy_folder(c: &Client, st: &State, from: &str, to: &str) -> Result<()> {
+    let id = st.mailbox(from)?.to_string();
+    let (parent, _) = split_path(st, to)?;
+    c.call_one(&format!(
+        "<m:CopyFolder><m:ToFolderId>{}</m:ToFolderId><m:FolderIds><t:FolderId Id=\"{}\"/></m:FolderIds></m:CopyFolder>",
+        folder_ref(parent.as_deref()),
+        esc(&id)
+    ))
+    .map(drop)
+}
+
 /// Store a draft in a folder.
 pub fn append(c: &Client, st: &State, folder: &str, raw: &[u8]) -> Result<String> {
     c.create(raw, st.mailbox(folder)?, true)

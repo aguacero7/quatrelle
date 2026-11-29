@@ -437,6 +437,11 @@ impl Pool {
                 let error = Some("the account is offline".to_string());
                 self.sink.emit(Event::FolderPermissions { account, ask, read: None, wrote: false, error });
             }
+            // Not connected: the copy waits, and its step goes again once the account is.
+            Job::CopyFolder { account, ask, from, to, after, validity, made, .. } if !self.workers.contains_key(&account) => {
+                let error = Some("the account is offline".to_string());
+                self.sink.emit(Event::FolderCopied { account, ask, from, to, copied: 0, last: after, validity, made, more: true, error, lost: true });
+            }
             Job::ReplaceOutlookRules { account } if !self.workers.contains_key(&account) => {
                 self.sink
                     .emit(Event::Notice { account, message: "the account is offline: connect it, then replace Outlook's copy of the rules".into() });

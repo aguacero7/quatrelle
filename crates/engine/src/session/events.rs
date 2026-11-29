@@ -108,12 +108,18 @@ impl Session {
                     self.mark_inbox(&account);
                 }
                 let connected = matches!(status, SyncStatus::Online { .. });
+                let stopped = matches!(status, SyncStatus::Offline);
                 if let Some(a) = self.account_mut(&account) {
                     a.status = status;
+                }
+                // A folder copy's step went with a connection stopped; one waiting goes on.
+                if stopped {
+                    self.copies_stopped(&account);
                 }
                 // Once a day, mail older than the account's age is looked for (archiving by age).
                 if connected {
                     self.consider_age(&account);
+                    self.step_copies();
                 }
                 // Rules made while the account was offline reach its server now it's connected,
                 // and the ones it keeps that Quatrelle didn't make are listed.
@@ -242,6 +248,9 @@ impl Session {
             Event::Recoverable { account, ask, offset, items, more, error } => self.recoverable_listed(&account, ask, offset, items, more, error),
             Event::RecoverableDone { account, ask, done, purge, error } => self.recoverable_done(&account, ask, done, purge, error),
             Event::FolderPermissions { account, ask, read, wrote, error } => self.permissions_read(&account, ask, read, wrote, error),
+            Event::FolderCopied { account, ask, copied, last, validity, made, more, error, lost, .. } => {
+                self.folder_copied(&account, ask, copied, last, validity, made, more, error, lost)
+            }
             Event::LlmAnswered { id, text, error } => {
                 if !self.scam_answered(id, &text, error.as_deref()) {
                     self.llm_answered(id, text, error);

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The IMAP client's folders: listing them with their roles, creating, renaming, deleting and
-//! emptying one.
+//! emptying one, and copying messages into one (a folder copied).
 
 use super::*;
 
@@ -96,6 +96,16 @@ impl<S: Read + Write> Client<S> {
             Err(NetError::No(m)) if m.to_ascii_uppercase().contains("NONEXISTENT") => Ok(()),
             Err(e) => Err(e),
         }
+    }
+
+    /// Copy messages of the selected folder into `dest`, leaving them where they are
+    /// (`UID COPY`, RFC 3501 §6.4.7: all of them or none).
+    pub fn uid_copy(&mut self, set: &str, dest: &str) -> Result<()> {
+        if set.is_empty() {
+            return Ok(());
+        }
+        let cmd = format!("UID COPY {set} {}", mailbox_arg(dest));
+        self.cmd(&[Part::Text(&cmd)]).map(drop)
     }
 
     /// Leave the selected folder (`UNSELECT` when offered; `CLOSE` would expunge).

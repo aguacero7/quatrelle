@@ -6,10 +6,12 @@
 use super::*;
 
 mod calendar_look;
+mod choices;
 mod contact_flags;
 mod saved;
 mod webex_rooms;
 pub use calendar_look::*;
+pub use choices::*;
 pub use webex_rooms::*;
 
 /// Mail kept on this computer by default: what came in the last two years (the owner's choice;
@@ -28,64 +30,6 @@ pub const MEETINGS_PROFILE: &str = "Quatrelle";
 /// either end), never a way out of it.
 pub fn is_profile_dir(dir: &str) -> bool {
     (1..=255).contains(&dir.len()) && dir != "." && dir != ".." && dir.trim() == dir && !dir.chars().any(|c| c == '/' || c == '\\' || c.is_control())
-}
-
-/// What Ctrl+Enter does in a message being written: it sent at once, and a slip of the keys
-/// sent a message unfinished. It asks first, as Outlook does the first time, until the answer is
-/// kept ("Don't ask again", or File › Options › Mail); Alt+S and Send are as ever.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum CtrlEnter {
-    #[default]
-    Ask,
-    Send,
-    Nothing,
-}
-
-/// What the To-Do bar beside the mail holds: the calendar, People and Tasks, each on or off
-/// (`View › To-Do Bar`). `{"on": true}` from before it had parts reads as the calendar alone.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TodoBar {
-    pub calendar: bool,
-    pub people: bool,
-    pub tasks: bool,
-}
-
-impl Default for TodoBar {
-    fn default() -> Self {
-        TodoBar { calendar: true, people: false, tasks: false }
-    }
-}
-
-impl TodoBar {
-    /// Any part shown.
-    pub fn any(&self) -> bool {
-        self.calendar || self.people || self.tasks
-    }
-}
-
-impl<'de> Deserialize<'de> for TodoBar {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Raw {
-            /// `true`: the calendar, as the bar was before it had parts; `false`: off.
-            On(bool),
-            Parts {
-                #[serde(default)]
-                calendar: bool,
-                #[serde(default)]
-                people: bool,
-                #[serde(default)]
-                tasks: bool,
-            },
-        }
-        Ok(match Raw::deserialize(d)? {
-            Raw::On(on) => TodoBar { calendar: on, people: false, tasks: false },
-            Raw::Parts { calendar, people, tasks } => TodoBar { calendar, people, tasks },
-        })
-    }
 }
 
 /// The columns of the message list's table that can be left out (View › Add columns): the
@@ -240,6 +184,10 @@ pub struct Prefs {
     pub ctrl_enter: CtrlEnter,
     /// The folder pane shows Favorites at its top (issue #11: it could only be collapsed).
     pub show_favorites: bool,
+    /// Show All Folders A to Z (Folder › Clean up): the folder pane keeps Inbox, Drafts, Sent
+    /// Items and Deleted Items at the top and lists every other folder from A to Z by the name
+    /// it shows (`quatrelle_model::a_to_z_order`); off, every special folder comes first.
+    pub folders_a_to_z: bool,
     /// How the message list is arranged (View › Arrange by), and turned the other way round.
     pub arrange: Arrange,
     pub reverse_sort: bool,
@@ -468,6 +416,7 @@ impl Default for Prefs {
             compose_size: None,
             ctrl_enter: CtrlEnter::Ask,
             show_favorites: true,
+            folders_a_to_z: false,
             arrange: Arrange::Date,
             reverse_sort: false,
             hidden_columns: BTreeSet::new(),
@@ -531,15 +480,6 @@ impl Prefs {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ReadingPane {
-    #[default]
-    Right,
-    Bottom,
-    Off,
-}
-
 /// How many emoji Insert › Emoji keeps as recent.
 pub const RECENT_EMOJI: usize = 24;
 
@@ -556,107 +496,6 @@ impl Prefs {
         self.recent_emoji.truncate(RECENT_EMOJI);
         true
     }
-}
-
-/// When a message's pictures from the web load without being asked for. Whatever it says, mail
-/// in Junk Email waits to be asked, tracking pictures never load and encrypted mail never reaches
-/// the web.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum PictureLoading {
-    /// Only when asked: for the message, or for everything from its sender.
-    Ask,
-    /// Also from the people known: saved in Contacts or written to, and the safe senders. A
-    /// stranger doesn't learn that the message was opened.
-    #[default]
-    Known,
-    /// Always, as Outlook can.
-    Always,
-}
-
-impl PictureLoading {
-    pub const ALL: [PictureLoading; 3] = [PictureLoading::Ask, PictureLoading::Known, PictureLoading::Always];
-
-    pub fn code(self) -> &'static str {
-        match self {
-            PictureLoading::Ask => "ask",
-            PictureLoading::Known => "known",
-            PictureLoading::Always => "always",
-        }
-    }
-
-    pub fn from_code(s: &str) -> Option<PictureLoading> {
-        PictureLoading::ALL.into_iter().find(|p| p.code() == s)
-    }
-}
-
-/// When the message list shows a sender's address after their name (issue #29).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum SenderAddresses {
-    /// Names only, as Outlook.
-    #[default]
-    Never,
-    /// For senders the user doesn't know (not a contact, never written to, not in the
-    /// directory's answers): where an unknown address hides behind a familiar name.
-    Strangers,
-    Always,
-}
-
-impl SenderAddresses {
-    pub const ALL: [SenderAddresses; 3] = [SenderAddresses::Never, SenderAddresses::Strangers, SenderAddresses::Always];
-
-    pub fn code(self) -> &'static str {
-        match self {
-            SenderAddresses::Never => "never",
-            SenderAddresses::Strangers => "strangers",
-            SenderAddresses::Always => "always",
-        }
-    }
-
-    pub fn from_code(code: &str) -> Option<SenderAddresses> {
-        let code = code.trim();
-        SenderAddresses::ALL.into_iter().find(|a| a.code().eq_ignore_ascii_case(code))
-    }
-}
-
-/// How the message list lays out its messages.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ListLayout {
-    /// A table when the reading pane is at the bottom or off (the list is wide then), else
-    /// cards, as Outlook switches.
-    #[default]
-    Auto,
-    /// Each message on lines of its own: the sender, the subject, a preview.
-    Cards,
-    /// One line per message, in columns that sort the list when their heading is clicked.
-    Table,
-}
-
-/// How notes are listed (Outlook's Arrange by for notes).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum NotesOrder {
-    /// The last changed first.
-    #[default]
-    Modified,
-    /// A to Z by their first line.
-    Title,
-    /// By colour, then A to Z.
-    Color,
-}
-
-/// When a message shown in the reading pane is marked read (with `Prefs::mark_read_on_open`),
-/// as Outlook's Reading Pane options have it. Opened in its own window, it always is.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ReadInPane {
-    /// When it's shown (after `Prefs::read_after_secs`).
-    #[default]
-    Shown,
-    /// When another message is chosen (or the folder left).
-    Left,
 }
 
 /// The longest follow-up id kept (a Message-ID's line is at most 998 characters, RFC 5322).

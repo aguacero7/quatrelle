@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Didier Gaudin
 //! The fake EWS server's folder operations: a folder asked for, the folders listed (the mailbox's
 //! root, a public folder's, a shared mailbox's, the archive's, the whole tree in pages), and a
-//! folder made, moved, renamed, deleted or emptied; and what a test scripts on those lists.
+//! folder made, moved, copied, renamed, deleted or emptied; and what a test scripts on those lists.
 
 use super::*;
 
@@ -209,6 +209,23 @@ impl Data {
                     out.push(ok(format!("<m:Folders><t:Folder><t:FolderId Id=\"{id}\"/></t:Folder></m:Folders>")));
                 }
             }
+            // Copy Folder: the folder, every folder in it and their items, under the folder named;
+            // refused beside one of the same name, as Exchange refuses it.
+            "CopyFolder" => {
+                let to = op.child("ToFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_else(|| "ROOT".into());
+                for id in ids(op.child("FolderIds")) {
+                    match self.folders.iter().find(|f| f.id == id).map(|f| f.name.clone()) {
+                        None => out.push(err("ErrorFolderNotFound")),
+                        Some(name) if self.folders.iter().any(|f| f.parent == to && f.name.eq_ignore_ascii_case(&name)) => {
+                            out.push(err("ErrorFolderExists"))
+                        }
+                        Some(_) => {
+                            let new = self.copy_tree(&id, &to);
+                            out.push(ok(format!("<m:Folders><t:Folder><t:FolderId Id=\"{new}\"/></t:Folder></m:Folders>")));
+                        }
+                    }
+                }
+            }
             "UpdateFolder" => {
                 for ch in op.child("FolderChanges").map(|c| c.kids.clone()).unwrap_or_default() {
                     let id = ch.child("FolderId").and_then(|i| i.attr("Id")).unwrap_or_default().to_string();
@@ -238,6 +255,32 @@ impl Data {
 }
 
 impl Data {
+    /// A folder copied under `to` with every folder in it and their items (Copy Folder): the
+    /// copy's id. A thousand folders at most (a copy into itself would go on).
+    fn copy_tree(&mut self, id: &str, to: &str) -> String {
+        let mut todo = vec![(id.to_string(), to.to_string())];
+        let mut top = String::new();
+        let mut made = Vec::new();
+        while let Some((from, parent)) = todo.pop() {
+            let Some(f) = self.folders.iter().find(|f| f.id == from).cloned().filter(|_| made.len() < 1000) else { continue };
+            let new = self.id("F");
+            if top.is_empty() {
+                top.clone_from(&new);
+            }
+            made.push(new.clone());
+            self.folders.push(Fo { id: new.clone(), parent, known: None, ..f });
+            let items: Vec<It> = self.items.iter().filter(|i| i.folder == from).cloned().collect();
+            for mut it in items {
+                it.id = self.id("I");
+                it.folder.clone_from(&new);
+                self.items.push(it);
+            }
+            let kids: Vec<String> = self.folders.iter().filter(|k| k.parent == from && !made.contains(&k.id)).map(|k| k.id.clone()).collect();
+            todo.extend(kids.into_iter().map(|k| (k, new.clone())));
+        }
+        top
+    }
+
     /// A page of the folders right under a public folder (`parent`, by id), from `offset`, `asked`
     /// at most: the answer's `RootFolder`, or the code it's refused with. As scripted: pages of
     /// [`ZoneScript::public_page`], one repeated, `Offset` ignored, a page refused, no end.

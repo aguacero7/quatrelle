@@ -5,11 +5,16 @@
 
 use super::*;
 
+mod downloading;
+pub(crate) use downloading::DownloadAll;
 mod importing;
 mod unread;
+mod work;
 pub(in crate::session) use importing::ImportReport;
 pub use importing::{ImportState, UnfinishedImport};
 pub use unread::ACCOUNTS_UNREAD;
+pub(crate) use work::Work;
+pub use work::{Cancel, WorkKind, WorkLine};
 
 impl Session {
     /// Add an account (the password goes to the keychain through the `Start` job).
@@ -446,102 +451,6 @@ impl Session {
         }
         self.showing_more = Some((account.to_string(), folder.to_string()));
         Ok(serde_json::json!({ "account": account, "folder": folder, "more": more }))
-    }
-
-    /// Bring every message of an account (or one folder) that isn't on this computer yet, as
-    /// Outlook's "Download all": the worker fetches them a batch at a time, and the search has
-    /// their words too once they're here. Anything already kept is passed over.
-    pub fn download_all(&mut self, account: Option<&str>, folder: Option<&str>) -> CmdResult {
-        let store = self.store.clone().ok_or_else(|| CmdError::Disabled("this mailbox keeps no files on this computer".into()))?;
-        let ids: Vec<String> = match account {
-            Some(a) => {
-                if self.account(a).is_none() {
-                    return Err(CmdError::Params(format!("no account `{a}`")));
-                }
-                vec![a.to_string()]
-            }
-            None => self.accounts.iter().map(|a| a.config.id.clone()).collect(),
-        };
-        let mut keys: Vec<MessageKey> = Vec::new();
-        for id in ids {
-            let folders: Vec<String> = {
-                let Some(a) = self.account(&id) else { continue };
-                // Not the online archive: it's read on the server, nothing of it is brought here.
-                match folder {
-                    Some(f) if a.folders.iter().any(|x| x.path == f && x.archive) => {
-                        return Err(CmdError::Params(format!("`{f}` is in the online archive, which is read on the server")));
-                    }
-                    Some(f) if a.folders.iter().any(|x| x.path == f) => vec![f.to_string()],
-                    Some(f) => return Err(CmdError::Params(format!("no folder `{f}` in account `{id}`"))),
-                    None => a.folders.iter().filter(|x| x.selectable && !x.archive).map(|x| x.path.clone()).collect(),
-                }
-            };
-            for f in folders {
-                for m in &self.folder_state(&id, &f).messages {
-                    if !m.flags.deleted && !store.has_body(&m.key) {
-                        keys.push(m.key.clone());
-                    }
-                }
-            }
-        }
-        if keys.is_empty() {
-            self.notice("Every message is already on this computer", false);
-            return Ok(serde_json::json!({"total": 0}));
-        }
-        let total = keys.len();
-        self.download_all = Some(DownloadAll { keys, next: 0, in_flight: HashSet::new(), done: 0, failed: 0 });
-        self.pump_download();
-        self.notice_with("Downloading {total} messages…", &[("total", &total.to_string())], false);
-        Ok(serde_json::json!({"total": total}))
-    }
-
-    /// How far "Download all" has got: (done, total, failed), or `None` when nothing is going on.
-    pub fn download_progress(&self) -> Option<(usize, usize, usize)> {
-        self.download_all.as_ref().map(|d| (d.done, d.keys.len(), d.failed))
-    }
-
-    /// Keep [`FETCH_BATCH`] sources in flight: one more is asked for as each answer comes back.
-    pub(super) fn pump_download(&mut self) {
-        let Some(mut d) = self.download_all.take() else { return };
-        while d.in_flight.len() < FETCH_BATCH && d.next < d.keys.len() {
-            let key = d.keys[d.next].clone();
-            d.next += 1;
-            d.in_flight.insert(key.clone());
-            self.jobs.push(Job::FetchBody { key });
-        }
-        if d.next >= d.keys.len() && d.in_flight.is_empty() {
-            let (done, failed) = (d.done, d.failed);
-            if failed == 0 {
-                self.notice_with("{done} messages downloaded", &[("done", &done.to_string())], false);
-            } else {
-                self.notice_with(
-                    "{done} messages downloaded, {failed} failed",
-                    &[("done", &done.to_string()), ("failed", &failed.to_string())],
-                    true,
-                );
-            }
-        } else {
-            self.download_all = Some(d);
-        }
-    }
-
-    /// A source arrived (or failed): count it when "Download all" asked for it, and ask for the
-    /// next one. Sources opened by hand aren't part of the count.
-    pub(super) fn downloaded(&mut self, key: &MessageKey, ok: bool) {
-        let counted = self.download_all.as_mut().is_some_and(|d| {
-            if d.in_flight.remove(key) {
-                d.done += 1;
-                if !ok {
-                    d.failed += 1;
-                }
-                true
-            } else {
-                false
-            }
-        });
-        if counted {
-            self.pump_download();
-        }
     }
 
     /// Ask the servers for the search box's query (issue #4: mail past what's kept here): the

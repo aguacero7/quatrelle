@@ -302,6 +302,25 @@ pub enum Event {
         more: bool,
         error: Option<String>,
     },
+    /// What a step of [`Job::CopyFolder`] did, with its `ask` back: `copied` messages more
+    /// (none counted for a whole copy), `last` the highest UID of `from` copied so far,
+    /// `validity` how `from` is numbered, `made` whether `to` is there now, `more` when `from`
+    /// has more to copy. `error`: why the step failed; `lost` when the connection went (the
+    /// step is tried again once it's back), else a refusal (the copy stops there). Nothing is
+    /// taken from `from` either way.
+    FolderCopied {
+        account: String,
+        ask: u64,
+        from: String,
+        to: String,
+        copied: u32,
+        last: u32,
+        validity: u32,
+        made: bool,
+        more: bool,
+        error: Option<String>,
+        lost: bool,
+    },
     /// A folder's permissions ([`Job::FolderPermissions`]): what the server lists now (after the
     /// write, when one was asked), whether the write was done, and why reading or writing failed.
     FolderPermissions {

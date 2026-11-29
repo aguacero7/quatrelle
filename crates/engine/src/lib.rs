@@ -30,7 +30,7 @@ pub use quatrelle_pgp as pgp;
 pub use quatrelle_smime as smime;
 pub use quatrelle_store as store;
 pub use session::{
-    ACCOUNTS_UNREAD, ARCHIVE_READ_ONLY, ARRANGE_HEADINGS, AccountPgp, AccountState, Arrange, AssistKind, Assistant, BodyWork, CalendarLook,
+    ACCOUNTS_UNREAD, ARCHIVE_READ_ONLY, ARRANGE_HEADINGS, AccountPgp, AccountState, Arrange, AssistKind, Assistant, BodyWork, CalendarLook, Cancel,
     CardSearch, CompactPhase, Compacted, Compose, CtrlEnter, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, Filed, Filing, FolderRef, FolderSizes,
     HELD_SOURCE_MAX, HeldSource, INDEX_MAX, ImportState, IndexWork, ItemChoice, ItemKind, KnownCert, LIST_COLUMNS, Learn, Learnt, ListFilter,
     ListLayout, Lock, Loose, MAX_LOOSE, MAX_SHOWN_MEMBERS, MAX_SUGGESTIONS, MAX_TOTAL, MEETINGS_PROFILE, MailTipsState, MarkWork, MessagePolicy,
@@ -41,8 +41,8 @@ pub use session::{
     STILL_COMING, STILL_DOWNLOADING, ScamMiss, ScamTest, ScamToday, Scheme, Seal, SearchClock, SearchScope, Security, SendBlock, SendCheck, Sender,
     SenderAddresses, SenderMarks, ServerSearch, Session, ShareNotice, SharedFolder, SignedBy, Sizes, SmimeSettings, Source, SourceView, Suggestion,
     TEXT_SIZE_RANGE, TEXT_SIZES, TIME_SCALE, TIME_SCALES, UnfinishedImport, UpdateCheck, VacationState, View, WEBEX_ROOM_LINE_MAX,
-    WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WORK_HOURS, WORK_STEP, WebexRoom, WindowScope, Written, attached_key,
-    directory_people, fill_name, group_entry,
+    WEBEX_ROOM_LINES_MAX, WEBEX_ROOM_NAME_MAX, WEBEX_ROOMS_MAX, WORK_HOURS, WORK_STEP, WebexRoom, WindowScope, WorkKind, WorkLine, Written,
+    attached_key, directory_people, fill_name, group_entry,
     invite::{Invite, InviteProblem, MailWords},
     is_profile_dir,
     junk::{JunkList, junk_entry},

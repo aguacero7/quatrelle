@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
+// Copyright (c) 2026 Didier Gaudin
+//! The session as it opens: every part of it at its start, then the documents read, the
+//! accounts started and the first view shown.
+
+use super::*;
+
+impl Session {
+    /// A session over a cache. Remote accounts get a `Start` job (password from the keychain).
+    pub fn open(store: Option<Store>, clock: Clock) -> Session {
+        let marks = changing::LocalMarks::new(store.clone());
+        let mut s = Session {
+            store,
+            accounts: Vec::new(),
+            view: View::Empty,
+            filter: ListFilter::All,
+            filter_keep: None,
+            folded: Folded::default(),
+            search: None,
+            search_pending: false,
+            search_pace: searching::Pace::default(),
+            awaiting_memo: None,
+            found: None,
+            older: None,
+            server_asked: None,
+            search_folder: None,
+            server_search: None,
+            searches: 0,
+            recent_in_memory: Vec::new(),
+            download_all: None,
+            showing_more: None,
+            ask_password: Vec::new(),
+            asked_password: HashSet::new(),
+            ask_trust: Vec::new(),
+            asked_trust: HashSet::new(),
+            refused_trust: HashSet::new(),
+            person_photos: BTreeMap::new(),
+            photo_asked: HashSet::new(),
+            list: Vec::new(),
+            threads: Vec::new(),
+            nav: Default::default(),
+            selection: Vec::new(),
+            focus: None,
+            anchor: None,
+            reading: None,
+            windows: Vec::new(),
+            own_windows: Default::default(),
+            sources: Vec::new(),
+            loose: Vec::new(),
+            loose_files: 0,
+            compose: None,
+            composes: Vec::new(),
+            sent_away: Vec::new(),
+            set_aside: Vec::new(),
+            interactive: false,
+            drafted: HashSet::new(),
+            forwarded: HashSet::new(),
+            quote_words: mime::QuoteWords::default(),
+            conflict_words: pim::ConflictWords::default(),
+            assistant_language: String::new(),
+            prefs: Prefs::default(),
+            clock,
+            notices: Vec::new(),
+            filed: Vec::new(),
+            opened_file: None,
+            undo: Vec::new(),
+            leaving: HashMap::new(),
+            revision: 0,
+            pim_revision: 0,
+            outbox: Vec::new(),
+            flushed: BTreeSet::new(),
+            rules_asked: std::collections::BTreeSet::new(),
+            rules_online: std::collections::BTreeSet::new(),
+            age: Default::default(),
+            policy: Default::default(),
+            followed_public: HashMap::new(),
+            rules_refused_told: HashMap::new(),
+            refused_once: HashSet::new(),
+            jobs: Vec::new(),
+            cache: HashMap::new(),
+            cache_order: Vec::new(),
+            echoes: mailboxes::Echoes::default(),
+            reported_counts: HashMap::new(),
+            counts_stale: HashSet::new(),
+            previews: HashMap::new(),
+            previews_pending: HashSet::new(),
+            parked: HashSet::new(),
+            away_from_calendar: None,
+            read_aside: HashMap::new(),
+            files_coming: Default::default(),
+            aside_on_disk: HashSet::new(),
+            pending_marks: BTreeMap::new(),
+            cache_limit: CACHE_MESSAGES,
+            #[cfg(target_arch = "wasm32")]
+            todo_scan: std::sync::atomic::AtomicUsize::new(0),
+            disk_lists: std::sync::Arc::new(std::sync::Mutex::new(DiskScan {
+                order: Vec::new(),
+                map: HashMap::new(),
+                folders: Vec::new(),
+                done: HashSet::new(),
+                stamp: 0,
+                started: false,
+            })),
+            group_order_waiting: HashMap::new(),
+            mail_stamp: 0,
+            task_lists_memo: std::sync::Mutex::new(None),
+            people_index: std::sync::Mutex::new(None),
+            lists_read: (0, 0, 0),
+            contacts: Contacts::default(),
+            people: mailboxes::People::default(),
+            senders: None,
+            smime: HashMap::new(),
+            trust_roots: Vec::new(),
+            opened: security::Opened::default(),
+            opening: HashMap::new(),
+            decrypt_errors: HashMap::new(),
+            protecting: HashMap::new(),
+            revocation: Default::default(),
+            cards: Default::default(),
+            pgp: Default::default(),
+            scam: Default::default(),
+            seen_uid: HashMap::new(),
+            new_mail: Vec::new(),
+            envelope: Default::default(),
+            rules: Vec::new(),
+            foreign_rules: Vec::new(),
+            snoozes: Vec::new(),
+            mail_words: invite::MailWords::default(),
+            focus_other: false,
+            pictures: HashMap::new(),
+            pictures_for: BTreeSet::new(),
+            discovered: HashMap::new(),
+            discovered_unverified: BTreeSet::new(),
+            held: HashMap::new(),
+            importing: HashMap::new(),
+            unfinished_imports: HashMap::new(),
+            ask_import: Vec::new(),
+            compacting: None,
+            compact_phase: CompactPhase::Starting,
+            compacted: None,
+            sizes: None,
+            recovering: None,
+            permissions: None,
+            work: Default::default(),
+            assistant: None,
+            llm_models: None,
+            oauth_available: Vec::new(),
+            portable: false,
+            jmap_only: false,
+            print_fonts: None,
+            open_urls: Vec::new(),
+            vote_sending: None,
+            pim: HashMap::new(),
+            pim_unread: HashSet::new(),
+            docs_unread: HashSet::new(),
+            accounts_unread: None,
+            rooms: HashMap::new(),
+            free_busy: HashMap::new(),
+            mail_tips: HashMap::new(),
+            mail_tips_ask: 0,
+            webex: pim::WebexState::default(),
+            teams: pim::TeamsState::default(),
+            teams_meetings: pim::TeamsMeetingsState::default(),
+            module: pim::Module::Mail,
+            cal_mode: pim::CalMode::Week,
+            cal_day: None,
+            index: None,
+            summary_index: None,
+            shown: 0,
+            body: Default::default(),
+            marks,
+            read_due: None,
+            read_on_leave: None,
+            body_words: HashMap::new(),
+            body_words_bytes: 0,
+            registry: Arc::new(crate::cmd::registry()),
+            // Compose ids also name Outbox entries, which outlive a session: start from the clock.
+            next_id: u64::try_from(clock.now.max(0)).unwrap_or(0).saturating_mul(1000),
+            seed: (clock.now as u64) ^ 0x9E37_79B9_7F4A_7C15 ^ process_random(),
+            build_sha: None,
+            update: UpdateCheck::NotAsked,
+        };
+        s.load_documents();
+        let mut local = Vec::new();
+        for a in &s.accounts {
+            if a.is_local() {
+                local.push(a.config.id.clone());
+            } else {
+                s.jobs.push(Job::Start { account: a.config.clone(), password: None });
+            }
+        }
+        s.teams_start();
+        // Counted again on opening, unless big: a big data file's counts were kept as it came in
+        // and with every change since (counting meant reading its every folder's list).
+        for id in &local {
+            s.read_unfinished(id);
+        }
+        for id in local {
+            let kept: u64 = s.account(&id).map(|a| a.folders.iter().map(|f| u64::from(f.total)).sum()).unwrap_or(0);
+            if kept <= RECOUNT_MAX {
+                s.recount_local(&id, None);
+            }
+        }
+        // What's already cached isn't new.
+        let inboxes: Vec<(String, String)> =
+            s.accounts.iter().filter_map(|a| a.folder(FolderRole::Inbox).map(|f| (a.config.id.clone(), f.path.clone()))).collect();
+        for (a, f) in inboxes {
+            s.note_new_mail(&a, &f);
+        }
+        for id in s.accounts.iter().map(|a| a.config.id.clone()).collect::<Vec<_>>() {
+            s.mark_junk(&id);
+        }
+        s.refresh_outbox();
+        s.fetch_signature_pictures();
+        s.load_pim();
+        s.load_smime();
+        s.view = s.default_view();
+        s.refresh_list();
+        s
+    }
+
+    /// A session with no cache (tests, previews).
+    pub fn blank() -> Session {
+        Session::open(None, Clock::default())
+    }
+}

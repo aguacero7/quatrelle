@@ -345,6 +345,29 @@ pub enum Job {
     /// A folder's permissions read on its Exchange server; with `set`, that set written in place
     /// of the folder's whole, then read again. Answered by [`Event::FolderPermissions`].
     FolderPermissions { account: String, ask: u64, folder: PermissionFolder, set: Option<Vec<Permission>> },
+    /// A step of copying a folder within the account (Folder › Copy folder): the engine drives
+    /// the copy a step at a time, each answered by [`Event::FolderCopied`] with `ask` back.
+    /// IMAP: `to` is made unless this copy made it already (`made`; one that is there already
+    /// is refused, unless the step is tried again, `retry`), then `from`'s next messages after
+    /// UID `after` go into it, [`COPY_BATCH`] at most (`UID COPY`), `from` numbered as when its
+    /// copy began (`validity`; 0 at its first step). Tried again after the connection dropped,
+    /// a step first looks whether its batch landed (`to` holding `expect` and the batch). A
+    /// folder that only holds folders (`messages` false) has its copy made, and nothing copied.
+    /// Exchange (`whole`): `from` and every folder in it are copied at once (`CopyFolder`) into
+    /// `to`'s parent. Nothing is ever taken from `from`.
+    CopyFolder {
+        account: String,
+        ask: u64,
+        from: String,
+        to: String,
+        after: u32,
+        validity: u32,
+        expect: u32,
+        made: bool,
+        retry: bool,
+        whole: bool,
+        messages: bool,
+    },
     /// Write the account's mail to an Outlook data file, which opens as `name`; `marks`: what only
     /// this computer keeps of it (when flagged messages are due, the categories' names).
     ExportPst {
@@ -506,6 +529,7 @@ impl Job {
             | Job::ListRecoverable { account, .. }
             | Job::RestoreRecoverable { account, .. }
             | Job::FolderPermissions { account, .. }
+            | Job::CopyFolder { account, .. }
             | Job::ExportPst { account, .. }
             | Job::GetRooms { account }
             | Job::FindCertificates { account, .. }
@@ -619,6 +643,8 @@ pub use importing::{
     IMPORT_DOC, IMPORT_FILE_CHANGED, IMPORT_FOLDERS_UNREAD, IMPORT_NO_JOURNAL, ImportJournal, ImportedFolder, MAX_IMPORT_FOLDERS, MAX_IMPORT_IDS,
 };
 
+mod copying;
+pub use copying::{COPY_BATCH, COPY_MAX_DEPTH, COPY_MAX_FOLDERS, COPY_MAX_MESSAGES};
 mod permissions;
 pub use permissions::{
     ItemAccess, Level, MAX_PERMISSIONS, MAX_UNKNOWN_ENTRIES, PERMISSION_ADDRESS_BYTES, PERMISSION_EXTERNAL_BYTES, PERMISSION_NAME_CHARS,

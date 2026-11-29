@@ -431,3 +431,18 @@ proptest! {
         }
     }
 }
+
+/// Show All Folders A to Z is a setting the folder pane follows: on, off, kept with the rest.
+#[test]
+fn show_all_folders_a_to_z_is_kept_with_the_settings() {
+    let mut s = Session::blank();
+    assert!(!s.prefs.folders_a_to_z, "off at first: every special folder first");
+    assert_eq!(s.run("view.foldersAToZ", &json!({})).unwrap()["on"], true);
+    assert!(s.prefs.folders_a_to_z);
+    let saved = serde_json::to_value(&s.prefs).unwrap();
+    assert_eq!(saved["foldersAToZ"], true, "{saved}");
+    let read: crate::Prefs = serde_json::from_value(saved).unwrap();
+    assert!(read.folders_a_to_z);
+    assert_eq!(s.run("view.foldersAToZ", &json!({"on": false})).unwrap()["on"], false);
+    assert_eq!(s.run("view.foldersAToZ", &json!({"on": "yes"})).unwrap()["on"], true, "not a yes or no: turned the other way");
+}

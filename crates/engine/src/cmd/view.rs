@@ -403,6 +403,11 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({"actions": s.prefs.row_actions}))
         })
         .params(r#"{"actions"?: ["delete"|"archive"|"flag"|"read"|"pin"] (up to 4; [] for none)}"#),
+        CommandSpec::new("view.foldersAToZ", "Show all folders A to Z", "Folder › Clean up", |s, v| {
+            s.prefs.folders_a_to_z = p::bool(v, "on").unwrap_or(!s.prefs.folders_a_to_z);
+            Ok(json!({"on": s.prefs.folders_a_to_z}))
+        })
+        .params(r#"{"on"?: bool (Inbox, Drafts, Sent Items and Deleted Items at the top, every other folder from A to Z; off: every special folder first)}"#),
         CommandSpec::new("view.favorites", "Show Favorites", "View › Layout", |s, v| {
             s.prefs.show_favorites = p::bool(v, "on").unwrap_or(!s.prefs.show_favorites);
             Ok(json!({"on": s.prefs.show_favorites}))
