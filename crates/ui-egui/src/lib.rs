@@ -49,6 +49,7 @@ pub use look::{bidi, craft_fonts, first_readable, icons, motion, theme};
 use look::{thumbs, widgets};
 pub use panes::backstage;
 use panes::{calendar, conversations, list, nav, notes, organize, people, reminders, tasks};
+pub use widgets::RibbonGroups;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -123,32 +124,6 @@ pub(crate) fn use_editor(st: &mut UiState, id: u64) {
         st.editors.insert(e.id, e);
     }
     st.editor = st.editors.remove(&id);
-}
-
-/// How a ribbon tab's groups fit the window, from the frame before ([`widgets::GroupFit`]).
-#[derive(Clone, Debug, PartialEq)]
-pub struct RibbonGroups {
-    /// Groups from this one on are drawn compact (`usize::MAX`: not known yet, all large).
-    pub compact_from: usize,
-    /// Each group's column widths when compact.
-    pub columns: Vec<Vec<f32>>,
-    /// How far past the window's right edge the last group reached in that frame (at most
-    /// zero when the ribbon fits).
-    pub overflow: f32,
-}
-
-impl Default for RibbonGroups {
-    /// Not measured yet: every group large.
-    fn default() -> Self {
-        RibbonGroups { compact_from: usize::MAX, columns: Vec::new(), overflow: 0.0 }
-    }
-}
-
-impl RibbonGroups {
-    /// The fit of a tab drawn this frame, as the tests look at it.
-    pub fn of(ui: &UiState, module: Module, tab: RibbonTab) -> Option<&RibbonGroups> {
-        ui.ribbon_groups.get(&format!("{module:?}/{tab:?}"))
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
