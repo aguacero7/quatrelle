@@ -322,3 +322,75 @@ impl Data {
         Ok(folders(page, last))
     }
 }
+
+impl Data {
+    /// A folder as the server's answers give it: its counts, its size, the properties Quatrelle
+    /// reads of it, in the element of its kind.
+    pub(in crate::fakes::fake_ews) fn folder_xml(&self, f: &Fo) -> String {
+        let total = self.items.iter().filter(|i| i.folder == f.id).count() + self.pim.iter().filter(|(_, x, _)| *x == f.id).count();
+        let unread = self.items.iter().filter(|i| i.folder == f.id && !i.read).count();
+        // Public folders name the mailbox holding their content (a GUID, as ASCII, NUL-ended).
+        let replica = if self.pf_mailbox.is_some() && self.public_ids().contains(&f.id) {
+            format!(
+                "<t:ExtendedProperty><t:ExtendedFieldURI PropertyTag=\"0x6698\" PropertyType=\"Binary\"/><t:Value>{}</t:Value></t:ExtendedProperty>",
+                crate::imap::base64(format!("{PF_GUID}\0").as_bytes())
+            )
+        } else {
+            String::new()
+        };
+        // Hidden folders (0x10f4, PidTagAttributeHidden), as either list marks them.
+        let replica = if self.flagged_hidden.contains(&f.id) || self.hidden.contains(&f.id) {
+            format!(
+                "{replica}<t:ExtendedProperty><t:ExtendedFieldURI PropertyTag=\"0x10f4\" PropertyType=\"Boolean\"/><t:Value>true</t:Value></t:ExtendedProperty>"
+            )
+        } else {
+            replica
+        };
+        // When anything in it last changed (PR_LOCAL_COMMIT_TIME_MAX): here a digest of what it
+        // holds, which changes as Exchange's time does (unless told to leave it out).
+        let replica = if self.no_commit_time {
+            replica
+        } else {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            for i in self.items.iter().filter(|i| i.folder == f.id) {
+                (&i.id, i.read, i.flagged, i.complete, &i.complete_time, &i.verb, i.draft, &i.categories, &i.follow_up).hash(&mut h);
+            }
+            format!(
+                "{replica}<t:ExtendedProperty><t:ExtendedFieldURI PropertyTag=\"0x670a\" PropertyType=\"SystemTime\"/><t:Value>2026-01-01T00:00:00.{:x}Z</t:Value></t:ExtendedProperty>",
+                h.finish()
+            )
+        };
+        // The bytes its items take (PidTagMessageSizeExtended), and on the root the mailbox's
+        // limits (PidTagStorageQuotaLimit, PidTagProhibitSendQuota, PidTagProhibitReceiveQuota).
+        let bytes: usize = self.items.iter().filter(|i| i.folder == f.id).map(|i| i.raw.len()).sum();
+        let prop = |tag: &str, kind: &str, v: u64| {
+            format!(
+                "<t:ExtendedProperty><t:ExtendedFieldURI PropertyTag=\"{tag}\" PropertyType=\"{kind}\"/><t:Value>{v}</t:Value></t:ExtendedProperty>"
+            )
+        };
+        let mut replica = format!("{replica}{}", prop("0xe08", "Long", bytes as u64));
+        if let (Some((warning, send, receive)), Some("msgfolderroot")) = (self.limits, f.known.as_deref()) {
+            replica.push_str(&format!(
+                "{}{}{}",
+                prop("0x3ff5", "Integer", warning),
+                prop("0x666e", "Integer", send),
+                prop("0x666a", "Integer", receive)
+            ));
+        }
+        // As Exchange answers: each folder in an element of its kind (EWS's folder array).
+        let kind = match f.class.as_str() {
+            c if c.starts_with("IPF.Contact") => "ContactsFolder",
+            c if c.starts_with("IPF.Appointment") => "CalendarFolder",
+            c if c.starts_with("IPF.Task") => "TasksFolder",
+            _ => "Folder",
+        };
+        format!(
+            "<t:{kind}><t:FolderId Id=\"{}\"/><t:ParentFolderId Id=\"{}\"/><t:FolderClass>{}</t:FolderClass><t:DisplayName>{}</t:DisplayName><t:TotalCount>{total}</t:TotalCount><t:ChildFolderCount>0</t:ChildFolderCount><t:UnreadCount>{unread}</t:UnreadCount>{replica}</t:{kind}>",
+            f.id,
+            f.parent,
+            f.class,
+            esc(&f.name)
+        )
+    }
+}
