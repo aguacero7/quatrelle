@@ -171,3 +171,29 @@ fn a_contact_marked_changed_and_moved_keeps_what_quatrelle_doesnt_read() {
     assert_eq!((el.name.as_str(), folder), ("DistributionList", clients.as_str()));
     assert!(el.child("Members").is_some() && el.child("Sensitivity").is_none(), "its members kept, nothing of a person's put on it");
 }
+
+/// A sync that made a contact, then failed reading the calendar (a laptop going to sleep): what it
+/// did is said all the same, so the next sync doesn't make the contact a second time. One that did
+/// nothing fails as it did.
+#[test]
+fn a_sync_failing_after_it_sent_says_what_it_did() {
+    let mut d = Data::default();
+    d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    let calendar = d.folder("Calendar", None, Some("calendar"), "IPF.Appointment");
+    let contacts = d.folder("Contacts", None, Some("contacts"), "IPF.Contact");
+    d.refused_folders.push(calendar.clone());
+    let server = serve(d);
+    let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "zoe@contoso.example").unwrap();
+    let card = quatrelle_model::vcard::Card { uid: "new".into(), name: "Bruno Costa".into(), ..Default::default() };
+    let mut pim = Pim::default();
+    pim.cards.push(StoredCard { book: crate::ews_pim::CONTACTS.into(), card, dirty: true, ..Default::default() });
+    let first = crate::ews_pim::sync(&c, &pim, 1_792_000_000).expect("what it did, said");
+    assert!(first.partial && first.books.is_none() && first.calendars.is_none(), "nothing read taken as read");
+    assert_eq!(first.pushed_cards.len(), 1, "{:?}", first.errors);
+    assert!(!first.errors.is_empty());
+    // As the engine keeps it then: made, nothing more to send.
+    pim.cards = first.pushed_cards.clone();
+    assert!(crate::ews_pim::sync(&c, &pim, 1_792_000_100).is_err(), "nothing done: the failure, as before");
+    let data = server.data.lock().unwrap();
+    assert_eq!(data.pim.iter().filter(|(_, f, el)| *f == contacts && el.text_of("DisplayName") == Some("Bruno Costa")).count(), 1, "made once");
+}

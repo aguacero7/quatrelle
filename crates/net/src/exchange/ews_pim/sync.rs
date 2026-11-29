@@ -25,9 +25,17 @@ pub fn sync_changes(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     let refused = delete_gone(c, pim.deleted.iter().filter(|t| !t.href.starts_with("task:") && !t.href.starts_with("note:")), &mut out);
     push_events(c, pim, &mut out);
     push_cards(c, pim, &mut out);
-    let state = read_own_calendar(c, pim, now, &again_in(&refused, CALENDAR), &mut out)?;
-    answer_pending(c, pim, &mut out);
-    reminders::answer_all(c, pim, &mut out);
+    match read_own_changes(c, pim, now, &refused, &mut out) {
+        Ok(()) => Ok(out),
+        Err(e) => salvage(out, &refused, e),
+    }
+}
+
+/// [`sync_changes`]' reading, once what changed here is sent.
+fn read_own_changes(c: &Client, pim: &Pim, now: i64, refused: &[Tombstone], out: &mut DavSync) -> Result<()> {
+    let state = read_own_calendar(c, pim, now, &again_in(refused, CALENDAR), out)?;
+    answer_pending(c, pim, out);
+    reminders::answer_all(c, pim, out);
     // Named as it was: the server isn't asked again.
     let own = pim.calendars.iter().find(|k| k.id == CALENDAR).cloned();
     let name =
@@ -35,9 +43,50 @@ pub fn sync_changes(c: &Client, pim: &Pim, now: i64) -> Result<DavSync> {
     out.calendars = Some(vec![CalendarInfo { id: CALENDAR.into(), name, ctag: state, main: true, ..own.unwrap_or_default() }]);
     let book = pim.books.iter().find(|b| b.id == CONTACTS).map(|b| b.name.clone()).filter(|n| !n.is_empty());
     let book = book.or_else(|| folder_name(c, "contacts")).unwrap_or_else(|| "Contacts".into());
-    read_contacts(c, pim, book, &hrefs(&refused), &mut out)?;
+    read_contacts(c, pim, book, &hrefs(refused), out)?;
     quatrelle_model::pim::separate_shared_uids(&mut out.events);
-    Ok(out)
+    Ok(())
+}
+
+/// A sync that failed after it sent what changed here: what it did is said all the same, the
+/// rest left as it is (`partial`, nothing read), so none of it is sent again — a contact or a book
+/// made twice. A deletion the server refused stays to delete (it's read back once it's refused
+/// again). Nothing done: the failure, as it was.
+fn salvage(out: DavSync, refused: &[Tombstone], e: NetError) -> Result<DavSync> {
+    let mut deleted = out.deleted;
+    deleted.retain(|h| !refused.iter().any(|t| t.href == *h));
+    let did = !(deleted.is_empty()
+        && out.pushed_events.is_empty()
+        && out.pushed_cards.is_empty()
+        && out.book_changes_done.is_empty()
+        && out.book_changes_refused.is_empty()
+        && out.gone_events.is_empty()
+        && out.responded.is_empty()
+        && out.refused_answers.is_empty()
+        && out.answered.is_empty());
+    if !did {
+        return Err(e);
+    }
+    log::info!("calendars and contacts: the sync stopped once what changed here was sent ({e}): what it did is kept");
+    let mut errors = out.errors;
+    errors.push(e.to_string());
+    Ok(DavSync {
+        caldav_home: out.caldav_home,
+        carddav_home: out.carddav_home,
+        checked: out.checked,
+        deleted,
+        pushed_events: out.pushed_events,
+        pushed_cards: out.pushed_cards,
+        book_changes_done: out.book_changes_done,
+        book_changes_refused: out.book_changes_refused,
+        gone_events: out.gone_events,
+        responded: out.responded,
+        refused_answers: out.refused_answers,
+        answered: out.answered,
+        errors,
+        partial: true,
+        ..Default::default()
+    })
 }
 
 /// The sync, or (`calendars_only`, the calendar just opened) the calendars alone: the address
@@ -55,11 +104,19 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
     if !calendars_only {
         push_cards(c, pim, &mut out);
     }
+    match read_after_sending(c, pim, now, calendars_only, &refused, &mut out) {
+        Ok(()) => Ok(out),
+        Err(e) => salvage(out, &refused, e),
+    }
+}
+
+/// [`sync_as`]' reading, once what changed here is sent.
+fn read_after_sending(c: &Client, pim: &Pim, now: i64, calendars_only: bool, refused: &[Tombstone], out: &mut DavSync) -> Result<()> {
     // Then the account's own calendar, by its changes.
-    let state = read_own_calendar(c, pim, now, &again_in(&refused, CALENDAR), &mut out)?;
-    answer_pending(c, pim, &mut out);
+    let state = read_own_calendar(c, pim, now, &again_in(refused, CALENDAR), out)?;
+    answer_pending(c, pim, out);
     // Reminders dismissed or snoozed here (issue #40), once the server said its version.
-    reminders::answer_all(c, pim, &mut out);
+    reminders::answer_all(c, pim, out);
     // Named as the server names it, in the mailbox's language ("Agenda"), as Outlook shows it.
     let own = folder_name(c, "calendar").unwrap_or_else(|| "Calendar".into());
     let mut calendars = vec![CalendarInfo {
@@ -79,24 +136,24 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
     // behind a dozen colleagues' calendars.
     if !calendars_only {
         let name = folder_name(c, "contacts").unwrap_or_else(|| "Contacts".into());
-        read_contacts(c, pim, name, &hrefs(&refused), &mut out)?;
+        read_contacts(c, pim, name, &hrefs(refused), out)?;
         // Then the other address books (folders of contacts under it), after the Contacts: new
         // contacts go to the first.
         let mut books = out.books.take().unwrap_or_default();
-        super::contact_folders::read_all(c, pim, &mut books, &mut out)?;
+        super::contact_folders::read_all(c, pim, &mut books, out)?;
         // Other people's Contacts opened here, read-only.
-        shared_books(c, pim, &mut books, &mut out);
+        shared_books(c, pim, &mut books, out);
         out.books = Some(books);
     }
     if pim.own_only {
         // The calendar isn't shown: this account's own is enough (the others are read once it is).
         out.calendars = Some(calendars);
         out.partial = true;
-        finish(c, pim, &refused, &mut out, calendars_only);
-        return Ok(out);
+        finish(c, pim, refused, out, calendars_only);
+        return Ok(());
     }
     // The mailbox's own other calendars, each read by its changes as its Calendar is.
-    super::own_calendars::read_all(c, pim, now, &refused, &mut calendars, &mut out)?;
+    super::own_calendars::read_all(c, pim, now, refused, &mut calendars, out)?;
     // Opened here by their address, then the calendars of the shared mailboxes the account opens
     // (Outlook lists a shared mailbox's calendar with its mail), then those Outlook keeps in the
     // groups of its Calendar pane, under the group's name. `asked` says which were opened by hand:
@@ -184,7 +241,7 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
             calendars.push(CalendarInfo { read_only, ..entry });
             continue;
         }
-        if let Some(info) = read_other(c, pim, email, *asked, entry, now, &refused, &mut out) {
+        if let Some(info) = read_other(c, pim, email, *asked, entry, now, refused, out) {
             calendars.push(info);
         }
     }
@@ -218,13 +275,13 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
                 // its changes once read.
                 let p = Public { id: &id, replica: f.replica.as_deref(), total: f.total, name: &name };
                 if class.starts_with("IPF.Contact") {
-                    match public_contacts(c, pim, &p, &key, &mut out) {
+                    match public_contacts(c, pim, &p, &key, out) {
                         Ok(ctag) => books.push(BookInfo { id: key, name, read_only: true, ctag }),
                         Err(e) => out.errors.push(format!("{name}: {e}")),
                     }
                     continue;
                 }
-                match public_calendar(c, pim, &p, &key, now - CALENDAR_BACK, &mut out) {
+                match public_calendar(c, pim, &p, &key, now - CALENDAR_BACK, out) {
                     Ok(ctag) => {
                         if let Some(cals) = out.calendars.as_mut() {
                             cals.push(CalendarInfo {
@@ -250,8 +307,8 @@ fn sync_as(c: &Client, pim: &Pim, now: i64, calendars_only: bool) -> Result<DavS
     if !calendars_only {
         out.books = Some(books);
     }
-    finish(c, pim, &refused, &mut out, calendars_only);
-    Ok(out)
+    finish(c, pim, refused, out, calendars_only);
+    Ok(())
 }
 
 /// The notes and tasks read with the rest (`refused`: deletions refused, to read again); the
