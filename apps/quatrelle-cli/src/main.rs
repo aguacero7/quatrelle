@@ -32,7 +32,6 @@
 //! stores them.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use std::collections::HashSet;
 use std::io::{BufRead, Write};
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -46,9 +45,7 @@ use quatrelle_engine::store::Store;
 use quatrelle_net::worker::{MemoryCredentials, Pool};
 use serde_json::{Value, json};
 
-mod teams;
-#[cfg(windows)]
-mod windows_program;
+use output::{CliLogger, progress, sender_warning_text};
 
 // Output that a closed pipe can't turn into a panic (`quatrelle-cli list | head` closes it
 // early; `println!` panicked there).
@@ -64,6 +61,13 @@ macro_rules! errln {
         let _ = writeln!(std::io::stderr(), "{}", crate::printable(&format!($($t)*)));
     }};
 }
+
+// After the macros: the modules print with them.
+mod output;
+mod running;
+mod teams;
+#[cfg(windows)]
+mod windows_program;
 
 /// `text` as it's shown in a terminal: a control character in it (an escape, a lone carriage
 /// return, one of C1's) written as its escape (`\\u{1b}`), so mail and what a server says can't
@@ -516,208 +520,12 @@ fn run() -> Result<(), String> {
                 (Err(e), _) => errln!("note: {e}"),
             }
         }
-        "run" => {
-            let id = args.positional(1).ok_or("run ID [JSON]")?;
-            let params: Value = match args.positional(2) {
-                Some(p) => serde_json::from_str(&p).map_err(|e| format!("params: {e}"))?,
-                None => json!({}),
-            };
-            print(&s.run(&id, &params).map_err(|e| e.to_string())?);
-            // Calendars subscribed to by their links (issue #7) are read now, needing no account's
-            // sign-in: what came of each is said.
-            let (calendars, jobs): (Vec<Job>, Vec<Job>) = s.take_jobs().into_iter().partition(|j| matches!(j, Job::FetchCalendar { .. }));
-            if !calendars.is_empty() {
-                let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
-                let mut waiting: Vec<String> = calendars
-                    .iter()
-                    .filter_map(|j| if let Job::FetchCalendar { calendar, .. } = j { Some(calendar.clone()) } else { None })
-                    .collect();
-                for j in calendars {
-                    pool.submit(j);
-                }
-                let end = Instant::now() + Duration::from_secs(120);
-                while !waiting.is_empty() && Instant::now() < end {
-                    let Some(e) = pool.wait(Duration::from_millis(250)) else { continue };
-                    if let Event::CalendarFetched { account, calendar, error, unchanged, .. } = &e {
-                        waiting.retain(|c| c != calendar);
-                        let (account, calendar) = (account.clone(), calendar.clone());
-                        let (error, unchanged) = (error.clone(), *unchanged);
-                        s.apply(e);
-                        let events = s.pim.get(&account).map_or(0, |p| p.events.iter().filter(|x| x.calendar == calendar).count());
-                        let name = s
-                            .pim
-                            .get(&account)
-                            .and_then(|p| p.calendars.iter().find(|c| c.id == calendar))
-                            .map(|c| c.name.clone())
-                            .unwrap_or_default();
-                        match error {
-                            Some(e) => errln!("{name}: couldn't be read: {e}"),
-                            None if unchanged => errln!("{name}: unchanged, {events} event(s)"),
-                            None => errln!("{name}: read, {events} event(s)"),
-                        }
-                    }
-                }
-                if !waiting.is_empty() {
-                    errln!("{} calendar(s) didn't answer in time", waiting.len());
-                }
-            }
-            let (queued, other) = keep_changes(&store, jobs)?;
-            if queued > 0 {
-                errln!("{queued} change(s) queued for the server: `sync` sends them");
-            }
-            // Imports, exports and data-file work run in the app, as before: a PST that isn't
-            // there would fail here and take the account it opened with it.
-            let (other, skipped): (Vec<Job>, Vec<Job>) = other.into_iter().partition(|j| {
-                !matches!(
-                    j,
-                    Job::ImportPst { .. }
-                        | Job::StopImport { .. }
-                        | Job::ResumeImport { .. }
-                        | Job::ExportPst { .. }
-                        | Job::CompactDataFile { .. }
-                        | Job::ReadMessageFile { .. }
-                )
-            });
-            if !skipped.is_empty() {
-                errln!("{} import/export job(s) skipped: they run in the app", skipped.len());
-            }
-            if !other.is_empty() {
-                run_network_jobs(&mut s, &store, other);
-            }
-        }
+        "run" => running::run_command(&mut s, &store, &args)?,
         _ => {
             outln!("{}", include_str!("help.txt"));
         }
     }
     Ok(())
-}
-
-/// Run the network jobs a command queued (an event made pushed to its calendar, an answer to an
-/// invitation sent): each account they belong to is started with its password and waited for
-/// until it's online, or 45 s, since the pool drops a DAV job whose account has no worker yet;
-/// then the jobs go, and what comes back is applied (90 s at most, or 10 s without news).
-fn run_network_jobs(s: &mut Session, store: &Store, jobs: Vec<Job>) {
-    errln!("running {} network job(s)…", jobs.len());
-    let mut pool = Pool::new(store.clone(), Arc::new(MemoryCredentials::default()));
-    pool.opts.parallel = 4;
-    let (mut seen, mut waiting) = (HashSet::new(), HashSet::new());
-    for j in &jobs {
-        let a = j.account().to_string();
-        if !seen.insert(a.clone()) {
-            continue;
-        }
-        let Some(cfg) = s.account(&a).map(|x| x.config.clone()) else { continue };
-        if cfg.is_local() {
-            continue;
-        }
-        match password(&cfg.email) {
-            Ok(pw) => {
-                pool.submit(Job::Start { account: cfg, password: Some(Secret(pw)) });
-                waiting.insert(a);
-            }
-            Err(e) => errln!("no password for {a}: {e}"),
-        }
-    }
-    // An account online, or one that won't be (a refused password, a site not trusted), is
-    // waited for no longer.
-    let started = Instant::now() + Duration::from_secs(45);
-    while Instant::now() < started && !waiting.is_empty() {
-        let Some(e) = pool.wait(Duration::from_millis(500)) else { continue };
-        if let Event::Status { account, status: SyncStatus::Online { .. } | SyncStatus::NeedsPassword { .. } | SyncStatus::NeedsTrust { .. } } = &e {
-            waiting.remove(account);
-        }
-        applied(s, store, &mut pool, e);
-    }
-    for j in jobs {
-        pool.submit(j);
-    }
-    let end = Instant::now() + Duration::from_secs(90);
-    let mut quiet = 0;
-    while Instant::now() < end && quiet <= 20 {
-        match pool.wait(Duration::from_millis(500)) {
-            Some(e) => {
-                quiet = 0;
-                applied(s, store, &mut pool, e);
-            }
-            None => quiet += 1,
-        }
-    }
-}
-
-/// An event from the pool: said when it says something, applied to the session, and the jobs
-/// that brings handed on (changes to mail kept for `sync`, as `run` keeps them).
-fn applied(s: &mut Session, store: &Store, pool: &mut Pool, e: Event) {
-    if let Some(p) = progress(&e) {
-        errln!("{p}");
-    }
-    s.apply(e);
-    for j in s.take_jobs() {
-        if matches!(j, Job::Apply { .. }) {
-            if let Err(e) = keep_changes(store, vec![j]) {
-                errln!("a change couldn't be kept: {e}");
-            }
-        } else {
-            pool.submit(j);
-        }
-    }
-}
-
-/// Changes to mail (moves, flags, deletions, folders) kept as the app keeps them: made in the
-/// cache and queued for the server, which the next `sync` sends (they were dropped before).
-/// How many were kept, and how many other jobs (sending, fetching) were left to the app.
-fn keep_changes(store: &Store, jobs: Vec<Job>) -> Result<(usize, Vec<Job>), String> {
-    let mut queued = 0;
-    let mut other = Vec::new();
-    for job in jobs {
-        match job {
-            Job::Apply { account, op } => {
-                store.apply_op(&account, &op).map_err(|e| e.to_string())?;
-                store.add_op(&account, op).map_err(|e| e.to_string())?;
-                queued += 1;
-            }
-            j => other.push(j),
-        }
-    }
-    Ok((queued, other))
-}
-
-/// A minimal logger: `RUST_LOG=debug` (or `info`, `quatrelle_net=debug`, …) shows the workers'
-/// log lines on stderr. Without it, warnings and errors only: a command's own output stays
-/// what it was.
-struct CliLogger;
-
-impl log::Log for CliLogger {
-    fn enabled(&self, m: &log::Metadata) -> bool {
-        let want = std::env::var("RUST_LOG").unwrap_or_default();
-        if want.is_empty() {
-            return m.level() <= log::Level::Warn;
-        }
-        for part in want.split(',') {
-            let (target, level) = match part.split_once('=') {
-                Some((t, l)) => (t.trim(), l.trim().to_ascii_lowercase()),
-                None => ("", part.trim().to_ascii_lowercase()),
-            };
-            let max = match level.as_str() {
-                "error" => log::LevelFilter::Error,
-                "warn" => log::LevelFilter::Warn,
-                "info" => log::LevelFilter::Info,
-                "debug" => log::LevelFilter::Debug,
-                "trace" => log::LevelFilter::Trace,
-                "off" => log::LevelFilter::Off,
-                _ => continue,
-            };
-            if (target.is_empty() || m.target().starts_with(target)) && m.level() <= max {
-                return true;
-            }
-        }
-        false
-    }
-    fn log(&self, r: &log::Record) {
-        if self.enabled(r.metadata()) {
-            errln!("[{}] {}: {}", r.level(), r.target(), r.args());
-        }
-    }
-    fn flush(&self) {}
 }
 
 fn main() -> ExitCode {
@@ -733,53 +541,9 @@ fn main() -> ExitCode {
     }
 }
 
-/// What a command that waits on the network says about an event, on stderr.
-fn progress(e: &Event) -> Option<String> {
-    Some(match e {
-        Event::Status { status, .. } => match status {
-            SyncStatus::Connecting => "connecting…".to_string(),
-            SyncStatus::Syncing { folder } => format!("updating {}…", quatrelle_engine::model::utf7::decode(folder)),
-            SyncStatus::Online { .. } => "up to date".to_string(),
-            SyncStatus::NeedsPassword { error } => format!("sign-in failed: {error}"),
-            SyncStatus::NeedsTrust { site } => format!("{site} isn't allowed for this account"),
-            SyncStatus::Error { error } => format!("error: {error}"),
-            SyncStatus::Offline => return None,
-        },
-        // A calendar's discovery stopped at another site: the mail goes on, and nothing else says it.
-        Event::TrustAsked { site, .. } => format!("{site} isn't allowed for this account"),
-        Event::Notice { message, .. } => format!("note: {message}"),
-        Event::OpFailed { error, .. } => format!("change refused: {error}"),
-        Event::DavSynced { account, sync } => {
-            if sync.errors.is_empty() && sync.pushed_events.is_empty() && sync.pushed_cards.is_empty() {
-                return None;
-            }
-            let mut s = format!("dav {account}: {} pushed", sync.pushed_events.len() + sync.pushed_cards.len() + sync.pushed_notes.len());
-            for e in &sync.errors {
-                s.push_str(&format!("; error: {e}"));
-            }
-            s
-        }
-        _ => return None,
-    })
-}
-
-/// A sender warning (`message.read`'s `warning`) said in a line.
-fn sender_warning_text(w: &Value) -> String {
-    let f = |k: &str| w[k].as_str().unwrap_or("").to_string();
-    match w["kind"].as_str().unwrap_or("") {
-        "lookalike" => format!("this comes from {}, which looks like {} but isn't it.", f("domain"), f("like")),
-        "nameShowsOther" => format!("the sender's name shows {}, but this comes from {}.", f("shown"), f("real")),
-        "nameOfKnownPerson" => format!("you know {} as {}, but this comes from {}.", f("name"), f("known"), f("real")),
-        "signatureShowsOther" => format!("the signature gives {}, but this comes from {}.", f("shown"), f("real")),
-        other => format!("the sender doesn't add up ({}).", other.chars().take(40).collect::<String>()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quatrelle_engine::model::job::Op;
-    use quatrelle_engine::model::{Flag, MessageKey};
 
     /// What's printed can't drive the terminal: an escape (colours, the window's title, clearing
     /// the screen), a bell, a lone carriage return (which rewrote the start of a From line) and
@@ -792,38 +556,5 @@ mod tests {
         assert_eq!(printable("Riley\rSpoofed"), "Riley\\rSpoofed");
         assert_eq!(printable("a\u{9b}2Jb\u{7f}c\0d"), "a\\u{9b}2Jb\\u{7f}c\\u{0}d");
         assert_eq!(printable("ends with\r"), "ends with\\r");
-    }
-
-    /// A calendar's discovery stopped at another site says so, as a connection stopped there does.
-    #[test]
-    fn a_site_to_allow_is_said_however_it_comes() {
-        let status = Event::Status { account: "a1".into(), status: SyncStatus::NeedsTrust { site: "icloud.com".into() } };
-        let asked = Event::TrustAsked { account: "a1".into(), site: "icloud.com".into() };
-        assert_eq!(progress(&status).as_deref(), Some("icloud.com isn't allowed for this account"));
-        assert_eq!(progress(&asked), progress(&status));
-    }
-
-    /// Each sender warning `message.read` gives is said in a line, one not known yet too.
-    #[test]
-    fn sender_warnings_are_said() {
-        let w = json!({"kind": "nameOfKnownPerson", "name": "Ana Exemple", "known": "ana@corp.example", "real": "ana.exemple.fictive@gmail.com"});
-        assert_eq!(sender_warning_text(&w), "you know Ana Exemple as ana@corp.example, but this comes from ana.exemple.fictive@gmail.com.");
-        let w = json!({"kind": "signatureShowsOther", "shown": "corp.example", "real": "ana.exemple.fictive@gmail.com"});
-        assert_eq!(sender_warning_text(&w), "the signature gives corp.example, but this comes from ana.exemple.fictive@gmail.com.");
-        assert_eq!(sender_warning_text(&json!({"kind": 5})), "the sender doesn't add up ().");
-    }
-
-    /// A change made with `run` waits for `sync` instead of being dropped.
-    #[test]
-    fn changes_made_with_run_are_kept_for_sync() {
-        let dir = std::env::temp_dir().join(format!("quatrelle-cli-keep-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let store = Store::open(&dir).unwrap();
-        let key = MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid: 7 };
-        let op = Op::SetFlag { keys: vec![key], flag: Flag::Flagged, on: true, all: false };
-        let jobs = vec![Job::Apply { account: "a1".into(), op: op.clone() }, Job::SyncAll { account: "a1".into() }];
-        assert_eq!(keep_changes(&store, jobs).unwrap(), (1, vec![Job::SyncAll { account: "a1".into() }]));
-        assert_eq!(store.load_ops("a1").unwrap(), vec![op]);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }
