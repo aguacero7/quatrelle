@@ -8,6 +8,7 @@ use super::*;
 mod cancelled;
 mod contact_folders;
 mod contacts;
+mod contacts_in_place;
 mod files;
 mod group_moves;
 mod group_stamps;

@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::LOCAL;
+use crate::vcard::Card;
 
 /// What's put before the id of an address book made on this computer, besides the account's
 /// first one ([`LOCAL`]).
@@ -45,6 +46,16 @@ impl BookChange {
             BookChange::Rename { book, .. } | BookChange::Delete { book } => Some(book),
         }
     }
+}
+
+/// A contact changed here that its server has, as the server last had it: the book its item is
+/// in there, and its card ([`super::Pim::card_bases`]). Exchange is sent only what changed since,
+/// field by field, so what Quatrelle doesn't read of the item stays (its picture, its files, the
+/// fields it has no place for); a book changed since is the item moved.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CardBase {
+    pub book: String,
+    pub card: Card,
 }
 
 #[cfg(test)]

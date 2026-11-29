@@ -62,10 +62,13 @@ impl Session {
         self.book_server(account) == Some(BookServer::Exchange) && !quatrelle_model::pim::is_local_book(book)
     }
 
-    /// Why a contact can't be marked private here (`None`: it can): one in a Microsoft 365
-    /// address book, which keeps no such mark for a contact.
+    /// Why a contact can't be marked private here (`None`: it can): one that can't be changed
+    /// here at all, or one in a Microsoft 365 address book, which keeps no such mark for a contact.
     pub fn contact_private_refused(&self, uid: &str) -> Option<&'static str> {
         let p = self.find_person(uid)?;
+        if let Some(why) = self.card_change_refused(uid) {
+            return Some(why);
+        }
         (self.book_server(&p.account) == Some(BookServer::Microsoft365) && !quatrelle_model::pim::is_local_book(&p.book))
             .then_some("Microsoft 365 keeps no private mark for a contact")
     }
@@ -142,6 +145,9 @@ impl Session {
             match &flag {
                 Some(f) => {
                     if !self.prefs.contact_flags.contains_key(&key) && self.prefs.contact_flags.len() >= MAX_CONTACT_FLAGS {
+                        self.drop_lost_flags();
+                    }
+                    if !self.prefs.contact_flags.contains_key(&key) && self.prefs.contact_flags.len() >= MAX_CONTACT_FLAGS {
                         return Err(CmdError::Disabled(format!("at most {MAX_CONTACT_FLAGS} contacts are flagged on this computer")));
                     }
                     self.prefs.contact_flags.insert(key, f.clone());
@@ -153,5 +159,12 @@ impl Session {
             self.pim_revision = self.pim_revision.wrapping_add(1);
         }
         Ok(serde_json::json!({"uid": uid, "flag": flag}))
+    }
+
+    /// The flags kept here for contacts no longer here (deleted elsewhere), let go.
+    fn drop_lost_flags(&mut self) {
+        let here: std::collections::HashSet<String> =
+            self.pim.iter().flat_map(|(a, p)| p.cards.iter().map(move |c| flag_key(a, &c.card.uid))).collect();
+        self.prefs.contact_flags.retain(|k, _| here.contains(k));
     }
 }

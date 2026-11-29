@@ -363,6 +363,16 @@ impl Card {
         self.emails.first().map(|e| e.value.clone()).unwrap_or_default()
     }
 
+    /// Whether it's a contact group rather than a person: vCard 4's `KIND:group` (an Exchange
+    /// contact group, a `DistributionList`, is read with that line).
+    pub fn is_group(&self) -> bool {
+        self.extra.iter().any(|l| {
+            l.split_once(':').is_some_and(|(name, value)| {
+                name.split(';').next().is_some_and(|n| n.trim().eq_ignore_ascii_case("KIND")) && value.trim().eq_ignore_ascii_case("group")
+            })
+        })
+    }
+
     /// The parts of the name beyond the first and family names, as plain text: the additional
     /// names (a middle name), the prefix (`Dr.`) and the suffix (`Jr.`).
     pub fn name_extras(&self) -> [String; 3] {

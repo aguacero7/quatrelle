@@ -128,12 +128,7 @@ impl Session {
             if buried_cards.contains(&at) {
                 continue;
             }
-            for c in p.cards.iter_mut().filter(|c| c.card.uid == x.card.uid) {
-                c.href = x.href.clone();
-                c.etag = x.etag.clone();
-                c.book = x.book.clone();
-                c.dirty &= c.card != x.card;
-            }
+            pushed_card(p, x);
         }
         let mut refiled = 0;
         if let Some(server) = &sync.calendars {
@@ -205,9 +200,21 @@ impl Session {
             }
             let listed: HashSet<&str> = list.iter().map(|b| b.id.as_str()).collect();
             p.cards.retain(|c| is_local_book(&c.book) || listed.contains(c.book.as_str()) || c.dirty);
+            // One made here in a book the server no longer has goes to the account's main one, to
+            // be made there (it would be refused there for good).
+            if !sync.partial
+                && let Some(main) = list.iter().find(|b| !b.read_only && !is_local_book(&b.id)).map(|b| b.id.clone())
+            {
+                for c in p.cards.iter_mut().filter(|c| c.dirty && c.href.is_empty() && !is_local_book(&c.book) && !listed.contains(c.book.as_str())) {
+                    c.book.clone_from(&main);
+                }
+            }
             merge_cards(p, sync);
             p.books = list;
         }
+        // What's kept of how the server had a contact goes once there's nothing more to send.
+        let changed: HashSet<&str> = p.cards.iter().filter(|c| c.dirty).map(|c| c.href.as_str()).collect();
+        p.card_bases.retain(|h, _| changed.contains(h.as_str()));
         // The changes to books the server did; those still waiting kept as made here.
         Session::books_after_sync(p, sync);
         // Other people's opened here: one closed meanwhile doesn't come back with a sync already on
@@ -261,6 +268,30 @@ impl Session {
         if buried_all > 0 {
             log::info!("{account}: {buried_all} items made on the server as they were deleted here, to delete there");
             self.ask_pim_sync(account);
+        }
+    }
+}
+
+/// A card stored on the server (`x`, as it was sent): its item there and version, the book it's
+/// in there, and no longer to send unless it changed again meanwhile. Moved again here while that
+/// sync was on its way, it stays in the book it went to, to move next time (a sync answering late
+/// never takes a move back). On CardDAV, a card moved is made in its new book first: the copy in
+/// the old one is deleted now that it's there.
+fn pushed_card(p: &mut Pim, x: &StoredCard) {
+    for c in p.cards.iter_mut().filter(|c| c.card.uid == x.card.uid) {
+        let (was, etag) = (std::mem::replace(&mut c.href, x.href.clone()), std::mem::replace(&mut c.etag, x.etag.clone()));
+        let base = p.card_bases.remove(&was);
+        let moved_since = c.book != x.book && p.books.iter().any(|b| b.id == c.book);
+        if !moved_since {
+            c.book.clone_from(&x.book);
+        }
+        c.dirty = (c.dirty && c.card != x.card) || moved_since;
+        if c.dirty && !x.href.is_empty() {
+            p.card_bases.insert(x.href.clone(), quatrelle_model::pim::CardBase { book: x.book.clone(), card: x.card.clone() });
+        }
+        let left = base.is_some_and(|b| b.book != x.book) && !was.is_empty() && was != x.href && !was.starts_with("contact:");
+        if left && !p.deleted.iter().any(|t| t.href == was) {
+            p.deleted.push(Tombstone { href: was, etag, ..Default::default() });
         }
     }
 }

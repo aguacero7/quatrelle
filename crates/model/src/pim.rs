@@ -4,6 +4,8 @@
 //! What an account keeps of its calendars and address books: the server's (CalDAV, CardDAV)
 //! with what's needed to sync them, or ones kept on this computer only.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::ical::CalEvent;
@@ -19,7 +21,7 @@ pub mod task_lists;
 pub mod tasks;
 pub mod teams;
 
-pub use books::{BOOK_NAME_CHARS, BookChange, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
+pub use books::{BOOK_NAME_CHARS, BookChange, CardBase, LOCAL_BOOK, MAX_BOOK_CHANGES, is_local_book};
 pub use notes::{NOTE_COLORS, NOTE_MAX_SIDE, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, NOTE_YELLOW, Note, StoredNote, note_side};
 pub use others::{
     MAX_OTHERS_TASKS, MAX_SHARED_FOLDERS, shared_book_id, shared_book_owner, shared_calendar_id, shared_calendar_owner, shared_tasks_id,
@@ -343,6 +345,10 @@ pub struct Pim {
     /// Address books made, renamed or deleted here, for the next sync to do on the server.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub book_changes: Vec<BookChange>,
+    /// Contacts changed here that their server has, by their item there (`href`), as it last had
+    /// them ([`CardBase`]): the next sync writes only what changed since, where it now goes.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub card_bases: BTreeMap<String, CardBase>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deleted: Vec<Tombstone>,
     /// Appointments, tasks, notes and contacts deleted here that the server hadn't stored yet as

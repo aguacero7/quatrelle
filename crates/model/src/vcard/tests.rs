@@ -222,3 +222,14 @@ fn categories_and_class_are_read_bounded_and_written_back() {
     let plain = Card { uid: "p".into(), name: "P".into(), ..Default::default() };
     assert!(!write(&plain).contains("CATEGORIES") && !write(&plain).contains("CLASS"), "nothing written for none");
 }
+
+#[test]
+fn a_contact_group_is_told_from_a_person() {
+    let group = parse("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:g1\r\nFN:Team\r\nKIND:group\r\nMEMBER:urn:uuid:a\r\nEND:VCARD\r\n");
+    assert!(group.first().is_some_and(Card::is_group), "{group:?}");
+    let typed = Card { extra: vec!["KIND;VALUE=text: Group ".into()], ..Default::default() };
+    assert!(typed.is_group());
+    let person = parse("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:p1\r\nFN:Ana\r\nKIND:individual\r\nEND:VCARD\r\n");
+    assert!(person.first().is_some_and(|c| !c.is_group()));
+    assert!(!Card { extra: vec!["X-KIND:group".into(), "NOTE:KIND:group".into()], ..Default::default() }.is_group());
+}

@@ -220,18 +220,36 @@ impl Session {
         Ok(serde_json::json!({"asked": true}))
     }
 
+    /// Why a contact can't be changed here (`None`: it can): one in an address book shared with
+    /// the user, or an Exchange contact group (Quatrelle reads its name, not its members).
+    pub fn card_change_refused(&self, uid: &str) -> Option<&'static str> {
+        let p = self.find_person(uid)?;
+        if self.person_read_only(uid) {
+            return Some("this contact is in a shared address book that can't be changed here");
+        }
+        (p.card.is_group() && self.book_server(&p.account) == Some(BookServer::Exchange) && !quatrelle_model::pim::is_local_book(&p.book))
+            .then_some("a contact group is changed in Outlook: Quatrelle doesn't read its members")
+    }
+
+    /// Change a contact. One its server has keeps, until it's sent, how the server last had it
+    /// ([`Pim::card_bases`]): Exchange is then sent only what changed.
     pub fn update_card(&mut self, uid: &str, change: impl FnOnce(&mut Card)) -> CmdResult {
         let account = self.find_person(uid).map(|p| p.account).ok_or_else(|| CmdError::Params(format!("no contact `{uid}`")))?;
-        if self.person_read_only(uid) {
-            return Err(CmdError::Disabled("this contact is in a shared address book that can't be changed here".into()));
+        if let Some(why) = self.card_change_refused(uid) {
+            return Err(CmdError::Disabled(why.into()));
         }
         let p = self.pim_mut(&account);
         let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) else { return Err(CmdError::Params(format!("no contact `{uid}`"))) };
         let mut card = c.card.clone();
         change(&mut card);
         check_card(&card)?;
-        c.card = card;
         let remote = !quatrelle_model::pim::is_local_book(&c.book);
+        // As the server has it, kept from the first change not yet sent (one changed already by a
+        // version that didn't keep that is weighed against the server's when it's sent).
+        if remote && !c.dirty && !c.href.is_empty() {
+            p.card_bases.insert(c.href.clone(), quatrelle_model::pim::CardBase { book: c.book.clone(), card: c.card.clone() });
+        }
+        c.card = card;
         c.dirty |= remote;
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"uid": uid}))
@@ -247,6 +265,7 @@ impl Session {
         for c in p.cards.iter().filter(|c| c.card.uid == uid) {
             if !c.href.is_empty() {
                 remote = true;
+                p.card_bases.remove(&c.href);
                 p.deleted.push(Tombstone { href: c.href.clone(), etag: c.etag.clone(), ..Default::default() });
             } else if !quatrelle_model::pim::is_local_book(&c.book) {
                 // Held until a sync that may be making it says where (see `Pim::held`).
@@ -254,6 +273,8 @@ impl Session {
             }
         }
         p.cards.retain(|c| c.card.uid != uid);
+        // Its flag kept here goes with it.
+        self.prefs.contact_flags.remove(&marks::flag_key(&account, uid));
         self.after_pim_change(&account, remote);
         Ok(serde_json::json!({"deleted": uid}))
     }

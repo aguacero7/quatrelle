@@ -11,6 +11,7 @@ mod mailtips;
 pub(super) mod permissions;
 mod rules;
 mod schema;
+mod updating;
 mod wlinks;
 
 pub(super) use schema::in_schema_order;
@@ -500,149 +501,7 @@ impl Data {
                     out.push(ok(if send { String::new() } else { format!("<m:Items><t:Message><t:ItemId Id=\"{id}\"/></t:Message></m:Items>") }));
                 }
             }
-            "UpdateItem" => {
-                for ch in op.child("ItemChanges").map(|c| c.kids.clone()).unwrap_or_default() {
-                    let id = ch.child("ItemId").and_then(|i| i.attr("Id")).unwrap_or_default().to_string();
-                    // A navigation shortcut ([MS-OXOCFG] 2.2.9): its fields changed as asked.
-                    if let Some(pos) = self.wlinks.iter().position(|w| wlink_id(w).as_deref() == Some(id.as_str())) {
-                        // A message's update names what becomes of it, as Exchange requires
-                        // ("MessageDisposition attribute is required").
-                        if op.attr("MessageDisposition").is_none() {
-                            out.push(err("ErrorMessageDispositionRequired"));
-                            continue;
-                        }
-                        let mut e = parse(&self.wlinks[pos]);
-                        let mut item = e.kids.remove(0);
-                        let updates = ch.child("Updates").map(|u| u.kids.clone()).unwrap_or_default();
-                        let mut refused = false;
-                        for u in updates {
-                            if u.name != "SetItemField" {
-                                continue;
-                            }
-                            if let Some(field) = u.find("FieldURI").and_then(|f| f.attr("FieldURI")) {
-                                let field = field.split(':').nth(1).unwrap_or("").to_string();
-                                if !field.is_empty() {
-                                    let value = u.kids.iter().find(|k| k.name != "FieldURI").and_then(|w| w.kids.first()).cloned();
-                                    item.kids.retain(|k| k.name != field);
-                                    if let Some(v) = value {
-                                        if field == "Subject" {
-                                            set_ext(&mut item, "0xE1D", "String", &v.text);
-                                        }
-                                        item.kids.push(v);
-                                    }
-                                }
-                            }
-                            if let Some(tag) = u.child("ExtendedFieldURI").and_then(|f| f.attr("PropertyTag"))
-                                && let Some(value) = u.find("ExtendedProperty").and_then(|p| p.text_of("Value"))
-                            {
-                                let kind = u.child("ExtendedFieldURI").and_then(|f| f.attr("PropertyType")).unwrap_or("String");
-                                if wlinks::refuses_wlink_property(tag, kind, value) {
-                                    refused = true;
-                                    break;
-                                }
-                                set_ext(&mut item, tag, kind, value);
-                            }
-                        }
-                        if refused {
-                            out.push(err("ErrorInvalidPropertyValue"));
-                            continue;
-                        }
-                        self.wlinks[pos] = xml(&item);
-                        out.push(ok(String::new()));
-                        continue;
-                    }
-                    if !self.may_change(&id) {
-                        out.push(err("ErrorAccessDenied"));
-                        continue;
-                    }
-                    // As Exchange: resolving against the item as last seen needs its change key.
-                    let keyed = ch.child("ItemId").and_then(|i| i.attr("ChangeKey")).is_some_and(|k| !k.is_empty());
-                    if op.attr("ConflictResolution") == Some("AutoResolve") && !keyed {
-                        out.push(err("ErrorChangeKeyRequiredForWriteOperations"));
-                        continue;
-                    }
-                    if let Some(how) = op.attr("SendMeetingInvitationsOrCancellations").filter(|_| self.pim.iter().any(|(i, _, _)| *i == id)) {
-                        self.meeting_sends.push(how.to_string());
-                    }
-                    // Changed on a copy: a change the server refuses leaves the item as it was.
-                    if let Some(pos) = self.pim.iter().position(|(i, _, _)| *i == id) {
-                        let Some(mut item) = self.pim.get(pos).map(|(_, _, el)| el.clone()) else { continue };
-                        let el = &mut item;
-                        let updates = ch.child("Updates").map(|u| u.kids.clone()).unwrap_or_default();
-                        if updates.iter().filter_map(|u| u.find("FieldURI").and_then(|f| f.attr("FieldURI"))).any(|uri| !field_uri_is_known(uri)) {
-                            out.push(err("ErrorInvalidRequest"));
-                            continue;
-                        }
-                        if let Some(refused) = Data::refuses_zone(el, &updates) {
-                            out.push(refused);
-                            continue;
-                        }
-                        for u in updates {
-                            // A property of Quatrelle's own, known by its name: set on an appointment, in
-                            // place of its namesake, or taken off it (noted in `calls`, for the tests to
-                            // see what was asked).
-                            if matches!(u.name.as_str(), "SetItemField" | "DeleteItemField")
-                                && el.name == "CalendarItem"
-                                && let Some(name) = u.child("ExtendedFieldURI").and_then(|f| f.attr("PropertyName")).map(str::to_string)
-                            {
-                                let named = |k: &El| k.child("ExtendedFieldURI").and_then(|f| f.attr("PropertyName")) == Some(name.as_str());
-                                el.kids.retain(|k| k.name != "ExtendedProperty" || !named(k));
-                                if u.name == "SetItemField" {
-                                    el.kids.extend(u.find("CalendarItem").into_iter().flat_map(|c| c.kids.iter().filter(|k| named(k)).cloned()));
-                                } else {
-                                    self.calls.push(format!("DeleteItemField {name}"));
-                                }
-                                continue;
-                            }
-                            let field =
-                                u.find("FieldURI").and_then(|f| f.attr("FieldURI")).and_then(|f| f.split(':').nth(1)).unwrap_or("").to_string();
-                            el.kids.retain(|k| k.name != field);
-                            if u.name == "SetItemField"
-                                && let Some(new) = u.kids.iter().find(|k| k.name != "FieldURI").and_then(|w| w.kids.first())
-                            {
-                                el.kids.push(new.clone());
-                            }
-                            if el.name == "Task" {
-                                super::tasks::after_update(el, &u);
-                            }
-                        }
-                        if let Some(refused) = self.refuses_recipients(&item, op.attr("SendMeetingInvitationsOrCancellations")) {
-                            out.push(refused);
-                            continue;
-                        }
-                        if let Some(slot) = self.pim.get_mut(pos) {
-                            slot.2 = item;
-                        }
-                        out.push(ok(format!("<m:Items><t:CalendarItem><t:ItemId Id=\"{id}\" ChangeKey=\"ck2\"/></t:CalendarItem></m:Items>")));
-                        continue;
-                    }
-                    let Some(it) = self.items.iter_mut().find(|i| i.id == id) else {
-                        out.push(err("ErrorItemNotFound"));
-                        continue;
-                    };
-                    for u in ch.child("Updates").map(|u| u.kids.clone()).unwrap_or_default() {
-                        if let Some(r) = u.find("IsRead") {
-                            it.read = r.text == "true";
-                        }
-                        super::take_flag_update(it, &u);
-                        if u.find("FieldURI").and_then(|f| f.attr("FieldURI")) == Some("item:Categories") {
-                            let set = u.find("Categories").filter(|_| u.name == "SetItemField");
-                            it.categories = set.map(|c| c.children("String").map(|s| s.text.clone()).collect()).unwrap_or_default();
-                        }
-                        if u.find("ExtendedFieldURI").and_then(|e| e.attr("PropertyId")) == Some("34084") {
-                            it.vote = u.find("Value").map(|v| v.text.clone()).unwrap_or_default();
-                        }
-                        if u.find("FieldURI").and_then(|f| f.attr("FieldURI")) == Some("item:Subject")
-                            && let Some(subject) = u.find("Subject").map(|s| s.text.clone())
-                        {
-                            let text = String::from_utf8_lossy(&it.raw).into_owned();
-                            let kept: String = text.split_inclusive("\r\n").filter(|l| !l.starts_with("Subject:")).collect();
-                            it.raw = format!("Subject: {subject}\r\n{kept}").into_bytes();
-                        }
-                    }
-                    out.push(ok(format!("<m:Items><t:Message><t:ItemId Id=\"{id}\" ChangeKey=\"ck2\"/></t:Message></m:Items>")));
-                }
-            }
+            "UpdateItem" => out.extend(self.update_items(op)),
             "SendItem" => {
                 let to = op.child("SavedItemFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_default();
                 for id in ids(op.child("ItemIds")) {
@@ -663,6 +522,10 @@ impl Data {
             "MoveItem" => {
                 let to = op.child("ToFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_default();
                 for id in ids(op.child("ItemIds")) {
+                    if let Some(new) = self.move_pim_item(&id, &to) {
+                        out.push(ok(format!("<m:Items><t:Item><t:ItemId Id=\"{new}\" ChangeKey=\"ck\"/></t:Item></m:Items>")));
+                        continue;
+                    }
                     let new = self.id("I");
                     // Out of Recoverable Items: back into a folder, as Recover Deleted Items does.
                     if let Some(at) = self.recoverable.iter().position(|i| i.id == id) {

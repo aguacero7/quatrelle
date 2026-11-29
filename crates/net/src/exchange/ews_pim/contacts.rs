@@ -5,9 +5,88 @@
 
 use super::*;
 
-/// A person, in the order EWS wants a contact's fields.
+mod update;
+
+pub(super) use update::push_cards;
+
+/// A contact's fields of plain text, as Exchange's schema names them (`ContactItemType`), in its
+/// order, with what of a card each holds: those before its addresses and numbers, then those
+/// after (the birthday, the instant-messaging address and the anniversary go between, in
+/// [`contact_xml`]).
+fn plain_fields(c: &Card) -> ([(&'static str, String); 5], [(&'static str, String); 10]) {
+    let [middle, _, suffix] = c.name_extras();
+    (
+        [
+            ("DisplayName", c.display()),
+            ("GivenName", c.given.clone()),
+            ("MiddleName", middle),
+            ("Nickname", c.nickname.clone()),
+            ("CompanyName", c.org.clone()),
+        ],
+        [
+            ("AssistantName", c.assistant.clone()),
+            ("BusinessHomePage", c.web.clone()),
+            ("Department", c.department.clone()),
+            ("Generation", suffix),
+            ("JobTitle", c.title.clone()),
+            ("Manager", c.manager.clone()),
+            ("OfficeLocation", c.office.clone()),
+            ("Profession", c.profession.clone()),
+            ("SpouseName", c.spouse.clone()),
+            ("Surname", c.family.clone()),
+        ],
+    )
+}
+
+/// A card's addresses by the entry Exchange keeps each in (one each of business, home and
+/// other: a second of a kind isn't kept).
+fn address_entries(c: &Card) -> Vec<(&'static str, &PostalAddress)> {
+    ["Business", "Home", "Other"]
+        .into_iter()
+        .filter_map(|key| {
+            let kind = match key {
+                "Business" => "work",
+                "Home" => "home",
+                _ => "",
+            };
+            c.addresses
+                .iter()
+                .find(|a| !a.is_empty() && (a.kind == kind || (key == "Other" && !matches!(a.kind.as_str(), "work" | "home"))))
+                .map(|a| (key, a))
+        })
+        .collect()
+}
+
+/// An address's parts, as Exchange names them.
+fn address_parts(a: &PostalAddress) -> [(&'static str, &str); 5] {
+    [("Street", &a.street), ("City", &a.city), ("State", &a.region), ("CountryOrRegion", &a.country), ("PostalCode", &a.postcode)]
+}
+
+/// The kind of number a phone's kind is, as Exchange's entries are told apart.
+fn phone_kind(kind: &str) -> &'static str {
+    match kind {
+        "cell" | "mobile" => "cell",
+        "home" => "home",
+        "fax" => "fax",
+        "pager" => "pager",
+        "work" => "work",
+        _ => "",
+    }
+}
+
+/// A day of a card (`YYYY-MM-DD`; a birthday without its year as Exchange keeps one) as the
+/// moment Exchange keeps: midday UTC, so it's the same day everywhere.
+fn birthday_at(day: &str) -> Option<String> {
+    quatrelle_model::vcard::birthday_for_exchange(day).map(|b| format!("{b}T12:00:00Z"))
+}
+
+fn anniversary_at(day: &str) -> Option<String> {
+    quatrelle_model::vcard::birthday_of(day).filter(|b| !b.starts_with("--")).map(|a| format!("{a}T12:00:00Z"))
+}
+
+/// A person, in the order EWS wants a contact's fields (Exchange refuses them in any other).
 pub(super) fn contact_xml(c: &Card) -> String {
-    let [middle, prefix, suffix] = c.name_extras();
+    let [_, prefix, _] = c.name_extras();
     // The item's own fields first, in the schema's order: its sensitivity, its notes, its
     // categories, then its extended properties.
     let sensitivity = if c.private { "Private" } else { "Normal" };
@@ -23,15 +102,14 @@ pub(super) fn contact_xml(c: &Card) -> String {
     if !prefix.is_empty() {
         x.push_str(&format!("<t:ExtendedProperty>{NAME_PREFIX}<t:Value>{}</t:Value></t:ExtendedProperty>", esc(&prefix)));
     }
-    x.push_str(&format!("<t:DisplayName>{}</t:DisplayName>", esc(&c.display())));
-    if !c.given.is_empty() {
-        x.push_str(&format!("<t:GivenName>{}</t:GivenName>", esc(&c.given)));
-    }
-    if !middle.is_empty() {
-        x.push_str(&format!("<t:MiddleName>{}</t:MiddleName>", esc(&middle)));
-    }
-    if !c.org.is_empty() {
-        x.push_str(&format!("<t:CompanyName>{}</t:CompanyName>", esc(&c.org)));
+    let (before, after) = plain_fields(c);
+    let put = |x: &mut String, name: &str, value: &str| {
+        if !value.trim().is_empty() {
+            x.push_str(&format!("<t:{name}>{}</t:{name}>", esc(value.trim())));
+        }
+    };
+    for (name, value) in &before {
+        put(&mut x, name, value);
     }
     if !c.emails.is_empty() {
         x.push_str("<t:EmailAddresses>");
@@ -40,31 +118,13 @@ pub(super) fn contact_xml(c: &Card) -> String {
         }
         x.push_str("</t:EmailAddresses>");
     }
-    // Its addresses (Exchange keeps one each of business, home and other).
-    let addresses: Vec<(&str, &PostalAddress)> = ["Business", "Home", "Other"]
-        .into_iter()
-        .filter_map(|key| {
-            let kind = match key {
-                "Business" => "work",
-                "Home" => "home",
-                _ => "",
-            };
-            c.addresses
-                .iter()
-                .find(|a| !a.is_empty() && (a.kind == kind || (key == "Other" && !matches!(a.kind.as_str(), "work" | "home"))))
-                .map(|a| (key, a))
-        })
-        .collect();
+    let addresses = address_entries(c);
     if !addresses.is_empty() {
         x.push_str("<t:PhysicalAddresses>");
         for (key, a) in addresses {
             x.push_str(&format!("<t:Entry Key=\"{key}\">"));
-            for (name, v) in
-                [("Street", &a.street), ("City", &a.city), ("State", &a.region), ("CountryOrRegion", &a.country), ("PostalCode", &a.postcode)]
-            {
-                if !v.trim().is_empty() {
-                    x.push_str(&format!("<t:{name}>{}</t:{name}>", esc(v.trim())));
-                }
+            for (name, v) in address_parts(a) {
+                put(&mut x, name, v);
             }
             x.push_str("</t:Entry>");
         }
@@ -74,65 +134,45 @@ pub(super) fn contact_xml(c: &Card) -> String {
         x.push_str("<t:PhoneNumbers>");
         let mut used: Vec<&str> = Vec::new();
         for p in &c.phones {
-            let kind = match p.kind.as_str() {
-                "cell" | "mobile" => "cell",
-                "home" => "home",
-                "fax" => "fax",
-                "pager" => "pager",
-                "work" => "work",
-                _ => "",
-            };
-            // The first free entry for its kind (another number of a kind already full goes to
-            // Other).
-            let key = PHONE_KEYS
-                .iter()
-                .find(|(k, kd)| *kd == kind && !used.contains(k))
-                .or_else(|| PHONE_KEYS.iter().find(|(k, _)| *k == "OtherTelephone" && !used.contains(k)))
-                .map(|(k, _)| *k);
-            if let Some(key) = key {
+            if let Some(key) = free_phone_key(phone_kind(&p.kind), &used) {
                 used.push(key);
                 x.push_str(&format!("<t:Entry Key=\"{key}\">{}</t:Entry>", esc(&p.value)));
             }
         }
         x.push_str("</t:PhoneNumbers>");
     }
-    // A birthday at midday UTC, so it's the same day everywhere.
-    // A birthday with no year (Exchange's placeholder year says so) goes back with it.
-    if let Some(b) = quatrelle_model::vcard::birthday_for_exchange(&c.birthday) {
-        x.push_str(&format!("<t:Birthday>{b}T12:00:00Z</t:Birthday>"));
+    let [assistant, after @ ..] = &after;
+    put(&mut x, assistant.0, &assistant.1);
+    if let Some(b) = birthday_at(&c.birthday) {
+        x.push_str(&format!("<t:Birthday>{b}</t:Birthday>"));
     }
-    if !c.title.is_empty() {
-        x.push_str(&format!("<t:JobTitle>{}</t:JobTitle>", esc(&c.title)));
+    // Its web page, department and suffix come before the instant-messaging address; the rest
+    // after it.
+    let (early, late) = after.split_at(3);
+    for (name, value) in early {
+        put(&mut x, name, value);
     }
-    // Outlook's work details, which Exchange keeps on the contact.
-    for (name, value) in [
-        ("Department", &c.department),
-        ("OfficeLocation", &c.office),
-        ("Manager", &c.manager),
-        ("AssistantName", &c.assistant),
-        ("Profession", &c.profession),
-        ("BusinessHomePage", &c.web),
-        ("NickName", &c.nickname),
-        ("SpouseName", &c.spouse),
-    ] {
-        if !value.trim().is_empty() {
-            x.push_str(&format!("<t:{name}>{}</t:{name}>", esc(value.trim())));
-        }
+    if !c.im.trim().is_empty() {
+        x.push_str(&format!("<t:ImAddresses><t:Entry Key=\"ImAddress1\">{}</t:Entry></t:ImAddresses>", esc(c.im.trim())));
     }
-    if !c.im.is_empty() {
-        x.push_str(&format!("<t:IMAddresses><t:String>{}</t:String></t:IMAddresses>", esc(&c.im)));
+    for (name, value) in late {
+        put(&mut x, name, value);
     }
-    if let Some(a) = quatrelle_model::vcard::birthday_of(&c.anniversary).filter(|b| !b.starts_with("--")) {
-        x.push_str(&format!("<t:WeddingAnniversary>{a}T12:00:00Z</t:WeddingAnniversary>"));
-    }
-    if !c.family.is_empty() {
-        x.push_str(&format!("<t:Surname>{}</t:Surname>", esc(&c.family)));
-    }
-    if !suffix.is_empty() {
-        x.push_str(&format!("<t:Generation>{}</t:Generation>", esc(&suffix)));
+    if let Some(a) = anniversary_at(&c.anniversary) {
+        x.push_str(&format!("<t:WeddingAnniversary>{a}</t:WeddingAnniversary>"));
     }
     x.push_str("</t:Contact>");
     x
+}
+
+/// The first of Exchange's phone entries free for a number of `kind` (one of a kind already full
+/// goes to Other), `used` taken already.
+fn free_phone_key(kind: &str, used: &[&str]) -> Option<&'static str> {
+    PHONE_KEYS
+        .iter()
+        .find(|(k, kd)| *kd == kind && !used.contains(k))
+        .or_else(|| PHONE_KEYS.iter().find(|(k, _)| *k == "OtherTelephone" && !used.contains(k)))
+        .map(|(k, _)| *k)
 }
 
 /// A contact's follow-up flag as Outlook keeps it on the item ([MS-OXOFLAG] 2.2.1):
@@ -185,34 +225,30 @@ fn flag_of(it: &El) -> Option<ContactFlag> {
 /// PidTagDisplayNamePrefix (a contact's `Dr.`), which EWS has no field to set.
 const NAME_PREFIX: &str = r#"<t:ExtendedFieldURI PropertyTag="0x3A45" PropertyType="String"/>"#;
 
-/// A contact as a card.
+/// The entries of one of a contact's lists (`EmailAddresses`, `PhoneNumbers`): each one's key and
+/// text.
+fn entries(it: &El, list: &str) -> Vec<(String, String)> {
+    it.child(list)
+        .map(|l| l.children("Entry").map(|e| (e.attr("Key").unwrap_or("").to_string(), e.text.trim().to_string())).collect())
+        .unwrap_or_default()
+}
+
+/// An email entry's address, without the kind Exchange may put before it.
+fn plain_email(v: &str) -> &str {
+    v.trim().trim_start_matches("SMTP:").trim_start_matches("smtp:")
+}
+
+/// A contact as a card; a contact group (a `DistributionList`) as one marked so
+/// ([`Card::is_group`]), never written back as a person.
 pub fn card_of(it: &El) -> Option<Card> {
     let id = it.child("ItemId").and_then(|i| i.attr("Id"))?.to_string();
-    let entries = |list: &str| -> Vec<(String, String)> {
-        it.child(list)
-            .map(|l| l.children("Entry").map(|e| (e.attr("Key").unwrap_or("").to_string(), e.text.trim().to_string())).collect())
-            .unwrap_or_default()
-    };
-    let emails = entries("EmailAddresses")
+    let emails = entries(it, "EmailAddresses")
         .into_iter()
         .filter(|(_, v)| v.contains('@'))
-        .map(|(_, v)| Typed { value: v.trim_start_matches("SMTP:").trim_start_matches("smtp:").to_string(), kind: String::new() })
+        .map(|(_, v)| Typed { value: plain_email(&v).to_string(), kind: String::new() })
         .collect();
-    let mut phones: Vec<Typed> = entries("PhoneNumbers")
-        .into_iter()
-        .filter(|(_, v)| !v.is_empty())
-        .map(|(k, v)| {
-            let kind = match k.as_str() {
-                "MobilePhone" => "cell",
-                "HomePhone" | "HomePhone2" => "home",
-                "BusinessFax" | "HomeFax" | "OtherFax" => "fax",
-                "BusinessPhone" | "BusinessPhone2" | "CompanyMainPhone" => "work",
-                "Pager" => "pager",
-                _ => "",
-            };
-            Typed { value: v, kind: kind.into() }
-        })
-        .collect();
+    let mut phones: Vec<Typed> =
+        entries(it, "PhoneNumbers").into_iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| Typed { value: v, kind: key_kind(&k).into() }).collect();
     // As Outlook lists them: business, home, mobile, then the rest.
     phones.sort_by_key(|p| match p.kind.as_str() {
         "work" => 0,
@@ -270,8 +306,8 @@ pub fn card_of(it: &El) -> Option<Card> {
         manager: text(it, "Manager"),
         assistant: text(it, "AssistantName"),
         web: text(it, "BusinessHomePage"),
-        im: it.child("IMAddresses").and_then(|x| x.text_of("String")).map(str::trim).unwrap_or_default().to_string(),
-        nickname: text(it, "NickName"),
+        im: it.child("ImAddresses").and_then(|x| x.children("Entry").map(|e| e.text.trim()).find(|v| !v.is_empty())).unwrap_or_default().to_string(),
+        nickname: text(it, "Nickname"),
         spouse: text(it, "SpouseName"),
         anniversary: day_of("WeddingAnniversary"),
         note: body,
@@ -283,12 +319,26 @@ pub fn card_of(it: &El) -> Option<Card> {
         ),
         private: matches!(private_kind(it), Some(PrivateKind::Private | PrivateKind::Confidential)),
         flag: flag_of(it),
+        extra: if it.name == "DistributionList" { vec!["KIND:group".into()] } else { Vec::new() },
         ..Default::default()
     };
     // Its middle name and suffix have fields; its prefix is in the complete name Exchange makes.
     let prefix = it.child("CompleteName").map(|n| text(n, "Title")).unwrap_or_default();
     card.set_name_extras(&text(it, "MiddleName"), &prefix, &text(it, "Generation"));
     Some(card)
+}
+
+/// The kind of number one of Exchange's phone entries is read as (those Quatrelle has no kind
+/// for, the assistant's or the car's, as other numbers).
+fn key_kind(key: &str) -> &'static str {
+    match key {
+        "MobilePhone" => "cell",
+        "HomePhone" | "HomePhone2" => "home",
+        "BusinessFax" | "HomeFax" | "OtherFax" => "fax",
+        "BusinessPhone" | "BusinessPhone2" | "CompanyMainPhone" => "work",
+        "Pager" => "pager",
+        _ => "",
+    }
 }
 
 /// Exchange's phone entries, by the kind each takes (two of business and home).

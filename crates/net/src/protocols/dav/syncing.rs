@@ -248,8 +248,16 @@ pub(super) fn sync_from(dav: &Dav, starts: &dyn Fn(Kind) -> Vec<String>, pim: &P
         }
     }
     for c in pim.cards.iter().filter(|c| c.dirty && !is_local_book(&c.book)) {
-        let url = if c.href.is_empty() { format!("{}/{}", c.book.trim_end_matches('/'), resource_name(&c.card.uid, "vcf")) } else { c.href.clone() };
-        let etag = (!c.href.is_empty()).then_some(c.etag.as_str());
+        // Moved here to another of the account's books: made there first, as a card of its own;
+        // the copy where it was is deleted once the engine knows it's made (CardDAV keeps no
+        // Deleted Items to take it back from).
+        let moved = !c.href.is_empty() && pim.card_bases.get(&c.href).is_some_and(|b| b.book != c.book);
+        let url = if c.href.is_empty() || moved {
+            format!("{}/{}", c.book.trim_end_matches('/'), resource_name(&c.card.uid, "vcf"))
+        } else {
+            c.href.clone()
+        };
+        let etag = (!c.href.is_empty() && !moved).then_some(c.etag.as_str());
         match dav.put(&url, "text/vcard; charset=utf-8", &vcard::write(&c.card), etag) {
             Ok(new) => out.pushed_cards.push(StoredCard { href: url, etag: new, dirty: false, ..c.clone() }),
             Err(e @ (NetError::Auth(_) | NetError::Untrusted { .. })) => return Err(e),

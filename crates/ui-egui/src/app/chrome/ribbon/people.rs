@@ -67,8 +67,16 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
     }
     groups.end(ui, &t, "Current view");
     move_button(s, &t, ui, picked.as_ref(), acts);
-    if widgets::big_button(ui, Icon::Edit, "Edit", &t, changeable.is_some()).clicked()
-        && let Some(p) = changeable
+    // An Exchange contact group isn't changed here either.
+    let refused = picked.as_ref().and_then(|p| s.card_change_refused(&p.card.uid));
+    let editable = changeable.filter(|_| refused.is_none());
+    let r = widgets::big_button(ui, Icon::Edit, "Edit", &t, editable.is_some());
+    let r = match refused {
+        Some(why) => r.on_disabled_hover_text(tl!(why)),
+        None => r,
+    };
+    if r.clicked()
+        && let Some(p) = editable
     {
         acts.push(Action::Dialog(Dialog::edit_contact(&p.card)));
     }
@@ -180,7 +188,12 @@ fn move_button(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quat
 /// Tags: Categorize, Follow up and Private for the person picked.
 fn tags(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_engine::Person>, acts: &mut Vec<Action>) {
     let uid = picked.map(|p| p.card.uid.clone());
-    let r = widgets::big_button(ui, Icon::Tag, "Categorize", t, picked.is_some());
+    let refused = uid.as_deref().and_then(|u| s.card_change_refused(u));
+    let said = |r: egui::Response| match refused {
+        Some(why) => r.on_disabled_hover_text(tl!(why)),
+        None => r,
+    };
+    let r = said(widgets::big_button(ui, Icon::Tag, "Categorize", t, picked.is_some() && refused.is_none()));
     egui::Popup::menu(&r).show(|ui| {
         let Some(p) = picked else { return };
         for c in &s.prefs.categories {
@@ -214,8 +227,12 @@ fn tags(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_e
         }
     });
     let flag = uid.as_deref().and_then(|u| s.contact_flag(u));
-    let r =
-        ui.add_enabled_ui(picked.is_some(), |ui| widgets::big_toggle(ui, Icon::Flag, "Follow up", t, flag.as_ref().is_some_and(|f| !f.done))).inner;
+    let r = ui
+        .add_enabled_ui(picked.is_some() && refused.is_none(), |ui| {
+            widgets::big_toggle(ui, Icon::Flag, "Follow up", t, flag.as_ref().is_some_and(|f| !f.done))
+        })
+        .inner;
+    let r = said(r);
     egui::Popup::menu(&r).show(|ui| {
         let Some(uid) = &uid else { return };
         for f in quatrelle_engine::model::dates::FollowUp::ALL {

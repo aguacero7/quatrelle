@@ -418,6 +418,16 @@ fn delete(c: &Client, id: &str, task: bool, cancel: bool) -> Result<()> {
     .map(drop)
 }
 
+/// An item moved to another folder (`folder`, its element), which keeps all of it: its id and
+/// change key there (Exchange gives a moved item an id of its own; one too old to say gives none).
+fn move_item(c: &Client, id: &str, folder: &str) -> Result<(String, String)> {
+    let m = push::call_item(
+        c,
+        &format!("<m:MoveItem><m:ToFolderId>{folder}</m:ToFolderId><m:ItemIds><t:ItemId Id=\"{}\"/></m:ItemIds></m:MoveItem>", esc(id)),
+    )?;
+    Ok(new_id(&m))
+}
+
 /// The calendar folder: this mailbox's, or someone else's by their address.
 /// The name the server gives one of the account's own special folders (`calendar`, `contacts`):
 /// the mailbox's language's ("Agenda", "Contactpersonen"). `None` when it doesn't say.
@@ -499,7 +509,9 @@ mod tasks;
 pub use categories::master_categories;
 pub(crate) use contact_folders::BOOK;
 pub use contact_folders::contact_folders_listed;
-use contacts::{CONTACT_FIELDS, NOTE_FIELDS, contact_xml, note_xml};
+#[cfg(test)]
+use contacts::contact_xml;
+use contacts::{CONTACT_FIELDS, NOTE_FIELDS, note_xml, push_cards};
 pub use contacts::{card_of, note_of};
 use events::{event_fields, listed_exception, modified_occurrences, occurrence_item_id};
 pub use events::{event_of, exception_of, own_organizer};

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! A contact or a note changed here is made again on Exchange and its old copy deleted: only an
-//! old copy that "isn't there" lets it be made; one refused, or not deleted for now, doesn't (no
-//! second copy). A deletion asked for waits when the server can't do it now, and a reminder
-//! answer the server refuses isn't taken for given.
+//! A note changed here is made again on Exchange and its old copy deleted: only an old copy that
+//! "isn't there" lets it be made; one refused, or not deleted for now, doesn't (no second copy). A
+//! contact is changed where it is: its item is never deleted, even where it couldn't be. A
+//! deletion asked for waits when the server can't do it now, and a reminder answer the server
+//! refuses isn't taken for given.
 
 use quatrelle_model::pim::{Note, Pim, ReminderAnswer, StoredCard, StoredNote, Tombstone};
 use quatrelle_model::vcard;
@@ -61,9 +62,8 @@ fn count(server: &super::super::server::Server, class: &str) -> usize {
     d.pim.iter().filter(|(_, _, el)| if class == "Note" { el.text_of("ItemClass") == Some("IPM.StickyNote") } else { el.name == class }).count()
 }
 
-/// The old copy of a changed contact can't be deleted (refused): the contact isn't made again,
-/// the refusal is said, and the change stays for the next sync, which doesn't make a second one
-/// either.
+/// A changed contact whose item couldn't be deleted: it isn't asked to be (the contact is changed
+/// where it is), and twice sent, it's still one contact on the server, with the change.
 #[test]
 fn a_changed_contact_whose_old_copy_is_refused_is_made_once() {
     let server = serve(account(true));
@@ -72,10 +72,13 @@ fn a_changed_contact_whose_old_copy_is_refused_is_made_once() {
     let pim = changed_contact();
     for at in [NOW, NOW + 60] {
         let out = crate::ews_pim::sync(&c, &pim, at).unwrap();
-        assert_eq!(out.errors.len(), 1, "the refusal is said: {:?}", out.errors);
-        assert!(out.pushed_cards.is_empty(), "not made again: {:?}", out.pushed_cards);
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(out.pushed_cards.iter().map(|k| k.href.as_str()).collect::<Vec<_>>(), ["contact:C1"], "changed where it is");
         assert_eq!(count(&server, "Contact"), 1, "one on the server, not two");
     }
+    let d = server.data.lock().unwrap();
+    let el = d.pim.iter().find(|(id, _, _)| id == "C1").map(|(_, _, el)| el.clone()).unwrap();
+    assert_eq!(el.child("PhoneNumbers").and_then(|l| l.text_of("Entry")), Some("+1 555 0199"));
 }
 
 /// The same for a note.

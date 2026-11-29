@@ -188,17 +188,17 @@ fn a_contacts_marks_are_kept_where_its_server_keeps_them() {
     done(s);
 }
 
-/// Moved within the account: deleted from its book there and made in the other at the next
-/// sync, under the same uid; to another account under one of its own, with its flag; never out
-/// of a shared book. Forwarded: its card on a new message, nothing sent.
+/// Moved within the account: the same contact, its item moved there at the next sync
+/// (`contact_writes`); never out of a shared book. Forwarded: its card on a new message, nothing
+/// sent.
 #[test]
 fn a_contact_moves_and_is_forwarded_as_a_card() {
     let (mut s, id) = exchange("contact-move");
     s.run("contact.move", &json!({"uid": "C1", "book": "ews:book:F1"})).unwrap();
     let p = &s.pim[&id];
-    assert!(p.deleted.iter().any(|t| t.href == "contact:C1"), "deleted where it was");
+    assert!(p.deleted.is_empty(), "not deleted where it was: moved");
     let moved = p.cards.iter().find(|c| c.card.uid == "C1").unwrap();
-    assert!(moved.book == "ews:book:F1" && moved.dirty && moved.href.is_empty());
+    assert!(moved.book == "ews:book:F1" && moved.dirty && moved.href == "contact:C1");
     assert_eq!(p.cards.iter().filter(|c| c.card.uid == "C1").count(), 1);
     let e = s.run("contact.move", &json!({"uid": "C3", "book": "ews:contacts"})).unwrap_err();
     assert!(e.to_string().contains("shared with you"), "{e}");

@@ -2974,3 +2974,4 @@ presence	Offline	オフライン
 	Show a calendar, or open a calendar group, to see its day here	予定表を表示するか予定表グループを開くと、ここにその日が表示されます
 	Each calendar shown a row, the day across	表示中の予定表ごとに 1 行、1 日を横方向に
 	Schedule	スケジュール
+	a contact group is changed in Outlook: Quatrelle doesn't read its members	連絡先グループは Outlook で変更します。Quatrelle はメンバーを読み込みません

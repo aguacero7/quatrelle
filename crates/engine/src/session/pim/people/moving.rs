@@ -2,10 +2,13 @@
 // Copyright (c) 2026 Didier Gaudin
 //! A contact moved to another address book, and one forwarded as a vCard on a new message.
 //!
-//! A move within an account deletes the contact from its book on the server and makes it in the
-//! other one at the next sync (deletions go first, the contact staying here until it's made);
-//! to another account it's made there under a uid of its own and deleted from the first. Never
-//! out of a book shared with the user (it can't be deleted there).
+//! A move within an account, between two of its server's books, keeps the contact as it is,
+//! with its item there: the next sync moves the item (Exchange's `MoveItem`, which keeps all of
+//! it), or makes the card in its new book and then deletes the old one (CardDAV, the deletion
+//! only once the copy is made). To another account, or between the server and a book kept here,
+//! it's made in the other and deleted from the first (under a uid of its own in another account)
+//! — never for a contact Exchange has, of which Quatrelle doesn't read everything. Never out of a
+//! book shared with the user (it can't be deleted there).
 //!
 //! Forwarded, the card goes as a file on a new message the user then addresses and sends:
 //! nothing is sent on its own, and what Quatrelle keeps beside the card (a flag kept on this
@@ -44,10 +47,28 @@ impl Session {
         }
         let target = self.pim.get(account).and_then(|x| x.books.iter().find(|b| b.id == book));
         match target {
-            None => Some("no such address book"),
-            Some(b) if b.read_only => Some("an address book shared with you can't be changed here"),
-            Some(_) => None,
+            None => return Some("no such address book"),
+            Some(b) if b.read_only => return Some("an address book shared with you can't be changed here"),
+            Some(_) => {}
         }
+        // Made again elsewhere, an Exchange contact would lose what Quatrelle doesn't read of it.
+        let on_exchange = self.book_server(&p.account) == Some(BookServer::Exchange) && !is_local_book(&p.book);
+        let kept = self.pim.get(&p.account).and_then(|x| x.cards.iter().find(|c| c.card.uid == uid)).is_some_and(|c| !c.href.is_empty());
+        if on_exchange && kept && (p.account != account || is_local_book(book)) {
+            return Some(
+                "an Exchange contact moves only to another of its account's address books: elsewhere, what Quatrelle doesn't read of it would be lost",
+            );
+        }
+        // Changed by a version that didn't keep where the server has it: sent first.
+        let within = p.account == account && !is_local_book(&p.book) && !is_local_book(book);
+        let src = self.pim.get(&p.account);
+        let unsent = src
+            .and_then(|x| x.cards.iter().find(|c| c.card.uid == uid))
+            .is_some_and(|c| c.dirty && !c.href.is_empty() && !src.is_some_and(|x| x.card_bases.contains_key(&c.href)));
+        if within && unsent {
+            return Some("a change to this contact is still being sent: try again after the next sync");
+        }
+        None
     }
 
     /// Move a contact to `book` of `account` (its own account when none).
@@ -61,6 +82,10 @@ impl Session {
             return Err(CmdError::Disabled(why.into()));
         }
         let flag = self.contact_flag(uid);
+        // Between two of the account's server's books: moved where it is.
+        if from.account == account && !is_local_book(&from.book) && !is_local_book(book) {
+            return self.move_contact_within(&account, uid, book);
+        }
         let src = self.pim_mut(&from.account);
         let stored: Vec<StoredCard> = src.cards.iter().filter(|c| c.card.uid == uid).cloned().collect();
         let Some(first) = stored.first().cloned() else { return Err(CmdError::Params(format!("no contact `{uid}`"))) };
@@ -97,6 +122,21 @@ impl Session {
         }
         self.after_pim_change(&account, remote || src_remote);
         Ok(serde_json::json!({"uid": new_uid, "account": account, "book": book}))
+    }
+
+    /// Contact `uid` moved to `book`, another of its account's server's books: the card keeps its
+    /// item there, and the book it's in there ([`Pim::card_bases`]), for the next sync to move it.
+    fn move_contact_within(&mut self, account: &str, uid: &str, book: &str) -> CmdResult {
+        let p = self.pim_mut(account);
+        let Some(c) = p.cards.iter_mut().find(|c| c.card.uid == uid) else { return Err(CmdError::Params(format!("no contact `{uid}`"))) };
+        // (One changed by a version that didn't keep where the server has it was refused.)
+        if !c.href.is_empty() && !c.dirty && !p.card_bases.contains_key(&c.href) {
+            p.card_bases.insert(c.href.clone(), quatrelle_model::pim::CardBase { book: c.book.clone(), card: c.card.clone() });
+        }
+        c.book = book.to_string();
+        c.dirty = true;
+        self.after_pim_change(account, true);
+        Ok(serde_json::json!({"uid": uid, "account": account, "book": book}))
     }
 
     /// A contact's card as a vCard file on a new message (from the contact's account when it

@@ -393,33 +393,6 @@ fn delete_gone<'a>(c: &Client, gone: impl Iterator<Item = &'a Tombstone>, out: &
     refused
 }
 
-/// The contacts changed here, made again on the server (a contact's addresses and numbers are
-/// simplest replaced whole).
-fn push_cards(c: &Client, pim: &Pim, out: &mut DavSync) {
-    for k in pim.cards.iter().filter(|k| k.dirty) {
-        if let Some(old) = k.href.strip_prefix("contact:")
-            && let Err(e) = delete(c, old, false, false)
-            && !crate::gone(&e)
-        {
-            out.errors.push(format!("{}: {e}", k.card.display()));
-            continue;
-        }
-        // Into its own address book.
-        let (folder, book) = super::contact_folders::folder_of(&k.book);
-        let r = c.call_one(&format!(
-            "<m:CreateItem><m:SavedItemFolderId>{folder}</m:SavedItemFolderId><m:Items>{}</m:Items></m:CreateItem>",
-            contact_xml(&k.card)
-        ));
-        match r {
-            Ok(m) => {
-                let (id, etag) = new_id(&m);
-                out.pushed_cards.push(StoredCard { book: book.into(), href: format!("contact:{id}"), etag, card: k.card.clone(), dirty: false });
-            }
-            Err(x) => out.errors.push(format!("{}: {x}", k.card.display())),
-        }
-    }
-}
-
 /// A calendar's items, read, into `out`: each appointment and series as an event, and the
 /// occurrences of a series changed on their own (moved, renamed) as instances of their own —
 /// the series lists their items, which are read in a batch — so that a meeting moved in

@@ -38,9 +38,10 @@ fn a_contact_changed_here_keeps_its_names_on_the_server() {
     let sync = crate::ews_pim::sync(&c, &pim, 1_792_000_000).unwrap();
     assert!(sync.errors.is_empty(), "{:?}", sync.errors);
     assert_eq!(sync.pushed_cards.len(), 1);
+    assert_eq!(sync.pushed_cards[0].href, "contact:C1", "changed where it is");
     let data = server.data.lock().unwrap();
-    let made: Vec<_> = data.pim.iter().filter(|(id, _, el)| el.name == "Contact" && id != "C1").collect();
-    assert_eq!(made.len(), 1, "made again, the old one deleted: {:?}", data.pim.iter().map(|(i, _, _)| i).collect::<Vec<_>>());
+    let made: Vec<_> = data.pim.iter().filter(|(_, _, el)| el.name == "Contact").collect();
+    assert_eq!(made.len(), 1, "never made again: {:?}", data.pim.iter().map(|(i, _, _)| i).collect::<Vec<_>>());
     let el = &made[0].2;
     let said = |name: &str| el.text_of(name).unwrap_or_default().to_string();
     assert_eq!(
