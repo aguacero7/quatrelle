@@ -29,7 +29,8 @@ const LINE_W: f32 = 36.0;
 const HOUR_MIN_W: f32 = 48.0;
 /// The band at the top of a row an all-day appointment takes.
 const ALL_DAY_H: f32 = 6.0;
-/// The legend's height under the rows.
+/// The legend's height under the rows, till it's measured (it wraps onto more lines in a narrow
+/// window).
 const LEGEND_H: f32 = 26.0;
 
 /// The rows' scrolled area.
@@ -115,9 +116,17 @@ pub(super) fn schedule(s: &Session, st: &mut UiState, ui: &mut Ui, items: &[Agen
         ui.vertical_centered(|ui| ui.label(RichText::new(tl!("Show a calendar, or open a calendar group, to see its day here")).color(t.dim)));
         return;
     }
-    let room = vec2(ui.available_width(), (ui.available_height() - LEGEND_H).max(ROW_H * 2.0));
+    // The legend's room kept under the rows, as tall as it was drawn the frame before (with the
+    // space before it): it went under the status bar.
+    let legend_id = egui::Id::unique("schedule-legend-h");
+    let legend_h = ui.ctx().data(|d| d.get_temp::<f32>(legend_id)).unwrap_or(LEGEND_H);
+    let room = vec2(ui.available_width(), (ui.available_height() - legend_h).max(ROW_H * 2.0));
     ui.allocate_ui_with_layout(room, Layout::top_down(egui::Align::Min), |ui| grid(s, st, ui, &rows, items, day, acts));
-    legend(ui, &t);
+    let drawn = legend(ui, &t) + ui.spacing().item_spacing.y;
+    if (drawn - legend_h).abs() > 0.5 {
+        ui.ctx().data_mut(|d| d.insert_temp(legend_id, drawn));
+        ui.ctx().request_repaint();
+    }
 }
 
 /// Whose time the rows show (the calendars shown, or a calendar group's members), the
@@ -487,9 +496,10 @@ fn names(ui: &mut Ui, t: &Tokens, rows: &[ScheduleRow], top: f32, clip: Rect) {
     p.line_segment([column.right_top(), column.right_bottom()], Stroke::new(1.0, t.border));
 }
 
-/// What the colours of a server's free/busy mean, and what a double click does.
-fn legend(ui: &mut Ui, t: &Tokens) {
-    egui::Frame::new().inner_margin(Margin::symmetric(14, 4)).show(ui, |ui| {
+/// What the colours of a server's free/busy mean, and what a double click does; how tall it's
+/// drawn.
+fn legend(ui: &mut Ui, t: &Tokens) -> f32 {
+    let shown = egui::Frame::new().inner_margin(Margin::symmetric(14, 4)).show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             for kind in [BusyKind::Busy, BusyKind::Tentative, BusyKind::OutOfOffice, BusyKind::WorkingElsewhere, BusyKind::NoData] {
                 let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
@@ -502,6 +512,7 @@ fn legend(ui: &mut Ui, t: &Tokens) {
             ui.label(RichText::new(tl!("A double click on free time prepares a meeting with that person")).color(t.faint).small());
         });
     });
+    shown.response.rect.height()
 }
 
 /// The row a selection of free time is on and its start and end, while the Schedule view shows

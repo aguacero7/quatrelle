@@ -249,3 +249,37 @@ pub(in crate::tests) fn tour(a: &mut MailApp, ctx: &egui::Context) {
     a.session.take_jobs();
     a.run("calendar.view", json!({"mode": "week"}));
 }
+
+/// Where `text` was last drawn, and what it was drawn clipped to.
+fn clipped_text(out: &egui::FullOutput, text: &str) -> Option<(egui::Rect, egui::Rect)> {
+    fn find(s: &egui::Shape, text: &str) -> Option<egui::Rect> {
+        match s {
+            egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, text)),
+            egui::Shape::Text(t) if t.galley.text() == text => Some(t.galley.rect.translate(t.pos.to_vec2())),
+            _ => None,
+        }
+    }
+    out.shapes.iter().rev().find_map(|c| find(&c.shape, text).map(|r| (c.clip_rect, r)))
+}
+
+/// The legend under the rows stays whole above the status bar (its last line went under it), on
+/// one line in a wide window and wrapped in a narrow one.
+#[test]
+fn the_schedule_views_legend_stays_above_the_status_bar() {
+    let (mut a, dir) = app("schedule-legend");
+    let ctx = egui::Context::default();
+    a.run("view.module", json!({"name": "calendar"}));
+    a.run("calendar.schedule", json!({"group": "Studio team"}));
+    a.run("calendar.view", json!({"mode": "schedule", "date": "today"}));
+    for size in [egui::vec2(1320.0, 820.0), egui::vec2(1100.0, 820.0), egui::vec2(760.0, 700.0)] {
+        for _ in 0..6 {
+            frame_sized(&ctx, &mut a, vec![], size);
+        }
+        let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+        out.textures_delta.clear();
+        let (clip, legend) = clipped_text(&out, "A double click on free time prepares a meeting with that person").expect("the legend is drawn");
+        assert!(legend.bottom() <= clip.bottom() + 0.5, "{size:?}: the legend ends at {} and is cut at {}", legend.bottom(), clip.bottom());
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
