@@ -210,6 +210,11 @@ pub enum Event {
         #[serde(default)]
         watch: Vec<crate::organize::rulewatch::Rule>,
     },
+    /// The watch's other signals, as the server gave them (each with its own error).
+    SignalsFetched {
+        account: String,
+        signals: crate::organize::rulewatch::signals::Signals,
+    },
     /// A directory photo: its bytes and type (`image/jpeg`), or why there is none.
     Photo {
         email: String,

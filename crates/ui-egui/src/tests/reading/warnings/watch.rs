@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! UI tests: the mailbox-watch banner at the top of the reading pane — shown when the account
+//! has an unaccepted finding, with its buttons, and gone once accepted.
+
+use super::senders::{SIZE, deliver, spoken};
+use super::*;
+
+const IBAN_1: &str = "FR7630006000011234567890189";
+const IBAN_2: &str = "FR1420041010050500013M02606";
+
+/// A message from the supplier delivered and its source applied, so the fraud watch reads it.
+fn deliver_iban(a: &mut MailApp, uid: u32, text: &str) -> MessageKey {
+    let key = deliver(a, uid, ("Supplier Billing", "billing@supplier.example"), "Invoice", text);
+    let d = quatrelle_engine::mime::Draft { subject: "Invoice".into(), body: text.into(), ..Default::default() };
+    let raw = quatrelle_engine::mime::build(
+        &d,
+        &quatrelle_engine::model::EmailAddress::new("Supplier Billing", "billing@supplier.example"),
+        NOW,
+        &format!("<watch{uid}@x>"),
+    )
+    .unwrap();
+    a.session.apply(MailEvent::Body { key: key.clone(), raw });
+    key
+}
+
+#[test]
+fn the_watch_banner_shows_the_finding_and_its_buttons_until_accepted() {
+    let (mut a, dir) = app("watch-banner");
+    let _ = &dir;
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    // First message: the IBAN becomes the baseline, no banner.
+    let key = deliver_iban(&mut a, 9900, &format!("Pay on {IBAN_1}"));
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    a.run("list.open", json!({"key": key.to_id()}));
+    frame(&ctx, &mut a, vec![]);
+    let said = spoken(&ctx, &mut a, SIZE);
+    assert!(!said.iter().any(|s| s.contains("signs of compromise")), "no banner for the baseline: {said:?}");
+    // A new IBAN with the change words: the banner, with its buttons.
+    deliver_iban(&mut a, 9901, &format!("Changement de coordonnées bancaires : {IBAN_2}"));
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    let said = spoken(&ctx, &mut a, SIZE);
+    assert!(said.iter().any(|s| s.contains("signs of compromise")), "the banner shows: {said:?}");
+    assert!(said.iter().any(|s| s == "This is me"), "the accept button is there: {said:?}");
+    assert!(said.iter().any(|s| s == "Confirm by phone"), "the phone button is there: {said:?}");
+    // Accept: the banner is gone.
+    a.run("security.rules.accept", json!({"account": "sample"}));
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    let said = spoken(&ctx, &mut a, SIZE);
+    assert!(!said.iter().any(|s| s.contains("signs of compromise")), "accepted: no banner: {said:?}");
+}

@@ -158,4 +158,5 @@ pub(super) fn security(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, a
             setting_row(ui, t, false, name(t, &tf!("Certificates from signed mail: {n}", n = known)), None, |_| {});
         }
     });
+    super::watch::watch_card(s, t, ui, a, acts);
 }

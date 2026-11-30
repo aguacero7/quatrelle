@@ -196,6 +196,13 @@ pub struct Data {
     pub rules_raw: Vec<String>,
     /// GetInboxRules is refused with this message (EWS disabled, server down…).
     pub refuse_rules: Option<String>,
+    /// The watch's signals: delegates (addresses), Inbox permissions (user, level), hidden
+    /// folders (names), associated rule items (ids), and operations to refuse.
+    pub delegates: Vec<String>,
+    pub inbox_perms: Vec<(String, String)>,
+    pub hidden_folders: Vec<String>,
+    pub associated: Vec<String>,
+    pub refuse_ops: Vec<String>,
     /// The request's `X-PublicFolderMailbox` header.
     routed: String,
     /// Other mailboxes on the server.
@@ -415,6 +422,11 @@ impl Default for Data {
             rules: Vec::new(),
             rules_raw: Vec::new(),
             refuse_rules: None,
+            delegates: Vec::new(),
+            inbox_perms: Vec::new(),
+            hidden_folders: Vec::new(),
+            associated: Vec::new(),
+            refuse_ops: Vec::new(),
             routed: String::new(),
             shared: Vec::new(),
             anchors: Vec::new(),

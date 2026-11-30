@@ -365,7 +365,6 @@
 	Account information	פרטי החשבון
 	Account settings	הגדרות חשבון
 	By {author} · MIT OR Apache-2.0	מאת {author} · MIT OR Apache-2.0
-	Automatic replies	תשובות אוטומטיות
 	Back	חזרה
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	נבנה בגלוי מתקני הדואר האלקטרוני: בלי קוד, סמלים או משאבים מאפליקציות דואר אחרות.
 	Change this account's name, servers and sign-in, or its signature.	שנה את שם החשבון, השרתים והכניסה שלו, או את החתימה שלו.
@@ -1742,6 +1741,62 @@ month	May	מאי
 	Back from snooze: {subject}	הנודניק הסתיים: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	כלל בחשבון זה נראה כמו של תוקף — הוא מעביר דואר החוצה או מוחק אותו: {rule}
 	A rule on this account looks suspicious: {rule}	כלל בחשבון זה נראה חשוד: {rule}
+	Automatic replies on this account now go to every outside sender	מענה אוטומטי של חשבון זה נשלח כעת לכל השולחים החיצוניים
+	The automatic replies on this account changed	מענה אוטומטי של חשבון זה השתנה
+	A delegate was added on this account: {who}	נוסף נציג מורשה לחשבון זה: {who}
+	This account's Inbox grants access to {who} ({level})	תיבת הדואר הנכנס של חשבון זה מעניקה גישה ל־{who} ({level})
+	A hidden folder was found on this account: {name}	נמצאה תיקייה נסתרת בחשבון זה: {name}
+	A hidden rule item was found in this account's Inbox: {id}	נמצא פריט כלל נסתר בתיבת הדואר הנכנס של חשבון זה: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	הודעה מ־{who} מבקשת שינוי בפרטי הבנק (חשבון חדש שמסתיים ב־{last4}) — אמתו בטלפון, במספר שכבר מכיר, לפני התשלום
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	הודעה מ־{who} נושאת מספר חשבון בנק חדש (מסתיים ב־{last4}) — אמתו בטלפון לפני התשלום
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	ההודעה מכילה מספר חשבון שלא שלחת מעולם (מסתיים ב־{last4}) — אמתו בטלפון לפני התשלום
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} הודעות נעלמו מ־{folder} מבלי שמחקת אותן — ייתכן שתיבת הדואר נפרצה
+	Automatic replies	תשובות אוטומטיות
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} הודעות נעלמו מ־{folder} בשעה האחרונה — ייתכן שתיבת הדואר נפרצה
+	automatic replies	מענה אוטומטי
+	delegates	הנציגים המורשים
+	the Inbox's permissions	ההרשאות של תיבת הדואר הנכנס
+	hidden folders	התיקיות הנסתרות
+	hidden rule items	פריטי כלל נסתרים
+	{severity} — {what} changed on this account	{severity} — {what} השתנה בחשבון זה
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — הכלל «{name}» נראה כמו של תוקף
+	{who} asks for a change of bank details (account ending {last4})	{who} מבקש שינוי בפרטי בנק (חשבון מסתיים ב־{last4})
+	{who} sent a new bank account number (ending {last4})	{who} שלח מספר חשבון חדש (מסתיים ב־{last4})
+	a bank account number you never sent (ending {last4})	מספר חשבון שלא שלחת מעולם (מסתיים ב־{last4})
+	{count} message(s) vanished from {folder}	{count} הודעות נעלמו מ־{folder}
+	{count} messages vanished from {folder} in the last hour	{count} הודעות נעלמו מ־{folder} בשעה האחרונה
+	This account shows signs of compromise	לחשבון זה יש סימני פריצה
+	Something changed on this account	משהו השתנה בחשבון זה
+	This is me	זה אני
+	Accept the rules and signals as they are now	קבל את הכללים והאותות כפי שהם עכשיו
+	Disable the rule	השבתת הכלל
+	Delete the rule	מחיקת הכלל
+	Confirm by phone	אימות בטלפון
+	Before paying a new bank account number, call the sender at a number you already know.	לפני התשלום למספר חשבון חדש, התקשרו לשולח במספר שכבר מכירים.
+	Mailbox watch	מעקב אחר תיבת הדואר
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	כללי השרת של החשבון והאותות אחרים אותות מונכע סימני שחשום לחסון בחסים שלמנכע הדולה עלי מסוכה ברשת עלהאברנתו ואולוםי עבר האתרשנים
+	Rules watch: {state}	מעקב אחר כללים: {state}
+	Audit now	בדיקה agora
+	Read the rules and the other signals again from the server	קריאה מחודשת של הכללים והאותות מהשרת
+	Accept the rules and signals as they were last read	קבל את הכללים והאותות כפי שנקראו בפעם האחרונה
+	complete	מלא
+	partial — something couldn't be read	חלקי — משהו לא ניתן lectura
+	unavailable	לא זמין
+	not run yet	עדיין לא הופעל
+	Delegates	נציגים מורשים
+	Inbox permissions	הרשאות תיבת הדואר הנכנס
+	Hidden folders	תיקיות נסתרות
+	Hidden rule items (experimental)	פריטי כלל נסתרים (נסיוני)
+	{signal}: {state}	{signal}: {state}
+	No finding	אין ממצאים
+	{severity} — rule “{name}”	{severity} — כלל «{name}»
+	{severity} — {kind}	{severity} — {kind}
+	Journal	יומן
+	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	מעקב אחר כללי השרת והאותות
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	נקראות ונבדקות מעת לעת; מופעל כברירת מחדל
+	Watch bank account numbers and vanished messages	מעקב אחר מספרי חשבון והודעות שנעלמות
+	Bank account numbers in mail and messages that vanish on their own; on by default.	מספרי חשבון בהודעות והודעות שנעלמות מעצמן; מופעל כברירת מחדל
 	Clean Up moved 1 message to Deleted Items	הניקוי העביר הודעה אחת אל פריטים שנמחקו
 	Clean Up moved {n} messages to Deleted Items	הניקוי העביר {n} הודעות אל פריטים שנמחקו
 	Downloading {total} messages…	מתבצעת הורדה של {total} הודעות…

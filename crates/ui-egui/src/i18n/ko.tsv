@@ -365,7 +365,6 @@
 	Account information	계정 정보
 	Account settings	계정 설정
 	By {author} · MIT OR Apache-2.0	만든 사람: {author} · MIT OR Apache-2.0
-	Automatic replies	자동 회신
 	Back	뒤로
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	메일 표준을 바탕으로 공개적으로 만들었습니다: 다른 메일 앱의 코드, 아이콘, 자료는 없습니다.
 	Change this account's name, servers and sign-in, or its signature.	이 계정의 이름, 서버, 로그인 또는 서명을 변경합니다.
@@ -1745,6 +1744,62 @@ month	May	5월
 	Back from snooze: {subject}	다시 알림 시간입니다: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	이 계정의 규칙이 침입자의 것 같습니다 — 메일을 외부로 전달하거나 삭제합니다: {rule}
 	A rule on this account looks suspicious: {rule}	이 계정의 규칙이 의심스러워 보입니다: {rule}
+	Automatic replies on this account now go to every outside sender	이 계정의 자동 회신이 이제 모든 외부 발신자에게 전송됩니다
+	The automatic replies on this account changed	이 계정의 자동 회신이 변경되었습니다
+	A delegate was added on this account: {who}	이 계정에 대리인이 추가되었습니다: {who}
+	This account's Inbox grants access to {who} ({level})	이 계정의 받은편지함이 {who}에게 접근 권한을 부여합니다 ({level})
+	A hidden folder was found on this account: {name}	이 계정에서 숨겨진 폴더가 발견되었습니다: {name}
+	A hidden rule item was found in this account's Inbox: {id}	이 계정의 받은편지함에서 숨겨진 규칙 항목이 발견되었습니다: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	{who}의 메시지가 은행 계좌 변경을 요청합니다(새 계좌 끝자리 {last4}) — 지불 전에 이미 아는 번호로 전화하여 확인하세요
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	{who}의 메시지에 새 은행 계좌 번호가 있습니다(끝자리 {last4}) — 지불 전에 전화로 확인하세요
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	이 메시지에는 한 번도 보내지 않은 계좌 번호가 있습니다(끝자리 {last4}) — 지불 전에 전화로 확인하세요
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count}개의 메시지가 사용자가 삭제하지 않았는데 {folder}에서 사라졌습니다 — 메일함이 해킹되었을 수 있습니다
+	Automatic replies	자동 회신
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	지난 1시간 동안 {count}개의 메시지가 {folder}에서 사라졌습니다 — 메일함이 해킹되었을 수 있습니다
+	automatic replies	자동 회신
+	delegates	대리인
+	the Inbox's permissions	받은편지함 권한
+	hidden folders	숨겨진 폴더
+	hidden rule items	숨겨진 규칙 항목
+	{severity} — {what} changed on this account	{severity} — 이 계정에서 {what}이(가) 변경되었습니다
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — 규칙 “{name}”이 침입자의 것 같습니다
+	{who} asks for a change of bank details (account ending {last4})	{who}이(가) 은행 계좌 변경을 요청합니다(계좌 끝자리 {last4})
+	{who} sent a new bank account number (ending {last4})	{who}이(가) 새 계좌 번호를 보냈습니다(끝자리 {last4})
+	a bank account number you never sent (ending {last4})	한 번도 보내지 않은 계좌 번호(끝자리 {last4})
+	{count} message(s) vanished from {folder}	{count}개의 메시지가 {folder}에서 사라졌습니다
+	{count} messages vanished from {folder} in the last hour	지난 1시간 동안 {count}개가 {folder}에서 사라졌습니다
+	This account shows signs of compromise	이 계정에 침해 징후가 있습니다
+	Something changed on this account	이 계정에서 무언가 변경되었습니다
+	This is me	제가 맞습니다
+	Accept the rules and signals as they are now	규칙과 신호를 현재 그대로 수락
+	Disable the rule	규칙 비활성화
+	Delete the rule	규칙 삭제
+	Confirm by phone	전화로 확인
+	Before paying a new bank account number, call the sender at a number you already know.	새 계좌 번호로 입금하기 전에 이미 아는 번호로 발신자에게 전화하세요.
+	Mailbox watch	메일함 감시
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	계정의 서버 규칙과 몇 가지 다른 신호는 침해된 메일함의 징후를 감시합니다 — 웹에서 만들어진, 메일을 외부로 전달하고 삭제하는 규칙 등입니다.
+	Rules watch: {state}	규칙 감시: {state}
+	Audit now	지금 감사
+	Read the rules and the other signals again from the server	서버에서 규칙과 다른 신호를 다시 읽기
+	Accept the rules and signals as they were last read	마지막으로 읽은 규칙과 신호를 그대로 수락
+	complete	완료
+	partial — something couldn't be read	부분적 — 일부를 읽을 수 없었습니다
+	unavailable	사용할 수 없음
+	not run yet	아직 실행되지 않음
+	Delegates	대리인
+	Inbox permissions	받은편지함 권한
+	Hidden folders	숨겨진 폴더
+	Hidden rule items (experimental)	숨겨진 규칙 항목 (실험적)
+	{signal}: {state}	{signal}: {state}
+	No finding	발견된 것 없음
+	{severity} — rule “{name}”	{severity} — 규칙 “{name}”
+	{severity} — {kind}	{severity} — {kind}
+	Journal	저널
+	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	서버 규칙 및 기타 신호 감시
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	침해된 메일함의 징후를 정기적으로 읽고 감사합니다. 기본값은 켜짐. 꺼져 있어도 명시적 감사는 작동합니다.
+	Watch bank account numbers and vanished messages	은행 계좌 번호 및 사라진 메시지 감시
+	Bank account numbers in mail and messages that vanish on their own; on by default.	메일의 은행 계좌 번호와 저절로 사라지는 메시지; 기본값은 켜짐.
 	Clean Up moved 1 message to Deleted Items	정리에서 메시지 1개를 지운 편지함으로 옮겼습니다
 	Clean Up moved {n} messages to Deleted Items	정리에서 메시지 {n}개를 지운 편지함으로 옮겼습니다
 	Downloading {total} messages…	메시지 {total}개를 다운로드하는 중…

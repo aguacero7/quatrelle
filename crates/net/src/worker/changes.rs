@@ -257,6 +257,30 @@ impl Worker {
                     }
                 }
             },
+            // The watch's other signals (auto-replies, delegates, permissions, hidden folders,
+            // associated rule items when asked): each signal carries its own error, so one
+            // refused operation doesn't hide the others — and none is read as "all is well".
+            Job::AuditSignals { associated_rules, .. } => {
+                if self.conn.is_none()
+                    && let Err(e) = self.connect()
+                {
+                    log::warn!("{}: rule watch signals: {e}", self.id());
+                }
+                let signals = match self.conn.as_ref() {
+                    Some(Conn::Ews(c)) => c.watch_signals(associated_rules),
+                    _ => {
+                        let e = "this server can't be asked for that (only Exchange can)".to_string();
+                        quatrelle_model::organize::rulewatch::signals::Signals {
+                            oof: quatrelle_model::organize::rulewatch::signals::Maybe::err(e.clone()),
+                            delegates: quatrelle_model::organize::rulewatch::signals::Maybe::err(e.clone()),
+                            permissions: quatrelle_model::organize::rulewatch::signals::Maybe::err(e.clone()),
+                            hidden_folders: quatrelle_model::organize::rulewatch::signals::Maybe::err(e.clone()),
+                            associated_rules: quatrelle_model::organize::rulewatch::signals::Maybe::err(e),
+                        }
+                    }
+                };
+                self.sink.emit(Event::SignalsFetched { account: self.id(), signals });
+            }
             // The rule watch asked for this read: every answer is an event, a failure included —
             // the watch must be able to say « unavailable », and an error must never look like
             // « no rules » (and must never replace the baseline).

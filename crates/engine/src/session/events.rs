@@ -288,6 +288,9 @@ impl Session {
                     self.notice_with("automatic replies weren't changed: {error}", &[("error", &e)], true);
                 }
             }
+            Event::SignalsFetched { account, signals } => {
+                self.rulewatch_signals_audit(&account, signals);
+            }
             Event::ServerRules { account, ids, others, cleared, error, watch } => {
                 // The rule watch audits every rule the server listed (or says the read failed).
                 self.rulewatch_audit(&account, watch, error.clone());
@@ -363,6 +366,7 @@ impl Session {
                 self.index_body(&key, &raw);
                 self.downloaded(&key, true);
                 self.scam_body(&key, Some(&raw));
+                self.iban_body(&key, &raw);
             }
             Event::Filled { summary } => self.filled(*summary),
             Event::TextFirst { key, raw } => self.show_text_first(&key, &raw),

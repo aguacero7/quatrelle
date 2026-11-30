@@ -198,6 +198,7 @@ fn work_of(j: &Job) -> Work {
         | Job::SetServerRuleEnabled { .. }
         | Job::SetServerRule { .. }
         | Job::DeleteServerRule { .. } => Account("the server's rules"),
+        Job::AuditSignals { .. } => Account("the mailbox watch's other signals"),
         Job::FolderPermissions { .. } => Account("a folder's permissions"),
         Job::GetAvailability { .. } => Account("availability"),
         Job::GetRooms { .. } => Account("the rooms"),
@@ -276,11 +277,14 @@ fn answer(j: &Job, e: &Event) -> Option<Result<(), String>> {
         (
             Job::SetServerRules { account, .. }
             | Job::GetServerRules { account, .. }
+            | Job::AuditRules { account, .. }
             | Job::SetServerRuleEnabled { account, .. }
             | Job::SetServerRule { account, .. }
             | Job::DeleteServerRule { account, .. },
             Event::ServerRules { account: a, error, .. },
         ) if a == account => Some(said(error)),
+        // Each signal carries its own error: the read itself is answered.
+        (Job::AuditSignals { account, .. }, Event::SignalsFetched { account: a, .. }) if a == account => Some(Ok(())),
         (Job::FolderPermissions { account, ask, .. }, Event::FolderPermissions { account: a, ask: k, error, .. }) if a == account && k == ask => {
             Some(said(error))
         }

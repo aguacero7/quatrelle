@@ -91,6 +91,7 @@ fn describe(sign: &Sign) -> String {
         }
         Sign::RiskyAttachment(name) => format!("risky attachment {}", clean_cut(name, MAX_NAME_CHARS)),
         Sign::AuthFailed(what) => format!("{what} authentication failed"),
+        Sign::ReplyToDiffers { reply_to, .. } => format!("Reply-To is another address ({})", clean_cut(reply_to, MAX_NAME_CHARS)),
     }
 }
 

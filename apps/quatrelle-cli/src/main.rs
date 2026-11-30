@@ -409,17 +409,29 @@ fn run() -> Result<(), String> {
             s.run("security.rules.audit", &json!({"account": account})).map_err(|e| e.to_string())?;
             let timeout = Duration::from_secs(args.opt("--timeout").and_then(|t| t.parse().ok()).unwrap_or(120));
             let acc = account.clone();
-            let answered = drive(&mut s, &mut pool, timeout, |e| match e {
-                Event::ServerRules { account, .. } if *account == acc => Some(Ok(())),
-                Event::Status { status: SyncStatus::NeedsPassword { error }, .. } => Some(Err(format!("sign-in failed: {error}"))),
-                Event::Status { status: SyncStatus::NeedsTrust { site }, .. } => Some(Err(format!("{site} isn't allowed for this account"))),
-                _ => None,
+            // Both reads answer: the rules' and the other signals' (whichever comes first).
+            let (mut rules_read, mut signals_read) = (false, false);
+            let answered = drive(&mut s, &mut pool, timeout, |e| {
+                match e {
+                    Event::ServerRules { account, .. } if *account == acc => rules_read = true,
+                    Event::SignalsFetched { account, .. } if *account == acc => signals_read = true,
+                    Event::Status { status: SyncStatus::NeedsPassword { error }, .. } => return Some(Err(format!("sign-in failed: {error}"))),
+                    Event::Status { status: SyncStatus::NeedsTrust { site }, .. } => {
+                        return Some(Err(format!("{site} isn't allowed for this account")));
+                    }
+                    _ => {}
+                }
+                (rules_read && signals_read).then_some(Ok(()))
             });
             // The account's thread is waited for before the CLI ends, whatever the answer.
             finish(pool);
             answered?;
             let report = s.run("security.rules.audit", &json!({"account": account})).map_err(|e| e.to_string())?;
+            // The fraud watch's findings (bank account numbers, vanished messages) too.
+            let fraud = s.run("security.fraud.report", &json!({"account": account})).map_err(|e| e.to_string())?;
             if args.flag("--json") {
+                let mut report = report.clone();
+                report["fraud"] = fraud.clone();
                 print(&report);
             } else {
                 outln!("account {account}: {} rules on the server, watch {}", report["rules"], report["state"]);
@@ -427,9 +439,6 @@ fn run() -> Result<(), String> {
                     outln!("  last error: {err}");
                 }
                 let findings = report["findings"].as_array().cloned().unwrap_or_default();
-                if findings.is_empty() {
-                    outln!("  no finding");
-                }
                 for f in &findings {
                     outln!(
                         "  {} {} \"{}\": {}",
@@ -439,9 +448,35 @@ fn run() -> Result<(), String> {
                         f["reasons"]
                     );
                 }
+                if let Some(states) = report["signalStates"].as_object() {
+                    for (signal, state) in states {
+                        outln!("  signal {signal}: {state}");
+                    }
+                }
+                let signal_findings = report["signalFindings"].as_array().cloned().unwrap_or_default();
+                for f in &signal_findings {
+                    outln!(
+                        "  {} {} [{}] {}",
+                        f["severity"].as_str().unwrap_or("?"),
+                        f["change"].as_str().unwrap_or("?"),
+                        f["signal"].as_str().unwrap_or(""),
+                        f["reason"]
+                    );
+                }
+                let fraud_findings = fraud["findings"].as_array().cloned().unwrap_or_default();
+                for f in &fraud_findings {
+                    outln!("  {} fraud: {}", f["severity"].as_str().unwrap_or("?"), f["kind"]);
+                }
+                for v in fraud["vanished"].as_array().into_iter().flatten() {
+                    outln!("  vanished: {} from {}", v["at"], v["folder"]);
+                }
+                if findings.is_empty() && signal_findings.is_empty() && fraud_findings.is_empty() {
+                    outln!("  no finding");
+                }
             }
             // A Critical finding means a non-zero exit, for scripts.
-            if report["findings"].as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical")) {
+            let critical = |fs: &serde_json::Value| fs.as_array().is_some_and(|fs| fs.iter().any(|f| f["severity"] == "critical"));
+            if critical(&report["findings"]) || critical(&report["signalFindings"]) || critical(&fraud["findings"]) {
                 // The cache closed first: an exit skips what would close it.
                 drop(s);
                 drop(store);

@@ -712,6 +712,7 @@ fn jumps_queue(j: &Job) -> bool {
             | Job::FetchEventFile { .. }
             | Job::GetServerRules { .. }
             | Job::AuditRules { .. }
+            | Job::AuditSignals { .. }
             | Job::GetVacation { .. }
             | Job::SetVacation { .. }
             | Job::ServerFolderSizes { .. }

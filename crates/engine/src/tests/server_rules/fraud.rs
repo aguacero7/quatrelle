@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 Didier Gaudin
+//! Engine tests: the client-side fraud watch — IBANs in incoming and outgoing mail, and
+//! messages that vanish from the server without a local action.
+
+use super::watch::session_with_account;
+use super::*;
+
+const IBAN_1: &str = "FR7630006000011234567890189";
+const IBAN_2: &str = "FR1420041010050500013M02606";
+
+fn body(key: &quatrelle_model::MessageKey, from: &str, text: &str) -> Event {
+    let raw = format!("From: {from}\r\nSubject: invoice\r\nMessage-ID: <f{}>\r\n\r\n{text}\r\n", key.uid);
+    Event::Body { key: key.clone(), raw: raw.into_bytes() }
+}
+
+fn fraud_notices(s: &Session) -> Vec<String> {
+    s.notices.iter().map(|n| n.template.to_string()).filter(|t| t.contains("bank") || t.contains("disappeared")).collect()
+}
+
+/// A new IBAN from a known correspondent is notified once and journaled; the first IBAN of a
+/// new correspondent is the baseline.
+#[test]
+fn a_new_iban_from_a_known_correspondent_notifies_once_and_critical_when_it_asks() {
+    let (mut s, account) = session_with_account("fraud-iban");
+    let key = quatrelle_model::MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
+    // First message from the supplier: baseline, no notice.
+    s.apply(body(&key, "billing@supplier.example", &format!("Payez sur {IBAN_1}")));
+    assert!(fraud_notices(&s).is_empty(), "the first IBAN is the baseline: {:?}", fraud_notices(&s));
+    // Same IBAN again: nothing.
+    s.apply(body(&key, "billing@supplier.example", &format!("Rappel: {IBAN_1}")));
+    assert!(fraud_notices(&s).is_empty());
+    // A new IBAN, without the change words: a warning, once.
+    s.apply(body(&key, "billing@supplier.example", &format!("Nouveau compte: {IBAN_2}")));
+    assert_eq!(fraud_notices(&s).len(), 1);
+    assert!(fraud_notices(&s)[0].contains("new bank account number"));
+    s.apply(body(&key, "billing@supplier.example", &format!("Nouveau compte: {IBAN_2}")));
+    assert_eq!(fraud_notices(&s).len(), 1, "notified once");
+    // A new IBAN with the change words: critical.
+    let iban_3 = "DE89370400440532013000";
+    s.apply(body(&key, "billing@supplier.example", &format!("Changement de coordonnées bancaires: {iban_3}")));
+    let n = fraud_notices(&s);
+    assert_eq!(n.len(), 2);
+    assert!(n[1].contains("asks for a change of bank details"), "{n:?}");
+    // The report carries them, the journal too, and no IBAN is anywhere in the documents.
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 2);
+    let journal = s.run("security.rules.journal", &json!({"account": account})).unwrap();
+    assert!(journal["entries"].as_array().unwrap().iter().any(|e| e["ruleName"] == "iban"));
+    let store = s.store.clone().unwrap();
+    let doc: serde_json::Value = store.load_account_doc_strict(&account, "fraudwatch.json").unwrap();
+    let raw = serde_json::to_string(&doc).unwrap();
+    assert!(!raw.contains(IBAN_1) && !raw.contains(IBAN_2), "no full IBAN in the document");
+    // Another correspondent's first IBAN is its own baseline.
+    s.apply(body(&key, "other@supplier.example", IBAN_1));
+    assert_eq!(fraud_notices(&s).len(), 2);
+}
+
+/// An outgoing message with an IBAN never sent before warns; the message is not held.
+#[test]
+fn an_outgoing_iban_never_sent_warns_once() {
+    let (mut s, account) = session_with_account("fraud-outgoing");
+    s.iban_outgoing(&account, &format!("Please pay on {IBAN_1}"), "");
+    assert_eq!(fraud_notices(&s).len(), 1);
+    assert!(fraud_notices(&s)[0].contains("never sent before"));
+    s.iban_outgoing(&account, &format!("Again {IBAN_1}"), "");
+    assert_eq!(fraud_notices(&s).len(), 1, "recorded as sent");
+}
+
+/// A sync's removals the user didn't make are vanishings; a local delete is not one.
+#[test]
+fn vanished_messages_are_reported_unless_removed_locally() {
+    let (mut s, account) = session_with_account("fraud-vanished");
+    let change = quatrelle_model::ListChange { validity: 1, upserts: vec![], removed: vec![5, 6], count: 0, print: 0 };
+    s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
+    let n = fraud_notices(&s);
+    assert_eq!(n.len(), 1, "{n:?}");
+    assert!(n[0].contains("disappeared from {folder}"), "{n:?}");
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["vanished"].as_array().unwrap().len(), 2);
+    // The same sync again: the messages are already gone, nothing new.
+    let change = quatrelle_model::ListChange { validity: 1, upserts: vec![], removed: vec![], count: 0, print: 0 };
+    s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
+    assert_eq!(fraud_notices(&s).len(), 1);
+    // A removal the user made (a move) is not a vanishing.
+    s.note_local_removal(&account, "INBOX", 9);
+    let change = quatrelle_model::ListChange { validity: 1, upserts: vec![], removed: vec![9], count: 0, print: 0 };
+    s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
+    assert_eq!(fraud_notices(&s).len(), 1, "the user's own move isn't a vanishing");
+}
+
+/// The watch switches (File › Info › Security): on by default; off, the periodic read stops but
+/// an explicit audit still works, and the fraud scan stops too.
+#[test]
+fn the_watch_switches_gate_the_periodic_reads_and_the_fraud_scan() {
+    let (mut s, account) = session_with_account("watch-switches");
+    // On by default.
+    assert_eq!(s.run("security.watch.rules", &json!({})).unwrap()["watchServerRules"], true);
+    assert_eq!(s.run("security.watch.fraud", &json!({})).unwrap()["watchFraud"], true);
+    // Rules off: the tick queues nothing, an explicit audit still does.
+    s.run("security.watch.rules", &json!({"on": false})).unwrap();
+    s.apply(Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
+    s.tick();
+    assert!(
+        !s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditRules { .. } | quatrelle_model::Job::AuditSignals { .. })),
+        "off: no periodic read"
+    );
+    s.run("security.rules.audit", &json!({"account": account.clone()})).unwrap();
+    assert!(s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditRules { .. })), "an explicit audit still works when off");
+    // Fraud off: no scan, no finding.
+    s.run("security.watch.fraud", &json!({"on": false})).unwrap();
+    s.iban_outgoing(&account, "Pay on FR7630006000011234567890189", "");
+    assert!(fraud_notices(&s).is_empty(), "off: nothing is scanned");
+    // Back on: the scan runs again.
+    s.run("security.watch.fraud", &json!({"on": true})).unwrap();
+    s.iban_outgoing(&account, "Pay on FR7630006000011234567890189", "");
+    assert_eq!(fraud_notices(&s).len(), 1);
+    // And the settings round-trip through the saved prefs: off is saved, on (the default) isn't.
+    s.run("security.watch.fraud", &json!({"on": false})).unwrap();
+    s.run("security.watch.rules", &json!({"on": false})).unwrap();
+    let saved = serde_json::to_string(&s.prefs).unwrap();
+    assert!(saved.contains("\"watchFraud\":false") && saved.contains("\"watchServerRules\":false"), "{saved}");
+    let fresh = serde_json::to_string(&crate::Prefs::default()).unwrap();
+    assert!(!fresh.contains("watchFraud") && !fresh.contains("watchServerRules"), "on by default isn't saved: {fresh}");
+    let back: crate::Prefs = serde_json::from_str(&saved).unwrap();
+    assert!(!back.watch_fraud && !back.watch_server_rules);
+    let back_default: crate::Prefs = serde_json::from_str(&fresh).unwrap();
+    assert!(back_default.watch_fraud && back_default.watch_server_rules, "a saved prefs without the fields reads as on");
+}

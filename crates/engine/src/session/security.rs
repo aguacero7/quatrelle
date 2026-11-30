@@ -17,12 +17,14 @@ use quatrelle_smime as smime;
 use super::*;
 
 mod cards;
+mod ibanwatch;
 mod opened;
 mod pgp;
 mod revocation;
 mod rulewatch;
 mod scam;
 pub use cards::CardSearch;
+pub(crate) use ibanwatch::FraudState;
 pub(crate) use opened::{Opened, is_sealed};
 pub(crate) use pgp::PgpState;
 pub use pgp::{AccountPgp, Learn, Learnt, NO_KEY_TO_ENCRYPT, OwnKey, PEOPLE_DOC, PEOPLE_MAX, PGP_DOC, PeopleKeys, PersonKey, PgpCard, Reach, Scheme};

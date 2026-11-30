@@ -374,6 +374,7 @@ async fn job(sh: &Rcs, id: &str, j: Job) {
         Job::SetServerRules { account, .. }
         | Job::GetServerRules { account, .. }
         | Job::AuditRules { account, .. }
+        | Job::AuditSignals { account, .. }
         | Job::SetServerRule { account, .. }
         | Job::SetServerRuleEnabled { account, .. }
         | Job::DeleteServerRule { account, .. } => emit(

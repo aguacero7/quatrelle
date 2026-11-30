@@ -546,6 +546,9 @@ impl Session {
                 return Ok(serde_json::json!({ "check": found }));
             }
         }
+        // A bank account number never seen in sent mail is warned about (not held).
+        let html = d.html.clone().unwrap_or_default();
+        self.iban_outgoing(&c.account, &d.body, &html);
         // Signed or encrypted (S/MIME or OpenPGP): its parts must reach the reader byte for byte.
         if c.sign || c.encrypt {
             d.seven_bit = true;

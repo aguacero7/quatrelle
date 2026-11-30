@@ -23,6 +23,7 @@ mod open;
 mod options;
 mod pgp;
 mod security;
+mod watch;
 
 use about::about;
 use info::info;

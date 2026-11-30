@@ -121,6 +121,7 @@ impl Session {
             pgp: Default::default(),
             scam: Default::default(),
             watch: Default::default(),
+            fraud: Default::default(),
             seen_uid: HashMap::new(),
             new_mail: Vec::new(),
             envelope: Default::default(),
