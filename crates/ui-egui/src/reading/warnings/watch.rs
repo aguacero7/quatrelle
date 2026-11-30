@@ -39,32 +39,28 @@ pub(crate) fn severity_label(severity: &str) -> &'static str {
     }
 }
 
-/// What a signal of the watch is, in a line about it.
-pub(crate) fn signal_words(signal: &str) -> &'static str {
-    match signal {
-        "oof" => tl!("automatic replies"),
-        "delegates" => tl!("delegates"),
-        "permissions" => tl!("the Inbox's permissions"),
-        "folders" => tl!("hidden folders"),
-        "associatedRules" => tl!("hidden rule items"),
-        _ => tl!("another signal"),
-    }
-}
-
 /// One line for a finding of the rules or the signals: one already there at the first audit
-/// (nothing accepted yet) is said to be there, not to have changed.
+/// (nothing accepted yet) is said to be there, not to have changed. A whole sentence for each
+/// signal and each case, so every language can say it its own way (« les délégués ont changé »).
 pub(crate) fn finding_line(f: &serde_json::Value) -> String {
     let severity = severity_label(f["severity"].as_str().unwrap_or(""));
-    if let Some(signal) = f["signal"].as_str() {
-        let what = signal_words(signal);
-        if f["change"].as_str() == Some("existing") {
-            tf!("{severity} — {what} on this account", severity = severity, what = what)
-        } else {
-            tf!("{severity} — {what} changed on this account", severity = severity, what = what)
-        }
-    } else {
+    let Some(signal) = f["signal"].as_str() else {
         let name = f["ruleName"].as_str().unwrap_or("");
-        tf!("{severity} — the rule “{name}” looks like an intruder's", severity = severity, name = name)
+        return tf!("{severity} — the rule “{name}” looks like an intruder's", severity = severity, name = name);
+    };
+    let there = f["change"].as_str() == Some("existing");
+    match (signal, there) {
+        ("oof", true) => tf!("{severity} — automatic replies are on for this account", severity = severity),
+        ("oof", false) => tf!("{severity} — this account's automatic replies changed", severity = severity),
+        ("delegates", true) => tf!("{severity} — this account has delegates", severity = severity),
+        ("delegates", false) => tf!("{severity} — this account's delegates changed", severity = severity),
+        ("permissions", true) => tf!("{severity} — others can read this account's Inbox", severity = severity),
+        ("permissions", false) => tf!("{severity} — the permissions on this account's Inbox changed", severity = severity),
+        ("folders", true) => tf!("{severity} — this account has hidden folders", severity = severity),
+        ("folders", false) => tf!("{severity} — this account's hidden folders changed", severity = severity),
+        ("associatedRules", true) => tf!("{severity} — this account's Inbox has hidden rule items", severity = severity),
+        ("associatedRules", false) => tf!("{severity} — this account's hidden rule items changed", severity = severity),
+        _ => tf!("{severity} — {what}", severity = severity, what = tl!("Something else the watch found")),
     }
 }
 

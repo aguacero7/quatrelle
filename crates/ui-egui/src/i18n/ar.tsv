@@ -1753,18 +1753,25 @@ month	May	مايو
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} رسالة اختفت من {folder} دون أن تحذفها — قد يكون صندوق البريد مخترقاً
 	Automatic replies	الردود التلقائية
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} رسائل اختفت من {folder} خلال الساعة الأخيرة — قد يكون صندوق البريد مخترقاً
-	automatic replies	الردود التلقائية
-	delegates	المفوَّضون
-	the Inbox's permissions	صلاحيات صندوق الوارد
-	hidden folders	المجلدات المخفية
-	hidden rule items	عناصر القاعدة المخفية
-	{severity} — {what} changed on this account	{severity} — تغيّر {what} في هذا الحساب
-	{severity} — {what} on this account	{severity} — {what} في هذا الحساب
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — الردود التلقائية مفعّلة في هذا الحساب
+	{severity} — this account's automatic replies changed	{severity} — تغيّرت الردود التلقائية لهذا الحساب
+	{severity} — this account has delegates	{severity} — لهذا الحساب مفوَّضون
+	{severity} — this account's delegates changed	{severity} — تغيّر المفوَّضون في هذا الحساب
+	{severity} — others can read this account's Inbox	{severity} — يستطيع آخرون قراءة صندوق الوارد لهذا الحساب
+	{severity} — the permissions on this account's Inbox changed	{severity} — تغيّرت صلاحيات صندوق الوارد لهذا الحساب
+	{severity} — this account has hidden folders	{severity} — في هذا الحساب مجلدات مخفية
+	{severity} — this account's hidden folders changed	{severity} — تغيّرت المجلدات المخفية لهذا الحساب
+	{severity} — this account's Inbox has hidden rule items	{severity} — في صندوق الوارد لهذا الحساب عناصر قاعدة مخفية
+	{severity} — this account's hidden rule items changed	{severity} — تغيّرت عناصر القاعدة المخفية لهذا الحساب
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	ورد رقم حساب مصرفي جديد
+	A bank account number sent for the first time	رقم حساب مصرفي أُرسل لأول مرة
+	Messages that vanished	رسائل اختفت
+	the rule “{name}”	القاعدة «{name}»
 	Critical	حرج
 	Warning	تحذير
 	Information	معلومة
-	another signal	إشارة أخرى
 	Something else the watch found	شيء آخر وجدته المراقبة
 	Delete the rule “{name}” from the server?	هل تريد حذف القاعدة «{name}» من الخادم؟
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	يتوقف الخادم عن تطبيقها، أيًّا كان البرنامج الذي يقرأ صندوق البريد هذا. لا يمكن التراجع عن ذلك.
@@ -1799,7 +1806,6 @@ month	May	مايو
 	{signal}: {state}	{signal}: {state}
 	No finding	لا توجد نتائج
 	Journal	السجل
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	مراقبة قواعد الخادم والإشارات الأخرى
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	تُقرأ وتُدقق دورياً بحثاً عن علامات صندوق مخترق؛ مفعّلة افتراضياً. التدقيق الصريح يعمل حتى وهو معطّل.
 	Watch bank account numbers and vanished messages	مراقبة أرقام الحسابات البنكية والرسائل المختفية

@@ -1754,18 +1754,25 @@ month	May	5月
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} 件のメッセージがあなたの削除なしに {folder} から消えました — メールボックスが侵害されている可能性があります
 	Automatic replies	自動応答
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	過去1時間で {count} 件のメッセージが {folder} から消えました — メールボックスが侵害されている可能性があります
-	automatic replies	自動返信
-	delegates	代理人
-	the Inbox's permissions	受信トレイのアクセス許可
-	hidden folders	非表示のフォルダ
-	hidden rule items	非表示のルール アイテム
-	{severity} — {what} changed on this account	{severity} — このアカウントで {what} が変更されました
-	{severity} — {what} on this account	{severity} — このアカウントの {what}
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — このアカウントで自動返信がオンになっています
+	{severity} — this account's automatic replies changed	{severity} — このアカウントの自動返信が変更されました
+	{severity} — this account has delegates	{severity} — このアカウントには代理人がいます
+	{severity} — this account's delegates changed	{severity} — このアカウントの代理人が変更されました
+	{severity} — others can read this account's Inbox	{severity} — このアカウントの受信トレイを他の人が読めます
+	{severity} — the permissions on this account's Inbox changed	{severity} — このアカウントの受信トレイのアクセス許可が変更されました
+	{severity} — this account has hidden folders	{severity} — このアカウントには非表示のフォルダがあります
+	{severity} — this account's hidden folders changed	{severity} — このアカウントの非表示のフォルダが変更されました
+	{severity} — this account's Inbox has hidden rule items	{severity} — このアカウントの受信トレイに非表示のルール アイテムがあります
+	{severity} — this account's hidden rule items changed	{severity} — このアカウントの非表示のルール アイテムが変更されました
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	新しい銀行口座番号を受信
+	A bank account number sent for the first time	初めて送信した銀行口座番号
+	Messages that vanished	消えたメッセージ
+	the rule “{name}”	ルール「{name}」
 	Critical	重大
 	Warning	警告
 	Information	情報
-	another signal	別のシグナル
 	Something else the watch found	監視が見つけたその他のもの
 	Delete the rule “{name}” from the server?	ルール「{name}」をサーバーから削除しますか?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	どのプログラムでこのメールボックスを読んでも、サーバーはこのルールを実行しなくなります。元に戻せません。
@@ -1800,7 +1807,6 @@ month	May	5月
 	{signal}: {state}	{signal}: {state}
 	No finding	検出なし
 	Journal	ジャーナル
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	サーバーのルールとその他のシグナルを監視する
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	侵害されたメールボックスの兆候を定期的に読み込んで監査します。デフォルトでオン。オフでも明示的な監査は機能します。
 	Watch bank account numbers and vanished messages	銀行口座番号と消えるメッセージを監視する

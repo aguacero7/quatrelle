@@ -1756,18 +1756,25 @@ month	May	5월
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count}개의 메시지가 사용자가 삭제하지 않았는데 {folder}에서 사라졌습니다 — 메일함이 해킹되었을 수 있습니다
 	Automatic replies	자동 회신
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	지난 1시간 동안 {count}개의 메시지가 {folder}에서 사라졌습니다 — 메일함이 해킹되었을 수 있습니다
-	automatic replies	자동 회신
-	delegates	대리인
-	the Inbox's permissions	받은편지함 권한
-	hidden folders	숨겨진 폴더
-	hidden rule items	숨겨진 규칙 항목
-	{severity} — {what} changed on this account	{severity} — 이 계정에서 {what}이(가) 변경되었습니다
-	{severity} — {what} on this account	{severity} — 이 계정의 {what}
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — 이 계정에 자동 회신이 켜져 있습니다
+	{severity} — this account's automatic replies changed	{severity} — 이 계정의 자동 회신이 변경되었습니다
+	{severity} — this account has delegates	{severity} — 이 계정에 대리인이 있습니다
+	{severity} — this account's delegates changed	{severity} — 이 계정의 대리인이 변경되었습니다
+	{severity} — others can read this account's Inbox	{severity} — 다른 사람이 이 계정의 받은편지함을 읽을 수 있습니다
+	{severity} — the permissions on this account's Inbox changed	{severity} — 이 계정의 받은편지함 권한이 변경되었습니다
+	{severity} — this account has hidden folders	{severity} — 이 계정에 숨겨진 폴더가 있습니다
+	{severity} — this account's hidden folders changed	{severity} — 이 계정의 숨겨진 폴더가 변경되었습니다
+	{severity} — this account's Inbox has hidden rule items	{severity} — 이 계정의 받은편지함에 숨겨진 규칙 항목이 있습니다
+	{severity} — this account's hidden rule items changed	{severity} — 이 계정의 숨겨진 규칙 항목이 변경되었습니다
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	새 은행 계좌 번호 받음
+	A bank account number sent for the first time	처음 보낸 은행 계좌 번호
+	Messages that vanished	사라진 메시지
+	the rule “{name}”	규칙 “{name}”
 	Critical	심각
 	Warning	경고
 	Information	정보
-	another signal	다른 신호
 	Something else the watch found	감시가 찾은 다른 항목
 	Delete the rule “{name}” from the server?	서버에서 규칙 “{name}”을(를) 삭제할까요?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	어떤 프로그램으로 이 사서함을 읽든 서버가 이 규칙을 더 이상 실행하지 않습니다. 되돌릴 수 없습니다.
@@ -1802,7 +1809,6 @@ month	May	5월
 	{signal}: {state}	{signal}: {state}
 	No finding	발견된 것 없음
 	Journal	저널
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	서버 규칙 및 기타 신호 감시
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	침해된 메일함의 징후를 정기적으로 읽고 감사합니다. 기본값은 켜짐. 꺼져 있어도 명시적 감사는 작동합니다.
 	Watch bank account numbers and vanished messages	은행 계좌 번호 및 사라진 메시지 감시

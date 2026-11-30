@@ -1756,18 +1756,25 @@ month	May	5月
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} 封訊息在您未刪除的情況下從 {folder} 消失 — 信箱可能已被入侵
 	Automatic replies	自動回覆
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	過去一小時內 {count} 封訊息從 {folder} 消失 — 信箱可能已被入侵
-	automatic replies	自動回覆
-	delegates	代理人
-	the Inbox's permissions	收件匣權限
-	hidden folders	隱藏的資料夾
-	hidden rule items	隱藏的規則項目
-	{severity} — {what} changed on this account	{severity} — 此帳戶上的 {what} 已變更
-	{severity} — {what} on this account	{severity} — 此帳戶上的 {what}
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — 此帳戶已開啟自動回覆
+	{severity} — this account's automatic replies changed	{severity} — 此帳戶的自動回覆已變更
+	{severity} — this account has delegates	{severity} — 此帳戶有代理人
+	{severity} — this account's delegates changed	{severity} — 此帳戶的代理人已變更
+	{severity} — others can read this account's Inbox	{severity} — 其他人可以讀取此帳戶的收件匣
+	{severity} — the permissions on this account's Inbox changed	{severity} — 此帳戶收件匣的權限已變更
+	{severity} — this account has hidden folders	{severity} — 此帳戶有隱藏的資料夾
+	{severity} — this account's hidden folders changed	{severity} — 此帳戶的隱藏資料夾已變更
+	{severity} — this account's Inbox has hidden rule items	{severity} — 此帳戶的收件匣有隱藏的規則項目
+	{severity} — this account's hidden rule items changed	{severity} — 此帳戶的隱藏規則項目已變更
+	{at} — {severity}: {what}	{at} — {severity}：{what}
+	A new bank account number received	收到新的銀行帳號
+	A bank account number sent for the first time	首次寄出的銀行帳號
+	Messages that vanished	消失的郵件
+	the rule “{name}”	規則「{name}」
 	Critical	嚴重
 	Warning	警告
 	Information	資訊
-	another signal	另一項訊號
 	Something else the watch found	監視發現的其他情況
 	Delete the rule “{name}” from the server?	要從伺服器刪除規則「{name}」嗎？
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	無論用哪個程式讀取此信箱，伺服器都不再執行這條規則。此動作無法復原。
@@ -1802,7 +1809,6 @@ month	May	5月
 	{signal}: {state}	{signal}: {state}
 	No finding	未發現異常
 	Journal	日誌
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	監控伺服器規則和其他訊號
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	定期讀取並稽核是否有信箱被入侵的跡象；預設開啟。關閉時仍可手動稽核。
 	Watch bank account numbers and vanished messages	監控銀行帳號和消失的訊息

@@ -302,6 +302,16 @@ fn setting_row(ui: &mut Ui, t: &Tokens, first: bool, label: RichText, about: Opt
     ui.add_space(7.0);
 }
 
+/// A row of a card that is only words: the whole width, wrapped (beside no control, a line was
+/// cut short at half the card), with the thin line above it.
+fn text_row(ui: &mut Ui, t: &Tokens, label: RichText) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
+    ui.painter().rect_filled(r, 0.0, t.border.gamma_multiply(0.6));
+    ui.add_space(7.0);
+    ui.add(egui::Label::new(label).wrap());
+    ui.add_space(7.0);
+}
+
 /// A row's name and the line under it, in the page's colours.
 fn name(t: &Tokens, s: &str) -> RichText {
     RichText::new(s).color(t.text)

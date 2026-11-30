@@ -1757,18 +1757,25 @@ month	May	Mai
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} Nachricht(en) sind aus {folder} verschwunden, ohne dass Sie sie gelöscht haben — das Postfach ist möglicherweise kompromittiert
 	Automatic replies	Automatische Antworten
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} Nachrichten sind in der letzten Stunde aus {folder} verschwunden — das Postfach ist möglicherweise kompromittiert
-	automatic replies	die automatischen Antworten
-	delegates	die Delegierten
-	the Inbox's permissions	die Berechtigungen des Posteingangs
-	hidden folders	die versteckten Ordner
-	hidden rule items	die versteckten Regelelemente
-	{severity} — {what} changed on this account	{severity} — {what} hat sich in diesem Konto geändert
-	{severity} — {what} on this account	{severity} — {what} in diesem Konto
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — automatische Antworten sind für dieses Konto eingeschaltet
+	{severity} — this account's automatic replies changed	{severity} — die automatischen Antworten dieses Kontos haben sich geändert
+	{severity} — this account has delegates	{severity} — dieses Konto hat Delegierte
+	{severity} — this account's delegates changed	{severity} — die Delegierten dieses Kontos haben sich geändert
+	{severity} — others can read this account's Inbox	{severity} — andere können den Posteingang dieses Kontos lesen
+	{severity} — the permissions on this account's Inbox changed	{severity} — die Berechtigungen des Posteingangs dieses Kontos haben sich geändert
+	{severity} — this account has hidden folders	{severity} — dieses Konto hat versteckte Ordner
+	{severity} — this account's hidden folders changed	{severity} — die versteckten Ordner dieses Kontos haben sich geändert
+	{severity} — this account's Inbox has hidden rule items	{severity} — der Posteingang dieses Kontos hat versteckte Regelelemente
+	{severity} — this account's hidden rule items changed	{severity} — die versteckten Regelelemente dieses Kontos haben sich geändert
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	Neue Bankverbindung erhalten
+	A bank account number sent for the first time	Bankverbindung zum ersten Mal gesendet
+	Messages that vanished	Verschwundene Nachrichten
+	the rule “{name}”	die Regel „{name}“
 	Critical	Kritisch
 	Warning	Warnung
 	Information	Hinweis
-	another signal	ein anderes Signal
 	Something else the watch found	Etwas anderes, das die Überwachung gefunden hat
 	Delete the rule “{name}” from the server?	Regel „{name}“ vom Server löschen?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	Der Server wendet sie nicht mehr an, egal mit welchem Programm dieses Postfach gelesen wird. Das lässt sich nicht rückgängig machen.
@@ -1803,7 +1810,6 @@ month	May	Mai
 	{signal}: {state}	{signal}: {state}
 	No finding	Kein Befund
 	Journal	Protokoll
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	Serverregeln und die anderen Signale überwachen
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Werden regelmäßig gelesen und auf Anzeichen eines kompromittierten Postfachs geprüft; standardmäßig an. Eine explizite Prüfung funktioniert auch im ausgeschalteten Zustand.
 	Watch bank account numbers and vanished messages	Bankkontonummern und verschwundene Nachrichten überwachen

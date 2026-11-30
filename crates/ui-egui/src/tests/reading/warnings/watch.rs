@@ -138,3 +138,42 @@ fn notices_that_come_together_each_show_the_critical_ones_first() {
     assert!(settled_text_at(&ctx, &mut a, "A delegate was added on this account: evil@outside.test", SIZE).is_some());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// The audit page (File › Info) says each signal's finding in a whole sentence of the interface's
+/// language (« les délégués a changé » was a sentence put together), each line whole however long
+/// (they wrap rather than being cut at half the card), and each entry of the journal with its time.
+#[test]
+fn the_audit_page_says_whole_sentences_and_the_journals_times() {
+    use quatrelle_engine::model::organize::rulewatch::signals::{Maybe, Signals};
+    let (mut a, dir) = app("watch-page-fr");
+    let ctx = egui::Context::default();
+    a.ui.language = "fr".into();
+    let size = egui::vec2(1100.0, 4000.0);
+    frame_sized(&ctx, &mut a, vec![], size);
+    let delegates = |who: &[&str]| Signals { delegates: Maybe::ok(who.iter().map(|w| w.to_string()).collect()), ..Default::default() };
+    a.session.apply(MailEvent::SignalsFetched { account: "sample".into(), signals: delegates(&["assistant@contoso.example"]) });
+    a.run("security.rules.accept", json!({"account": "sample"}));
+    a.session.apply(MailEvent::SignalsFetched { account: "sample".into(), signals: delegates(&["assistant@contoso.example", "evil@outside.test"]) });
+    a.act(crate::Action::Backstage(crate::backstage::Page::Info));
+    for _ in 0..6 {
+        frame_sized(&ctx, &mut a, vec![], size);
+    }
+    let shapes = frame_shapes(&ctx, &mut a, vec![], size);
+    let line = tf!("{severity} — this account's delegates changed", severity = tl!("Critical"));
+    assert!(line.starts_with("Critique — ") && line.contains("ont changé"), "a sentence of French's own: {line}");
+    let drawn: Vec<&egui::Shape> = shapes.iter().filter(|s| matches!(s, egui::Shape::Text(t) if t.galley.text() == line)).collect();
+    assert!(!drawn.is_empty(), "the finding's line is on the page");
+    for s in drawn {
+        if let egui::Shape::Text(t) = s {
+            assert!(!t.galley.elided, "whole, not cut short: {line}");
+        }
+    }
+    // The journal's entry: its day and its time, and what it's about in words.
+    let entry = tf!("{at} — {severity}: {what}", at = "", severity = tl!("Critical"), what = tl!("Delegates"));
+    let entry = entry.trim_start();
+    let texts: Vec<String> =
+        shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = s { Some(t.galley.text().to_string()) } else { None }).collect();
+    assert!(texts.iter().any(|t| t.ends_with(entry) && t.contains("12:00")), "the entry with its time: {entry} in {texts:?}");
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    let _ = std::fs::remove_dir_all(dir);
+}

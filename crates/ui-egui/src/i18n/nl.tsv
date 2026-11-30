@@ -1753,18 +1753,25 @@ month	May	mei
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} bericht(en) zijn uit {folder} verdwenen zonder dat u ze heeft verwijderd — het postvak is mogelijk gecompromitteerd
 	Automatic replies	Automatische antwoorden
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} berichten zijn in het afgelopen uur uit {folder} verdwenen — het postvak is mogelijk gecompromitteerd
-	automatic replies	de automatische antwoorden
-	delegates	de gedelegeerden
-	the Inbox's permissions	de rechten van de inbox
-	hidden folders	de verborgen mappen
-	hidden rule items	de verborgen regelitems
-	{severity} — {what} changed on this account	{severity} — {what} is gewijzigd in dit account
-	{severity} — {what} on this account	{severity} — {what} in dit account
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — automatische antwoorden staan aan voor dit account
+	{severity} — this account's automatic replies changed	{severity} — de automatische antwoorden van dit account zijn gewijzigd
+	{severity} — this account has delegates	{severity} — dit account heeft gedelegeerden
+	{severity} — this account's delegates changed	{severity} — de gedelegeerden van dit account zijn gewijzigd
+	{severity} — others can read this account's Inbox	{severity} — anderen kunnen de inbox van dit account lezen
+	{severity} — the permissions on this account's Inbox changed	{severity} — de rechten van de inbox van dit account zijn gewijzigd
+	{severity} — this account has hidden folders	{severity} — dit account heeft verborgen mappen
+	{severity} — this account's hidden folders changed	{severity} — de verborgen mappen van dit account zijn gewijzigd
+	{severity} — this account's Inbox has hidden rule items	{severity} — de inbox van dit account heeft verborgen regelitems
+	{severity} — this account's hidden rule items changed	{severity} — de verborgen regelitems van dit account zijn gewijzigd
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	Nieuw bankrekeningnummer ontvangen
+	A bank account number sent for the first time	Bankrekeningnummer voor het eerst verzonden
+	Messages that vanished	Verdwenen berichten
+	the rule “{name}”	de regel “{name}”
 	Critical	Kritiek
 	Warning	Waarschuwing
 	Information	Informatie
-	another signal	een ander signaal
 	Something else the watch found	Iets anders dat de bewaking vond
 	Delete the rule “{name}” from the server?	Regel “{name}” van de server verwijderen?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	De server past de regel niet meer toe, met welk programma deze postbus ook wordt gelezen. Dit kan niet ongedaan worden gemaakt.
@@ -1799,7 +1806,6 @@ month	May	mei
 	{signal}: {state}	{signal}: {state}
 	No finding	Geen bevinding
 	Journal	Logboek
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	De serverregels en de andere signalen bewaken
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Worden periodiek gelezen en gecontroleerd op tekenen van een gecompromitteerd postvak; standaard aan. Een expliciete controle werkt ook als deze uit staat.
 	Watch bank account numbers and vanished messages	Rekeningnummers en verdwenen berichten bewaken

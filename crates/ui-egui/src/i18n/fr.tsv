@@ -1757,18 +1757,25 @@ month	May	mai
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} message(s) ont disparu du dossier {folder} sans que vous les supprimiez — la boîte aux lettres est peut-être compromise
 	Automatic replies	Réponses automatiques
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} messages ont disparu du dossier {folder} au cours de la dernière heure — la boîte aux lettres est peut-être compromise
-	automatic replies	les réponses automatiques
-	delegates	les délégués
-	the Inbox's permissions	les permissions de la boîte de réception
-	hidden folders	les dossiers cachés
-	hidden rule items	les éléments de règle cachés
-	{severity} — {what} changed on this account	{severity} — {what} a changé sur ce compte
-	{severity} — {what} on this account	{severity} — {what} sur ce compte
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — les réponses automatiques sont activées sur ce compte
+	{severity} — this account's automatic replies changed	{severity} — les réponses automatiques de ce compte ont changé
+	{severity} — this account has delegates	{severity} — ce compte a des délégués
+	{severity} — this account's delegates changed	{severity} — les délégués de ce compte ont changé
+	{severity} — others can read this account's Inbox	{severity} — d'autres personnes peuvent lire la boîte de réception de ce compte
+	{severity} — the permissions on this account's Inbox changed	{severity} — les permissions de la boîte de réception de ce compte ont changé
+	{severity} — this account has hidden folders	{severity} — ce compte a des dossiers cachés
+	{severity} — this account's hidden folders changed	{severity} — les dossiers cachés de ce compte ont changé
+	{severity} — this account's Inbox has hidden rule items	{severity} — la boîte de réception de ce compte a des éléments de règle cachés
+	{severity} — this account's hidden rule items changed	{severity} — les éléments de règle cachés de ce compte ont changé
+	{at} — {severity}: {what}	{at} — {severity} : {what}
+	A new bank account number received	Nouveau numéro de compte bancaire reçu
+	A bank account number sent for the first time	Numéro de compte bancaire envoyé pour la première fois
+	Messages that vanished	Messages disparus
+	the rule “{name}”	la règle « {name} »
 	Critical	Critique
 	Warning	Avertissement
 	Information	Information
-	another signal	un autre signal
 	Something else the watch found	Autre chose trouvée par la surveillance
 	Delete the rule “{name}” from the server?	Supprimer du serveur la règle « {name} » ?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	Le serveur cesse de l'appliquer, quel que soit le programme qui lit cette boîte aux lettres. Impossible de revenir en arrière.
@@ -1803,7 +1810,6 @@ month	May	mai
 	{signal}: {state}	{signal} : {state}
 	No finding	Aucun signalement
 	Journal	Journal
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	Surveiller les règles du serveur et les autres signaux
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Lues et auditées périodiquement à la recherche de signes d'une boîte compromise ; activé par défaut. Un audit explicite fonctionne encore désactivé.
 	Watch bank account numbers and vanished messages	Surveiller les numéros de compte bancaire et les messages qui disparaissent

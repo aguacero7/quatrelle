@@ -1753,18 +1753,25 @@ month	May	מאי
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} הודעות נעלמו מ־{folder} מבלי שמחקת אותן — ייתכן שתיבת הדואר נפרצה
 	Automatic replies	תשובות אוטומטיות
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} הודעות נעלמו מ־{folder} בשעה האחרונה — ייתכן שתיבת הדואר נפרצה
-	automatic replies	מענה אוטומטי
-	delegates	הנציגים המורשים
-	the Inbox's permissions	ההרשאות של תיבת הדואר הנכנס
-	hidden folders	התיקיות הנסתרות
-	hidden rule items	פריטי כלל נסתרים
-	{severity} — {what} changed on this account	{severity} — {what} השתנה בחשבון זה
-	{severity} — {what} on this account	{severity} — {what} בחשבון זה
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — מענה אוטומטי פעיל בחשבון זה
+	{severity} — this account's automatic replies changed	{severity} — המענה האוטומטי של חשבון זה השתנה
+	{severity} — this account has delegates	{severity} — לחשבון זה יש נציגים מורשים
+	{severity} — this account's delegates changed	{severity} — הנציגים המורשים של חשבון זה השתנו
+	{severity} — others can read this account's Inbox	{severity} — אחרים יכולים לקרוא את תיבת הדואר הנכנס של חשבון זה
+	{severity} — the permissions on this account's Inbox changed	{severity} — ההרשאות של תיבת הדואר הנכנס של חשבון זה השתנו
+	{severity} — this account has hidden folders	{severity} — לחשבון זה יש תיקיות נסתרות
+	{severity} — this account's hidden folders changed	{severity} — התיקיות הנסתרות של חשבון זה השתנו
+	{severity} — this account's Inbox has hidden rule items	{severity} — בתיבת הדואר הנכנס של חשבון זה יש פריטי כלל נסתרים
+	{severity} — this account's hidden rule items changed	{severity} — פריטי הכלל הנסתרים של חשבון זה השתנו
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	התקבל מספר חשבון בנק חדש
+	A bank account number sent for the first time	מספר חשבון בנק שנשלח לראשונה
+	Messages that vanished	הודעות שנעלמו
+	the rule “{name}”	הכלל «{name}»
 	Critical	קריטי
 	Warning	אזהרה
 	Information	מידע
-	another signal	אות אחר
 	Something else the watch found	משהו אחר שהמעקב מצא
 	Delete the rule “{name}” from the server?	למחוק את הכלל «{name}» מהשרת?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	השרת מפסיק להפעיל אותו, בכל תוכנה שקוראת את תיבת הדואר הזו. אי אפשר לבטל זאת.
@@ -1799,7 +1806,6 @@ month	May	מאי
 	{signal}: {state}	{signal}: {state}
 	No finding	אין ממצאים
 	Journal	יומן
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	מעקב אחר כללי השרת והאותות
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	נקראות ונבדקות מעת לעת; מופעל כברירת מחדל
 	Watch bank account numbers and vanished messages	מעקב אחר מספרי חשבון והודעות שנעלמות

@@ -1756,18 +1756,25 @@ month	May	Май
 	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} сообщений исчезло из {folder} без вашего удаления — почтовый ящик, возможно, скомпрометирован
 	Automatic replies	Автоответы
 	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} сообщений исчезло из {folder} за последний час — почтовый ящик, возможно, скомпрометирован
-	automatic replies	автоответы
-	delegates	делегаты
-	the Inbox's permissions	разрешения папки «Входящие»
-	hidden folders	скрытые папки
-	hidden rule items	скрытые элементы правил
-	{severity} — {what} changed on this account	{severity} — {what} изменилось в этом аккаунте
-	{severity} — {what} on this account	{severity} — {what} в этом аккаунте
 	{severity} — {what}	{severity} — {what}
+	{severity} — automatic replies are on for this account	{severity} — в этом аккаунте включены автоответы
+	{severity} — this account's automatic replies changed	{severity} — автоответы этого аккаунта изменились
+	{severity} — this account has delegates	{severity} — у этого аккаунта есть делегаты
+	{severity} — this account's delegates changed	{severity} — делегаты этого аккаунта изменились
+	{severity} — others can read this account's Inbox	{severity} — другие могут читать «Входящие» этого аккаунта
+	{severity} — the permissions on this account's Inbox changed	{severity} — разрешения «Входящих» этого аккаунта изменились
+	{severity} — this account has hidden folders	{severity} — у этого аккаунта есть скрытые папки
+	{severity} — this account's hidden folders changed	{severity} — скрытые папки этого аккаунта изменились
+	{severity} — this account's Inbox has hidden rule items	{severity} — во «Входящих» этого аккаунта есть скрытые элементы правил
+	{severity} — this account's hidden rule items changed	{severity} — скрытые элементы правил этого аккаунта изменились
+	{at} — {severity}: {what}	{at} — {severity}: {what}
+	A new bank account number received	Получен новый номер банковского счёта
+	A bank account number sent for the first time	Номер банковского счёта отправлен впервые
+	Messages that vanished	Исчезнувшие сообщения
+	the rule “{name}”	правило «{name}»
 	Critical	Критично
 	Warning	Предупреждение
 	Information	Сведения
-	another signal	другой признак
 	Something else the watch found	Что-то ещё, найденное наблюдением
 	Delete the rule “{name}” from the server?	Удалить правило «{name}» с сервера?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	Сервер перестаёт его применять, какой бы программой ни читался этот почтовый ящик. Это нельзя отменить.
@@ -1802,7 +1809,6 @@ month	May	Май
 	{signal}: {state}	{signal}: {state}
 	No finding	Ничего не найдено
 	Journal	Журнал
-	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	Следить за правилами сервера и другими сигналами
 	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Периодически читаются и проверяются на признаки скомпрометированного ящика; включено по умолчанию. Явная проверка работает и при выключенном.
 	Watch bank account numbers and vanished messages	Следить за номерами банковских счетов и исчезнувшими сообщениями

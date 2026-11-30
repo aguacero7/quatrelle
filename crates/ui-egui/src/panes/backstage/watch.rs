@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! File › Info › Security › Mailbox watch: the audit page — the watch's state per signal, the
-//! findings not accepted yet, and the journal, in the interface's words (the banner's lines,
-//! `reading::watch`). Buttons: « Audit now » queues a fresh read, « This is me » accepts what was
+//! findings not accepted yet, and the journal (each entry with its day and time), in the
+//! interface's words (the banner's lines, `reading::watch`); rows of words take the whole width
+//! and wrap. Buttons: « Audit now » queues a fresh read, « This is me » accepts what was
 //! last read as the baseline.
 
 use super::*;
-use crate::reading::watch::{finding_line, fraud_line, severity_label, signal_words};
+use crate::reading::watch::{finding_line, fraud_line, severity_label};
 
 /// The watch state's label.
 fn state_label(state: &str) -> &'static str {
@@ -28,6 +29,30 @@ fn signal_label(signal: &str) -> &'static str {
         "associatedRules" => tl!("Hidden rule items (experimental)"),
         _ => "",
     }
+}
+
+/// What an entry of the journal is about: a signal or a rule by its name, a finding of the fraud
+/// watch in words (the journal names them by their codes).
+fn journal_what(e: &serde_json::Value) -> String {
+    if let Some(signal) = e["signal"].as_str() {
+        let label = signal_label(signal);
+        return if label.is_empty() { tl!("Something else the watch found").to_string() } else { label.to_string() };
+    }
+    match e["ruleName"].as_str().unwrap_or("") {
+        "iban" => tl!("A new bank account number received").to_string(),
+        "iban-out" => tl!("A bank account number sent for the first time").to_string(),
+        "vanished" => tl!("Messages that vanished").to_string(),
+        name => tf!("the rule “{name}”", name = name),
+    }
+}
+
+/// When an entry was written, to the minute: the day and the time (several the same day are
+/// told apart).
+fn journal_time(s: &Session, at: i64) -> String {
+    let local = at.saturating_add(i64::from(s.clock.offset));
+    let day = crate::i18n::date(&quatrelle_engine::model::dates::day_label(local.div_euclid(86_400)));
+    let minutes = local.rem_euclid(86_400) / 60;
+    format!("{day} {:02}:{:02}", minutes / 60, minutes % 60)
 }
 
 /// The card. `a`: the account the page is for.
@@ -84,14 +109,7 @@ pub(super) fn watch_card(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState,
         );
         if let Some(states) = snap["signalStates"].as_object() {
             for (signal, state) in states {
-                setting_row(
-                    ui,
-                    t,
-                    false,
-                    name(t, &tf!("{signal}: {state}", signal = signal_label(signal), state = state_label(state.as_str().unwrap_or("")))),
-                    None,
-                    |_| {},
-                );
+                text_row(ui, t, name(t, &tf!("{signal}: {state}", signal = signal_label(signal), state = state_label(state.as_str().unwrap_or("")))));
             }
         }
         let mut lines: Vec<String> = snap["findings"].as_array().into_iter().flatten().map(finding_line).collect();
@@ -104,26 +122,23 @@ pub(super) fn watch_card(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState,
                 .map(|f| tf!("{severity} — {what}", severity = severity_label(f["severity"].as_str().unwrap_or("")), what = fraud_line(f))),
         );
         if lines.is_empty() {
-            setting_row(ui, t, false, name(t, tl!("No finding")), None, |_| {});
+            text_row(ui, t, name(t, tl!("No finding")));
         } else {
             for line in lines.iter().take(10) {
-                setting_row(ui, t, false, name(t, line), None, |_| {});
+                text_row(ui, t, name(t, line));
             }
         }
         let journal = snap["journal"]["entries"].as_array().cloned().unwrap_or_default();
         if !journal.is_empty() {
-            setting_row(ui, t, false, name(t, tl!("Journal")), None, |_| {});
+            text_row(ui, t, name(t, tl!("Journal")));
             for e in journal.iter().rev().take(15) {
-                // A signal's entry is named by its code: said in words.
-                let what = match e["signal"].as_str() {
-                    Some(signal) => signal_words(signal),
-                    None => e["ruleName"].as_str().unwrap_or(""),
-                };
-                let at = crate::i18n::date(&quatrelle_engine::model::dates::day_label(
-                    e["at"].as_i64().unwrap_or(0).saturating_add(i64::from(s.clock.offset)).div_euclid(86_400),
-                ));
-                let line = tf!("{at} — {severity} {what}", at = at, severity = severity_label(e["severity"].as_str().unwrap_or("")), what = what);
-                ui.label(RichText::new(line).color(t.dim).small());
+                let line = tf!(
+                    "{at} — {severity}: {what}",
+                    at = journal_time(s, e["at"].as_i64().unwrap_or(0)),
+                    severity = severity_label(e["severity"].as_str().unwrap_or("")),
+                    what = journal_what(e)
+                );
+                ui.add(egui::Label::new(RichText::new(line).color(t.dim).small()).wrap());
             }
         }
     });
