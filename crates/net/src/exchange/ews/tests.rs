@@ -12,6 +12,7 @@ mod grommunio;
 mod kinds;
 mod listing;
 mod pictures;
+mod previews;
 mod refusals;
 mod replied;
 mod search;

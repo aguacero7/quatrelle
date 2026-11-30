@@ -20,6 +20,7 @@ mod idle;
 mod opening;
 mod pgp;
 mod pool;
+mod previews;
 mod refusals;
 mod search;
 mod sent;

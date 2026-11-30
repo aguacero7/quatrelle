@@ -23,6 +23,8 @@ pub(crate) mod fake_llm;
 #[cfg(test)]
 pub(crate) mod fake_webex;
 #[cfg(test)]
+pub(crate) mod french_mail;
+#[cfg(test)]
 pub(crate) mod logs;
 #[cfg(test)]
 mod real_layout;
