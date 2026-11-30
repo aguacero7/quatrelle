@@ -38,12 +38,14 @@ fn the_watch_banner_shows_the_finding_and_its_buttons_until_accepted() {
     frame(&ctx, &mut a, vec![]);
     let said = spoken(&ctx, &mut a, SIZE);
     assert!(!said.iter().any(|s| s.contains("signs of compromise")), "no banner for the baseline: {said:?}");
-    // A new IBAN with the change words: the banner, with its buttons.
+    // A new IBAN with the change words: the banner, with its buttons, under a title of its own: a
+    // correspondent's bank details aren't a sign the account is compromised.
     deliver_iban(&mut a, 9901, &format!("Changement de coordonnées bancaires : {IBAN_2}"));
     frame(&ctx, &mut a, vec![]);
     frame(&ctx, &mut a, vec![]);
     let said = spoken(&ctx, &mut a, SIZE);
-    assert!(said.iter().any(|s| s.contains("signs of compromise")), "the banner shows: {said:?}");
+    assert!(said.iter().any(|s| s == BANK), "the banner shows: {said:?}");
+    assert!(!said.iter().any(|s| s.contains("signs of compromise") || s.contains("Something changed")), "not the server's title: {said:?}");
     assert!(said.iter().any(|s| s == "This is me"), "the accept button is there: {said:?}");
     assert!(said.iter().any(|s| s == "Confirm by phone"), "the phone button is there: {said:?}");
     // Accept: the banner is gone.
@@ -51,7 +53,51 @@ fn the_watch_banner_shows_the_finding_and_its_buttons_until_accepted() {
     frame(&ctx, &mut a, vec![]);
     frame(&ctx, &mut a, vec![]);
     let said = spoken(&ctx, &mut a, SIZE);
-    assert!(!said.iter().any(|s| s.contains("signs of compromise")), "accepted: no banner: {said:?}");
+    assert!(!said.iter().any(|s| s.contains("signs of compromise") || s == BANK), "accepted: no banner: {said:?}");
+}
+
+/// The banner's title for a correspondent's new bank details.
+const BANK: &str = "Bank details to check before paying";
+
+/// A rule like an intruder's is a sign of compromise, under that title; with a correspondent's new
+/// bank details too, the banner has both titles.
+#[test]
+fn the_banner_says_compromise_for_the_server_and_bank_details_for_the_fraud() {
+    use quatrelle_engine::model::organize::rulewatch::{Action as RuleAction, Condition, Rule};
+    let (mut a, dir) = app("watch-titles");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    frame(&ctx, &mut a, vec![]);
+    let rule = Rule {
+        id: "R1".into(),
+        name: "Cleanup".into(),
+        enabled: true,
+        unsupported: false,
+        conditions: vec![Condition::SubjectContains(vec!["facture".into()])],
+        actions: vec![RuleAction::Forward(vec!["x@evil.test".into()]), RuleAction::Delete],
+    };
+    a.session.apply(MailEvent::ServerRules {
+        account: "sample".into(),
+        ids: Vec::new(),
+        others: Vec::new(),
+        cleared: Vec::new(),
+        error: None,
+        watch: vec![rule],
+    });
+    let key = deliver_iban(&mut a, 9920, &format!("Pay on {IBAN_1}"));
+    a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+    a.run("list.open", json!({"key": key.to_id()}));
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    let said = spoken(&ctx, &mut a, SIZE);
+    assert!(said.iter().any(|s| s.contains("signs of compromise")), "the rule: compromise: {said:?}");
+    assert!(!said.iter().any(|s| s == BANK), "no bank details yet: {said:?}");
+    deliver_iban(&mut a, 9921, &format!("Changement de coordonnées bancaires : {IBAN_2}"));
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    let said = spoken(&ctx, &mut a, SIZE);
+    assert!(said.iter().any(|s| s.contains("signs of compromise")) && said.iter().any(|s| s == BANK), "both titles: {said:?}");
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 /// The banner's report is worked out again only when the watch changes, not at every frame of the

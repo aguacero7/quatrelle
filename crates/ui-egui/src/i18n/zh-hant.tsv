@@ -1787,6 +1787,7 @@ month	May	5月
 	{count} messages vanished from {folder} in the last hour	過去一小時內 {count} 封訊息從 {folder} 消失
 	This account shows signs of compromise	此帳戶顯示出被入侵的跡象
 	Something changed on this account	此帳戶發生了某些變化
+	Bank details to check before paying	付款前需核實的銀行帳戶資訊
 	This is me	是我本人
 	Accept the rules and signals as they are now	按目前狀態接受規則和訊號
 	Disable the rule	停用規則

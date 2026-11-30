@@ -1788,6 +1788,7 @@ month	May	Mai
 	{count} messages vanished from {folder} in the last hour	{count} Nachrichten sind in der letzten Stunde aus {folder} verschwunden
 	This account shows signs of compromise	Dieses Konto zeigt Anzeichen einer Kompromittierung
 	Something changed on this account	Auf diesem Konto hat sich etwas geändert
+	Bank details to check before paying	Bankverbindung vor dem Bezahlen prüfen
 	This is me	Das bin ich
 	Accept the rules and signals as they are now	Regeln und Signale so akzeptieren, wie sie jetzt sind
 	Disable the rule	Regel deaktivieren

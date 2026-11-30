@@ -1784,6 +1784,7 @@ month	May	مايو
 	{count} messages vanished from {folder} in the last hour	{count} رسائل اختفت من {folder} خلال الساعة الأخيرة
 	This account shows signs of compromise	هذا الحساب يُظهر علامات اختراق
 	Something changed on this account	تغيّر شيء ما في هذا الحساب
+	Bank details to check before paying	بيانات مصرفية يجب التحقق منها قبل الدفع
 	This is me	إنه أنا
 	Accept the rules and signals as they are now	قبول القواعد والإشارات كما هي الآن
 	Disable the rule	تعطيل القاعدة

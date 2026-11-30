@@ -116,7 +116,11 @@ pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, 
     let shown_findings = findings.len().min(MAX_SHOWN);
     let shown_fraud = fraud.len().min(MAX_SHOWN.saturating_sub(shown_findings).max(1));
     let left = (findings.len() - shown_findings) + (fraud.len() - shown_fraud);
-    let bank = fraud.iter().any(|f| matches!(f["kind"].as_str(), Some("newBankDetails" | "unknownOutgoing")));
+    let banking = |f: &&serde_json::Value| matches!(f["kind"].as_str(), Some("newBankDetails" | "unknownOutgoing"));
+    let bank = fraud.iter().any(banking);
+    let mut from_server = findings.iter().chain(fraud.iter().filter(|f| !banking(f)));
+    let server = from_server.clone().next().is_some();
+    let server_critical = from_server.any(|f| f["severity"].as_str() == Some("critical"));
     let color = if critical { t.danger } else { t.warn };
     let line = |ui: &mut Ui, text: String| {
         ui.add(egui::Label::new(RichText::new(text).color(t.text).small()).wrap());
@@ -129,8 +133,17 @@ pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, 
             ui.vertical(|ui| {
                 // As wide as what's left, never wider: what doesn't fit goes to the next line.
                 ui.set_max_width(ui.available_width());
-                let title = if critical { tl!("This account shows signs of compromise") } else { tl!("Something changed on this account") };
-                ui.add(egui::Label::new(RichText::new(title).color(t.text)).wrap());
+                // What the server shows (its rules, its signals) and mail vanishing say the account
+                // may be compromised; a correspondent's new bank details are a fraud to check, under
+                // their own title. Both, when there are both.
+                if server {
+                    let title =
+                        if server_critical { tl!("This account shows signs of compromise") } else { tl!("Something changed on this account") };
+                    ui.add(egui::Label::new(RichText::new(title).color(t.text)).wrap());
+                }
+                if bank {
+                    ui.add(egui::Label::new(RichText::new(tl!("Bank details to check before paying")).color(t.text)).wrap());
+                }
                 for f in findings.iter().take(shown_findings) {
                     line(ui, finding_line(f));
                     // A rule's own buttons, under its line.

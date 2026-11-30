@@ -1787,6 +1787,7 @@ month	May	5월
 	{count} messages vanished from {folder} in the last hour	지난 1시간 동안 {count}개가 {folder}에서 사라졌습니다
 	This account shows signs of compromise	이 계정에 침해 징후가 있습니다
 	Something changed on this account	이 계정에서 무언가 변경되었습니다
+	Bank details to check before paying	결제 전에 확인할 계좌 정보
 	This is me	제가 맞습니다
 	Accept the rules and signals as they are now	규칙과 신호를 현재 그대로 수락
 	Disable the rule	규칙 비활성화

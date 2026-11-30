@@ -1785,6 +1785,7 @@ month	May	5月
 	{count} messages vanished from {folder} in the last hour	過去1時間で {count} 件が {folder} から消えました
 	This account shows signs of compromise	このアカウントに侵害の兆候があります
 	Something changed on this account	このアカウントで何かが変更されました
+	Bank details to check before paying	支払う前に確認すべき口座情報
 	This is me	私本人です
 	Accept the rules and signals as they are now	ルールとシグナルを現在のまま承認する
 	Disable the rule	ルールを無効にする

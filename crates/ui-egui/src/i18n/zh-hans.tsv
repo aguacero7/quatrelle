@@ -1785,6 +1785,7 @@ month	May	5月
 	{count} messages vanished from {folder} in the last hour	过去一小时内 {count} 封邮件从 {folder} 消失
 	This account shows signs of compromise	此账户显示出被入侵的迹象
 	Something changed on this account	此账户发生了某些变化
+	Bank details to check before paying	付款前需核实的银行账户信息
 	This is me	是我本人
 	Accept the rules and signals as they are now	按当前状态接受规则和信号
 	Disable the rule	禁用规则
