@@ -153,6 +153,8 @@ pub enum Icon {
     Edit,
     /// A rounded square with a tick, over an offset outline (Select all).
     SelectAll,
+    /// Two arrows going opposite ways, one over the other (Replace).
+    Replace,
     /// A chain link with a pencil (Edit link).
     LinkEdit,
     /// A chain link with a cross (Remove link).
@@ -302,6 +304,7 @@ fn svg(icon: Icon) -> &'static str {
         Icon::Color => f!("color"),
         Icon::Edit => f!("edit"),
         Icon::SelectAll => f!("select_all_on"),
+        Icon::Replace => f!("arrow_swap"),
         Icon::LinkEdit => f!("link_edit"),
         Icon::LinkDismiss => f!("link_dismiss"),
         Icon::BookAdd => f!("book_add"),
@@ -482,6 +485,7 @@ mod tests {
             Color,
             Edit,
             SelectAll,
+            Replace,
             LinkEdit,
             LinkDismiss,
             BookAdd,

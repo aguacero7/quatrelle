@@ -639,6 +639,13 @@ pub(super) fn drawn(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(5.6, 7.8), (7.6, 9.8), (11.0, 5.4)]);
             pen.line(&[(4.6, 13.9), (10.0, 13.9), (13.9, 10.0), (13.9, 6.4)]);
         }
+        Icon::Replace => {
+            // An arrow to the right over one to the left.
+            pen.line(&[(3.0, 5.5), (13.0, 5.5)]);
+            pen.line(&[(10.5, 3.0), (13.0, 5.5), (10.5, 8.0)]);
+            pen.line(&[(13.0, 10.5), (3.0, 10.5)]);
+            pen.line(&[(5.5, 8.0), (3.0, 10.5), (5.5, 13.0)]);
+        }
         Icon::LinkEdit => {
             // A chain link, and a small pencil (as Icon::Edit's) at the bottom right.
             pen.line(&[(5.5, 7.5), (7.0, 6.0)]);
