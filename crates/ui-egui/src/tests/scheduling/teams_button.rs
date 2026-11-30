@@ -481,6 +481,9 @@ fn teams_and_webex_grey_each_other() {
     open_webex_menu(&ctx, &mut a, SIZE);
     assert_eq!(pressable(&ctx, &mut a, "New Webex meeting"), Some(false));
     assert_eq!(pressable(&ctx, &mut a, "Ana"), Some(false), "the rooms too");
+    // Closed first: in its group drawn compact (the window too narrow), the menu covers the row
+    // of Teams Meeting under it.
+    frame_sized(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)], SIZE);
     open_menu(&ctx, &mut a);
     click(&ctx, &mut a, "Remove the Teams meeting");
     assert_eq!(pressable(&ctx, &mut a, "Webex Meeting"), Some(true), "Webex is back");

@@ -61,6 +61,12 @@ pub(crate) fn prepare(f: &mut EventForm, s: &mut Session, people: &mut PeopleFie
     }
 }
 
+/// Where an appointment window's ribbon fit is kept from one frame to the next: one per window,
+/// as each has its own width.
+fn fit_id(window: u64) -> egui::Id {
+    egui::Id::unique(("event-window-ribbon-fit", window))
+}
+
 /// What a line says of a room taken out of it.
 fn moved_note(who: &quatrelle_engine::model::Addressee) -> String {
     tf!("{room} was moved to Rooms", room = who.display())
@@ -79,6 +85,12 @@ pub fn meeting(ui: &mut Ui, f: &mut EventForm, s: &Session, people: &mut PeopleF
     let checking = people.holding(MEETING_WINDOWS | f.window);
     let creating = f.webex_wait.is_some() || f.teams_wait.is_some();
     let send_off = checking || (creating && !super::teams_meeting::option_creating(f));
+    // Too narrow for every group's large buttons: its last groups drawn compact, then folded, as
+    // the main window's (worked out from this frame for the next, one fit per window).
+    let fit = ui.ctx().data(|d| d.get_temp::<crate::widgets::RibbonGroups>(fit_id(f.window))).unwrap_or_default();
+    let gid = crate::widgets::group_fit_id();
+    let room_right = ui.max_rect().right();
+    ui.ctx().data_mut(|d| d.insert_temp(gid, crate::widgets::GroupFit::start(fit.compact_from, fit.folded_from, fit.columns.clone())));
     crate::widgets::floating_scroll_bars(ui);
     egui::ScrollArea::horizontal().id_salt("meeting-ribbon").show(ui, |ui| {
         ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
@@ -86,6 +98,12 @@ pub fn meeting(ui: &mut Ui, f: &mut EventForm, s: &Session, people: &mut PeopleF
             keep = ribbon(ui, t, f, s, checking || creating, send_off, acts);
         });
     });
+    let gfit = ui.ctx().data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<crate::widgets::GroupFit>(gid)));
+    let next = gfit.next(room_right);
+    if !fit.draws_as(&next, gfit.groups.len()) {
+        ui.ctx().request_repaint();
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(fit_id(f.window), next));
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
     ui.painter().rect_filled(r, 0.0, t.border);
     ui.add_space(8.0);
@@ -321,18 +339,22 @@ fn ribbon(ui: &mut Ui, t: &Tokens, f: &mut EventForm, s: &Session, checking: boo
     // An online meeting (Teams, Webex, Zoom…): Join, as Outlook has it; and while it can be
     // changed, Webex Meeting beside it, to make one or put a Webex room in (another in place of
     // the first), then Teams Meeting (not in the browser: no Teams sign-in there).
+    // The window too narrow, this group and the next ones fold into one button each, as the
+    // main window's do (Actions stays as it is).
     let join = f.join.clone();
-    if let Some(url) = &join
-        && widgets::big_button(ui, Icon::Video, "Join meeting", &t, true).on_hover_text(url).clicked()
-    {
-        acts.push(Action::OpenMeeting(url.clone()));
-    }
-    if writable {
-        webex_button(ui, &t, f, s, checking, acts);
-        #[cfg(not(target_arch = "wasm32"))]
-        super::teams_meeting::teams_button(ui, &t, f, s, checking, acts);
-    }
     if join.is_some() || writable {
+        groups.fold(ui, &t, "Online meeting", Icon::Video, |ui| {
+            if let Some(url) = &join
+                && widgets::big_button(ui, Icon::Video, "Join meeting", &t, true).on_hover_text(url).clicked()
+            {
+                acts.push(Action::OpenMeeting(url.clone()));
+            }
+            if writable {
+                webex_button(ui, &t, f, s, checking, acts);
+                #[cfg(not(target_arch = "wasm32"))]
+                super::teams_meeting::teams_button(ui, &t, f, s, checking, acts);
+            }
+        });
         groups.end(ui, &t, "Online meeting");
     }
     // Someone else's invitation, not answered yet.
@@ -351,54 +373,61 @@ fn ribbon(ui: &mut Ui, t: &Tokens, f: &mut EventForm, s: &Session, checking: boo
         return keep;
     }
     if f.can_invite {
-        if widgets::big_toggle(ui, Icon::People, "Invite Attendees", &t, f.inviting).clicked() {
-            f.inviting = !f.inviting;
-        }
-        if f.inviting {
-            let r = widgets::big_button(ui, Icon::CheckNames, "Response Options", &t, true);
-            egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                ui.checkbox(&mut f.responses, tl!("Request Responses"));
-                ui.checkbox(&mut f.new_times, tl!("Allow New Time Proposals"));
-            });
-        }
+        groups.fold(ui, &t, "Attendees", Icon::People, |ui| {
+            if widgets::big_toggle(ui, Icon::People, "Invite Attendees", &t, f.inviting).clicked() {
+                f.inviting = !f.inviting;
+            }
+            if f.inviting {
+                let r = widgets::big_button(ui, Icon::CheckNames, "Response Options", &t, true);
+                egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                    ui.checkbox(&mut f.responses, tl!("Request Responses"));
+                    ui.checkbox(&mut f.new_times, tl!("Allow New Time Proposals"));
+                });
+            }
+        });
         groups.end(ui, &t, "Attendees");
     }
-    // Show As and the reminder stacked, as Outlook has them; how it repeats a button of its own.
-    widgets::stack(ui, |ui| {
-        let label_w = 110.0;
-        for (name, show_as) in [("Show As", true), ("Reminder", false)] {
-            ui.horizontal(|ui| {
-                let (r, _) = ui.allocate_exact_size(vec2(label_w, 20.0), Sense::hover());
-                ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, tl!(name), theme::regular(13.0), t.dim);
-                if show_as {
-                    show_as_choice(ui, f);
-                } else {
-                    reminder_choice(ui, f, 130.0);
-                }
-            });
+    groups.fold(ui, &t, "Options", Icon::Gear, |ui| {
+        // Show As and the reminder stacked, as Outlook has them (their width counted in the
+        // group's); how it repeats a button of its own.
+        widgets::small_stack(ui, |ui| {
+            let label_w = 110.0;
+            for (name, show_as) in [("Show As", true), ("Reminder", false)] {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(label_w, 20.0), Sense::hover());
+                    ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, tl!(name), theme::regular(13.0), t.dim);
+                    if show_as {
+                        show_as_choice(ui, f);
+                    } else {
+                        reminder_choice(ui, f, 130.0);
+                    }
+                });
+            }
+        });
+        let r = widgets::big_toggle(ui, Icon::Sync, "Repeat", &t, !f.repeat.is_empty());
+        egui::Popup::menu(&r).show(|ui| {
+            repeat_options(ui, f);
+            ui.separator();
+            if ui.button(tl!("Recurrence…")).clicked() {
+                f.open_recurrence();
+                ui.close();
+            }
+        });
+        if f.can_invite && !f.all_day && widgets::big_toggle(ui, Icon::Location, "Room Finder", &t, f.finder.is_some()).clicked() {
+            f.finder = if f.finder.is_some() { None } else { Some(RoomFinderUi::default()) };
         }
     });
-    let r = widgets::big_toggle(ui, Icon::Sync, "Repeat", &t, !f.repeat.is_empty());
-    egui::Popup::menu(&r).show(|ui| {
-        repeat_options(ui, f);
-        ui.separator();
-        if ui.button(tl!("Recurrence…")).clicked() {
-            f.open_recurrence();
-            ui.close();
-        }
-    });
-    if f.can_invite && !f.all_day && widgets::big_toggle(ui, Icon::Location, "Room Finder", &t, f.finder.is_some()).clicked() {
-        f.finder = if f.finder.is_some() { None } else { Some(RoomFinderUi::default()) };
-    }
     groups.end(ui, &t, "Options");
-    let r = widgets::big_button(ui, Icon::Tag, "Categorize", &t, !f.all_categories.is_empty());
-    egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| categories(ui, t, f));
-    if widgets::big_toggle(ui, Icon::Lock, "Private", &t, f.private)
-        .on_hover_text(tl!("Others who see your calendar see only that the time is taken"))
-        .clicked()
-    {
-        f.private = !f.private;
-    }
+    groups.fold(ui, &t, "Tags", Icon::Tag, |ui| {
+        let r = widgets::big_button(ui, Icon::Tag, "Categorize", &t, !f.all_categories.is_empty());
+        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| categories(ui, t, f));
+        if widgets::big_toggle(ui, Icon::Lock, "Private", &t, f.private)
+            .on_hover_text(tl!("Others who see your calendar see only that the time is taken"))
+            .clicked()
+        {
+            f.private = !f.private;
+        }
+    });
     groups.last(ui, &t, "Tags");
     keep
 }

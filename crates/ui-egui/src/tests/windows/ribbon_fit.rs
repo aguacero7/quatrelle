@@ -4,7 +4,7 @@
 //! English and in French (its names longer), as Outlook's ribbon does: the groups on the right
 //! drawn compact, then folded into one button each, nothing left out; and drawn the same from one
 //! frame to the next once it fits. Home's Search people box keeps its width there, or in the menu
-//! of its group folded.
+//! of its group folded. An appointment window's ribbon fits its window the same way.
 
 use quatrelle_engine::Module;
 
@@ -73,6 +73,46 @@ fn every_tab_of_every_module_fits_1320_and_1100_points_in_english_and_in_french(
                 }
             }
         }
+    }
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(unfit.is_empty(), "{}", unfit.join("\n"));
+}
+
+/// An appointment window's ribbon fits the window at the width it opens at (920 points), a
+/// meeting with its Attendees' buttons, in English and in French: its last groups drawn compact,
+/// then folded, as the main window's (Private went past the window's right edge, cut).
+#[test]
+fn the_meeting_windows_ribbon_fits_its_window() {
+    let (mut a, dir) = app("ribbon-fit-meeting");
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let size = egui::vec2(1280.0, 800.0);
+    let mut unfit: Vec<String> = Vec::new();
+    for lang in ["en", "fr"] {
+        a.ui.language = lang.into();
+        a.ui.dialog = Some(Dialog::new_event(&a.session, Some(NOW + 2 * 3600)));
+        frame_sized(&ctx, &mut a, vec![], size);
+        if let Some((_, f)) = a.ui.event_windows.last_mut() {
+            f.inviting = true;
+            f.guests = "zoe@studio.example".into();
+        }
+        for _ in 0..8 {
+            frame_sized(&ctx, &mut a, vec![], size);
+        }
+        let nodes = told(&ctx, &mut a, size);
+        let Some(notes) = nodes.iter().find(|n| n.placeholder() == Some(tl!("Notes"))).and_then(bounds) else {
+            unfit.push(format!("{lang}: no window drawn"));
+            continue;
+        };
+        // The last of the ribbon: Private, or its group's button once folded.
+        let last = [tl!("Private"), tl!("Tags")].into_iter().find_map(|l| nodes.iter().filter(|n| n.label() == Some(l)).find_map(bounds));
+        match last {
+            Some(r) if r.right() <= notes.right() + 1.0 => {}
+            other => unfit.push(format!("{lang}: the ribbon's last button at {other:?}, the window's content ends at {}", notes.right())),
+        }
+        a.ui.event_windows.clear();
+        frame_sized(&ctx, &mut a, vec![], size);
     }
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let _ = std::fs::remove_dir_all(dir);
