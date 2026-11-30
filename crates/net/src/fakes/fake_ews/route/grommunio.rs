@@ -31,6 +31,8 @@ pub struct Grommunio {
     /// store falls over: `fell_over` says it happened).
     pub copies_into_itself: bool,
     pub fell_over: bool,
+    /// `ResolveNames` doesn't resolve an X.500 name (as Autodiscover gives one).
+    pub ignores_x500: bool,
 }
 
 impl Grommunio {
@@ -44,6 +46,7 @@ impl Grommunio {
             no_reminders: true,
             holds_streams: true,
             copies_into_itself: true,
+            ignores_x500: true,
             ..Default::default()
         }
     }

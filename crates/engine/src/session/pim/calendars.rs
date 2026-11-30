@@ -591,14 +591,10 @@ impl Session {
     }
 
     /// Put a calendar in a group (`group` empty: My Calendars): here at once, on the server
-    /// through the journal.
+    /// through the journal. Someone else's opened by their address goes in too: the server gets
+    /// a shortcut to it in the group, as Outlook adds a calendar to a group from the address book.
     pub fn move_calendar_to_group(&mut self, account: &str, calendar: &str, group: &str) -> CmdResult {
         let c = self.calendar_named(account, calendar)?.clone();
-        if let Some(owner) = c.id.strip_prefix("shared:")
-            && self.pim.get(account).is_some_and(|p| p.shared.iter().any(|e| e.eq_ignore_ascii_case(owner)))
-        {
-            return Err(CmdError::Disabled("this calendar was opened by its owner's address; it has no shortcut in Outlook's groups".into()));
-        }
         self.calendar_group_move(account).map_err(|r| CmdError::Disabled(r.reason().into()))?;
         let to = if group.is_empty() {
             if c.main {

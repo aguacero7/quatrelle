@@ -256,8 +256,11 @@ fn serve_connection(mut s: std::net::TcpStream, shared: &Arc<Mutex<Data>>) {
                 .unwrap_or_default();
             let public = format!("{public}{mapped}{archive}");
             let answer = format!(
-                "<?xml version=\"1.0\"?><Autodiscover><Response><User><DisplayName>Riley</DisplayName></User><Account><AccountType>email</AccountType><Action>settings</Action>\
-                 <Protocol><Type>EXCH</Type><EwsUrl>{url}</EwsUrl></Protocol>{public}</Account></Response></Autodiscover>"
+                "<?xml version=\"1.0\"?><Autodiscover><Response><User><DisplayName>Riley</DisplayName><LegacyDN>{}</LegacyDN>\
+                 <AutoDiscoverSMTPAddress>{}</AutoDiscoverSMTPAddress></User><Account><AccountType>email</AccountType><Action>settings</Action>\
+                 <Protocol><Type>EXCH</Type><EwsUrl>{url}</EwsUrl></Protocol>{public}</Account></Response></Autodiscover>",
+                esc(&legacy_dn(&asked)),
+                esc(&asked)
             );
             respond(&mut s, chunked, 200, &[], answer.as_bytes());
             continue;

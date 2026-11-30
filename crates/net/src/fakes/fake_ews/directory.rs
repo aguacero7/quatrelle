@@ -36,6 +36,17 @@ impl Data {
             self.scopes.push(scope.clone());
         }
         let entry = op.child("UnresolvedEntry").map(|e| e.text.clone()).unwrap_or_default();
+        // grommunio doesn't resolve an X.500 name.
+        if entry.trim_start().starts_with('/') && self.grommunio.ignores_x500 {
+            return (
+                name,
+                vec![
+                    "<m:R ResponseClass=\"Error\"><m:MessageText>E-3259: no name resolution results</m:MessageText>\
+                      <m:ResponseCode>ErrorNameResolutionNoResults</m:ResponseCode></m:R>"
+                        .into(),
+                ],
+            );
+        }
         // `SMTP:` asks for that exact address.
         let exact = entry.starts_with("SMTP:");
         let want = entry.strip_prefix("SMTP:").map_or(entry.clone(), str::to_string);

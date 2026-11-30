@@ -418,6 +418,34 @@ impl Client {
     /// Ask Autodiscover about an address (at the Exchange server's own Autodiscover first, then
     /// the domain's): the first answer.
     pub(super) fn ask_autodiscover(&self, address: &str) -> Result<String> {
+        self.ask_autodiscover_at(address, false)
+    }
+
+    /// Someone's X.500 name (Autodiscover's `User/LegacyDN`), what Outlook's shortcut to their
+    /// calendar names them by: asked of the Exchange server's own Autodiscover only (the account's
+    /// credentials go nowhere else for another's address), and taken only when the answer is
+    /// theirs — not the account's own (a server answering for whoever signed in), nor another
+    /// address's. Kept for the session.
+    pub(crate) fn legacy_dn_of(&self, address: &str) -> Option<String> {
+        let address = address.trim().to_ascii_lowercase();
+        if let Some(known) = self.learnt.legacy_dn(&address) {
+            return known;
+        }
+        let answer = self.ask_autodiscover_at(&address, true).ok();
+        let mine = self.discovery().and_then(|xml| autodiscover_legacy_dn(&xml).map(|(dn, _)| dn));
+        let found = answer.as_deref().and_then(autodiscover_legacy_dn).and_then(|(dn, said)| {
+            let theirs = said.is_none_or(|s| s.eq_ignore_ascii_case(&address) || s.eq_ignore_ascii_case(&self.address_of(&address)));
+            (theirs && mine.as_deref().is_none_or(|m| !m.eq_ignore_ascii_case(&dn))).then_some(dn)
+        });
+        if found.is_none() {
+            log::info!("ews: the server's Autodiscover gave no X.500 name for a colleague");
+        }
+        self.learnt.keep_legacy_dn(&address, found.clone());
+        found
+    }
+
+    /// [`Client::ask_autodiscover`], at the Exchange server's own Autodiscover only when `own`.
+    fn ask_autodiscover_at(&self, address: &str, own: bool) -> Result<String> {
         let body = format!(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><Autodiscover xmlns=\"http://schemas.microsoft.com/exchange/autodiscover/outlook/requestschema/2006\">\
              <Request><EMailAddress>{}</EMailAddress><AcceptableResponseSchema>http://schemas.microsoft.com/exchange/autodiscover/outlook/responseschema/2006a</AcceptableResponseSchema></Request></Autodiscover>",
@@ -429,7 +457,9 @@ impl Client {
         {
             urls.push(format!("{origin}/autodiscover/autodiscover.xml"));
         }
-        urls.extend(autodiscover_urls(address));
+        if !own {
+            urls.extend(autodiscover_urls(address));
+        }
         let mut last = NetError::No("Autodiscover didn't answer".into());
         for url in urls {
             let c = match Client::new(&url, &self.user, &self.password, &self.email) {

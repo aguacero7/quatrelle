@@ -107,11 +107,18 @@ const PROPS: [(&str, &str); 13] = [
 /// with the group's name. The account's own calendars kept in a group come too, with no address
 /// (`own`).
 pub(crate) fn calendar_links(c: &Client) -> Result<Shortcuts> {
+    calendar_links_knowing(c, &[])
+}
+
+/// [`calendar_links`], someone whose X.500 name the directory doesn't resolve (a server may not)
+/// found among `known` — the calendars opened here by their address — by the name the server's
+/// Autodiscover gives each.
+pub(crate) fn calendar_links_knowing(c: &Client, known: &[String]) -> Result<Shortcuts> {
     let Some(views) = common_views(c)? else {
         log::info!("no calendar groups: the Common Views folder wasn't found");
         return Ok(Shortcuts::default());
     };
-    read_shortcuts(c, &views)
+    read_shortcuts(c, &views, known)
 }
 
 /// The Common Views folder's id: the folder the navigation shortcuts are kept in
@@ -243,7 +250,7 @@ pub fn shortcuts_checked(doc: &El) -> usize {
 
 /// The shortcuts, page after page, as the server gives them: the calendar ones kept, in the
 /// order their ordinals give.
-fn read_shortcuts(c: &Client, views: &str) -> Result<Shortcuts> {
+fn read_shortcuts(c: &Client, views: &str, opened: &[String]) -> Result<Shortcuts> {
     let props: String = PROPS.iter().map(|(tag, kind)| format!("<t:ExtendedFieldURI PropertyTag=\"{tag}\" PropertyType=\"{kind}\"/>")).collect();
     let mut items: Vec<El> = Vec::new();
     let mut pages = 0usize;
@@ -268,12 +275,12 @@ fn read_shortcuts(c: &Client, views: &str) -> Result<Shortcuts> {
             break;
         }
     }
-    Ok(shape(c, &items, pages))
+    Ok(shape(c, &items, pages, opened))
 }
 
 /// The shortcuts of a section, grouped and ordered. The counts the log line says are taken from
 /// all of them, the calendar ones only kept.
-fn shape(c: &Client, items: &[El], pages: usize) -> Shortcuts {
+fn shape(c: &Client, items: &[El], pages: usize, opened: &[String]) -> Shortcuts {
     let mut by_section: BTreeMap<(i64, i64), usize> = BTreeMap::new();
     let mut wlinks: Vec<Wlink> = Vec::new();
     for it in items {
@@ -362,21 +369,22 @@ fn shape(c: &Client, items: &[El], pages: usize) -> Shortcuts {
         } else {
             let Some(dn) = w.address_book_eid.as_deref().and_then(address_book_dn) else { continue };
             let email = match c.resolved_name(&dn) {
-                Some(known) => {
-                    if known.is_some() {
-                        found += 1
-                    } else {
-                        unresolved += 1
-                    }
-                    known
+                Some(Some(known)) => {
+                    found += 1;
+                    Some(known)
                 }
-                None if looked >= MAX_LOOKUPS => {
+                // Not resolved before: unless a calendar opened here may be theirs.
+                Some(None) if opened.is_empty() => {
+                    unresolved += 1;
+                    None
+                }
+                _ if looked >= MAX_LOOKUPS => {
                     not_looked += 1;
                     None
                 }
-                None => {
+                _ => {
                     looked += 1;
-                    let email = resolve(c, &dn);
+                    let email = resolve(c, &dn, opened);
                     if email.is_some() {
                         found += 1
                     } else {
@@ -493,21 +501,34 @@ pub(crate) fn address_book_dn(b: &[u8]) -> Option<String> {
     (dn.starts_with('/') && dn.is_ascii()).then(|| dn.to_string())
 }
 
-/// The address behind an X.500 name, as Exchange's directory has it.
-fn resolve(c: &Client, dn: &str) -> Option<String> {
-    if let Some(known) = c.resolved_name(dn) {
-        return known;
+/// The address behind an X.500 name, as Exchange's directory has it (asked once a session);
+/// else (a server that doesn't resolve X.500 names) the one of `opened` whose name the server's
+/// Autodiscover gives as it (each asked once a session).
+fn resolve(c: &Client, dn: &str, opened: &[String]) -> Option<String> {
+    let asked = match c.resolved_name(dn) {
+        Some(Some(email)) => return Some(email),
+        Some(None) => None,
+        None => Some(directory_name(c, dn)),
+    };
+    let was_asked = asked.is_some();
+    let email = asked.flatten().or_else(|| {
+        opened.iter().take(MAX_LOOKUPS).map(|e| e.trim().to_ascii_lowercase()).find(|e| c.legacy_dn_of(e).is_some_and(|d| d.eq_ignore_ascii_case(dn)))
+    });
+    if was_asked || email.is_some() {
+        c.keep_resolved_name(dn, email.clone());
     }
-    let email = c
-        .call_one(&format!(
-            "<m:ResolveNames ReturnFullContactData=\"false\" SearchScope=\"ActiveDirectory\"><m:UnresolvedEntry>{}</m:UnresolvedEntry></m:ResolveNames>",
-            esc(dn)
-        ))
-        .ok()
-        .and_then(|m| m.find("Mailbox").and_then(|b| b.text_of("EmailAddress")).map(str::trim).map(str::to_ascii_lowercase))
-        .filter(|e| e.contains('@'));
-    c.keep_resolved_name(dn, email.clone());
     email
+}
+
+/// The address the directory gives for an X.500 name.
+fn directory_name(c: &Client, dn: &str) -> Option<String> {
+    c.call_one(&format!(
+        "<m:ResolveNames ReturnFullContactData=\"false\" SearchScope=\"ActiveDirectory\"><m:UnresolvedEntry>{}</m:UnresolvedEntry></m:ResolveNames>",
+        esc(dn)
+    ))
+    .ok()
+    .and_then(|m| m.find("Mailbox").and_then(|b| b.text_of("EmailAddress")).map(str::trim).map(str::to_ascii_lowercase))
+    .filter(|e| e.contains('@'))
 }
 
 #[cfg(test)]

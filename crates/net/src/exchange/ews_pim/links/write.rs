@@ -507,7 +507,7 @@ fn find_member<'a>(c: &Client, all: &'a [Shortcut], calendar: &str, name: &str) 
         for s in all.iter().filter(|s| s.section == Some(CALENDAR_SECTION) && s.kind == Some(WLINK_SHARED)) {
             let mut known_other = false;
             if let Some(dn) = address_book_dn(&s.address_book) {
-                let email = resolve(c, &dn);
+                let email = resolve(c, &dn, &[]);
                 if email.as_ref().is_some_and(|e| e.eq_ignore_ascii_case(owner)) {
                     return Some(s);
                 }
@@ -532,9 +532,14 @@ fn find_member<'a>(c: &Client, all: &'a [Shortcut], calendar: &str, name: &str) 
 pub(crate) fn move_calendar_to_group(c: &Client, calendar: &str, name: &str, group: &str) -> Result<()> {
     let before = read_raw(c)?;
     let target = group_named(&before, group).cloned().ok_or_else(|| NetError::No("no calendar group with that name".into()))?;
-    let member = find_member(c, &before, calendar, name)
-        .cloned()
-        .ok_or_else(|| NetError::No("this calendar isn't in Outlook's calendar groups yet".into()))?;
+    let Some(member) = find_member(c, &before, calendar, name).cloned() else {
+        // Someone else's calendar no group holds yet (opened by their address): put in it, as
+        // Outlook adds one to a group from the address book.
+        if let Some(owner) = calendar.strip_prefix("shared:") {
+            return add_shared(c, &before, owner, name, &target);
+        }
+        return Err(NetError::No("this calendar isn't in Outlook's calendar groups yet".into()));
+    };
     if group_of(&member, &before).eq_ignore_ascii_case(&target.name) {
         return Ok(());
     }
@@ -559,9 +564,118 @@ pub(crate) fn move_calendar_to_group(c: &Client, calendar: &str, name: &str, gro
     Ok(())
 }
 
+/// The Exchange address book's provider ([MS-OXCDATA] 2.2.5.2).
+const ADDRESS_BOOK: [u8; 16] = [0xDC, 0xA7, 0x40, 0xC8, 0xC0, 0x42, 0x10, 0x1A, 0xB4, 0xB9, 0x08, 0x00, 0x2B, 0x2F, 0xE1, 0x82];
+
+/// The address book entry id of someone by their X.500 name ([MS-OXCDATA] 2.2.5.2): no flags, the
+/// address book's provider, version 1, a local mail user (type 0), then the name, ending in zero.
+fn address_book_entry(dn: &str) -> Vec<u8> {
+    [&[0u8; 4][..], &ADDRESS_BOOK, &1u32.to_le_bytes(), &0u32.to_le_bytes(), dn.as_bytes(), &[0]].concat()
+}
+
+/// Someone's calendar folder's entry id and its store's, which Outlook's shortcut opens it by
+/// ([MS-OXOCFG] 2.2.9.8 and 2.2.9.9), as the server gives them (`GetFolder`'s `PR_ENTRYID` and
+/// `PR_STORE_ENTRYID`); empty when it gives none (the shortcut still names its owner).
+fn calendar_entry_ids(c: &Client, owner: &str) -> (Vec<u8>, Vec<u8>) {
+    let asked = c.call_one(&format!(
+        "<m:GetFolder><m:FolderShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
+         <t:ExtendedFieldURI PropertyTag=\"0x0FFF\" PropertyType=\"Binary\"/><t:ExtendedFieldURI PropertyTag=\"0x0FFB\" PropertyType=\"Binary\"/>\
+         </t:AdditionalProperties></m:FolderShape><m:FolderIds><t:DistinguishedFolderId Id=\"calendar\"><t:Mailbox>\
+         <t:EmailAddress>{}</t:EmailAddress></t:Mailbox></t:DistinguishedFolderId></m:FolderIds></m:GetFolder>",
+        esc(&c.address_of(owner))
+    ));
+    match asked {
+        Ok(m) => {
+            let folder = m.find("Folders").and_then(|f| f.kids.first());
+            let bin = |tag: &str| folder.and_then(|f| bin_prop(f, tag)).filter(|b| b.len() <= 1024).unwrap_or_default();
+            (bin("0x0FFF"), bin("0x0FFB"))
+        }
+        Err(e) => {
+            log::info!("navigation shortcuts: a colleague's calendar's entry ids weren't given ({e}): the shortcut names its owner only");
+            (Vec::new(), Vec::new())
+        }
+    }
+}
+
+/// Put `owner`'s calendar (shown as `name`) in the group `target`: a new shortcut to another
+/// user's folder ([MS-OXOCFG] 2.2.9.5 type 2) under the group's header, naming its owner by their
+/// address book entry ([MS-OXOCFG] 2.2.9.16, their X.500 name as the server's Autodiscover says
+/// it), with the folder's entry ids when the server gives them. Read back after; taken out again
+/// when the server doesn't keep it in the group.
+fn add_shared(c: &Client, before: &[Shortcut], owner: &str, name: &str, target: &Shortcut) -> Result<()> {
+    let owner = owner.trim().to_ascii_lowercase();
+    if owner.is_empty() || owner.eq_ignore_ascii_case(c.email()) {
+        return Err(NetError::No("only someone else's calendar is added to a calendar group this way".into()));
+    }
+    if target.header_id.is_empty() {
+        return Err(NetError::No("the calendar group has no id to put a calendar under".into()));
+    }
+    let dn = c.legacy_dn_of(&owner).ok_or_else(|| {
+        NetError::No("the server doesn't say who this calendar's owner is in its directory, so it can't go into a calendar group".into())
+    })?;
+    let Some(views) = super::common_views(c)? else {
+        return Err(NetError::No("the server doesn't show its Common Views folder".into()));
+    };
+    let (entry, store) = calendar_entry_ids(c, &owner);
+    let b64 = crate::imap::base64;
+    let mut props = vec![
+        ext("0x6849", "Integer", &WLINK_SHARED.to_string()),
+        ext("0x684A", "Integer", "0"),
+        ext("0x684B", "Binary", &b64(&after_group(before, target, None))),
+        ext("0x684F", "Binary", &b64(&CALENDAR_FOLDER)),
+        ext("0x6850", "Binary", &b64(&target.header_id)),
+        ext("0x6851", "String", &esc(&target.name)),
+        ext("0x6852", "Integer", &CALENDAR_SECTION.to_string()),
+        ext("0x6854", "Binary", &b64(&address_book_entry(&dn))),
+    ];
+    if !entry.is_empty() {
+        props.push(ext("0x684C", "Binary", &b64(&entry)));
+    }
+    if !store.is_empty() {
+        props.push(ext("0x684E", "Binary", &b64(&store)));
+    }
+    let shown = match clean(name) {
+        n if n.is_empty() => owner.clone(),
+        n => n,
+    };
+    let made = c.call_one(&format!(
+        "<m:CreateItem MessageDisposition=\"SaveOnly\"><m:SavedItemFolderId><t:FolderId Id=\"{}\"/></m:SavedItemFolderId>\
+         <m:Items><t:Message><t:ItemClass>{WLINK_CLASS}</t:ItemClass><t:Subject>{}</t:Subject>{}\
+         <t:IsAssociated>true</t:IsAssociated></t:Message></m:Items></m:CreateItem>",
+        esc(&views),
+        esc(&shown),
+        props.concat()
+    ))?;
+    let created = made.find("ItemId").and_then(|i| i.attr("Id")).filter(|i| !i.is_empty()).map(str::to_string);
+    // The shortcut is the owner's, whatever the directory makes of the name this session (a
+    // server may not resolve X.500 names).
+    c.keep_resolved_name(&dn, Some(owner.clone()));
+    let after = read_raw(c)?;
+    let kept = after.iter().any(|s| {
+        s.kind == Some(WLINK_SHARED)
+            && address_book_dn(&s.address_book).is_some_and(|d| d.eq_ignore_ascii_case(&dn))
+            && group_of(s, &after).eq_ignore_ascii_case(&target.name)
+    });
+    if !kept {
+        if let Some(id) = created {
+            let _ =
+                c.call_one(&format!("<m:DeleteItem DeleteType=\"HardDelete\"><m:ItemIds><t:ItemId Id=\"{}\"/></m:ItemIds></m:DeleteItem>", esc(&id)));
+        }
+        return Err(NetError::No("the server didn't keep the calendar in the group".into()));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Someone's address book entry is read back as the X.500 name it was written with.
+    #[test]
+    fn an_address_book_entry_reads_back_as_its_name() {
+        let dn = "/o=Contoso/ou=Exchange Administrative Group/cn=Recipients/cn=ana";
+        assert_eq!(address_book_dn(&address_book_entry(dn)).as_deref(), Some(dn));
+    }
 
     /// The folder type is binary ([MS-OXOCFG] 2.2.9.11, PtypBinary), read and written as such: the
     /// 16 bytes of CLSID_CalendarFolder, little-endian ([MS-DTYP] 2.3.4), in base64.

@@ -519,8 +519,8 @@ pub use files::attachment;
 pub(crate) use files::{MAX_EVENT_FILES, MAX_FILE};
 #[cfg(test)]
 pub(crate) use links::address_book_dn;
-pub(crate) use links::calendar_links;
 pub use links::shortcuts_checked;
+pub(crate) use links::{calendar_links, calendar_links_knowing};
 pub(crate) use links::{create_calendar_group, delete_calendar_group, move_calendar_group, move_calendar_to_group, rename_calendar_group};
 #[cfg(test)]
 pub(crate) use push::item_gone_code;

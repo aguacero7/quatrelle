@@ -278,11 +278,12 @@ fn escape_cancels_a_calendar_drag() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// A calendar opened by its owner's address has no shortcut in Outlook's groups: Move to group
-/// is greyed with why, instead of offering a move that would fail.
+/// Someone else's calendar opened by their address goes into one of the server's groups, as
+/// Outlook adds one from the address book (the server gets a shortcut to it): Move to group
+/// offers the server's groups, not My calendars.
 #[test]
-fn move_to_group_is_greyed_for_a_calendar_opened_by_address() {
-    let (mut a, dir, ctx) = with_groups("calendar-groups-opened");
+fn a_calendar_opened_by_address_moves_to_a_group() {
+    let (mut a, dir, ctx) = with_ews_groups("calendar-groups-opened");
     let account = a.session.accounts[0].config.id.clone();
     {
         let pim = a.session.pim_mut(&account);
@@ -296,7 +297,9 @@ fn move_to_group_is_greyed_for_a_calendar_opened_by_address() {
     right_click(&ctx, &mut a, "Ana Exemple");
     point_at(&ctx, &mut a, "Move to group");
     let shown = texts(&frame_shapes(&ctx, &mut a, vec![], SIZE));
-    assert!(shown.iter().any(|t| t == "This calendar isn't in Outlook's calendar groups yet"), "{shown:?}");
+    assert_eq!(shown.last().map(String::as_str), Some("Salles"), "the server's groups, not My calendars: {shown:?}");
+    click_text(&ctx, &mut a, "Salles");
+    assert!(a.session.pim.values().any(|p| p.calendars.iter().any(|c| c.name == "Ana Exemple" && c.group == "Salles")), "moved to Salles");
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -358,10 +361,10 @@ fn an_outlook_group_is_renamed_and_moved_and_deleted_once_empty_on_exchange() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// A calendar opened by its owner's address has no shortcut to move: a drag onto a group leaves
-/// it where it is, as the menu is greyed.
+/// Someone else's calendar opened by their address, dragged onto a server's group, goes into it
+/// as Move to group puts it.
 #[test]
-fn dragging_an_opened_calendar_does_not_move_it() {
+fn dragging_an_opened_calendar_onto_a_group_moves_it() {
     let (mut a, dir, ctx) = with_ews_groups("calendar-groups-drag-opened");
     let account = a.session.accounts[0].config.id.clone();
     {
@@ -385,8 +388,8 @@ fn dragging_an_opened_calendar_does_not_move_it() {
         frame_sized(&ctx, &mut a, vec![], SIZE);
     }
     assert!(
-        a.session.pim.values().any(|p| p.calendars.iter().any(|c| c.name == "Ana Exemple" && c.group == "Équipe")),
-        "the opened calendar stays in Équipe"
+        a.session.pim.values().any(|p| p.calendars.iter().any(|c| c.name == "Ana Exemple" && c.group == "Salles")),
+        "the opened calendar went into Salles"
     );
     let _ = std::fs::remove_dir_all(dir);
 }

@@ -164,7 +164,7 @@ fn read_after_sending(c: &Client, pim: &Pim, now: i64, calendars_only: bool, ref
             others.push((m.address, m.name, String::new(), false));
         }
     }
-    match calendar_links(c) {
+    match calendar_links_knowing(c, &pim.shared) {
         Ok(shortcuts) => {
             let links = shortcuts.links;
             // The account's own calendars in a group: Outlook's shortcuts name them as the

@@ -699,7 +699,9 @@ pub use mailbox::{changes_listed, items_listed, mailboxes_listed, summary_listed
 pub use super::ews_pim::mailtips::mail_tips_read;
 #[cfg(test)]
 pub(crate) use autodiscover::TEST_BASES;
-use autodiscover::{alternative_mailboxes, archive_mailbox, autodiscover_public, autodiscover_smtp, autodiscover_urls, clean_name};
+use autodiscover::{
+    alternative_mailboxes, archive_mailbox, autodiscover_legacy_dn, autodiscover_public, autodiscover_smtp, autodiscover_urls, clean_name,
+};
 pub use autodiscover::{archive_named, autodiscover, autodiscover_as};
 pub use changes::{append, apply_remote, copy_folder, send, vote};
 pub use listening::{Heard, Listener};

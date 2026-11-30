@@ -166,7 +166,6 @@ pub fn nav(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
                     ui.painter().rect_stroke(header.response.rect, 4.0, egui::Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
                 }
                 if let Some(d) = dropped::<DragCalendar>(&header.response)
-                    && !d.opened
                     && !d.group.eq_ignore_ascii_case(title)
                 {
                     acts.push(Action::Run("calendar.moveTo", json!({"account": d.account, "calendar": d.calendar, "group": title})));
@@ -458,7 +457,8 @@ pub(super) fn calendar_row(
         }
         if let Some(d) = dropped::<DragCalendar>(&resp) {
             let same = if to.is_empty() { d.group.is_empty() } else { d.group.eq_ignore_ascii_case(to) };
-            if d.account == a.config.id && (same || !d.opened) {
+            // Someone else's opened by their address goes into a server's group, not My Calendars.
+            if d.account == a.config.id && (same || !d.opened || !to.is_empty()) {
                 acts.push(Action::Run(
                     "calendar.place",
                     json!({"account": d.account, "calendar": d.calendar, "target": c.id, "after": below(&resp)}),

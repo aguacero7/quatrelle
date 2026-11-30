@@ -13,6 +13,18 @@ pub(super) fn autodiscover_smtp(xml: &str) -> Option<String> {
     doc.find("AutoDiscoverSMTPAddress").map(|a| a.text.trim().to_string()).filter(|a| a.contains('@') && a.len() < 320)
 }
 
+/// The X.500 name in an Autodiscover answer about a mailbox (`User/LegacyDN`, MS-OXDSCLI
+/// 2.2.4.1.1.1.2), with the address the answer says it's about (`AutoDiscoverSMTPAddress`) when
+/// it says one: a name only of what an X.500 name holds (ASCII, starting `/`, bounded).
+pub(super) fn autodiscover_legacy_dn(xml: &str) -> Option<(String, Option<String>)> {
+    let doc = parse(xml);
+    let user = doc.find("User")?;
+    let dn = user.text_of("LegacyDN")?.trim();
+    let ok = dn.starts_with('/') && dn.len() <= 1024 && dn.bytes().all(|b| b.is_ascii_graphic() || b == b' ');
+    let said = user.text_of("AutoDiscoverSMTPAddress").map(|a| a.trim().to_string()).filter(|a| a.contains('@') && a.len() < 320);
+    ok.then(|| (dn.to_string(), said))
+}
+
 /// The public folder hierarchy mailbox in an Autodiscover answer about the account (Exchange
 /// 2013 and later: `PublicFolderInformation`'s `SmtpAddress`).
 pub(super) fn autodiscover_public(xml: &str) -> Option<String> {

@@ -244,3 +244,42 @@ fn the_calendars_shown_are_saved_as_a_group() {
     assert!(local.run("calendar.group.save", &json!({"account": "sample", "name": "Studio two"})).is_err(), "the sample keeps no groups on a server");
     done(local);
 }
+
+/// Someone else's calendar opened by their address goes into a server's group, as Outlook adds
+/// one from the address book: the move goes to the server (which writes the group's shortcut to
+/// it), and Save as New Calendar Group takes it too.
+#[test]
+fn a_calendar_opened_by_address_goes_into_a_group() {
+    let mut s = Session::open(Some(temp("ews-opened-group")), quatrelle_model::dates::Clock::new(NOW, 0));
+    let id = s
+        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.run("calendar.openShared", &json!({"account": id, "email": "ana@contoso.example"})).unwrap();
+    let ana = shared_calendar_id("ana@contoso.example");
+    let sync = DavSync {
+        calendars: Some(vec![
+            CalendarInfo { id: "FOLDER1".into(), name: "Calendar".into(), main: true, ..Default::default() },
+            CalendarInfo { id: ana.clone(), name: "ana@contoso.example".into(), ..Default::default() },
+        ]),
+        calendar_groups: Some(vec!["Équipe".into()]),
+        my_calendar_group: Some("Mes calendriers".into()),
+        checked: NOW,
+        ..Default::default()
+    };
+    s.apply(Event::DavSynced { account: id.clone(), sync: Box::new(sync) });
+    s.take_jobs();
+    s.run("calendar.moveTo", &json!({"account": id, "calendar": ana, "group": "Équipe"})).unwrap();
+    assert_eq!(s.pim[&id].calendars.iter().find(|c| c.id == ana).map(|c| c.group.as_str()), Some("Équipe"));
+    let jobs = s.take_jobs();
+    assert!(
+        jobs.iter()
+            .any(|j| matches!(j, Job::Apply { op: Op::MoveCalendarToGroup { calendar, group, .. }, .. } if *calendar == ana && group == "Équipe")),
+        "{jobs:?}"
+    );
+    let going: Vec<String> = s.calendars_for_new_group(&id).iter().map(|c| c.id.clone()).collect();
+    assert!(going.contains(&ana), "{going:?}");
+    done(s);
+}

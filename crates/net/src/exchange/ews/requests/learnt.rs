@@ -23,6 +23,9 @@ pub(crate) struct Learnt {
     not_offered: RefCell<Vec<String>>,
     /// The server sends its notifications only when an answer of them ends.
     streams_held: Cell<bool>,
+    /// Colleagues' X.500 names as the server's Autodiscover gave them (`None`: it gave none), by
+    /// address.
+    legacy_dns: RefCell<HashMap<String, Option<String>>>,
 }
 
 impl Learnt {
@@ -61,6 +64,17 @@ impl Learnt {
 
     pub(crate) fn note_streams_held(&self) {
         self.streams_held.set(true);
+    }
+
+    pub(crate) fn legacy_dn(&self, address: &str) -> Option<Option<String>> {
+        self.legacy_dns.borrow().get(address).cloned()
+    }
+
+    pub(crate) fn keep_legacy_dn(&self, address: &str, dn: Option<String>) {
+        let mut all = self.legacy_dns.borrow_mut();
+        if all.len() < 500 {
+            all.insert(address.to_string(), dn);
+        }
     }
 
     pub(crate) fn note_not_offered(&self, op: &str) {
