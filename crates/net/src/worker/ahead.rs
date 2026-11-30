@@ -77,15 +77,15 @@ impl Worker {
         if self.room_again.is_some_and(|at| Instant::now() < at) {
             return false;
         }
-        let Some(stats) = self.store.data_dir().and_then(|dir| fs4::statvfs(dir).ok()) else { return true };
-        if enough_room(stats.available_space(), stats.total_space()) {
+        let Some((available, total)) = free_space(&self.store) else { return true };
+        if enough_room(available, total) {
             if self.room_again.take().is_some() {
                 log::info!("{}: room on the disk again: downloading ahead goes on", self.acc.id);
             }
             return true;
         }
         if self.room_again.is_none() {
-            let left = stats.available_space() >> 30;
+            let left = available >> 30;
             log::warn!("{}: the disk is almost full ({left} GB left): downloading ahead paused", self.acc.id);
             self.notice(format!(
                 "the disk is almost full ({left} GB left): mail is no longer downloaded ahead; a message opened is read from the server"
@@ -94,6 +94,27 @@ impl Worker {
         self.room_again = Some(Instant::now() + ROOM_AGAIN);
         false
     }
+}
+
+/// The free and total bytes of the disk `store` keeps its files on; `None` for a cache kept in
+/// memory, or a disk that can't be asked.
+pub(crate) fn free_space(store: &Store) -> Option<(u64, u64)> {
+    disk_space(&store.data_dir()?)
+}
+
+#[cfg(not(test))]
+fn disk_space(dir: &std::path::Path) -> Option<(u64, u64)> {
+    let stats = fs4::statvfs(dir).ok()?;
+    Some((stats.available_space(), stats.total_space()))
+}
+
+/// A test's disk has all the room there is (one that checks a full disk says so: Teams' probe).
+/// What a test checks mustn't hang on the computer it runs on: one with 4.97 GB left on the disk
+/// of its temporary folders, a Windows test machine's, paused every download ahead and Teams'
+/// copy, and the tests waiting on them (new mail meanwhile, a folder whole, a first list) failed.
+#[cfg(test)]
+fn disk_space(_: &std::path::Path) -> Option<(u64, u64)> {
+    Some((u64::MAX, u64::MAX))
 }
 
 /// Whether a disk with `available` of `total` bytes free has room for more mail: the larger of

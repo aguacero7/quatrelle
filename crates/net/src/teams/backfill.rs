@@ -248,14 +248,14 @@ pub(crate) fn room(w: &mut Worker, now: Instant) -> bool {
 }
 
 /// The free space of the disk the copy is on: (available, total) bytes; `None` for a copy in
-/// memory.
+/// memory. A test's disk has all the room there is unless its probe says otherwise
+/// ([`crate::worker::ahead::free_space`]).
 fn free_space(w: &Worker) -> Option<(u64, u64)> {
     #[cfg(test)]
     if let Some(probe) = w.backfill.probe {
         return Some(probe);
     }
-    let stats = fs4::statvfs(w.store.data_dir()?).ok()?;
-    Some((stats.available_space(), stats.total_space()))
+    crate::worker::ahead::free_space(&w.store)
 }
 
 /// The server's time (milliseconds since 1970), by the newest `Date` Graph sent.
