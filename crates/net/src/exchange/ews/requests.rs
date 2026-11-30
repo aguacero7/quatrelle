@@ -5,6 +5,12 @@
 
 use super::*;
 
+mod refusals;
+pub(super) use refusals::Busy;
+pub(crate) use refusals::operation;
+use refusals::{TRANSIENT, busy};
+pub use refusals::{check_message, messages};
+
 impl Client {
     /// Connect and check the password (asks for the Inbox).
     pub fn connect(url: &str, user: &str, password: &str, email: &str) -> Result<Client> {

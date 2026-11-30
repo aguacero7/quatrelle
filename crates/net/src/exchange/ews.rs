@@ -260,132 +260,6 @@ fn replica_guid(value: &str) -> Option<String> {
     ok.then(|| guid.to_ascii_lowercase())
 }
 
-/// Why a call didn't answer: the server asked to wait this long, or it failed.
-enum Busy {
-    Wait(std::time::Duration),
-    Failed(NetError),
-}
-
-/// Refusals that say the server can't now, not that it won't: tried again later rather than
-/// dropped.
-const TRANSIENT: [&str; 7] = [
-    "ErrorServerBusy",
-    "ErrorInternalServerTransientError",
-    "ErrorMailboxStoreUnavailable",
-    "ErrorMailboxMoveInProgress",
-    "ErrorConnectionFailed",
-    "ErrorTimeoutExpired",
-    "ErrorBatchProcessingStopped",
-];
-
-/// Whether Exchange said it's busy (`ErrorServerBusy`, as a fault or in a response message),
-/// and for how long it asks to be left alone (its `BackOffMilliseconds`; a few seconds when it
-/// doesn't say).
-fn busy(doc: &El) -> Option<std::time::Duration> {
-    let fault = doc.find("Fault").and_then(|f| f.find("detail")).filter(|d| d.text_of("ResponseCode").is_some_and(|c| c.trim() == "ErrorServerBusy"));
-    let message = || messages(doc).into_iter().find(|m| m.text_of("ResponseCode").is_some_and(|c| c.trim() == "ErrorServerBusy"));
-    let found = fault.or_else(message)?;
-    let mut values = Vec::new();
-    found.all("Value", &mut values);
-    let ms = values.iter().find(|v| v.attr("Name") == Some("BackOffMilliseconds")).and_then(|v| v.text.trim().parse::<u64>().ok()).unwrap_or(5_000);
-    Some(std::time::Duration::from_millis(ms.max(500)))
-}
-
-/// The most fields a refusal is said to name, and the longest name said.
-const FIELDS_NAMED: usize = 3;
-const FIELD_NAME_MAX: usize = 80;
-
-/// The fields a refusal's `MessageXml` names (`FieldURI`, `IndexedFieldURI`, `ExtendedFieldURI`
-/// as [`extended_name`] says it), the first few, in its order. The server's words: only what
-/// looks like a name ([`plain_name`]).
-fn fields_named(m: &El) -> Vec<String> {
-    let mut names = Vec::new();
-    // Depth first, without recursion (an answer's elements are capped in number and depth
-    // already: see `parse`).
-    let mut next: Vec<&El> = m.child("MessageXml").map(|x| x.kids.iter().rev().collect()).unwrap_or_default();
-    while let Some(el) = next.pop()
-        && names.len() < FIELDS_NAMED
-    {
-        let name = match el.name.as_str() {
-            "FieldURI" | "IndexedFieldURI" => el.attr("FieldURI").filter(|n| plain_name(n)).map(str::to_string),
-            "ExtendedFieldURI" => extended_name(el),
-            _ => None,
-        };
-        names.extend(name.filter(|n| plain_name(n)));
-        next.extend(el.kids.iter().rev());
-    }
-    names
-}
-
-/// An extended field's name: its tag, or its name, or its id — after its property set when one
-/// is given (`Appointment:33315`), as calendar properties are named. Its parts are each a
-/// [`plain_name`], or it has none.
-fn extended_name(el: &El) -> Option<String> {
-    if let Some(n) = el.attr("PropertyTag").or_else(|| el.attr("PropertyName")) {
-        return plain_name(n).then(|| n.to_string());
-    }
-    let id = el.attr("PropertyId").filter(|i| plain_name(i))?;
-    match el.attr("DistinguishedPropertySetId").or_else(|| el.attr("PropertySetId")) {
-        Some(set) => plain_name(set).then(|| format!("{set}:{id}")),
-        None => Some(id.to_string()),
-    }
-}
-
-/// Not too long, and nothing but ASCII letters, digits and `:_-.`: what a refusal's text says of
-/// the server's names, a field's (`calendar:Organizer`, `0x1090`) or the code's
-/// (`ErrorInvalidPropertySet`).
-fn plain_name(n: &str) -> bool {
-    !n.is_empty() && n.len() <= FIELD_NAME_MAX && n.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'_' | b'-' | b'.'))
-}
-
-/// What a `…ResponseMessage` said: a refusal in the server's words, with the fields it named
-/// (Exchange names the field it refused in its `MessageXml`, which its text doesn't say). It
-/// reads the server's answer, hostile like any: public for the fuzz target.
-pub fn check_message(m: &El) -> Result<()> {
-    match m.attr("ResponseClass") {
-        Some("Error") => {
-            let code = m.text_of("ResponseCode").unwrap_or("");
-            let said = m.text_of("MessageText").unwrap_or(code);
-            let names = fields_named(m).join(", ");
-            let text = match code.trim() {
-                _ if names.is_empty() => said.to_string(),
-                c if plain_name(c) => format!("{said} ({c}: {names})"),
-                _ => format!("{said} ({names})"),
-            };
-            Err(match code {
-                "ErrorItemNotFound" | "ErrorFolderNotFound" => NetError::No(format!("not on the server any more ({text})")),
-                c if TRANSIENT.contains(&c) => NetError::Later(text),
-                // Outlook keeps a copy of the rules of its own in the mailbox, and Exchange won't
-                // change them while it's there (`RemoveOutlookRuleBlob` would remove it, and the
-                // rules Outlook runs only on its computer with it): said plainly.
-                "ErrorOutlookRuleBlobExists" => NetError::No(
-                    "Outlook keeps its own copy of this mailbox's rules, and Exchange won't change them while it's there. \
-                     Change this rule in Outlook, or let Quatrelle replace Outlook's copy (Outlook's rules that run only on its computer would be lost)"
-                        .into(),
-                ),
-                // A tenant can switch EWS off for an account: said plainly, so the rule watch
-                // can show « unavailable » with the reason, never as « no rules ».
-                "ErrorAccessDenied" if text.to_lowercase().contains("ews") => {
-                    NetError::No(format!("EWS is disabled for this account, so its rules can't be read from here: {text}"))
-                }
-                "ErrorAccessDenied" => NetError::No(text),
-                // From an address the account may not send from.
-                "ErrorSendAsDenied" => NetError::No(
-                    "this account isn't allowed to send from that address: Exchange's administrator gives Send As or Send on Behalf on it".into(),
-                ),
-                _ => NetError::No(text),
-            })
-        }
-        _ => Ok(()),
-    }
-}
-
-/// The response message of an operation: the one inside `ResponseMessages`, or — as some servers
-/// (Exchange 2016 among them) answer — the response element itself, carrying `ResponseClass`.
-pub(crate) fn operation<'a>(doc: &'a El, element: &str) -> Result<&'a El> {
-    messages(doc).first().copied().or_else(|| doc.find(element)).ok_or_else(|| NetError::Protocol("an empty answer".into()))
-}
-
 /// The picture a `GetUserPhoto` answer carries. Exchange 2016 answers with the response element
 /// itself (`ResponseClass`, `PictureData` and all), not inside the `ResponseMessages` list every
 /// other operation uses; a server that does wrap it is read too.
@@ -402,20 +276,6 @@ fn photo_of(doc: &El) -> Result<(String, Vec<u8>)> {
         return Err(NetError::No("no picture for this person".into()));
     }
     Ok((crate::picture_media(&bytes).to_string(), bytes))
-}
-
-/// The `…ResponseMessage` elements of an answer, as the server sent it (hostile like any): public
-/// for the fuzz target.
-pub fn messages(doc: &El) -> Vec<&El> {
-    let mut out = Vec::new();
-    if let Some(body) = doc.find("Body") {
-        let mut all = Vec::new();
-        body.all("ResponseMessages", &mut all);
-        for rm in all {
-            out.extend(rm.kids.iter());
-        }
-    }
-    out
 }
 
 impl Client {
@@ -843,10 +703,12 @@ pub use marks::marks_listed;
 use marks::{Found, flags, kind_of, take_marks};
 pub(crate) use marks::{VERB_FORWARD, VERB_REPLY, VERB_REPLY_ALL, replied_verb, verb_time};
 pub use reminders::{Listed, MAX_REMINDERS, reminders_listed, server_major};
+use requests::Busy;
+pub(crate) use requests::operation;
+pub use requests::{check_message, messages};
 #[cfg(test)]
 pub(crate) use shared::tags_read;
 pub use shared::{ItemPolicy, tags_listed};
-use sync::restriction;
 pub use sync::{
     AheadTodo, Missed, PublicMissed, download_ahead, fetch_body, find_by_message_id, find_lost, find_on_server, list_folders, older,
     read_archive_tag, read_online, search, sync_folder, sync_folder_then,

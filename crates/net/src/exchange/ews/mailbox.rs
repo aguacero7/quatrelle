@@ -415,33 +415,6 @@ impl Client {
         Ok(out)
     }
 
-    /// The newest `limit` ids of a folder's messages a search finds (one page: `limit` is at most
-    /// a few hundred).
-    pub(super) fn find(&self, folder: &str, q: &WordQuery, limit: usize) -> Result<Vec<String>> {
-        let (restriction, words) = if q.text.is_empty() {
-            (restriction(q), String::new())
-        } else {
-            (String::new(), format!("<m:QueryString>{}</m:QueryString>", esc(&q.text)))
-        };
-        let m = self.call_one(&format!(
-            "<m:FindItem Traversal=\"Shallow\"><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>{FLAG_FIELDS}\
-             <t:FieldURI FieldURI=\"item:HasAttachments\"/></t:AdditionalProperties></m:ItemShape>\
-             <m:IndexedPageItemView MaxEntriesReturned=\"{}\" Offset=\"0\" BasePoint=\"Beginning\"/>{restriction}\
-             <m:SortOrder><t:FieldOrder Order=\"Descending\"><t:FieldURI FieldURI=\"item:DateTimeReceived\"/></t:FieldOrder></m:SortOrder>\
-             <m:ParentFolderIds><t:FolderId Id=\"{}\"/></m:ParentFolderIds>{words}</m:FindItem>",
-            limit.clamp(1, 1000),
-            esc(folder)
-        ))?;
-        let Some(items) = m.find("Items") else { return Ok(Vec::new()) };
-        Ok(items
-            .kids
-            .iter()
-            .filter(|it| q.admits(&flags(it), it.text_of("HasAttachments").is_some_and(|v| v == "true")))
-            .filter_map(|it| Some(it.child("ItemId")?.attr("Id")?.to_string()))
-            .take(limit)
-            .collect())
-    }
-
     /// Of these messages, those still in a folder, with their flags.
     pub(super) fn still_in(&self, folder: &str, ids: &[String]) -> Result<Vec<(String, Flags)>> {
         let mut out = Vec::new();
