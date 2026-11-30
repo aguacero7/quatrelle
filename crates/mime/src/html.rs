@@ -18,6 +18,8 @@ mod markdown;
 pub use clipboard::windows_clipboard_html;
 pub use markdown::{MARKDOWN_HTML_MAX, MARKDOWN_MAX, code_block_markdown, looks_like_markdown, markdown_html, pasted_markdown, read_markdown};
 mod pairs;
+mod paragraphs;
+pub(crate) use paragraphs::word_paragraphs;
 pub(crate) mod pictures;
 mod plain;
 pub(crate) use plain::html_preview;
@@ -116,35 +118,6 @@ fn size_pictures(lines: &mut RichText, sizes: Vec<(String, ImageSize)>) {
             sp.image_size = (size != ImageSize::default()).then_some(size);
         }
     }
-}
-
-/// Word's and Outlook's paragraphs (`class=MsoNormal`) have no space between them (their style
-/// sheet, which a copied fragment leaves behind, says so): as lines, not paragraphs.
-pub(super) fn word_paragraphs(html: &str) -> String {
-    let lower = html.to_ascii_lowercase();
-    if !lower.contains("mso") {
-        return html.to_string();
-    }
-    let mut out = String::with_capacity(html.len());
-    let mut i = 0;
-    while let Some(off) = lower.get(i..).and_then(|rest| rest.find('<')) {
-        let at = i + off;
-        out.push_str(html.get(i..at).unwrap_or(""));
-        let tag = lower.get(at..).unwrap_or("");
-        let after = |n: usize| tag.as_bytes().get(n).is_none_or(|c| c.is_ascii_whitespace() || matches!(c, b'>' | b'/'));
-        if tag.starts_with("<p") && after(2) {
-            out.push_str("<div");
-            i = at + 2;
-        } else if tag.starts_with("</p") && after(3) {
-            out.push_str("</div");
-            i = at + 3;
-        } else {
-            out.push('<');
-            i = at + 1;
-        }
-    }
-    out.push_str(html.get(i..).unwrap_or(""));
-    out
 }
 
 /// HTML pasted from another program (a signature copied from Outlook or Word, part of a web
@@ -383,6 +356,9 @@ fn html_to_rich_at(html: &str, width: usize, keep_box_lines: bool) -> RichText {
     let html = html.as_ref();
     let html = footers_last(html);
     let html = html.as_ref();
+    // Paragraphs of no margin (Word's, Outlook's) one under the other, as a browser shows them.
+    let html = paragraphs::tight_paragraphs(html);
+    let html = html.as_ref();
     // Wide enough that paragraphs stay one line each (the UI wraps them to the pane). Sizes,
     // typefaces and CSS bold are marked first: the converter keeps none of them.
     // Lines across it (an `<hr>`, Outlook's border over a quoted message) are marked first.
@@ -394,6 +370,8 @@ fn html_to_rich_at(html: &str, width: usize, keep_box_lines: bool) -> RichText {
     let Ok(Ok(lines)) = result else { return Vec::new() };
     let mut out: RichText = Vec::new();
     let mut blank = 0;
+    // The line kept last was an empty paragraph the message wrote (see `written`).
+    let mut written_before = false;
     let mut open: Vec<usize> = Vec::new();
     // The title level of the line before (0: not a title's).
     let mut title = 0u8;
@@ -446,6 +424,9 @@ fn html_to_rich_at(html: &str, width: usize, keep_box_lines: bool) -> RichText {
                 }
             }
         }
+        // A line of no-break spaces alone (its marks gone): an empty paragraph the message wrote
+        // (`&nbsp;`), not the room the converter leaves between two paragraphs.
+        let written = spans.iter().any(|s| s.text.contains('\u{a0}')) && spans.iter().all(|s| s.text.trim().is_empty() && s.image.is_none());
         if let Some(last) = spans.last_mut() {
             let trimmed = last.text.trim_end().len();
             last.text.truncate(trimmed);
@@ -547,11 +528,15 @@ fn html_to_rich_at(html: &str, width: usize, keep_box_lines: bool) -> RichText {
         }
         if spans.is_empty() {
             blank += 1;
-            if blank > 1 || out.is_empty() {
+            // Empty lines run together, but for empty paragraphs one after the other (Word's
+            // `<p class=MsoNormal>&nbsp;</p>` twice): as many lines, as a browser shows them.
+            if (blank > 1 && !(written && written_before)) || out.is_empty() {
                 continue;
             }
+            written_before = written;
         } else {
             blank = 0;
+            written_before = false;
         }
         out.push(spans);
     }

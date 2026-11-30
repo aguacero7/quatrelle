@@ -153,7 +153,7 @@ fn declarations(style: &str) -> Vec<(String, String)> {
 }
 
 /// A property of one to four values (`padding: 4px 8px`) as top, right, bottom and left.
-pub(super) fn four(words: &[String]) -> Option<[&str; 4]> {
+fn four(words: &[String]) -> Option<[&str; 4]> {
     let w = |i: usize| words.get(i).map(String::as_str);
     Some(match words.len() {
         1 => [w(0)?; 4],

@@ -147,6 +147,29 @@ pub(crate) fn style_value(style: &str, prop: &str) -> Option<String> {
     pick(&declarations(style), prop).map(str::to_string)
 }
 
+/// Whether a style leaves no room above and below its element (`margin: 0cm`, Word's
+/// `margin-bottom: .0001pt`): the last declaration of each margin wins, one marked `!important`
+/// over the others, as in CSS; a style that sets neither leaves a browser's own.
+pub(crate) fn no_margin(style: &str) -> bool {
+    // A length under half a pixel, or `auto` (none above or below a block).
+    let none = |w: &str| w == "auto" || crate::layout::length_px(w).is_some_and(|px| px.abs() < 0.5);
+    let declared = declarations(style);
+    let (mut top, mut bottom) = (None, None);
+    for d in declared.iter().filter(|d| !d.important).chain(declared.iter().filter(|d| d.important)) {
+        let value = d.value.to_ascii_lowercase();
+        let words: Vec<&str> = value.split_whitespace().collect();
+        match (d.prop.as_str(), words.as_slice()) {
+            // One to four values: top, right, bottom, left (the bottom is the top's when two).
+            ("margin", [t] | [t, _]) => (top, bottom) = (Some(none(t)), Some(none(t))),
+            ("margin", [t, _, b] | [t, _, b, _]) => (top, bottom) = (Some(none(t)), Some(none(b))),
+            ("margin-top", [t, ..]) => top = Some(none(t)),
+            ("margin-bottom", [b, ..]) => bottom = Some(none(b)),
+            _ => {}
+        }
+    }
+    top == Some(true) && bottom == Some(true)
+}
+
 /// One selector (`table.report td`), or `None` when it uses what isn't supported.
 fn selector(text: &str) -> Option<Vec<Compound>> {
     let text = text.trim();

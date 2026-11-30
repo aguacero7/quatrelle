@@ -5,8 +5,6 @@
 
 use super::*;
 
-mod paragraphs;
-
 pub(super) struct Ctx {
     /// The message's `<style>` blocks, given to each piece of text (for colours and hidden parts).
     pub(super) css: String,
@@ -585,9 +583,6 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     out.extend(inner);
                 }
             }
-            // In a box (a table's cell), paragraphs of no margin follow one another, as in a
-            // browser (`paragraphs`).
-            k if depth > 0 => write(&paragraphs::tightened(k, 0), &mut pending),
             k => write(k, &mut pending),
         }
     }
@@ -693,3 +688,6 @@ impl Node {
         Node { tag: self.tag.clone(), attrs, kids: self.kids.iter().map(copy).collect() }
     }
 }
+
+#[cfg(test)]
+mod tests;
