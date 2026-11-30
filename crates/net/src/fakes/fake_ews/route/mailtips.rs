@@ -19,14 +19,23 @@ fn scope_xml(scope: &str) -> &'static str {
 
 /// One `<m:MailTips>` element for `t`, as Exchange writes it: its address with its routing
 /// type, the tips not ready yet, then the others (`pending`: the automatic reply isn't).
-fn tip_xml(t: &MailTip, pending: bool) -> String {
+fn tip_xml(t: &MailTip, pending: bool, g: &super::Grommunio) -> String {
     let mut inner = format!(
         "<t:RecipientAddress><t:Name/><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType></t:RecipientAddress>",
         esc(&t.email)
     );
     let away = !t.automatic_replies.is_empty();
     inner.push_str(if pending && away { "<t:PendingMailTips>OutOfOfficeMessage</t:PendingMailTips>" } else { "<t:PendingMailTips/>" });
-    if away && !pending {
+    if g.oof_reply {
+        // grommunio's form: the state, and the reply in `OofReply` (said disabled whatever the
+        // recipient's, as seen).
+        let on = away && !pending && !g.oof_always_disabled;
+        let message = if on { esc(&t.automatic_replies) } else { String::new() };
+        inner.push_str(&format!(
+            "<t:OutOfOffice><t:OofState>{}</t:OofState><t:OofReply><t:Message>{message}</t:Message></t:OofReply></t:OutOfOffice>",
+            if on { "Enabled" } else { "Disabled" }
+        ));
+    } else if away && !pending {
         inner.push_str(&format!("<t:OutOfOffice><t:ReplyBody><t:Message>{}</t:Message></t:ReplyBody></t:OutOfOffice>", esc(&t.automatic_replies)));
     } else {
         inner.push_str("<t:OutOfOffice><t:ReplyBody><t:Message/></t:ReplyBody></t:OutOfOffice>");
@@ -69,8 +78,8 @@ impl Data {
         for email in &asked {
             let known = self.mail_tips_known_as.iter().find(|(a, _)| a.eq_ignore_ascii_case(email)).map_or(email.as_str(), |(_, k)| k.as_str());
             match self.mail_tips.iter().find(|t| t.email.eq_ignore_ascii_case(known)) {
-                Some(t) => inner.push_str(&tip_xml(t, pending)),
-                None => inner.push_str(&tip_xml(&MailTip { email: known.to_string(), ..Default::default() }, false)),
+                Some(t) => inner.push_str(&tip_xml(t, pending, &self.grommunio)),
+                None => inner.push_str(&tip_xml(&MailTip { email: known.to_string(), ..Default::default() }, false, &self.grommunio)),
             }
         }
         format!("<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode>{inner}</m:R>")

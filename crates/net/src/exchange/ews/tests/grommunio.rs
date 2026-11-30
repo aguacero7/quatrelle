@@ -151,3 +151,24 @@ fn the_directory_is_searched_by_the_start_of_a_name_however_the_server_answers()
         assert_eq!(c.search_directory("bob@contoso.example").unwrap().0.len(), 1);
     }
 }
+
+/// A recipient's automatic reply in a MailTip: as Exchange gives it (`ReplyBody`), or as
+/// grommunio does (`OofState` and `OofReply`), which is read too; one said disabled is none (as
+/// grommunio says it whatever the recipient's: nothing more can be told then).
+#[test]
+fn an_automatic_reply_is_read_however_the_tip_says_it() {
+    for (grommunio, disabled, want) in [(false, false, "Away until Monday"), (true, false, "Away until Monday"), (true, true, "")] {
+        let server = served(grommunio, |d| {
+            d.grommunio.oof_always_disabled = disabled;
+            d.mail_tips = vec![quatrelle_model::scheduling::MailTip {
+                email: "ana@contoso.example".into(),
+                automatic_replies: "Away until Monday".into(),
+                ..Default::default()
+            }];
+        });
+        let c = signed_in(&server);
+        let tips = crate::ews_pim::mailtips::mail_tips(&c, "riley@contoso.example", &["ana@contoso.example".to_string()]).unwrap();
+        let said = tips.iter().find(|t| t.email == "ana@contoso.example").map(|t| t.automatic_replies.as_str()).unwrap_or_default();
+        assert_eq!(said, want, "grommunio {grommunio}, said disabled {disabled}");
+    }
+}

@@ -60,8 +60,12 @@ fn tip_for(e: &El, email: String) -> Option<MailTip> {
         return None;
     }
     let flag = |name: &str| e.text_of(name).is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
-    let automatic_replies =
-        e.child("OutOfOffice").and_then(|o| o.child("ReplyBody")).and_then(|b| b.text_of("Message")).map(plain).unwrap_or_default();
+    // The automatic reply as the schema has it (`ReplyBody`), else as some servers give it
+    // (`OofReply`, grommunio); one whose state is said disabled (`OofState`) is none.
+    let oof = e.child("OutOfOffice");
+    let off = oof.and_then(|o| o.text_of("OofState")).is_some_and(|s| s.trim().eq_ignore_ascii_case("Disabled"));
+    let reply = |name: &str| oof.and_then(|o| o.child(name)).and_then(|b| b.text_of("Message")).map(plain).filter(|m| !m.is_empty());
+    let automatic_replies = if off { String::new() } else { reply("ReplyBody").or_else(|| reply("OofReply")).unwrap_or_default() };
     Some(MailTip {
         email,
         automatic_replies,

@@ -37,6 +37,10 @@ pub struct Grommunio {
     /// an address), and `FindPeople` is unknown (a test may make it known: not seen either way).
     pub resolves_whole_addresses_only: bool,
     pub unknown_find_people: bool,
+    /// A MailTip's automatic reply comes as `OofState` and `OofReply`, not `ReplyBody`, and is
+    /// said disabled whatever the recipient's (as seen; a test may lift that).
+    pub oof_reply: bool,
+    pub oof_always_disabled: bool,
 }
 
 impl Grommunio {
@@ -53,6 +57,8 @@ impl Grommunio {
             ignores_x500: true,
             resolves_whole_addresses_only: true,
             unknown_find_people: true,
+            oof_reply: true,
+            oof_always_disabled: true,
             ..Default::default()
         }
     }
