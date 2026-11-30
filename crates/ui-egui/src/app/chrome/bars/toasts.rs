@@ -3,9 +3,10 @@
 // Copyright (c) 2026 Didier Gaudin
 //! The notices in the window's corner. Each of the engine's new notices takes its turn: several
 //! that come together are stacked, [`SHOWN_AT_ONCE`] at most, the others following as those go
-//! (« and 2 more » says they're there). A critical one (a mailbox that shows signs of compromise,
+//! (« and 2 more » says they're there); an ordinary one (no error, nothing critical) takes the
+//! place of the ordinary one before it. A critical one (a mailbox that shows signs of compromise,
 //! a change of bank details) goes before the others, stays longer, and a less grave one never
-//! puts it out of sight. The pointer over them holds them.
+//! puts it out of sight.
 
 use crate::state::Toast;
 use crate::*;
@@ -53,7 +54,14 @@ impl MailApp {
                 t.undo &= i == last;
             }
         }
-        self.ui.toasts.extend(new);
+        // An ordinary notice (no error, nothing critical) takes the place of the one before it,
+        // as one did: the newest says what's done (a stack of « Moved to … » covered the window).
+        for t in new {
+            if !t.error && !t.critical {
+                self.ui.toasts.retain(|x| x.error || x.critical);
+            }
+            self.ui.toasts.push(t);
+        }
         // The critical ones first; each kind in the order it came.
         self.ui.toasts.sort_by_key(|t| !t.critical);
         while self.ui.toasts.len() > KEPT {
@@ -65,15 +73,6 @@ impl MailApp {
     pub(crate) fn toasts(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
         self.queue_notices();
-        let held_id = egui::Id::unique("toasts-held");
-        let held = ctx.data(|d| d.get_temp::<bool>(held_id)).unwrap_or(false);
-        for t in self.ui.toasts.iter_mut() {
-            // Held by the pointer: a second left after it leaves.
-            let left = (shows_for(t) - 1.0).max(0.0);
-            if held && let Some(at) = t.shown.as_mut() {
-                *at = at.max(now - left);
-            }
-        }
         self.ui.toasts.retain(|t| t.shown.is_none_or(|at| now - at <= shows_for(t)));
         // The first ones show from now; those after wait their turn, their time whole.
         for (i, t) in self.ui.toasts.iter_mut().enumerate() {
@@ -84,7 +83,6 @@ impl MailApp {
             }
         }
         if self.ui.toasts.is_empty() {
-            ctx.data_mut(|d| d.remove::<bool>(held_id));
             return;
         }
         let t = self.ui.tokens;
@@ -94,12 +92,14 @@ impl MailApp {
         let moving = motion::enabled(ctx);
         let (mut animating, mut next) = (false, f64::INFINITY);
         let mut undone = false;
-        let area = egui::Area::new(egui::Id::unique("toast"))
+        egui::Area::new(egui::Id::unique("toast"))
             .anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -36.0))
             .order(egui::Order::Foreground)
             .fade_in(false)
             .show(ctx, |ui| {
-                ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
+                // As wide as the widest notice (a layout aligned right took the window's width, and
+                // its clicks).
+                ui.vertical(|ui| {
                     for toast in &shown {
                         let at = toast.shown.unwrap_or(now);
                         let ttl = shows_for(toast);
@@ -155,9 +155,7 @@ impl MailApp {
                     }
                 });
             });
-        let over = area.response.contains_pointer();
-        ctx.data_mut(|d| d.insert_temp(held_id, over));
-        if animating || over {
+        if animating {
             ctx.request_repaint();
         } else if next.is_finite() {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64((next - now).max(0.0)));

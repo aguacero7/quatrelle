@@ -231,7 +231,8 @@ fn the_banner_offers_the_phone_for_bank_details_only_and_says_what_it_leaves_out
 
 /// Notices that come together each show: the critical ones (a delegate added, the Inbox open to
 /// all) first, never put out of sight by a warning that came after them; past three, the rest
-/// wait their turn, and « and N more » says so.
+/// wait their turn, and « and N more » says so; an ordinary notice takes the place of the one
+/// before it.
 #[test]
 fn notices_that_come_together_each_show_the_critical_ones_first() {
     let (mut a, dir) = app("toasts-stack");
@@ -248,8 +249,8 @@ fn notices_that_come_together_each_show_the_critical_ones_first() {
     let inbox = settled_text_at(&ctx, &mut a, "This account's Inbox grants access to Default (Reviewer)", SIZE).expect("the second critical");
     let hidden = settled_text_at(&ctx, &mut a, "A hidden folder was found on this account: Cache", SIZE).expect("the warning, after them");
     assert!(delegate.y < inbox.y && inbox.y < hidden.y, "the critical ones first: {delegate:?} {inbox:?} {hidden:?}");
-    assert!(settled_text_at(&ctx, &mut a, "and 2 more", SIZE).is_some(), "the others wait their turn: {:?}", a.ui.toasts);
-    assert!(settled_text_at(&ctx, &mut a, "Draft saved", SIZE).is_none(), "three at once");
+    assert!(settled_text_at(&ctx, &mut a, "and 1 more", SIZE).is_some(), "the others wait their turn: {:?}", a.ui.toasts);
+    assert!(settled_text_at(&ctx, &mut a, "Draft saved", SIZE).is_none(), "three at once, and an ordinary one replaced by the next");
     // A warning after them doesn't put them out of sight.
     a.session.notice_with("A hidden folder was found on this account: {name}", &[("name", "Other")], true);
     assert!(settled_text_at(&ctx, &mut a, "A delegate was added on this account: evil@outside.test", SIZE).is_some());
