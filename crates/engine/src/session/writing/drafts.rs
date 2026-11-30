@@ -183,6 +183,8 @@ impl Session {
             c.encrypt = true;
         }
         c.window = self.prefs.new_mail_window;
+        // As it was saved: closed unchanged, there's nothing to ask.
+        c.started = Some(c.fingerprint());
         let id = c.id;
         self.bring_back(c);
         Ok(serde_json::json!({ "compose": id }))

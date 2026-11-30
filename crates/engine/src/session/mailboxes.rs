@@ -336,8 +336,13 @@ impl Session {
         self.compose.as_ref().is_some_and(|c| self.written(c))
     }
 
-    /// Whether anything was written in `c` (beyond its signature).
+    /// Whether anything was written in `c` (beyond its signature) that isn't kept already: a
+    /// draft taken up again and left as it was saved has nothing new to keep (closed, it isn't
+    /// asked about, as Outlook doesn't).
     pub fn written(&self, c: &Compose) -> bool {
+        if c.draft.is_some() && c.untouched() {
+            return false;
+        }
         let signature = self.signature(&c.account).trim().to_string();
         let body = c.body.trim();
         !(c.to.trim().is_empty()

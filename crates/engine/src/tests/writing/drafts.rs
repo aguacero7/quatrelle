@@ -83,6 +83,11 @@ fn a_draft_from_drafts_is_carried_on_and_goes_once_sent() {
     let c = s.compose.clone().unwrap();
     assert_eq!(c.to, "Print Shop <orders@printshop.example>; ");
     assert!(c.body.starts_with("Approved,") && !c.saved_id.is_empty());
+    // Taken up and left as it was saved: nothing to ask about when it's closed; changed, there is.
+    assert!(!s.compose_written(), "as it was saved");
+    s.run("compose.update", &json!({"body": "Approved, *thanks*! Printing Monday.\n"})).unwrap();
+    assert!(s.compose_written(), "changed since");
+    s.run("compose.update", &json!({"body": c.body.clone()})).unwrap();
     assert_eq!(c.source.as_ref().map(|k| k.to_id()).as_deref(), poster["key"].as_str(), "the message it answers, found by its Message-ID");
     s.run("compose.send", &json!({})).unwrap();
     assert!(s.compose.is_none());
