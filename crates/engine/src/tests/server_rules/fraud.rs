@@ -246,3 +246,92 @@ fn the_numbers_seen_survive_a_reopen() {
     s.apply(body(&key, "billing@supplier.example", &format!("Payez sur {IBAN_2}")));
     assert_eq!(fraud_notices(&s).len(), 1, "a new number of a supplier known before the restart: {:?}", fraud_notices(&s));
 }
+
+/// A message of `from` kept in the cache as a sync keeps it (downloaded ahead, never opened), and
+/// its line in the folder's list: it came to the server at `came`.
+fn kept(store: &Store, account: &str, folder: &str, uid: u32, came: i64, from: &str, text: &str) -> Summary {
+    let key = quatrelle_model::MessageKey { account: account.into(), folder: folder.into(), validity: 1, uid };
+    let raw =
+        format!("From: {from}\r\nTo: zoe@contoso.example\r\nSubject: Coordonnées\r\nMessage-ID: <kept{uid}@supplier.example>\r\n\r\n{text}\r\n");
+    store.write_body(&key, raw.as_bytes()).unwrap();
+    Summary { key, subject: "Coordonnées".into(), date: came, received: came, ..Default::default() }
+}
+
+const CHANGE: &str = "Suite à un changement de coordonnées bancaires, merci de prendre en compte ce nouveau RIB : GB82 WEST 1234 5698 7654 32";
+
+/// What a sync keeps in the cache is read by the fraud watch without being opened (Exchange's
+/// Cached Exchange Mode downloads new mail ahead, as IMAP, JMAP and Graph do): a known supplier's
+/// second message asking to pay a new number is said, once — opening it, or a restart, doesn't
+/// read it again.
+#[test]
+fn mail_a_sync_keeps_ahead_is_read_by_the_watch_once() {
+    let (mut s, account) = session_with_account("fraud-iban-ahead");
+    with_sent(&mut s, &account);
+    let store = s.store.clone().unwrap();
+    let first = kept(&store, &account, "INBOX", 1, NOW - 3600, "billing@supplier.example", "Nos coordonnées : DE89 3704 0044 0532 0130 00");
+    synced(&mut s, &account, "INBOX", vec![first], vec![]);
+    assert!(fraud_notices(&s).is_empty(), "the first number is the baseline: {:?}", fraud_notices(&s));
+    let second = kept(&store, &account, "INBOX", 2, NOW - 60, "billing@supplier.example", CHANGE);
+    synced(&mut s, &account, "INBOX", vec![second.clone()], vec![]);
+    let n = fraud_notices(&s);
+    assert_eq!(n.len(), 1, "{n:?}");
+    assert!(n[0].contains("asks for a change of bank details"), "{n:?}");
+    // Opened: its source comes from the cache, and isn't read again.
+    s.apply(Event::Body { key: second.key.clone(), raw: store.read_body(&second.key).unwrap() });
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1, "{report}");
+    // After a restart: the report is read from the disk, nothing is read again at the start.
+    drop(s);
+    let mut s = Session::open(Some(Store::open(store.root()).unwrap()), quatrelle_model::dates::Clock::new(NOW + 5, 0));
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["findings"].as_array().unwrap().len(), 1, "kept across a restart: {report}");
+    assert_eq!(report["correspondents"], 1, "{report}");
+    s.apply(Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW + 5 } });
+    assert!(fraud_notices(&s).is_empty(), "nothing read again at the start: {:?}", fraud_notices(&s));
+}
+
+/// Mail kept together (a first sync, newest first) is weighed in the order it came to the server;
+/// mail older than a month (Download all, an account's first sync) isn't read, nor the user's own
+/// (Sent Items).
+#[test]
+fn mail_kept_together_is_weighed_in_the_order_it_came() {
+    let (mut s, account) = session_with_account("fraud-iban-together");
+    with_sent(&mut s, &account);
+    let store = s.store.clone().unwrap();
+    let newer = kept(&store, &account, "INBOX", 3, NOW - 60, "billing@supplier.example", CHANGE);
+    let older = kept(&store, &account, "INBOX", 2, NOW - 3600, "billing@supplier.example", "Nos coordonnées : DE89 3704 0044 0532 0130 00");
+    let old = kept(&store, &account, "INBOX", 1, NOW - 40 * 86_400, "old@supplier.example", "RIB : FR76 3000 6000 0112 3456 7890 189");
+    let sent = kept(&store, &account, "Sent Items", 1, NOW - 60, "other@contoso.example", "RIB : FR14 2004 1010 0505 0001 3M02 606");
+    let list = quatrelle_store::FolderState { validity: 1, uid_next: 4, messages: vec![newer, older, old], ..Default::default() };
+    store.save_folder(&account, "INBOX", &list).unwrap();
+    store
+        .save_folder(&account, "Sent Items", &quatrelle_store::FolderState { validity: 1, uid_next: 2, messages: vec![sent], ..Default::default() })
+        .unwrap();
+    s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
+    let n = fraud_notices(&s);
+    assert_eq!(n.len(), 1, "{n:?}");
+    assert!(n[0].contains("asks for a change of bank details"), "the newer message is the change: {n:?}");
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["correspondents"], 1, "old mail and the user's own aren't read: {report}");
+}
+
+/// Where the window has a lane for it, the reading is the lane's (nothing parsed on the window's
+/// thread), one piece of work out at a time, and what it read is weighed at the next look.
+#[test]
+fn the_window_reads_on_its_lane() {
+    let (mut s, account) = session_with_account("fraud-iban-lane");
+    with_sent(&mut s, &account);
+    s.defer_fraud_reading(true);
+    let store = s.store.clone().unwrap();
+    let first = kept(&store, &account, "INBOX", 1, NOW - 3600, "billing@supplier.example", "Nos coordonnées : DE89 3704 0044 0532 0130 00");
+    let second = kept(&store, &account, "INBOX", 2, NOW - 60, "billing@supplier.example", CHANGE);
+    synced(&mut s, &account, "INBOX", vec![first, second], vec![]);
+    assert!(fraud_notices(&s).is_empty(), "nothing read on the window's thread");
+    let work = s.take_fraud_work().expect("work for the lane");
+    assert!(s.take_fraud_work().is_none(), "one out at a time");
+    work.run();
+    assert!(s.take_fraud_work().is_none(), "nothing left to read");
+    let n = fraud_notices(&s);
+    assert_eq!(n.len(), 1, "{n:?}");
+    assert!(n[0].contains("asks for a change of bank details"), "{n:?}");
+}

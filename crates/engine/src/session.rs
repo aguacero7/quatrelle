@@ -81,8 +81,9 @@ pub use prefs::{
 use searching::SearchIndex;
 pub use searching::{IndexWork, SearchClock, SearchScope, ServerSearch};
 pub use security::{
-    AccountPgp, CardSearch, DEFAULT_CAP, KnownCert, Learn, Learnt, Lock, NO_KEY_TO_ENCRYPT, OwnKey, PEOPLE_DOC, PEOPLE_MAX, PGP_DOC, PeopleKeys,
-    PersonKey, PgpCard, Reach, RevocationCheck, SMIME_DOC, ScamMiss, ScamTest, ScamToday, Scheme, Seal, Security, SignedBy, SmimeSettings,
+    AccountPgp, CardSearch, DEFAULT_CAP, FraudWork, KnownCert, Learn, Learnt, Lock, NO_KEY_TO_ENCRYPT, OwnKey, PEOPLE_DOC, PEOPLE_MAX, PGP_DOC,
+    PeopleKeys, PersonKey, PgpCard, Reach, RevocationCheck, SMIME_DOC, ScamMiss, ScamTest, ScamToday, Scheme, Seal, Security, SignedBy,
+    SmimeSettings,
 };
 pub(crate) use writing::Answered;
 use writing::NameCheck;

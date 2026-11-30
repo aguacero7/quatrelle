@@ -147,6 +147,8 @@ pub enum Lane {
     Writing,
     /// Taking the folders' kept search indexes back, ahead of the search that joins them.
     Searching,
+    /// Reading the mail that comes into the cache for the fraud watch.
+    Watching,
 }
 
 /// Work handed to a lane.

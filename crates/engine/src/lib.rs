@@ -32,8 +32,8 @@ pub use quatrelle_store as store;
 pub use session::{
     ACCOUNTS_UNREAD, ARCHIVE_READ_ONLY, ARRANGE_HEADINGS, AccountPgp, AccountState, Arrange, AssistKind, Assistant, BodyWork, CalendarLook, Cancel,
     CardSearch, CompactPhase, Compacted, Compose, CtrlEnter, DirectoryAnswer, Expansion, FIELD_NAMES, FieldId, Filed, Filing, FolderRef, FolderSizes,
-    HELD_SOURCE_MAX, HeldSource, INDEX_MAX, ImportState, IndexWork, ItemChoice, ItemKind, KnownCert, LIST_COLUMNS, Learn, Learnt, ListFilter,
-    ListLayout, Lock, Look, Loose, MAX_LOOSE, MAX_SHOWN_MEMBERS, MAX_SUGGESTIONS, MAX_TOTAL, MEETINGS_PROFILE, MailTipsState, MarkWork,
+    FraudWork, HELD_SOURCE_MAX, HeldSource, INDEX_MAX, ImportState, IndexWork, ItemChoice, ItemKind, KnownCert, LIST_COLUMNS, Learn, Learnt,
+    ListFilter, ListLayout, Lock, Look, Loose, MAX_LOOSE, MAX_SHOWN_MEMBERS, MAX_SUGGESTIONS, MAX_TOTAL, MEETINGS_PROFILE, MailTipsState, MarkWork,
     MessagePolicy, MoveTarget, NAMES_NOT_FOUND, NO_KEY_TO_ENCRYPT, NORMAL_TEXT, NOT_DOWNLOADED, NameChoice, NotesOrder, Outcome, OwnKey, OwnView,
     PANICS_CAUGHT, PEOPLE_COLUMNS_AT_FIRST, PEOPLE_DOC, PEOPLE_MAX, PGP_DOC, PaneSection, PeopleColumn, PeopleKeys, PeopleList, PeopleView,
     PermissionsRefusal, PermissionsView, PersonKey, PgpCard, Picture, PictureLoading, Prefs, PreparedBody, PreviewWork, PreviewsRead, QuatrelleView,

@@ -5,8 +5,12 @@
 
 use crate::*;
 
+mod arrivals;
 #[cfg(test)]
 mod tests;
+
+pub use arrivals::ARRIVALS_MAX;
+pub(crate) use arrivals::Arrivals;
 
 /// The end of the mark a message taken out of the Outbox has beside its files while any of them
 /// is left ([`Store::outbox_remove`]).
@@ -45,8 +49,11 @@ impl Store {
         self.files.is_file(&self.body_path(key))
     }
 
+    /// Keep a message's source, noted as come ([`Store::take_arrivals`]).
     pub fn write_body(&self, key: &MessageKey, raw: &[u8]) -> Result<()> {
-        self.files.write(&self.body_path(key), raw)
+        self.files.write(&self.body_path(key), raw)?;
+        self.note_arrival(key);
+        Ok(())
     }
 
     /// Many message sources at once: one transaction for all of them in a data file (importing

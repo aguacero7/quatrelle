@@ -81,3 +81,26 @@ fn a_removal_that_says_done_and_leaves_the_files_keeps_the_message_out() {
     s.outbox_add("a1", &item, b"y").unwrap();
     assert_eq!(s.outbox("a1"), vec![item]);
 }
+
+/// Every source written one by one is noted for the window, once, whichever clone of the store
+/// wrote it; many written together (an import) aren't; past the cap, the oldest are let go and
+/// counted.
+#[test]
+fn the_sources_written_are_noted_once_for_the_window() {
+    let s = Store::memory();
+    let other = s.clone();
+    let key = |uid: u32| MessageKey { account: "a1".into(), folder: "INBOX".into(), validity: 1, uid };
+    s.write_body(&key(1), b"one").unwrap();
+    other.write_body(&key(2), b"two").unwrap();
+    s.write_body(&key(1), b"one again").unwrap();
+    assert_eq!(s.take_arrivals(), (vec![key(1), key(2)], 0), "oldest first, each once, from either clone");
+    assert_eq!(other.take_arrivals(), (Vec::new(), 0), "taken once");
+    s.write_bodies(&[(key(3), b"imported".to_vec())]).unwrap();
+    assert!(s.take_arrivals().0.is_empty(), "an import isn't new mail");
+    for uid in 0..u32::try_from(ARRIVALS_MAX).unwrap() + 2 {
+        s.write_body(&key(uid), b"x").unwrap();
+    }
+    let (keys, dropped) = s.take_arrivals();
+    assert_eq!((keys.len(), dropped), (ARRIVALS_MAX, 2));
+    assert_eq!(keys.first(), Some(&key(2)), "the oldest were let go");
+}

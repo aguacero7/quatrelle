@@ -136,3 +136,32 @@ fn the_document_round_trips() {
     let json = serde_json::to_string(&doc).unwrap();
     assert_eq!(serde_json::from_str::<FraudDoc>(&json).unwrap(), doc);
 }
+
+/// Mail read newest first (a first sync) doesn't make a correspondent's history a change: a
+/// number of an older message read after a newer one is recorded, not a finding; one newer than
+/// all read still is.
+#[test]
+fn an_older_message_read_after_a_newer_one_is_history() {
+    let mut doc = FraudDoc::new(7);
+    let who = "billing@supplier.example";
+    let (f, _) = audit_found(&mut doc, 100, 50, who, &[FR_IBAN_2.to_string()], true);
+    assert!(f.is_empty(), "the first read is the baseline: {f:?}");
+    let (f, recorded) = audit_found(&mut doc, 100, 10, who, &[FR_IBAN.to_string()], false);
+    assert!(f.is_empty() && recorded, "older mail is history: {f:?}");
+    let (f, _) = audit_found(&mut doc, 100, 60, who, &[DE_IBAN.to_string()], true);
+    assert!(matches!(f.as_slice(), [FraudFinding::NewBankDetails { asked: true, .. }]), "{f:?}");
+}
+
+/// A message's print is read once: the same source again is known, past the cap the oldest go.
+#[test]
+fn a_message_is_read_once_by_its_print() {
+    let mut doc = FraudDoc::new(7);
+    assert!(!doc.read_before(print(b"one")));
+    assert!(doc.read_before(print(b"one")));
+    assert_ne!(print(b"one"), print(b"two"));
+    for i in 0..MAX_READ as u64 {
+        doc.read_before(i.wrapping_mul(0x9e37_79b9));
+    }
+    assert_eq!(doc.read.len(), MAX_READ);
+    assert!(!doc.read_before(print(b"one")), "forgotten past the cap");
+}

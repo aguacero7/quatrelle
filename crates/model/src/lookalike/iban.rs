@@ -302,6 +302,11 @@ pub struct Correspondent {
     pub first_seen: i64,
     #[serde(default)]
     pub seen: u64,
+    /// When the newest message read from them came to the server (its clock, never the date a
+    /// sender writes): a number in older mail read after it (a first sync, newest first) is
+    /// their history, not a change.
+    #[serde(default)]
+    pub latest: i64,
 }
 
 /// A message vanished from a folder on the server without a local action: when, which folder,
@@ -368,9 +373,39 @@ pub struct FraudDoc {
     pub vanished: Vec<Vanished>,
     #[serde(default)]
     pub findings: Vec<FraudFinding>,
+    /// The prints of the messages with a bank account number already read ([`print`]), the
+    /// recent ones: a source written again (downloaded anew, moved) isn't read twice.
+    #[serde(default)]
+    pub read: Vec<u64>,
+}
+
+/// The prints of messages read kept ([`FraudDoc::read`]).
+pub const MAX_READ: usize = 2000;
+
+/// A message's print: FNV-1a of its whole source, what [`FraudDoc::read`] keeps instead of it.
+pub fn print(raw: &[u8]) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for b in raw {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
 }
 
 impl FraudDoc {
+    /// Whether the message of this print was read, noting it as read when it wasn't.
+    pub fn read_before(&mut self, print: u64) -> bool {
+        if self.read.contains(&print) {
+            return true;
+        }
+        self.read.push(print);
+        if self.read.len() > MAX_READ {
+            let drop = self.read.len() - MAX_READ;
+            self.read.drain(..drop);
+        }
+        false
+    }
+
     pub fn new(salt: u64) -> Self {
         FraudDoc { schema: SCHEMA, salt, ..Default::default() }
     }
@@ -390,22 +425,32 @@ impl FraudDoc {
 /// however many, and a number the user sent (quoted back in a reply) is none of theirs.
 /// Answers the findings, and whether anything was recorded (the document is to be kept).
 pub fn audit_incoming(doc: &mut FraudDoc, now: i64, from: &str, text: &str) -> (Vec<FraudFinding>, bool) {
+    let ibans = extract(text);
+    let asked = !ibans.is_empty() && asks_change(text);
+    audit_found(doc, now, now, from, &ibans, asked)
+}
+
+/// [`audit_incoming`] for what was read out of a message already ([`extract`], [`asks_change`]),
+/// and `came`, when it came to the server: a number new for a known correspondent in a message
+/// older than the newest read from them is recorded, not a finding.
+pub fn audit_found(doc: &mut FraudDoc, now: i64, came: i64, from: &str, ibans: &[String], asked: bool) -> (Vec<FraudFinding>, bool) {
     let who = from.trim().to_lowercase();
     if who.is_empty() {
         return (Vec::new(), false);
     }
     let salt = doc.salt;
-    let found: Vec<(u64, String)> = extract(text)
-        .into_iter()
-        .map(|iban| (hash(salt, &iban), iban.get(iban.len().saturating_sub(4)..).unwrap_or_default().to_string()))
+    let found: Vec<(u64, String)> = ibans
+        .iter()
+        .take(MAX_IBANS_PER_MESSAGE)
+        .map(|iban| (hash(salt, iban), iban.get(iban.len().saturating_sub(4)..).unwrap_or_default().to_string()))
         .filter(|(h, _)| !doc.sent_hashes.contains(h))
         .collect();
     if found.is_empty() {
         return (Vec::new(), false);
     }
-    let asked = asks_change(text);
     // Met for the first time: everything this message carries is the baseline.
     let fresh = !doc.correspondents.contains_key(&who);
+    let older = doc.correspondents.get(&who).is_some_and(|c| came < c.latest);
     let mut out = Vec::new();
     let mut recorded = false;
     for (h, last4) in found {
@@ -414,10 +459,12 @@ pub fn audit_incoming(doc: &mut FraudDoc, now: i64, from: &str, text: &str) -> (
             last4: last4.clone(),
             first_seen: now,
             seen: 0,
+            latest: came,
         });
         rec.seen = rec.seen.saturating_add(1);
+        rec.latest = rec.latest.max(came);
         if !rec.hashes.contains(&h) {
-            if !fresh {
+            if !fresh && !older {
                 out.push(FraudFinding::NewBankDetails { who: who.clone(), last4: last4.clone(), asked });
             }
             rec.hashes.push(h);
@@ -427,7 +474,9 @@ pub fn audit_incoming(doc: &mut FraudDoc, now: i64, from: &str, text: &str) -> (
             }
             recorded = true;
         }
-        rec.last4 = last4;
+        if !older {
+            rec.last4 = last4;
+        }
     }
     for f in &out {
         doc.keep_finding(f.clone());

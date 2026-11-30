@@ -152,6 +152,8 @@ pub struct EwsSample {
     /// The mailbox's address.
     pub email: &'static str,
     data: Arc<Mutex<fake_ews::Data>>,
+    /// The Inbox's id.
+    inbox: String,
 }
 
 #[cfg_attr(test, allow(dead_code))]
@@ -159,6 +161,13 @@ impl EwsSample {
     /// The folder permission sets written to it, as their XML came.
     pub fn permissions_written(&self) -> Vec<String> {
         self.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner).acl.written.clone()
+    }
+
+    /// A message put in the Inbox, unread, as if the server got it at `received` (seconds since
+    /// 1970).
+    pub fn deliver(&self, raw: &[u8], received: i64) {
+        let at = crate::ews_pim::utc(received);
+        self.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner).deliver(&self.inbox, raw, false, &at);
     }
 }
 
@@ -183,5 +192,6 @@ pub fn ews_sample() -> EwsSample {
         password: fake_ews::PASSWORD,
         email: "riley@contoso.example",
         data: server.data,
+        inbox,
     }
 }

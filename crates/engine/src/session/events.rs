@@ -367,7 +367,7 @@ impl Session {
                 self.index_body(&key, &raw);
                 self.downloaded(&key, true);
                 self.scam_body(&key, Some(&raw));
-                self.iban_body(&key, &raw);
+                self.read_arrived(&key, &raw);
             }
             Event::Filled { summary } => self.filled(*summary),
             Event::TextFirst { key, raw } => self.show_text_first(&key, &raw),
@@ -539,6 +539,9 @@ impl Session {
                 }
             }
         }
+        // What came into the cache meanwhile, read by the fraud watch (here when the window has
+        // no lane for it).
+        self.read_arrivals_here();
     }
 }
 

@@ -3,7 +3,8 @@
 //! The session: the client-side fraud watch — bank account numbers in mail, and messages that
 //! vanish from the server without the user's hand. Pure checks live in
 //! [`lookalike::iban`](quatrelle_model::lookalike::iban); here they run when a message's source
-//! arrives, when one is sent, and when a sync removes messages from a folder. Findings are
+//! comes into the cache ([`arrivals`]), when one is sent, and when a sync removes messages from a
+//! folder. Findings are
 //! notified once each and written to the account's rule-watch journal; the per-account document
 //! is `fraudwatch.json` (salted hashes and last-four only — never an IBAN, never message
 //! content, never a secret).
@@ -11,6 +12,9 @@
 use super::*;
 use quatrelle_model::lookalike::iban;
 use quatrelle_model::organize::rulewatch as rw;
+
+mod arrivals;
+pub use arrivals::FraudWork;
 
 /// The fraud watch's per-account document.
 pub(crate) const FRAUD_DOC: &str = "fraudwatch.json";
@@ -32,6 +36,8 @@ pub(crate) struct FraudState {
     recent_sent: HashMap<(String, String), HashMap<u32, i64>>,
     /// Counts the times a document was taken to be changed ([`Session::watch_revision`]).
     revision: u64,
+    /// The reading of the mail that comes into the cache.
+    reading: arrivals::Reading,
 }
 
 /// How many local removals are remembered per account and folder.
@@ -166,43 +172,6 @@ impl Session {
         }
     }
 
-    /// A message's source arrived: scan its text (plain and HTML-as-text) for bank account
-    /// numbers under its sender.
-    pub(crate) fn iban_body(&mut self, key: &MessageKey, raw: &[u8]) {
-        if !self.prefs.watch_fraud {
-            return;
-        }
-        if raw.len() > SOURCE_MAX {
-            return;
-        }
-        // The user's own mail (sent, drafted) carries the numbers they give out, not a
-        // correspondent's.
-        if self.folder(&key.account, &key.folder).is_some_and(|f| matches!(f.role, FolderRole::Sent | FolderRole::Drafts)) || key.folder == OUTBOX {
-            return;
-        }
-        let Some(parsed) = quatrelle_mime::parse(raw) else { return };
-        let from = parsed.from.email.trim().to_string();
-        if from.is_empty() || self.own_addresses().iter().any(|a| a.email.trim().eq_ignore_ascii_case(&from)) {
-            return;
-        }
-        let mut text = parsed.text.clone();
-        if let Some(html) = quatrelle_mime::html_body(raw) {
-            text.push('\n');
-            text.push_str(&quatrelle_mime::html_to_text(&html));
-        }
-        let account = key.account.clone();
-        let now = self.clock.now;
-        let (findings, recorded) = {
-            let doc = self.fraud_doc(&account);
-            iban::audit_incoming(doc, now, &from, &text)
-        };
-        // A baseline recorded is kept at once: a restart mustn't make the next number the first.
-        if recorded && findings.is_empty() {
-            self.save_fraud(&account);
-        }
-        self.fraud_found(&account, findings);
-    }
-
     /// A message is going out: a bank account number never seen in sent mail is warned about
     /// (the message still goes out — the user confirms by phone).
     pub(crate) fn iban_outgoing(&mut self, account: &str, body: &str, html: &str) {
@@ -315,7 +284,20 @@ impl Session {
     /// The fraud watch's part of the security report (read-only; the UI's banner and audit page
     /// read this).
     pub fn fraud_snapshot(&self, account: &str) -> serde_json::Value {
-        match self.fraud.docs.get(account) {
+        // Not read yet this session (nothing came in): as the disk has it.
+        let read;
+        let doc = match self.fraud.docs.get(account) {
+            Some(doc) => Some(doc),
+            None => {
+                read = self
+                    .store
+                    .as_ref()
+                    .and_then(|s| s.load_account_doc::<iban::FraudDoc>(account, FRAUD_DOC).ok())
+                    .filter(|d| d.schema == iban::SCHEMA);
+                read.as_ref()
+            }
+        };
+        match doc {
             Some(doc) => {
                 let findings: Vec<serde_json::Value> = doc
                     .findings

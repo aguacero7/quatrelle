@@ -178,3 +178,38 @@ fn run_online_reads_then_changes_a_folders_permissions() {
     assert!(!r.ok && r.stderr.contains("connect first") && r.stderr.contains("--online"), "{}", r.stderr);
     let _ = std::fs::remove_dir_all(&data);
 }
+
+/// A sync of a fake Exchange brings two messages of a supplier, downloaded ahead as Cached
+/// Exchange Mode keeps new mail and never opened: the second, asking to pay a new bank account
+/// number, is a finding of the fraud watch, kept for the next run to report.
+#[test]
+fn a_sync_that_brings_a_changed_bank_account_number_reports_it() {
+    let ews = quatrelle_net::ews_sample();
+    let now = i64::try_from(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()).unwrap();
+    let supplier = |id: &str, text: &str| {
+        format!(
+            "From: Billing <billing@supplier.example>\r\nTo: riley@contoso.example\r\nSubject: Coordonnées\r\nMessage-ID: <{id}@supplier.example>\r\n\
+             Content-Type: text/plain; charset=utf-8\r\n\r\n{text}\r\n"
+        )
+    };
+    ews.deliver(supplier("rib1", "Nos coordonnées : DE89 3704 0044 0532 0130 00").as_bytes(), now - 7200);
+    let change = "Suite à un changement de coordonnées bancaires, merci de prendre en compte ce nouveau RIB : GB82 WEST 1234 5698 7654 32";
+    ews.deliver(supplier("rib2", change).as_bytes(), now - 3600);
+    let data = std::env::temp_dir().join(format!("quatrelle-cli-fraud-sync-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(&data).unwrap();
+    let add = format!(r#"{{"email":"{}","ews":"{}","username":"{}","deferSignIn":true}}"#, ews.email, ews.url, ews.username.replace('\\', "\\\\"));
+    let r = cli(&data, &["run", "account.add", &add], None, Duration::from_secs(30));
+    assert!(r.ok, "{}", r.stderr);
+    let r = cli(&data, &["sync"], Some(ews.password), Duration::from_secs(150));
+    assert!(r.ok, "{} / {}", r.stdout, r.stderr);
+    let r = cli(&data, &["run", "security.fraud.report", r#"{"account":"a1"}"#], None, Duration::from_secs(30));
+    assert!(r.ok, "{}", r.stderr);
+    let report: serde_json::Value = serde_json::from_str(&r.stdout).unwrap();
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["kind"], "newBankDetails");
+    assert_eq!(findings[0]["asked"], true);
+    assert_eq!(findings[0]["severity"], "critical");
+    let _ = std::fs::remove_dir_all(&data);
+}

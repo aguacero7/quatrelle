@@ -302,6 +302,8 @@ pub struct Store {
     reads: Arc<std::sync::atomic::AtomicU64>,
     /// The folders whose lists' changes are noted ([`Store::note_changes`]).
     noting: Arc<Mutex<folders::Notings>>,
+    /// The message sources written since the window last took them ([`Store::take_arrivals`]).
+    arrivals: Arc<Mutex<bodies::Arrivals>>,
 }
 
 impl Store {
@@ -316,6 +318,7 @@ impl Store {
             removals: Arc::default(),
             reads: Arc::default(),
             noting: Arc::default(),
+            arrivals: Arc::default(),
         })
     }
 
@@ -335,6 +338,7 @@ impl Store {
             removals: Arc::default(),
             reads: Arc::default(),
             noting: Arc::default(),
+            arrivals: Arc::default(),
         })
     }
 
@@ -348,6 +352,7 @@ impl Store {
             removals: Arc::default(),
             reads: Arc::default(),
             noting: Arc::default(),
+            arrivals: Arc::default(),
         }
     }
 
@@ -369,6 +374,7 @@ impl Store {
             removals: Arc::default(),
             reads: Arc::default(),
             noting: Arc::default(),
+            arrivals: Arc::default(),
         }
     }
 
@@ -655,7 +661,6 @@ impl Store {
     }
 }
 
-
 /// The calling thread (the window's) is never kept waiting by Compact Now: what it reads of the
 /// data file being compacted fails at once ("being compacted") until it's done, rather than
 /// freezing the window. Writes still wait.
@@ -667,6 +672,7 @@ pub fn no_waiting() {
 pub use accounts::{CompactStep, Compacted, Recompressed, Recompressing};
 use atomic::private_dir;
 pub use atomic::{check_writable, write_atomic};
+pub use bodies::ARRIVALS_MAX;
 use files::{Files, Routed};
 pub use folders::{NOTED_MAX, NoteGuard, Noted};
 #[cfg(not(target_arch = "wasm32"))]
