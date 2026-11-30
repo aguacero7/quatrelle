@@ -5,6 +5,8 @@
 
 use super::*;
 
+mod word_report;
+
 /// A report's table of figures (twelve columns, a dark heading row) stays a table, as Outlook
 /// shows it: its cells side by side, its columns sized to their content, scrolling sideways in a
 /// pane too narrow for its words. Each cell went on a line of its own (twelve columns can't each

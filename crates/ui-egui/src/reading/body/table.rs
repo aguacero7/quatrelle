@@ -2,9 +2,10 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! Tables in a message: their width and place, their columns' widths, and their rows' cells side
-//! by side (or one under the other when a layout's few columns can't fit). A table of figures is
-//! laid out as a browser lays it out, its columns as wide as their content, and scrolls sideways
-//! when it's wider than the pane, as Outlook shows it.
+//! by side (or one under the other when a layout's few columns can't fit), every cell of a row as
+//! tall as the row, as a browser draws one. A table of figures is laid out as a browser lays it
+//! out, its columns as wide as their content, and scrolls sideways when it's wider than the pane,
+//! as Outlook shows it.
 
 use super::*;
 
@@ -146,8 +147,10 @@ impl Body<'_> {
     /// column's, as HTML sizes columns). Each cell's content sits at the top, the middle or the
     /// bottom of the row as the cell asks ([`mime::layout::VAlign`]): the row is as tall as its
     /// tallest cell as measured the frame before ([`CellHeights`]), and the others are moved
-    /// down in it (their backgrounds and borders span the row). `figures`: `columns` are a table of
-    /// figures' own, and a width one cell sets doesn't move its row off them.
+    /// down in it. Every cell's background and borders go down to the row's bottom, in the same
+    /// frame ([`Drawn`]): those of a row of cells at their top stopped at each one's own text, in
+    /// steps. `figures`: `columns` are a table of figures' own, and a width one cell sets doesn't
+    /// move its row off them.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn row(
         &mut self,
@@ -227,7 +230,7 @@ impl Body<'_> {
             // Measured this frame: drawn aligned on the next, right away.
             ui.ctx().request_repaint();
         }
-        let cell = |this: &mut Self, st: &mut UiState, ui: &mut Ui, c: &mime::layout::Cell, w: f32, pad: Margin, n: usize, h: Option<f32>| {
+        let cell = |this: &mut Self, st: &mut UiState, ui: &mut Ui, c: &mime::layout::Cell, w: f32, pad: Margin, n: usize, h: Option<f32>| -> Drawn {
             let bg = theme::box_color(c.background, page, &st.tokens);
             let fill = bg.map_or(Color32::TRANSPARENT, |b| Color32::from_rgb(b[0], b[1], b[2]));
             let behind = c.background_image.as_deref().and_then(|src| this.background(st, ui.ctx(), src));
@@ -237,9 +240,13 @@ impl Body<'_> {
                 (VAlign::Bottom, Some(h), Some(rh)) => (rh - h).max(0.0),
                 _ => 0.0,
             };
-            ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(Align::Min), |ui| {
+            let drawn = ui.allocate_ui_with_layout(vec2(w, 0.0), egui::Layout::top_down(Align::Min), |ui| {
                 ui.set_width(w);
                 let (frame, round) = framed_box(fill, &c.borders, c.radius, page, &st.tokens);
+                // A square box's fill goes under its content, painted once its row's height is
+                // known ([`Drawn`]); a round one's frame paints its own.
+                let fill_slot = (!round && fill != Color32::TRANSPARENT).then(|| ui.painter().add(egui::Shape::Noop));
+                let frame = if round { frame } else { frame.fill(Color32::TRANSPARENT) };
                 let framed = frame.inner_margin(pad).show(ui, |ui| {
                     let slot = ui.painter().add(egui::Shape::Noop);
                     ui.spacing_mut().item_spacing = vec2(0.0, room.lines);
@@ -267,12 +274,15 @@ impl Body<'_> {
                     st.cell_heights.set(this.key, n, natural);
                 }
                 let rect = framed.response.rect;
-                if let Some(tex) = &behind {
-                    ui.painter().set(slot, cover(tex, rect));
-                }
-                if !round {
-                    edges(ui, rect, &c.borders, page, &st.tokens);
-                }
+                // In a round frame, the picture behind as the frame is; a square box's, with its
+                // fill and borders, down to its row's bottom.
+                let behind = match behind {
+                    Some(tex) if round => {
+                        ui.painter().set(slot, cover(&tex, rect));
+                        None
+                    }
+                    tex => tex.map(|t| (slot, t)),
+                };
                 // A button (a box of one link's words): all of it opens the link, as a browser
                 // makes the link's box one, its room around the words too.
                 if let Some(link) = button_link(c)
@@ -292,20 +302,64 @@ impl Body<'_> {
                 if bottom > rect.bottom() {
                     ui.add_space(bottom - rect.bottom());
                 }
+                Drawn { rect, fill: fill_slot.map(|s| (s, fill)), behind, borders: (!round).then_some(c.borders) }
             });
+            // As tall as all it holds, the boxes placed over it too.
+            let mut d = drawn.inner;
+            d.rect.max.y = d.rect.max.y.max(drawn.response.rect.bottom());
+            d
         };
+        let t = st.tokens;
         if stack {
             for (i, c) in row.iter().enumerate().filter(|(_, c)| !c.blocks.is_empty()) {
-                cell(self, st, ui, c, full, pads.get(i).copied().unwrap_or_default(), first.saturating_add(i), None);
+                let d = cell(self, st, ui, c, full, pads.get(i).copied().unwrap_or_default(), first.saturating_add(i), None);
+                d.finish(ui, d.rect.bottom(), page, &t);
             }
         } else {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = room.spacing;
-                for (i, (c, w)) in row.iter().zip(&widths).enumerate() {
-                    let h = heights.get(i).copied().flatten();
-                    cell(self, st, ui, c, *w, pads.get(i).copied().unwrap_or_default(), first.saturating_add(i), h);
+                let drawn: Vec<Drawn> = row
+                    .iter()
+                    .zip(&widths)
+                    .enumerate()
+                    .map(|(i, (c, w))| {
+                        let h = heights.get(i).copied().flatten();
+                        cell(self, st, ui, c, *w, pads.get(i).copied().unwrap_or_default(), first.saturating_add(i), h)
+                    })
+                    .collect();
+                // Every cell as tall as the row's tallest, as a browser draws a row: its colour
+                // and its lines go down to the row's bottom, the lines down the table unbroken.
+                let bottom = drawn.iter().fold(f32::MIN, |b, d| b.max(d.rect.bottom()));
+                for d in &drawn {
+                    d.finish(ui, bottom, page, &t);
                 }
             });
+        }
+    }
+}
+
+/// A cell drawn, and what's left to paint once its row's bottom is known: its fill and the picture
+/// behind it, under its content (their places in the drawing kept), and its borders.
+struct Drawn {
+    rect: Rect,
+    fill: Option<(egui::layers::ShapeIdx, Color32)>,
+    behind: Option<(egui::layers::ShapeIdx, egui::TextureHandle)>,
+    /// `None` when its round frame drew them.
+    borders: Option<mime::layout::Edges>,
+}
+
+impl Drawn {
+    /// Its fill, picture and borders, from its top down to `bottom` (never above its own).
+    fn finish(&self, ui: &Ui, bottom: f32, page: [u8; 3], t: &Tokens) {
+        let rect = Rect::from_min_max(self.rect.min, egui::pos2(self.rect.right(), bottom.max(self.rect.bottom())));
+        if let Some((slot, fill)) = self.fill {
+            ui.painter().set(slot, egui::Shape::rect_filled(rect, 0.0, fill));
+        }
+        if let Some((slot, tex)) = &self.behind {
+            ui.painter().set(*slot, cover(tex, rect));
+        }
+        if let Some(b) = &self.borders {
+            edges(ui, rect, b, page, t);
         }
     }
 }
