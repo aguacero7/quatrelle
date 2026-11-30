@@ -29,14 +29,26 @@ fn extraction_reads_ibans_with_spaces_and_a_label_and_caps_them() {
     let found = extract(&text);
     assert!(found.contains(&FR_IBAN.to_string()), "spaced IBAN found: {found:?}");
     assert!(found.contains(&FR_IBAN_2.to_string()), "labelled IBAN found: {found:?}");
-    // Lower-case and noisy text still reads.
-    assert!(extract(&format!("iban {} ", DE_IBAN.to_lowercase())).contains(&DE_IBAN.to_string()));
+    // Written as an IBAN is: a country's capitals then digits. Lower-case isn't read.
+    assert!(extract(&format!("iban {} ", DE_IBAN.to_lowercase())).is_empty());
     // A long run of letters and spaces is cut, not read as one huge candidate.
     let noise = "a b c d e f g h i j k l m n o p q r s t u v w x y z aa bb cc dd ee ff gg hh ii jj kk ll mm nn oo pp qq rr ss tt uu vv ww xx yy zz 11 22 33 44";
     assert!(extract(noise).is_empty());
     // Capped.
     let many = (0..40).map(|i| format!("FR76 3000 6000 0112 3456 789{:03}", i)).collect::<Vec<_>>().join(" ");
     assert!(extract(&many).len() <= MAX_IBANS_PER_MESSAGE);
+}
+
+#[test]
+fn ordinary_words_are_no_iban() {
+    // « at 12 in room 15 to go over » compacts to a string of Austria's length that passes the
+    // check digits; « we 12 », « on 12 » start no country at all.
+    assert!(extract("Hello Sam we can meet on 1 March at 12 in room 15 to go over the open orders and the budget for next year").is_empty());
+    assert!(extract("Hello Sam we can meet on 2 March at 15 in room 11 to go over the open orders and the budget for next year").is_empty());
+    // Capitals as written, but a two-letter word: no IBAN starts like that either.
+    assert!(extract("MEET AT 12 IN ROOM 15 TO GO OVER THE ORDERS").is_empty());
+    // Two letters that aren't a listed country: none, whatever the check digits say.
+    assert!(!valid("ON10BYWE194ORDERSTHE"));
 }
 
 #[test]
@@ -53,23 +65,32 @@ fn change_phrases_are_recognized_in_french_and_english_accents_included() {
 fn a_new_iban_for_a_known_correspondent_is_a_finding_the_first_one_is_not() {
     let mut doc = FraudDoc::new(42);
     // First message from the supplier: its IBAN becomes the baseline, no finding.
-    let f = audit_incoming(&mut doc, 1000, "billing@supplier.example", &format!("Payez sur {}", FR_IBAN));
+    let (f, recorded) = audit_incoming(&mut doc, 1000, "billing@supplier.example", &format!("Payez sur {}", FR_IBAN));
     assert!(f.is_empty());
+    assert!(recorded, "the baseline is recorded, to be kept");
     assert_eq!(doc.correspondents["billing@supplier.example"].last4, "0189");
     // Same IBAN again: nothing.
-    let f = audit_incoming(&mut doc, 2000, "billing@supplier.example", &format!("Rappel: {}", FR_IBAN));
-    assert!(f.is_empty());
+    let (f, recorded) = audit_incoming(&mut doc, 2000, "billing@supplier.example", &format!("Rappel: {}", FR_IBAN));
+    assert!(f.is_empty() && !recorded);
     // A different IBAN from the same address: a warning; with the change phrase, critical.
-    let f = audit_incoming(&mut doc, 3000, "billing@supplier.example", &format!("Nouveau RIB: {}", FR_IBAN_2));
+    let (f, _) = audit_incoming(&mut doc, 3000, "billing@supplier.example", &format!("Nouveau RIB: {}", FR_IBAN_2));
     assert_eq!(f.len(), 1);
     assert!(matches!(&f[0], FraudFinding::NewBankDetails { asked: true, last4, .. } if last4 == "2606"));
     assert_eq!(f[0].severity(), Severity::Critical);
     // And it's kept as the new one: repeating it says nothing more.
-    let f = audit_incoming(&mut doc, 4000, "billing@supplier.example", &format!("Nouveau RIB: {}", FR_IBAN_2));
+    let (f, _) = audit_incoming(&mut doc, 4000, "billing@supplier.example", &format!("Nouveau RIB: {}", FR_IBAN_2));
     assert!(f.is_empty());
     // Another correspondent is independent.
-    let f = audit_incoming(&mut doc, 5000, "other@supplier.example", FR_IBAN);
+    let (f, _) = audit_incoming(&mut doc, 5000, "other@supplier.example", FR_IBAN);
     assert!(f.is_empty(), "a new correspondent's first IBAN is its baseline");
+    // A newcomer's first message with two numbers: both are the baseline.
+    let (f, _) = audit_incoming(&mut doc, 6000, "two@banks.example", &format!("Banque A {FR_IBAN}, banque B {FR_IBAN_2}, nouveau RIB"));
+    assert!(f.is_empty(), "{f:?}");
+    assert_eq!(doc.correspondents["two@banks.example"].hashes.len(), 2);
+    // A number the user sent, quoted back: none of the correspondent's.
+    audit_outgoing(&mut doc, DE_IBAN);
+    let (f, _) = audit_incoming(&mut doc, 7000, "billing@supplier.example", &format!("Re: nouveau RIB {DE_IBAN}"));
+    assert!(f.is_empty(), "the user's own number quoted back: {f:?}");
     // The full IBAN is nowhere in the document.
     let json = serde_json::to_string(&doc).unwrap();
     assert!(!json.contains(FR_IBAN) && !json.contains(FR_IBAN_2));

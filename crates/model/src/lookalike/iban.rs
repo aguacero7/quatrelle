@@ -40,7 +40,8 @@ pub const BURST_WINDOW_SECS: i64 = 3600;
 pub const RECENT_SECS: i64 = 7 * 86_400;
 
 /// IBAN total length per country (ISO 13616), for the countries seen in mail. A country not
-/// listed is accepted when its length is 15..=34 and the mod-97 check passes.
+/// listed is none: two letters that aren't one, with words after them, pass the mod-97 check
+/// once in 97 tries.
 const LENGTHS: &[(&str, usize)] = &[
     ("AD", 24),
     ("AE", 23),
@@ -140,31 +141,36 @@ pub fn mod97(iban: &str) -> bool {
     rem == 1
 }
 
-/// Whether `iban` is well-formed: two letters, two check digits, a per-country length (or
-/// 15..=34 for an unlisted one) and the mod-97 check.
+/// Whether `iban` is well-formed: a listed country's two capital letters, two check digits,
+/// that country's length and the mod-97 check.
 pub fn valid(iban: &str) -> bool {
     let b = iban.as_bytes();
-    if b.len() < 15 || b.len() > 34 || !b[..2].iter().all(u8::is_ascii_alphabetic) || !b[2..4].iter().all(u8::is_ascii_digit) {
+    if b.len() < 15 || b.len() > 34 || !b[..2].iter().all(u8::is_ascii_uppercase) || !b[2..4].iter().all(u8::is_ascii_digit) {
         return false;
     }
     let country = &iban[..2];
-    let expected = LENGTHS.iter().find(|(c, _)| *c == country).map(|(_, l)| *l);
-    match expected {
-        Some(l) if l != b.len() => return false,
-        None if !(15..=34).contains(&b.len()) => return false,
-        _ => {}
+    match LENGTHS.iter().find(|(c, _)| *c == country) {
+        Some((_, l)) if *l == b.len() => mod97(iban),
+        _ => false,
     }
-    mod97(iban)
+}
+
+/// Whether a word, as written, can start an IBAN: two capital letters, then two digits
+/// (`FR76`, `FR7630006…`). Ordinary words don't (« at 12 … », « on 12 March … »).
+fn starts_iban(word: &str) -> bool {
+    let b = word.as_bytes();
+    b.len() >= 4 && b[..2].iter().all(u8::is_ascii_uppercase) && b[2..4].iter().all(u8::is_ascii_digit)
 }
 
 /// The IBANs in a text, normalized (upper-case, no spaces), valid ones only, in order of
-/// appearance, each once. A candidate is a run of letters, digits and spaces; a leading
-/// `IBAN` label is taken off. Hostile input is bounded: one pass, capped count.
+/// appearance, each once. A candidate is a run of letters, digits and spaces that starts with a
+/// word written as an IBAN starts ([`starts_iban`]). Hostile input is bounded: one pass, capped
+/// count.
 pub fn extract(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    // Runs of letters, digits and spaces; within a run, every run of consecutive words whose
-    // compacted length stays within the IBAN bounds is a candidate (so "Payez sur FR76 3000
-    // …" reads the IBAN, and a lone word does too).
+    // Runs of letters, digits and spaces; within a run, the consecutive words from one that
+    // starts like an IBAN, as long as their compacted length stays within the IBAN bounds, are
+    // candidates (so "Payez sur FR76 3000 …" reads the IBAN, and a lone word does too).
     let mut words: Vec<String> = Vec::new();
     let mut word = String::new();
     let flush_run = |words: &mut Vec<String>, word: &mut String, out: &mut Vec<String>| {
@@ -173,19 +179,19 @@ pub fn extract(text: &str) -> Vec<String> {
         }
         // Hostile input is bounded: a punctuation-free blob can't make the work grow past this.
         words.truncate(256);
-        words.retain(|w| w.len() <= 34);
         for start in 0..words.len() {
+            if !words.get(start).is_some_and(|w| starts_iban(w)) {
+                continue;
+            }
             let mut compact = String::new();
             for w in &words[start..] {
-                for c in w.chars() {
-                    compact.push(c.to_ascii_uppercase());
-                }
-                if compact.len() > 34 {
+                // A word that would make it too long ends the candidate (the words are ASCII).
+                if compact.len() + w.len() > 34 {
                     break;
                 }
-                let cand = compact.strip_prefix("IBAN").unwrap_or(&compact);
-                if (15..=34).contains(&cand.len()) && valid(cand) && !out.contains(&cand.to_string()) {
-                    out.push(cand.to_string());
+                compact.extend(w.chars().map(|c| c.to_ascii_uppercase()));
+                if (15..=34).contains(&compact.len()) && valid(&compact) && !out.contains(&compact) {
+                    out.push(compact.clone());
                     if out.len() >= MAX_IBANS_PER_MESSAGE {
                         words.clear();
                         return;
@@ -380,40 +386,53 @@ impl FraudDoc {
 
 /// An incoming message's text, from `from`: the valid IBANs in it are recorded under the
 /// correspondent; a new one for a correspondent already known is a finding (critical when the
-/// text asks for the change). The first IBAN of a new correspondent is the baseline, not a
-/// finding.
-pub fn audit_incoming(doc: &mut FraudDoc, now: i64, from: &str, text: &str) -> Vec<FraudFinding> {
+/// text asks for the change). The numbers of a correspondent's first message are the baseline,
+/// however many, and a number the user sent (quoted back in a reply) is none of theirs.
+/// Answers the findings, and whether anything was recorded (the document is to be kept).
+pub fn audit_incoming(doc: &mut FraudDoc, now: i64, from: &str, text: &str) -> (Vec<FraudFinding>, bool) {
     let who = from.trim().to_lowercase();
     if who.is_empty() {
-        return Vec::new();
+        return (Vec::new(), false);
+    }
+    let salt = doc.salt;
+    let found: Vec<(u64, String)> = extract(text)
+        .into_iter()
+        .map(|iban| (hash(salt, &iban), iban.get(iban.len().saturating_sub(4)..).unwrap_or_default().to_string()))
+        .filter(|(h, _)| !doc.sent_hashes.contains(h))
+        .collect();
+    if found.is_empty() {
+        return (Vec::new(), false);
     }
     let asked = asks_change(text);
+    // Met for the first time: everything this message carries is the baseline.
+    let fresh = !doc.correspondents.contains_key(&who);
     let mut out = Vec::new();
-    for iban in extract(text) {
-        let h = hash(doc.salt, &iban);
-        let last4 = iban[iban.len() - 4..].to_string();
-        let fresh = !doc.correspondents.contains_key(&who);
-        let rec =
-            doc.correspondents.entry(who.clone()).or_insert(Correspondent { hashes: Vec::new(), last4: last4.clone(), first_seen: now, seen: 0 });
+    let mut recorded = false;
+    for (h, last4) in found {
+        let rec = doc.correspondents.entry(who.clone()).or_insert_with(|| Correspondent {
+            hashes: Vec::new(),
+            last4: last4.clone(),
+            first_seen: now,
+            seen: 0,
+        });
         rec.seen = rec.seen.saturating_add(1);
-        if fresh {
-            rec.hashes.push(h);
-            continue;
-        }
         if !rec.hashes.contains(&h) {
-            out.push(FraudFinding::NewBankDetails { who: who.clone(), last4: last4.clone(), asked });
+            if !fresh {
+                out.push(FraudFinding::NewBankDetails { who: who.clone(), last4: last4.clone(), asked });
+            }
             rec.hashes.push(h);
             if rec.hashes.len() > MAX_HASHES_PER_CORRESPONDENT {
                 let drop = rec.hashes.len() - MAX_HASHES_PER_CORRESPONDENT;
                 rec.hashes.drain(..drop);
             }
+            recorded = true;
         }
         rec.last4 = last4;
     }
     for f in &out {
         doc.keep_finding(f.clone());
     }
-    out
+    (out, recorded)
 }
 
 /// An outgoing message's text: an IBAN never seen in sent mail is a finding (a warning; the
@@ -423,7 +442,7 @@ pub fn audit_outgoing(doc: &mut FraudDoc, text: &str) -> Vec<FraudFinding> {
     for iban in extract(text) {
         let h = hash(doc.salt, &iban);
         if !doc.sent_hashes.contains(&h) {
-            let last4 = iban[iban.len() - 4..].to_string();
+            let last4 = iban.get(iban.len().saturating_sub(4)..).unwrap_or_default().to_string();
             out.push(FraudFinding::UnknownOutgoing { last4 });
             doc.sent_hashes.push(h);
             if doc.sent_hashes.len() > MAX_SENT_HASHES {

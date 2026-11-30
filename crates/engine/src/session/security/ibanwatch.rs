@@ -172,9 +172,14 @@ impl Session {
         if raw.len() > SOURCE_MAX {
             return;
         }
+        // The user's own mail (sent, drafted) carries the numbers they give out, not a
+        // correspondent's.
+        if self.folder(&key.account, &key.folder).is_some_and(|f| matches!(f.role, FolderRole::Sent | FolderRole::Drafts)) || key.folder == OUTBOX {
+            return;
+        }
         let Some(parsed) = quatrelle_mime::parse(raw) else { return };
         let from = parsed.from.email.trim().to_string();
-        if from.is_empty() {
+        if from.is_empty() || self.own_addresses().iter().any(|a| a.email.trim().eq_ignore_ascii_case(&from)) {
             return;
         }
         let mut text = parsed.text.clone();
@@ -184,10 +189,14 @@ impl Session {
         }
         let account = key.account.clone();
         let now = self.clock.now;
-        let findings = {
+        let (findings, recorded) = {
             let doc = self.fraud_doc(&account);
             iban::audit_incoming(doc, now, &from, &text)
         };
+        // A baseline recorded is kept at once: a restart mustn't make the next number the first.
+        if recorded && findings.is_empty() {
+            self.save_fraud(&account);
+        }
         self.fraud_found(&account, findings);
     }
 

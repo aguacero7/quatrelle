@@ -179,3 +179,70 @@ fn only_recent_sent_mail_vanishing_in_a_burst_is_said_and_as_a_warning() {
     assert_eq!(findings[0]["kind"], "vanishedBurst");
     assert_eq!(findings[0]["severity"], "warning", "never critical: another device does the same");
 }
+
+/// Ordinary words that happen to read as a bank account number are none: « at 12 in room 15 to
+/// go over » passes Austria's length and check digits. A known supplier writing about a meeting
+/// is no alarm.
+#[test]
+fn ordinary_words_are_no_bank_account_number() {
+    let (mut s, account) = session_with_account("fraud-iban-words");
+    let key = quatrelle_model::MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
+    s.apply(body(&key, "billing@supplier.example", &format!("Payez sur {IBAN_1}")));
+    s.apply(body(
+        &key,
+        "billing@supplier.example",
+        "Hello Sam we can meet on 1 March at 12 in room 15 to go over the open orders and the budget for next year",
+    ));
+    s.apply(body(
+        &key,
+        "billing@supplier.example",
+        "Hello Sam we can meet on 2 March at 15 in room 11 to go over the open orders and the budget for next year",
+    ));
+    assert!(fraud_notices(&s).is_empty(), "{:?}", fraud_notices(&s));
+}
+
+/// A supplier's first message giving two banks (or its number twice, in the text and the
+/// signature) is the baseline, not a change of bank details.
+#[test]
+fn a_first_message_with_two_numbers_is_the_baseline() {
+    let (mut s, account) = session_with_account("fraud-iban-two");
+    let key = quatrelle_model::MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
+    s.apply(body(&key, "billing@supplier.example", &format!("Nouveau RIB pour nos clients. Banque A : {IBAN_1}\nBanque B : {IBAN_2}")));
+    assert!(fraud_notices(&s).is_empty(), "{:?}", fraud_notices(&s));
+}
+
+/// The user's own mail is no correspondent's: what they send (the bank details they pass on,
+/// their company's new RIB) is never « a new bank account number from someone ».
+#[test]
+fn the_users_own_mail_is_no_correspondents() {
+    let (mut s, account) = session_with_account("fraud-iban-own");
+    with_sent(&mut s, &account);
+    let sent_key = |uid: u32| quatrelle_model::MessageKey { account: account.clone(), folder: "Sent Items".into(), validity: 1, uid };
+    s.apply(body(&sent_key(1), "zoe@contoso.example", &format!("Notre RIB : {IBAN_1}")));
+    s.apply(body(&sent_key(2), "zoe@contoso.example", &format!("Changement de coordonnées bancaires : notre nouveau RIB {IBAN_2}")));
+    // Copied to herself, in the Inbox.
+    let inbox = quatrelle_model::MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 3 };
+    s.apply(body(&inbox, "Zoe@Contoso.example", "Nouveau RIB : DE89370400440532013000"));
+    assert!(fraud_notices(&s).is_empty(), "{:?}", fraud_notices(&s));
+}
+
+/// The numbers seen are kept on the disk: after a restart, a known supplier's new number is still
+/// news (not the baseline of a correspondent met anew).
+#[test]
+fn the_numbers_seen_survive_a_reopen() {
+    let store = temp("fraud-iban-reopen");
+    let mut s = Session::open(Some(store.clone()), quatrelle_model::dates::Clock::new(NOW, 0));
+    let account = s
+        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.take_jobs();
+    let key = quatrelle_model::MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
+    s.apply(body(&key, "billing@supplier.example", &format!("Payez sur {IBAN_1}")));
+    drop(s);
+    let mut s = Session::open(Some(Store::open(store.root()).unwrap()), quatrelle_model::dates::Clock::new(NOW + 1, 0));
+    s.apply(body(&key, "billing@supplier.example", &format!("Payez sur {IBAN_2}")));
+    assert_eq!(fraud_notices(&s).len(), 1, "a new number of a supplier known before the restart: {:?}", fraud_notices(&s));
+}
