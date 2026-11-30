@@ -15,7 +15,10 @@ pub struct Server {
 
 pub(super) fn respond(s: &mut impl Write, chunked: bool, status: u16, headers: &[(&str, String)], body: &[u8]) {
     let framing = if chunked { "Transfer-Encoding: chunked".to_string() } else { format!("Content-Length: {}", body.len()) };
-    let mut head = format!("HTTP/1.1 {status} X\r\nContent-Type: text/xml; charset=utf-8\r\n{framing}\r\n");
+    // The server's clock, as Exchange gives it (the client sets a new mail's time beside it).
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let date = crate::fakes::fake_graph::http_date(i64::try_from(now).unwrap_or(0));
+    let mut head = format!("HTTP/1.1 {status} X\r\nContent-Type: text/xml; charset=utf-8\r\nDate: {date}\r\n{framing}\r\n");
     for (k, v) in headers {
         head.push_str(&format!("{k}: {v}\r\n"));
     }

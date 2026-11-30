@@ -73,11 +73,12 @@ fn gone() -> String {
     envelope("Error", "<m:MessageText>The subscription was not found.</m:MessageText><m:ResponseCode>ErrorSubscriptionNotFound</m:ResponseCode>")
 }
 
-/// The notifications for what changed between two looks.
-fn changes(before: &Seen, now: &Seen) -> String {
+/// The notifications for what changed between two looks, the change's time `at` (as the server's
+/// clock has it).
+fn changes(before: &Seen, now: &Seen, at: &str) -> String {
     let item = |kind: &str, id: &str, folder: &str, old: Option<&str>| {
         let old = old.map(|o| format!("<t:OldItemId Id=\"{id}\"/><t:OldParentFolderId Id=\"{o}\"/>")).unwrap_or_default();
-        format!("<t:{kind}><t:TimeStamp>2026-10-24T08:00:00Z</t:TimeStamp><t:ItemId Id=\"{id}\"/><t:ParentFolderId Id=\"{folder}\"/>{old}</t:{kind}>")
+        format!("<t:{kind}><t:TimeStamp>{at}</t:TimeStamp><t:ItemId Id=\"{id}\"/><t:ParentFolderId Id=\"{folder}\"/>{old}</t:{kind}>")
     };
     let folder = |kind: &str, id: &str, parent: &str| format!("<t:{kind}><t:FolderId Id=\"{id}\"/><t:ParentFolderId Id=\"{parent}\"/></t:{kind}>");
     let mut out = String::new();
@@ -115,10 +116,12 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         d.stream_timeouts.push(op.text_of("ConnectionTimeout").unwrap_or_default().trim().to_string());
         let scope = d.subscriptions.iter().find(|(id, _)| *id == sub).map(|(_, scope)| scope.clone());
         let all_held = d.grommunio.holds_streams;
-        scope
-            .map(|scope| (d.told.get(&sub).cloned().unwrap_or_else(|| d.seen(&scope)), scope, d.stream_for, d.stream_head_held || all_held, all_held))
+        let late = d.notify_late;
+        scope.map(|scope| {
+            (d.told.get(&sub).cloned().unwrap_or_else(|| d.seen(&scope)), scope, d.stream_for, d.stream_head_held || all_held, all_held, late)
+        })
     };
-    let Some((mut before, scope, stream_for, held, all_held)) = found else {
+    let Some((mut before, scope, stream_for, held, all_held, late)) = found else {
         respond(s, false, 200, &[], gone().as_bytes());
         return;
     };
@@ -147,6 +150,7 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         }
     }
     let end = Instant::now() + stream_for;
+    let mut came: Option<(Instant, String)> = None;
     while Instant::now() < end {
         std::thread::sleep(Duration::from_millis(20));
         let (now, still) = {
@@ -162,7 +166,21 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
             }
             return;
         }
-        let events = changes(&before, &now);
+        if now == before {
+            continue;
+        }
+        // When the change came, by this server's clock; told of then, or `late` after.
+        let (since, at) = came
+            .get_or_insert_with(|| {
+                let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+                (Instant::now(), crate::ews_pim::utc(i64::try_from(secs).unwrap_or(0)))
+            })
+            .clone();
+        if since.elapsed() < late {
+            continue;
+        }
+        let events = changes(&before, &now, &at);
+        came = None;
         if !events.is_empty() {
             let told =
                 format!("<m:Notifications><m:Notification><t:SubscriptionId>{sub}</t:SubscriptionId>{events}</m:Notification></m:Notifications>");

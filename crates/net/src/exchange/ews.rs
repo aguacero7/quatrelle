@@ -704,7 +704,7 @@ use autodiscover::{
 };
 pub use autodiscover::{archive_named, autodiscover, autodiscover_as};
 pub use changes::{append, apply_remote, copy_folder, send, vote};
-pub use listening::{Heard, Listener};
+pub use listening::{Heard, LATE_AFTER_SECS, Listener};
 pub use marks::marks_listed;
 use marks::{Found, flags, kind_of, take_marks};
 pub(crate) use marks::{VERB_FORWARD, VERB_REPLY, VERB_REPLY_ALL, replied_verb, verb_time};

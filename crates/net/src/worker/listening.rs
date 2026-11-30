@@ -37,6 +37,21 @@ const PIM_EVERY: Duration = Duration::from_secs(60);
 #[cfg(test)]
 const PIM_EVERY: Duration = Duration::from_millis(400);
 
+/// What the account's server was seen doing with its notifications, kept across starts: when it
+/// was last seen holding them back.
+const LISTENING_DOC: &str = "listening.json";
+/// A server seen holding its notifications back is asked for answers of a minute from the start
+/// this long after (seconds), unless it's seen doing so again.
+const HELD_KEPT_SECS: i64 = 30 * 86_400;
+
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ListeningDoc {
+    /// When it was last seen holding them back (seconds since 1970), 0: never.
+    #[serde(default)]
+    held_seen: i64,
+}
+
 /// The account's ears on its server.
 #[derive(Default)]
 pub(super) struct Listening {
@@ -120,6 +135,7 @@ impl Worker {
             }
         }
         log::info!("{}: Exchange tells of changes as they happen ({} mailboxes)", self.acc.id, ears.len());
+        self.held_from_before();
         let mailboxes: Vec<Option<String>> = ears.iter().map(|l| l.mailbox.clone()).collect();
         self.listen.ears = ears;
         self.listen.tasks = pim.iter().find(|(name, _)| *name == "tasks").map(|(_, id)| id.clone());
@@ -243,7 +259,15 @@ impl Worker {
                 }
             }
         }
-        self.read_told(told, heard_at);
+        let late = self.read_told(told, heard_at);
+        // Held back: what this start learnt is kept for the next.
+        let mut held = late;
+        for ear in &mut self.listen.ears {
+            held |= ear.take_held();
+        }
+        if held {
+            self.keep_held();
+        }
         if let Some(e) = stopped {
             self.listen_stopped(e);
             return false;
@@ -256,9 +280,34 @@ impl Worker {
 
     /// The folders the server told of, read (those kept on this computer); the folder list
     /// first when the tree changed where the account has folders. `heard_at`: when it came here.
-    fn read_told(&mut self, told: Vec<(Option<String>, crate::ews::Heard)>, heard_at: Option<u128>) {
+    /// `true` when a new mail was told of late ([`crate::ews::LATE_AFTER_SECS`]): the answers are
+    /// asked for a minute from now on, the one open let go.
+    fn read_told(&mut self, told: Vec<(Option<String>, crate::ews::Heard)>, heard_at: Option<u128>) -> bool {
         if told.is_empty() {
-            return;
+            return false;
+        }
+        // How long after the server had the newest mail told of it was told of here.
+        let new_mail = told.iter().filter_map(|(_, h)| h.new_mail).max();
+        let clock = match &self.conn {
+            Some(Conn::Ews(c)) => c.clock_ahead(),
+            _ => None,
+        };
+        let after = match (new_mail, heard_at, clock) {
+            (Some(came), Some(at), Some(ahead)) => Some((came, ahead, told_after(came, ahead, at))),
+            _ => None,
+        };
+        let late = after.is_some_and(|(_, _, secs)| secs > crate::ews::LATE_AFTER_SECS);
+        if late && let Some(Conn::Ews(c)) = self.conn.as_ref() {
+            if c.note_streams_held() {
+                log::info!(
+                    "{}: a new mail was told of {:.0} s after the server had it: answers of a minute from now on",
+                    self.acc.id,
+                    after.map_or(0.0, |(_, _, secs)| secs)
+                );
+            }
+            for ear in &mut self.listen.ears {
+                ear.ask_shorter();
+            }
         }
         let path_of = |id: &str| self.jstate.mailboxes.iter().find(|(_, v)| v.as_str() == id).map(|(p, _)| p.clone());
         let mut folders: Vec<String> = Vec::new();
@@ -297,14 +346,14 @@ impl Worker {
             self.listen.tasks_due = Some(Instant::now() + PIM_GATHER);
         }
         if relist && !self.relist() {
-            return;
+            return late;
         }
         folders.sort();
         folders.dedup();
         let began = Instant::now();
         for f in &folders {
             if self.conn.is_none() {
-                return;
+                return late;
             }
             if !self.read_online(f) && self.folders.iter().any(|x| x.path == *f) {
                 self.sync_one(f);
@@ -315,20 +364,38 @@ impl Worker {
         // 4 s sooner, 29/10).
         if !folders.is_empty() {
             let names: Vec<String> = folders.iter().map(|f| quatrelle_model::utf7::decode(f)).collect();
-            let clock = match &self.conn {
-                Some(Conn::Ews(c)) => c.clock_ahead(),
-                _ => None,
-            };
-            let new_mail = told.iter().filter_map(|(_, h)| h.new_mail).max();
-            let late = match (new_mail, heard_at, clock) {
-                (Some(came), Some(at), Some(ahead)) => format!(
-                    "; a new mail the server had at {} (its clock {ahead:+} s from this one's), told of {:.1} s later (to the second)",
-                    crate::ews_pim::utc(came).get(11..19).unwrap_or(""),
-                    told_after(came, ahead, at)
+            let said = match after {
+                Some((came, ahead, secs)) => format!(
+                    "; a new mail the server had at {} (its clock {ahead:+} s from this one's), told of {secs:.1} s later (to the second)",
+                    crate::ews_pim::utc(came).get(11..19).unwrap_or("")
                 ),
-                _ => String::new(),
+                None => String::new(),
             };
-            log::info!("{}: told of changes in {}, read in {} ms{late}", self.acc.id, names.join(", "), began.elapsed().as_millis());
+            log::info!("{}: told of changes in {}, read in {} ms{said}", self.acc.id, names.join(", "), began.elapsed().as_millis());
+        }
+        late
+    }
+
+    /// A server seen holding its notifications back not long ago: answers of a minute from the
+    /// start (the first new mail of a start waited for the end of a ten-minute answer, or for the
+    /// Inbox looked at every five minutes).
+    fn held_from_before(&mut self) {
+        let doc: ListeningDoc = self.store.load_account_doc(&self.acc.id, LISTENING_DOC).unwrap_or_default();
+        let now = super::now();
+        if doc.held_seen > 0
+            && now.saturating_sub(doc.held_seen) < HELD_KEPT_SECS
+            && let Some(Conn::Ews(c)) = self.conn.as_ref()
+            && c.note_streams_held()
+        {
+            log::info!("{}: the server held its notifications back before: answers of a minute", self.acc.id);
+        }
+    }
+
+    /// The server was seen holding its notifications back: kept for the starts to come.
+    fn keep_held(&mut self) {
+        let doc = ListeningDoc { held_seen: super::now() };
+        if let Err(e) = self.store.save_account_doc(&self.acc.id, LISTENING_DOC, &doc) {
+            log::warn!("{}: what the server does with its notifications couldn't be kept: {e}", self.acc.id);
         }
     }
 

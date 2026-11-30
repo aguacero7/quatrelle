@@ -397,7 +397,7 @@ fn plain_id(id: &str) -> &str {
 }
 
 /// Unix seconds as an HTTP date: `Thu, 29 Oct 2026 11:30:24 GMT`.
-fn http_date(t: i64) -> String {
+pub(crate) fn http_date(t: i64) -> String {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let days = t.div_euclid(86_400);

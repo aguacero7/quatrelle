@@ -40,6 +40,14 @@ const AT_ONCE: Duration = Duration::from_millis(150);
 const SHORTEST: Duration = Duration::from_secs(20);
 #[cfg(test)]
 const SHORTEST: Duration = Duration::from_millis(300);
+/// A new mail told of this long after the server had it (by its clock, to the second) was held
+/// back by the server or something in between, whenever in the answer it came (a server that
+/// sends its notifications in batches, as the one of a test lab did: three to five minutes late,
+/// in the middle of ten-minute answers): answers of [`HELD_MINUTES`] from then on.
+#[cfg(not(test))]
+pub const LATE_AFTER_SECS: f64 = 30.0;
+#[cfg(test)]
+pub const LATE_AFTER_SECS: f64 = 2.0;
 /// Most folders of a shared mailbox one subscription is for, and most told of at once.
 const MAX_LISTENED: usize = 300;
 const MAX_HEARD: usize = 1000;
@@ -63,6 +71,8 @@ pub struct Listener {
     minutes: u64,
     first: Option<Instant>,
     told: bool,
+    /// An answer was seen to hold what it told until its end ([`Listener::take_held`]).
+    held: bool,
 }
 
 /// What the server told of: the folders whose content changed, and the folders a change of the
@@ -130,7 +140,21 @@ impl Client {
             minutes: STREAM_MINUTES,
             first: None,
             told: false,
+            held: false,
         })
+    }
+
+    /// Whether this session asks for answers of [`HELD_MINUTES`].
+    pub fn streams_held(&self) -> bool {
+        self.learnt.streams_held()
+    }
+
+    /// The server holds its notifications back (seen now, or before this start): answers of
+    /// [`HELD_MINUTES`] from now on. `true` when this session didn't know it yet.
+    pub fn note_streams_held(&self) -> bool {
+        let known = self.learnt.streams_held();
+        self.learnt.note_streams_held();
+        !known
     }
 
     /// The ids of the account's own calendar, contacts and tasks, each with its distinguished
@@ -285,14 +309,32 @@ impl Listener {
     fn ended(&mut self, c: &Client, heard: Heard) -> Result<Heard> {
         self.body = None;
         let held = self.first.is_some_and(|f| f.saturating_duration_since(self.opened) >= HELD_AFTER && f.elapsed() <= AT_ONCE);
-        if self.told && held && !c.learnt.streams_held() {
-            log::info!("ews: the server sends its notifications only when an answer ends: answers of {HELD_MINUTES} minute from now on");
-            c.learnt.note_streams_held();
+        if self.told && held {
+            self.held = true;
+            if c.note_streams_held() {
+                log::info!("ews: the server sends its notifications only when an answer ends: answers of {HELD_MINUTES} minute from now on");
+            }
         }
         if self.opened.elapsed() < SHORTEST && heard.is_empty() {
             return Err(NetError::Later("the server ended its notifications as soon as they began".into()));
         }
         Ok(heard)
+    }
+}
+
+impl Listener {
+    /// Whether an answer was seen holding what it told until its end since this was last asked.
+    pub fn take_held(&mut self) -> bool {
+        std::mem::take(&mut self.held)
+    }
+
+    /// The answer open now, asked for longer than [`HELD_MINUTES`], is let go: the next look asks
+    /// for one of a minute (what the server holds back comes with it; its subscription keeps it).
+    pub fn ask_shorter(&mut self) {
+        if self.minutes > HELD_MINUTES {
+            self.body = None;
+            self.opening = None;
+        }
     }
 }
 

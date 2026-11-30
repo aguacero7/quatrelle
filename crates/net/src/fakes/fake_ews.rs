@@ -318,6 +318,9 @@ pub struct Data {
     pub stream_cookies: Vec<String>,
     /// The `ConnectionTimeout` (minutes) each answer of notifications was asked with.
     pub stream_timeouts: Vec<String>,
+    /// How long a change waits before it's told of, its time the change's (a server that sends
+    /// its notifications in batches, late, in the middle of an answer).
+    pub notify_late: std::time::Duration,
     /// Outlook's master category list (the `CategoryList` configuration's XML), when it made one.
     pub category_list: Option<String>,
     /// The `Host` each request named (`127.0.0.1:port`, `localhost:port`), as it came: two sites
@@ -482,6 +485,7 @@ impl Default for Data {
             stream_head_held: false,
             stream_cookies: Vec::new(),
             stream_timeouts: Vec::new(),
+            notify_late: std::time::Duration::ZERO,
             category_list: None,
             hosts: Vec::new(),
             redirect_addr: Vec::new(),

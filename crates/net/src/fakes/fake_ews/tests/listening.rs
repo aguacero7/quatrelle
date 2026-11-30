@@ -261,3 +261,41 @@ fn a_server_that_holds_its_notifications_is_asked_for_short_answers() {
         assert_eq!(timeouts.last().map(String::as_str), Some(last), "grommunio {grommunio}: {timeouts:?}");
     }
 }
+
+/// A server that sends its notifications late, in batches, in the middle of an answer (a test
+/// lab's told of a new mail three to five minutes after it came, and the end of an answer never
+/// came all at once with it): once a new mail is told of longer after the server had it than
+/// [`crate::ews::LATE_AFTER_SECS`], by its clock, the answer open is let go and the next ones are
+/// asked for a minute; the next start asks for a minute from the first, as this one learnt. A
+/// server that tells at once keeps its ten minutes.
+#[test]
+fn a_server_that_tells_of_new_mail_late_is_asked_for_short_answers_at_once() {
+    for late in [Duration::ZERO, Duration::from_millis(4500)] {
+        let mut d = Data { streaming: true, stream_for: Duration::from_secs(30), notify_late: late, ..Default::default() };
+        let inbox = d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+        let server = serve(d);
+        let store = crate::fake::tests_store(&format!("ews-listening-late-{}", late.as_millis()));
+        let pool = start(&server, &store);
+        eventually("listening", || count(&server, "GetStreamingEvents") >= 1);
+        server.data.lock().unwrap().deliver(&inbox, &mail("Late news", "l1"), false, "2026-10-24T08:00:00Z");
+        eventually("the new mail", || store.load_folder("a1", "INBOX").is_ok_and(|f| f.messages.iter().any(|m| m.subject == "Late news")));
+        let timeouts = || server.data.lock().unwrap().stream_timeouts.clone();
+        if late.is_zero() {
+            std::thread::sleep(Duration::from_millis(500));
+            assert!(timeouts().iter().all(|t| t == "10"), "told at once: {:?}", timeouts());
+        } else {
+            // Asked again at once, for a minute: not at the end of the thirty-second answer.
+            eventually("a short answer", || timeouts().last().is_some_and(|t| t == "1"));
+            assert_eq!(timeouts().first().map(String::as_str), Some("10"));
+        }
+        assert!(pool.shutdown_within(Duration::from_secs(10)));
+        // The next start: a minute from the first answer when it was seen late.
+        let before = timeouts().len();
+        let pool = start(&server, &store);
+        eventually("listening again", || timeouts().len() > before);
+        let first = timeouts().get(before).cloned().unwrap_or_default();
+        assert_eq!(first, if late.is_zero() { "10" } else { "1" }, "late {late:?}: {:?}", timeouts());
+        assert!(pool.shutdown_within(Duration::from_secs(10)));
+        let _ = std::fs::remove_dir_all(store.root());
+    }
+}
