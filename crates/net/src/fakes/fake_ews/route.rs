@@ -8,6 +8,7 @@ use super::*;
 mod availability;
 mod finding;
 pub(super) mod folders;
+mod grommunio;
 mod mailtips;
 pub(super) mod permissions;
 mod rules;
@@ -16,6 +17,7 @@ mod updating;
 mod watch;
 mod wlinks;
 
+pub(crate) use grommunio::Grommunio;
 pub(super) use schema::in_schema_order;
 
 impl Data {

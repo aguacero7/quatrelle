@@ -345,6 +345,8 @@ pub struct Data {
     pub zones: route::folders::ZoneScript,
     /// Folders' permissions, and what a test scripts on them (`route/permissions.rs`).
     pub acl: route::permissions::Acl,
+    /// Where it answers as a grommunio server does rather than as Exchange (`route/grommunio.rs`).
+    pub grommunio: Grommunio,
     next: u32,
 }
 
@@ -490,6 +492,7 @@ impl Default for Data {
             synced: Vec::new(),
             zones: Default::default(),
             acl: Default::default(),
+            grommunio: Default::default(),
             next: 0,
         };
         d.folders.push(Fo {
@@ -683,6 +686,7 @@ mod occurrences;
 mod policy;
 mod reminders;
 mod route;
+pub(crate) use route::Grommunio;
 mod server;
 mod streaming;
 mod syncing;

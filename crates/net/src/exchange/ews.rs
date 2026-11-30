@@ -208,6 +208,8 @@ pub struct Client {
     /// The last request carrying a message went out whole and no answer of Exchange's came (the
     /// connection lost, a gateway's 502 or 504): it may have been sent.
     lost: Cell<bool>,
+    /// What this session learnt of how the server answers where it isn't Exchange's way.
+    learnt: Learnt,
 }
 
 /// Another mailbox the account opens (Outlook's shared mailboxes): its address and name.
@@ -318,6 +320,7 @@ impl Client {
             spent: Cell::new(Timing::default()),
             once: Cell::new(false),
             lost: Cell::new(false),
+            learnt: Learnt::default(),
         })
     }
 
@@ -358,6 +361,7 @@ impl Client {
             spent: Cell::new(Timing::default()),
             once: Cell::new(false),
             lost: Cell::new(false),
+            learnt: self.learnt.clone(),
         }
     }
 
@@ -703,8 +707,8 @@ pub use marks::marks_listed;
 use marks::{Found, flags, kind_of, take_marks};
 pub(crate) use marks::{VERB_FORWARD, VERB_REPLY, VERB_REPLY_ALL, replied_verb, verb_time};
 pub use reminders::{Listed, MAX_REMINDERS, reminders_listed, server_major};
-use requests::Busy;
 pub(crate) use requests::operation;
+use requests::{Busy, Learnt};
 pub use requests::{check_message, messages};
 #[cfg(test)]
 pub(crate) use shared::tags_read;

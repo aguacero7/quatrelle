@@ -349,7 +349,9 @@ fn a_search_in_the_archive_runs_on_the_server() {
     let items = found(Some(PROJECTS));
     assert_eq!(items.len(), 30);
     assert!(items.iter().all(|m| m.key.folder == PROJECTS && m.subject.starts_with("ARCHIVE-SUBJECT-")));
-    let asked: Vec<String> = data.lock().unwrap().found_in[from..].iter().map(|(f, _, _)| f.clone()).collect();
+    // The session's first search also asks whether the server searches by words (a word no
+    // message holds, one item at most): that one aside.
+    let asked: Vec<String> = data.lock().unwrap().found_in[from..].iter().filter(|(_, _, max)| *max > 1).map(|(f, _, _)| f.clone()).collect();
     assert_eq!(asked, std::slice::from_ref(&projects), "asked of that folder, once");
     // Of the whole mailbox: the account's own folders only.
     let from = data.lock().unwrap().found_in.len();

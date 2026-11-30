@@ -98,3 +98,92 @@ fn a_message_the_search_found_can_be_read() {
     assert!(store.read_body(&hits[0].key).is_some(), "kept like any other message");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Five messages in two folders: "riche" in a subject (Inbox), in a sender's name (Archive), in a
+/// body only (Inbox), and nowhere (one in each).
+fn two_folders(grommunio: bool) -> crate::fakes::fake_ews::Server {
+    let mut d = crate::fakes::fake_ews::Data::default();
+    if grommunio {
+        d.grommunio = crate::fakes::fake_ews::Grommunio::all();
+    }
+    let inbox = d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+    let archive = d.folder("Archive", None, None, "IPF.Note");
+    let mail = |from: &str, subject: &str, body: &str| {
+        format!("From: {from}\r\nTo: Riley <riley@contoso.example>\r\nSubject: {subject}\r\nDate: Tue, 20 Oct 2026 09:00:00 +0000\r\n\r\n{body}\r\n")
+            .into_bytes()
+    };
+    d.deliver(&inbox, &mail("Bob <bob@example.org>", "Essai riche", "bonjour"), true, "2026-10-20T09:04:00Z");
+    d.deliver(&archive, &mail("Ana Riche <ana@example.org>", "Lunch", "midi"), true, "2026-10-20T09:03:00Z");
+    d.deliver(&inbox, &mail("Bob <bob@example.org>", "Notes", "un texte riche"), true, "2026-10-20T09:02:00Z");
+    d.deliver(&archive, &mail("Zoe <zoe@example.org>", "Other", "rien"), true, "2026-10-20T09:01:00Z");
+    d.deliver(&inbox, &mail("Zoe <zoe@example.org>", "Sans rapport", "rien"), true, "2026-10-20T09:00:00Z");
+    crate::fakes::fake_ews::serve(d)
+}
+
+fn signed_in(server: &crate::fakes::fake_ews::Server) -> (Client, State, Vec<String>) {
+    let user = format!("{}\\{}", crate::fakes::fake_ews::DOMAIN, crate::fakes::fake_ews::USER);
+    let c = Client::connect(&server.url, &user, crate::fakes::fake_ews::PASSWORD, "riley@contoso.example").unwrap();
+    let mut st = State::default();
+    let folders: Vec<String> = list_folders(&c, &mut st, "a1").unwrap().folders.into_iter().map(|f| f.path).collect();
+    (c, st, folders)
+}
+
+fn subjects(found: &[Summary]) -> Vec<String> {
+    let mut s: Vec<String> = found.iter().map(|m| m.subject.clone()).collect();
+    s.sort();
+    s
+}
+
+/// Exchange answers a search of several folders folder by folder: every folder's finds are
+/// read, each in its own folder, the newest first.
+#[test]
+fn every_folders_answer_is_read() {
+    let server = two_folders(false);
+    let (c, mut st, folders) = signed_in(&server);
+    let found = search(&c, &mut st, "a1", &folders, "riche", 50).unwrap();
+    assert_eq!(subjects(&found), ["Essai riche", "Lunch", "Notes"], "the body is searched by Exchange's index");
+    let lunch = found.iter().find(|m| m.subject == "Lunch").map(|m| m.key.folder.clone());
+    assert_eq!(lunch.as_deref(), Some("Archive"), "the second folder's answer, in its folder");
+    assert!(found.windows(2).all(|w| w[0].received >= w[1].received), "the newest first");
+    assert_eq!(search(&c, &mut st, "a1", &folders, "riche", 2).unwrap().len(), 2, "the limit is the whole search's");
+    assert_eq!(c.words_searched(), Some(true), "a search that found something tells the server searches by words");
+}
+
+/// A server that ignores a search's words (grommunio lists every message of the folders) never
+/// makes them all come as found: it's recognized by a word no message holds, and the search is
+/// asked again by the subject and the addresses, what comes back checked against the words. The
+/// body isn't asked there (such a server refuses it): that's left to this computer's search.
+#[test]
+fn a_server_that_ignores_the_words_is_searched_by_the_fields() {
+    let server = two_folders(true);
+    let (c, mut st, folders) = signed_in(&server);
+    let found = search(&c, &mut st, "a1", &folders, "riche", 50).unwrap();
+    assert_eq!(subjects(&found), ["Essai riche", "Lunch"], "the subject and the sender, not every message");
+    assert_eq!(c.words_searched(), Some(false));
+    assert_eq!(subjects(&search(&c, &mut st, "a1", &folders, "subject:riche", 50).unwrap()), ["Essai riche"]);
+    assert_eq!(subjects(&search(&c, &mut st, "a1", &folders, "from:ana", 50).unwrap()), ["Lunch"]);
+    assert!(search(&c, &mut st, "a1", &folders, "body:riche", 50).unwrap().is_empty(), "the body isn't asked of it");
+    assert!(search(&c, &mut st, "a1", &folders, "pauvre", 50).unwrap().is_empty());
+    let probes = server.data.lock().unwrap().calls.iter().filter(|c| c.as_str() == "FindItem").count();
+    assert!(probes <= 6, "the server was told apart once, not at each search ({probes} FindItem)");
+}
+
+/// One folder searched on the server for its list (issue #4): on a server that ignores the
+/// words, only what holds them comes in, never the whole folder.
+#[test]
+fn a_folders_finds_on_a_server_that_ignores_the_words_are_the_words() {
+    for grommunio in [false, true] {
+        let server = two_folders(grommunio);
+        let (c, mut st, _) = signed_in(&server);
+        let store = crate::fake::tests_store(&format!("ews-find-words-{grommunio}"));
+        let opts = SyncOptions { window: 1, prefetch: 0, ..Default::default() };
+        sync_folder(&c, &mut st, &store, "a1", "INBOX", &opts).unwrap();
+        assert_eq!(store.load_folder("a1", "INBOX").unwrap().messages.len(), 1);
+        let q = crate::sync::word_query("riche").unwrap_or_default();
+        let (keys, _) = find_on_server(&c, &mut st, &store, "a1", "INBOX", &q, 50).unwrap();
+        let listed: Vec<String> = store.load_folder("a1", "INBOX").unwrap().messages.iter().map(|m| m.subject.clone()).collect();
+        let want = if grommunio { 1 } else { 2 };
+        assert_eq!(keys.len(), want, "grommunio {grommunio}: {listed:?}");
+        let _ = std::fs::remove_dir_all(store.root());
+    }
+}

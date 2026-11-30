@@ -9,7 +9,6 @@ use super::*;
 impl Data {
     /// `FindItem` in mail folders: its response messages.
     pub(super) fn find_items(&mut self, op: &El) -> Vec<String> {
-        let ok = |inner: String| format!("<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode>{inner}</m:R>");
         let err =
             |code: &str| format!("<m:R ResponseClass=\"Error\"><m:MessageText>{code}</m:MessageText><m:ResponseCode>{code}</m:ResponseCode></m:R>");
         let mut out = Vec::new();
@@ -33,8 +32,11 @@ impl Data {
             self.found_in.extend(wanted_folders.iter().map(|f| (f.clone(), offset, max)));
         }
         let mut list: Vec<&It> = self.items.iter().filter(|i| wanted_folders.contains(&i.folder)).collect();
-        // A query: Exchange's own index (AQS words), over subjects, addresses and bodies.
-        if let Some(q) = op.child("QueryString") {
+        // A query: Exchange's own index (AQS words), over subjects, addresses and bodies. A
+        // grommunio server ignores it, and lists every item of the folders.
+        if let Some(q) = op.child("QueryString")
+            && !self.grommunio.ignores_words
+        {
             list.retain(|i| crate::fakes::fake_graph::words_match(&q.text, &i.raw));
         }
         // A restriction the server knows: a message found by its `Message-ID`, or the
@@ -43,6 +45,15 @@ impl Data {
             if fields::restriction_refused(restriction) {
                 out.push(err("ErrorInvalidRequest"));
                 return out;
+            }
+            // Words looked for in a field (`Contains`), as a search refused by its words is
+            // asked again: grommunio refuses it on the body.
+            if let Some(words) = contains_of(restriction) {
+                if self.grommunio.refuses_body_contains && words.on_body() {
+                    out.push(err("ErrorInvalidRestriction"));
+                    return out;
+                }
+                list.retain(|i| words.admits(i));
             }
             let uri = restriction.find("FieldURI").and_then(|f| f.attr("FieldURI")).unwrap_or_default();
             let value = restriction.find("Constant").and_then(|c| c.attr("Value")).unwrap_or_default();
@@ -113,6 +124,21 @@ impl Data {
         let asked = |u: &str| uris.iter().any(|f| f.attr("FieldURI") == Some(u));
         let with_fields = asked("item:Subject");
         let with_parent = asked("item:ParentFolderId");
+        // One answer for each folder asked, in the order asked, each with its own page: as
+        // Exchange answers a search of several folders.
+        for folder in &wanted_folders {
+            let list: Vec<&It> = list.iter().filter(|i| i.folder == *folder).copied().collect();
+            out.push(self.found_page(&list, op, offset, max, with_fields, with_parent));
+        }
+        out
+    }
+
+    /// One folder's page of a `FindItem`: its items from `offset`, `max` at most.
+    fn found_page(&self, list: &[&It], op: &El, offset: usize, max: usize, with_fields: bool, with_parent: bool) -> String {
+        let ok = |inner: String| format!("<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode>{inner}</m:R>");
+        let mut uris = Vec::new();
+        op.all("FieldURI", &mut uris);
+        let asked = |u: &str| uris.iter().any(|f| f.attr("FieldURI") == Some(u));
         let kind_asked = fields::kind_asked(op);
         let last = offset + max >= list.len();
         let items: String = list
@@ -124,6 +150,9 @@ impl Data {
                     let mut x = fields::with_kind(self.item_xml(i, false, false), i, op, false);
                     if with_parent {
                         x = x.replace("</t:Message>", &format!("<t:ParentFolderId Id=\"{}\"/></t:Message>", i.folder));
+                    }
+                    if asked("item:DisplayTo") {
+                        x = x.replace("</t:Message>", &format!("<t:DisplayTo>{}</t:DisplayTo></t:Message>", esc(&display_to(i))));
                     }
                     return x;
                 }
@@ -137,10 +166,63 @@ impl Data {
                 )
             })
             .collect();
-        out.push(ok(format!(
-            "<m:RootFolder TotalItemsInView=\"{}\" IncludesLastItemInRange=\"{last}\"><t:Items>{items}</t:Items></m:RootFolder>",
-            list.len()
-        )));
-        out
+        ok(format!("<m:RootFolder TotalItemsInView=\"{}\" IncludesLastItemInRange=\"{last}\"><t:Items>{items}</t:Items></m:RootFolder>", list.len()))
+    }
+}
+
+/// A message's `To` names, as Exchange's `DisplayTo` gives them (`; ` between).
+fn display_to(i: &It) -> String {
+    let p = quatrelle_mime::parse(&i.raw).unwrap_or_default();
+    p.to.iter().map(|a| if a.name.is_empty() { a.email.clone() } else { a.name.clone() }).collect::<Vec<_>>().join("; ")
+}
+
+/// A restriction looking for words in fields (`Contains`, under `And`, `Or` and `Not`), read as
+/// Exchange reads it; `None` when it looks for none (the search for what messages are looks
+/// for the start of a class, which isn't this).
+fn contains_of(restriction: &El) -> Option<Words> {
+    let mut found = Vec::new();
+    restriction.all("Contains", &mut found);
+    let words = found.iter().any(|c| c.find("FieldURI").and_then(|f| f.attr("FieldURI")).is_some_and(|u| u != "item:ItemClass"));
+    words.then(|| Words(restriction.kids.first().cloned().unwrap_or_default()))
+}
+
+/// The condition a search by words was asked again with.
+struct Words(El);
+
+impl Words {
+    /// Whether it looks in a message's body.
+    fn on_body(&self) -> bool {
+        let mut uris = Vec::new();
+        self.0.all("FieldURI", &mut uris);
+        uris.iter().any(|u| u.attr("FieldURI") == Some("item:Body"))
+    }
+
+    fn admits(&self, i: &It) -> bool {
+        let p = quatrelle_mime::parse(&i.raw).unwrap_or_default();
+        holds(&self.0, &p).unwrap_or(true)
+    }
+}
+
+/// Whether a message meets a condition; `None` for a condition this doesn't read (left out).
+fn holds(c: &El, p: &quatrelle_mime::Parsed) -> Option<bool> {
+    let addr = |a: &quatrelle_model::EmailAddress| format!("{} {}", a.name, a.email);
+    match c.name.as_str() {
+        "And" => Some(c.kids.iter().filter_map(|k| holds(k, p)).all(|b| b)),
+        "Or" => Some(c.kids.iter().filter_map(|k| holds(k, p)).any(|b| b)),
+        "Not" => c.kids.first().and_then(|k| holds(k, p)).map(|b| !b),
+        "Contains" => {
+            let field = c.find("FieldURI").and_then(|f| f.attr("FieldURI")).unwrap_or_default();
+            let word = c.find("Constant").and_then(|k| k.attr("Value")).unwrap_or_default().to_lowercase();
+            let hay = match field {
+                "item:Subject" => p.subject.clone(),
+                "message:From" => addr(&p.from),
+                "item:DisplayTo" => p.to.iter().map(addr).collect::<Vec<_>>().join(" "),
+                "item:DisplayCc" => p.cc.iter().map(addr).collect::<Vec<_>>().join(" "),
+                "item:Body" => p.text.clone(),
+                _ => return None,
+            };
+            Some(hay.to_lowercase().contains(&word))
+        }
+        _ => None,
     }
 }

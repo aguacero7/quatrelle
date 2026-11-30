@@ -5,7 +5,9 @@
 
 use super::*;
 
+mod learnt;
 mod refusals;
+pub(super) use learnt::Learnt;
 pub(super) use refusals::Busy;
 pub(crate) use refusals::operation;
 use refusals::{TRANSIENT, busy};
