@@ -67,26 +67,22 @@ fn an_outgoing_iban_never_sent_warns_once() {
     assert_eq!(fraud_notices(&s).len(), 1, "recorded as sent");
 }
 
-/// A sync's removals the user didn't make are vanishings; a local delete is not one.
+/// A sync's removals the user didn't make are recorded as vanishings (never said for the
+/// Inbox: mail is deleted on other devices); a local delete is not one.
 #[test]
-fn vanished_messages_are_reported_unless_removed_locally() {
+fn vanished_messages_are_recorded_unless_removed_locally() {
     let (mut s, account) = session_with_account("fraud-vanished");
     let change = quatrelle_model::ListChange { validity: 1, upserts: vec![], removed: vec![5, 6], count: 0, print: 0 };
     s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
-    let n = fraud_notices(&s);
-    assert_eq!(n.len(), 1, "{n:?}");
-    assert!(n[0].contains("disappeared from {folder}"), "{n:?}");
+    assert!(fraud_notices(&s).is_empty());
     let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
     assert_eq!(report["vanished"].as_array().unwrap().len(), 2);
-    // The same sync again: the messages are already gone, nothing new.
-    let change = quatrelle_model::ListChange { validity: 1, upserts: vec![], removed: vec![], count: 0, print: 0 };
-    s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
-    assert_eq!(fraud_notices(&s).len(), 1);
     // A removal the user made (a move) is not a vanishing.
     s.note_local_removal(&account, "INBOX", 9);
     let change = quatrelle_model::ListChange { validity: 1, upserts: vec![], removed: vec![9], count: 0, print: 0 };
     s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
-    assert_eq!(fraud_notices(&s).len(), 1, "the user's own move isn't a vanishing");
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["vanished"].as_array().unwrap().len(), 2, "the user's own move isn't a vanishing");
 }
 
 /// The watch switches (File › Info › Security): on by default; off, the periodic read stops but
@@ -126,4 +122,60 @@ fn the_watch_switches_gate_the_periodic_reads_and_the_fraud_scan() {
     assert!(!back.watch_fraud && !back.watch_server_rules);
     let back_default: crate::Prefs = serde_json::from_str(&fresh).unwrap();
     assert!(back_default.watch_fraud && back_default.watch_server_rules, "a saved prefs without the fields reads as on");
+}
+
+/// Folders as the server lists them: the Inbox and Sent Items.
+fn with_sent(s: &mut Session, account: &str) {
+    let folder = |path: &str, role: FolderRole| quatrelle_model::Folder {
+        account: account.to_string(),
+        path: path.into(),
+        role,
+        selectable: true,
+        ..Default::default()
+    };
+    s.apply(Event::Folders {
+        account: account.to_string(),
+        folders: vec![folder("INBOX", FolderRole::Inbox), folder("Sent Items", FolderRole::Sent)],
+    });
+}
+
+/// A sync's change to `folder`: messages come, numbers gone.
+fn synced(s: &mut Session, account: &str, folder: &str, upserts: Vec<Summary>, removed: Vec<u32>) {
+    let change = quatrelle_model::ListChange { validity: 1, upserts, removed, count: 0, print: 0 };
+    s.apply(Event::FolderSynced { account: account.to_string(), folder: folder.into(), change: Box::new(change) });
+}
+
+/// A message of Sent Items, sent at `date`.
+fn sent(account: &str, uid: u32, date: i64) -> Summary {
+    let key = quatrelle_model::MessageKey { account: account.into(), folder: "Sent Items".into(), validity: 1, uid };
+    Summary { key, subject: "Order".into(), date, ..Default::default() }
+}
+
+/// What a mailbox does every day isn't an alarm: mail read and deleted on the phone, old sent
+/// mail taken away by an archiving or a retention policy. Only recent sent mail vanishing in a
+/// burst is said, as a warning (deleting it on another device looks the same), and once.
+#[test]
+fn only_recent_sent_mail_vanishing_in_a_burst_is_said_and_as_a_warning() {
+    let (mut s, account) = session_with_account("fraud-vanished-everyday");
+    with_sent(&mut s, &account);
+    // Read and deleted on the phone.
+    synced(&mut s, &account, "INBOX", vec![], vec![5, 6]);
+    // Ten messages sent over a year ago, taken away together.
+    synced(&mut s, &account, "Sent Items", (1..=10).map(|u| sent(&account, u, NOW - 400 * 86_400)).collect(), vec![]);
+    synced(&mut s, &account, "Sent Items", vec![], (1..=10).collect());
+    assert!(fraud_notices(&s).is_empty(), "everyday removals are no alarm: {:?}", fraud_notices(&s));
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert!(report["findings"].as_array().unwrap().is_empty(), "nothing for the banner: {report}");
+    // Six messages sent in the last minutes, vanishing one by one within the hour.
+    synced(&mut s, &account, "Sent Items", (20..26).map(|u| sent(&account, u, NOW - 600)).collect(), vec![]);
+    for u in 20..26 {
+        synced(&mut s, &account, "Sent Items", vec![], vec![u]);
+    }
+    let n = fraud_notices(&s);
+    assert_eq!(n.len(), 1, "one notice for the burst: {n:?}");
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    let findings = report["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["kind"], "vanishedBurst");
+    assert_eq!(findings[0]["severity"], "warning", "never critical: another device does the same");
 }

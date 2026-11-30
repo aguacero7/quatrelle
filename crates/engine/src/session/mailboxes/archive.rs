@@ -184,6 +184,10 @@ impl Session {
             self.leaving.insert(m.key.clone(), Leaving { id: m.message_id.clone(), to: None });
         }
         for (account, keys) in by_account {
+            // Taken from the server by this computer: not a vanishing (the fraud watch).
+            for k in &keys {
+                self.note_local_removal(&k.account, &k.folder, k.uid);
+            }
             for batch in keys.chunks(MAX_ARCHIVE_BATCH) {
                 self.jobs.push(Job::Archive { account: account.clone(), keys: batch.to_vec(), to_account: to.clone() });
             }
@@ -325,6 +329,9 @@ impl Session {
         let archives = self.archives_account()?;
         let keys: Vec<MessageKey> = used.into_iter().collect();
         let n = keys.len();
+        for k in &keys {
+            self.note_local_removal(&k.account, &k.folder, k.uid);
+        }
         for batch in keys.chunks(MAX_ARCHIVE_BATCH) {
             self.jobs.push(Job::Archive { account: account.clone(), keys: batch.to_vec(), to_account: archives.clone() });
         }

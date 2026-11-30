@@ -87,24 +87,23 @@ fn an_outgoing_iban_never_sent_is_a_warning_then_quiet() {
 }
 
 #[test]
-fn vanished_messages_are_counted_and_a_sent_burst_is_critical() {
+fn only_recent_mail_vanishing_from_sent_items_makes_a_burst_and_a_warning() {
     let mut doc = FraudDoc::new(1);
-    let mut local = std::collections::HashSet::new();
-    local.insert(7u32);
-    // One removed locally: nothing. Two removed by the server: a finding.
-    let f = audit_vanished(&mut doc, 1000, "INBOX", false, &[7, 8, 9], &local);
-    assert_eq!(f.len(), 1);
-    assert!(matches!(&f[0], FraudFinding::Vanished { folder, count: 2 } if folder == "INBOX"));
-    assert_eq!(f[0].severity(), Severity::Warning);
-    // A burst in Sent Items: five vanishings in the hour make it critical.
-    let mut f = Vec::new();
-    for i in 0..5u32 {
-        f = audit_vanished(&mut doc, 1000 + i64::from(i), "Sent Items", true, &[100 + i], &local);
+    // Vanished from the Inbox (deleted on the phone): recorded, no finding.
+    assert!(audit_vanished(&mut doc, 1000, "INBOX", false, 2, 2).is_empty());
+    assert_eq!(doc.vanished.len(), 2);
+    // Old sent mail taken away (archiving, retention): recorded, no finding, however many.
+    assert!(audit_vanished(&mut doc, 1000, "Sent Items", true, 40, 0).is_empty());
+    // Recent sent mail vanishing one by one: the fifth in the hour is a warning, said once.
+    let mut said = Vec::new();
+    for i in 0..7i64 {
+        said.extend(audit_vanished(&mut doc, 1000 + i, "Sent Items", true, 1, 1));
     }
-    assert!(f.iter().any(|x| matches!(x, FraudFinding::VanishedBurst { count, .. } if *count >= BURST_COUNT)));
-    // Old records leave the window.
-    let f = audit_vanished(&mut doc, 1000 + BURST_WINDOW_SECS + 10, "Sent Items", true, &[200], &local);
-    assert!(f.iter().all(|x| !matches!(x, FraudFinding::VanishedBurst { .. })));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(matches!(&said[0], FraudFinding::VanishedBurst { count, .. } if *count == BURST_COUNT));
+    assert_eq!(said[0].severity(), Severity::Warning);
+    // An hour later, the window is empty again.
+    assert!(audit_vanished(&mut doc, 1000 + BURST_WINDOW_SECS + 10, "Sent Items", true, 1, 1).is_empty());
 }
 
 #[test]
@@ -112,7 +111,7 @@ fn the_document_round_trips() {
     let mut doc = FraudDoc::new(99);
     audit_incoming(&mut doc, 1, "a@b.example", FR_IBAN);
     audit_outgoing(&mut doc, DE_IBAN);
-    audit_vanished(&mut doc, 2, "INBOX", false, &[3], &std::collections::HashSet::new());
+    audit_vanished(&mut doc, 2, "INBOX", false, 1, 0);
     let json = serde_json::to_string(&doc).unwrap();
     assert_eq!(serde_json::from_str::<FraudDoc>(&json).unwrap(), doc);
 }

@@ -30,10 +30,14 @@ const MAX_SENT_HASHES: usize = 200;
 pub const MAX_VANISHED: usize = 500;
 /// Kept findings (for the alert banner), most recent last.
 pub const MAX_FINDINGS: usize = 50;
-/// A burst of vanishings in Sent Items: this many in the last hour is critical.
+/// A burst of vanishings in Sent Items: this many recent messages in the last hour is a warning.
 pub const BURST_COUNT: u32 = 5;
 /// The burst window, in seconds.
 pub const BURST_WINDOW_SECS: i64 = 3600;
+/// A vanished message counts toward a burst only when it was sent this recently (seconds):
+/// what an intruder hides is what they just sent, while archiving, retention policies and
+/// clean-ups take old mail.
+pub const RECENT_SECS: i64 = 7 * 86_400;
 
 /// IBAN total length per country (ISO 13616), for the countries seen in mail. A country not
 /// listed is accepted when its length is 15..=34 and the mod-97 check passes.
@@ -294,13 +298,15 @@ pub struct Correspondent {
     pub seen: u64,
 }
 
-/// A message vanished from a folder on the server without a local action: when, and which
-/// folder. Never any of the message's content.
+/// A message vanished from a folder on the server without a local action: when, which folder,
+/// and whether it was recent mail (sent within [`RECENT_SECS`]). Never any of its content.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Vanished {
     pub at: i64,
     pub folder: String,
+    #[serde(default)]
+    pub recent: bool,
 }
 
 /// A finding of the client-side fraud watch.
@@ -312,16 +318,18 @@ pub enum FraudFinding {
     NewBankDetails { who: String, last4: String, asked: bool },
     /// An outgoing message carries a bank account number never seen in sent mail.
     UnknownOutgoing { last4: String },
-    /// Messages vanished from `folder` without a local action.
+    /// Messages vanished from `folder` without a local action. No longer a finding (mail
+    /// deleted on another device vanishes the same way): read from documents written before.
     Vanished { folder: String, count: u32 },
-    /// A burst of vanishings in `folder` (Sent Items) within the last hour: critical.
+    /// A burst of recent messages vanishing from `folder` (Sent Items) within the last hour: a
+    /// warning, since deleting them on another device looks the same.
     VanishedBurst { folder: String, count: u32 },
 }
 
 impl FraudFinding {
     pub fn severity(&self) -> Severity {
         match self {
-            FraudFinding::NewBankDetails { asked: true, .. } | FraudFinding::VanishedBurst { .. } => Severity::Critical,
+            FraudFinding::NewBankDetails { asked: true, .. } => Severity::Critical,
             _ => Severity::Warning,
         }
     }
@@ -430,36 +438,27 @@ pub fn audit_outgoing(doc: &mut FraudDoc, text: &str) -> Vec<FraudFinding> {
     out
 }
 
-/// A sync removed `uids` from `folder`, of which `locally_removed` were deleted or moved by
-/// the user on this computer: the others vanished. Each is recorded, and a burst in Sent
-/// Items within the last hour is critical.
-pub fn audit_vanished(
-    doc: &mut FraudDoc,
-    now: i64,
-    folder: &str,
-    is_sent_items: bool,
-    uids: &[u32],
-    locally_removed: &std::collections::HashSet<u32>,
-) -> Vec<FraudFinding> {
-    let mut out = Vec::new();
-    let mut n = 0u32;
-    for uid in uids {
-        if locally_removed.contains(uid) {
-            continue;
-        }
-        doc.vanished.push(Vanished { at: now, folder: folder.to_string() });
-        n += 1;
+/// A sync removed messages from `folder` that the user didn't remove on this computer: `gone`
+/// of them, `recent` of which were sent within [`RECENT_SECS`]. Each is recorded (for the
+/// report); a finding comes only when the recent ones vanished from Sent Items within the last
+/// hour reach [`BURST_COUNT`], once per burst, as a warning.
+pub fn audit_vanished(doc: &mut FraudDoc, now: i64, folder: &str, is_sent_items: bool, gone: usize, recent: usize) -> Vec<FraudFinding> {
+    let recent = recent.min(gone);
+    let in_window =
+        |doc: &FraudDoc| doc.vanished.iter().filter(|v| v.recent && v.folder == folder && now.saturating_sub(v.at) <= BURST_WINDOW_SECS).count();
+    let before = in_window(doc);
+    for i in 0..gone.min(MAX_VANISHED) {
+        doc.vanished.push(Vanished { at: now, folder: folder.to_string(), recent: i < recent });
     }
     if doc.vanished.len() > MAX_VANISHED {
         let drop = doc.vanished.len() - MAX_VANISHED;
         doc.vanished.drain(..drop);
     }
-    if n > 0 {
-        out.push(FraudFinding::Vanished { folder: folder.to_string(), count: n });
-        let in_window = doc.vanished.iter().filter(|v| v.folder == folder && now - v.at <= BURST_WINDOW_SECS).count() as u32;
-        if is_sent_items && in_window >= BURST_COUNT {
-            out.push(FraudFinding::VanishedBurst { folder: folder.to_string(), count: in_window });
-        }
+    let mut out = Vec::new();
+    let after = in_window(doc);
+    let threshold = BURST_COUNT as usize;
+    if is_sent_items && before < threshold && after >= threshold {
+        out.push(FraudFinding::VanishedBurst { folder: folder.to_string(), count: u32::try_from(after).unwrap_or(u32::MAX) });
     }
     for f in &out {
         doc.keep_finding(f.clone());

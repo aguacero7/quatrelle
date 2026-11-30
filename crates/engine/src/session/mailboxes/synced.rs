@@ -42,6 +42,9 @@ impl Session {
         let removed: HashSet<u32> = removed.into_iter().collect();
         // Removals the user didn't make on this computer are vanishings: counted by the fraud watch.
         let is_sent = self.folder(account, folder).is_some_and(|f| f.role == FolderRole::Sent);
+        if is_sent {
+            self.note_sent_arrivals(account, folder, &upserts);
+        }
         self.iban_vanished(account, folder, is_sent, &removed);
         let k = (account.to_string(), folder.to_string());
         let held = match self.cache.get_mut(&k) {

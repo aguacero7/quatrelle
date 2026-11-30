@@ -27,12 +27,17 @@ pub(crate) struct FraudState {
     local_removals: HashMap<String, HashMap<String, HashSet<u32>>>,
     /// Finding keys already notified, per account.
     notified: HashMap<String, Vec<String>>,
+    /// The recent messages of each Sent Items seen arriving, by number: when they were sent. A
+    /// message vanishing from there counts toward a burst only when it is recent.
+    recent_sent: HashMap<(String, String), HashMap<u32, i64>>,
 }
 
 /// How many local removals are remembered per account and folder.
 const MAX_LOCAL_REMOVALS: usize = 2000;
 /// How many notified keys are kept per account.
 const MAX_NOTIFIED: usize = 1000;
+/// How many recent messages are remembered per Sent Items.
+const MAX_RECENT_SENT: usize = 2000;
 
 impl Session {
     /// The account's fraud-watch document, read from `fraudwatch.json` the first time. A document
@@ -215,27 +220,57 @@ impl Session {
         set.insert(uid);
     }
 
-    /// A sync removed `removed` from `folder`: those not removed locally vanished.
+    /// A sync brought `upserts` into Sent Items: the recent ones are remembered, with when they
+    /// were sent, so that their vanishing can be told from old mail taken away.
+    pub(crate) fn note_sent_arrivals(&mut self, account: &str, folder: &str, upserts: &[Arc<Summary>]) {
+        let since = self.clock.now.saturating_sub(iban::RECENT_SECS);
+        let recent = self.fraud.recent_sent.entry((account.to_string(), folder.to_string())).or_default();
+        recent.retain(|_, date| *date >= since);
+        for m in upserts.iter().filter(|m| m.date >= since) {
+            if recent.len() >= MAX_RECENT_SENT {
+                break;
+            }
+            recent.insert(m.key.uid, m.date);
+        }
+    }
+
+    /// A sync removed `removed` from `folder`: those not removed locally vanished, and those sent
+    /// recently (known from the folder in memory, or seen arriving) count toward a burst.
     pub(crate) fn iban_vanished(&mut self, account: &str, folder: &str, is_sent_items: bool, removed: &HashSet<u32>) {
         if !self.prefs.watch_fraud || removed.is_empty() {
             return;
         }
-        let local = self.fraud.local_removals.entry(account.to_string()).or_default().entry(folder.to_string()).or_default().clone();
-        let mut gone: Vec<u32> = Vec::new();
-        for uid in removed {
-            if local.contains(uid) {
-                self.fraud.local_removals.entry(account.to_string()).or_default().entry(folder.to_string()).or_default().remove(uid);
-            } else {
-                gone.push(*uid);
-            }
-        }
+        let gone: Vec<u32> = {
+            let local = self.fraud.local_removals.entry(account.to_string()).or_default().entry(folder.to_string()).or_default();
+            let gone = removed.iter().copied().filter(|uid| !local.contains(uid)).collect();
+            local.retain(|uid| !removed.contains(uid));
+            gone
+        };
         if gone.is_empty() {
             return;
+        }
+        let since = self.clock.now.saturating_sub(iban::RECENT_SECS);
+        let mut recent = 0usize;
+        if is_sent_items {
+            let k = (account.to_string(), folder.to_string());
+            let wanted: HashSet<u32> = gone.iter().copied().collect();
+            let held: HashMap<u32, i64> = self
+                .cache
+                .get(&k)
+                .map(|st| st.messages.iter().filter(|m| wanted.contains(&m.key.uid)).map(|m| (m.key.uid, m.date)).collect())
+                .unwrap_or_default();
+            let seen = self.fraud.recent_sent.entry(k).or_default();
+            for uid in &gone {
+                if held.get(uid).or_else(|| seen.get(uid)).is_some_and(|date| *date >= since) {
+                    recent += 1;
+                }
+                seen.remove(uid);
+            }
         }
         let now = self.clock.now;
         let findings = {
             let doc = self.fraud_doc(account);
-            iban::audit_vanished(doc, now, folder, is_sent_items, &gone, &local)
+            iban::audit_vanished(doc, now, folder, is_sent_items, gone.len(), recent)
         };
         self.fraud_found(account, findings);
     }
