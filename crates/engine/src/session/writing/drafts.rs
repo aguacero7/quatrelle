@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Drafts: the copies of a message being written kept in Drafts, found again by their
-//! `Message-ID`; a reply written in the reading pane set aside when another message is read, as
-//! Outlook sets it aside, and taken up again; a draft from Drafts carried on; the messages a
-//! reply waits for, marked in the list.
+//! Drafts: the copies of a message being written kept in Drafts (saved, and every one kept as
+//! Quatrelle closes), found again by their `Message-ID`; a reply written in the reading pane set
+//! aside when another message is read, as Outlook sets it aside, and taken up again; a draft from
+//! Drafts carried on; the messages a reply waits for, marked in the list.
 
 use quatrelle_model::thread::norm_id;
 
@@ -194,4 +194,92 @@ impl Session {
 /// Every account's Drafts folder: the account and its path.
 fn drafts_of(s: &Session) -> Vec<(String, String)> {
     s.accounts.iter().filter_map(|a| a.folder(FolderRole::Drafts).map(|f| (a.config.id.clone(), f.path.clone()))).collect()
+}
+
+impl Session {
+    /// Save the message being written to Drafts.
+    pub fn save_draft(&mut self) -> CmdResult {
+        let c = self.compose.clone().ok_or_else(|| CmdError::Disabled("nothing to save".into()))?;
+        let (draft, saved_id) = self.file_draft(&c, false)?;
+        if let Some(cm) = self.compose.as_mut() {
+            cm.draft = draft;
+            cm.saved_id = saved_id;
+        }
+        self.notice("Draft saved", false);
+        Ok(serde_json::json!({ "saved": c.id }))
+    }
+
+    /// Every message being written with something in it, kept as a draft as Quatrelle closes:
+    /// on this computer at once, and in Drafts on the server at the next connection. How many.
+    pub fn keep_drafts(&mut self) -> usize {
+        let written: Vec<Compose> = self.all_composes().filter(|c| self.written(c) && !c.sending).cloned().collect();
+        let mut kept = 0;
+        for c in written {
+            if self.file_draft(&c, true).is_ok() {
+                kept += 1;
+            }
+        }
+        kept
+    }
+
+    /// The job filing `c`'s draft `raw` in `folder` on the server in place of `replaces`
+    /// (`keep`: kept on this computer first, as Quatrelle closes): encrypted to the account's
+    /// own certificate (or OpenPGP key) first when the message is to be encrypted.
+    pub(super) fn draft_job(&self, c: &Compose, raw: Vec<u8>, folder: String, keep: bool, replaces: Option<MessageKey>) -> Job {
+        let config = self.account(&c.account).map(|a| a.config.clone());
+        match config {
+            Some(account) if self.seals_with_pgp(c) => {
+                Job::Pgp { account, work: quatrelle_model::job::PgpWork::SealDraft { raw: quatrelle_model::Private(raw), folder, replaces, keep } }
+            }
+            Some(account) if c.encrypt && self.identity(&c.account).is_some() => {
+                Job::SealDraft { account, raw: quatrelle_model::Private(raw), folder, replaces, keep }
+            }
+            _ if keep => Job::KeepDraft { account: c.account.clone(), raw, folder, replaces },
+            _ => Job::SaveDraft { account: c.account.clone(), raw, folder, replaces },
+        }
+    }
+
+    /// A message as a draft's source, the Drafts folder it goes in, and the `Message-ID` it goes
+    /// by (the one its earlier copies went by, so that they're found).
+    pub(crate) fn draft_bytes(&mut self, c: &Compose) -> Result<(Vec<u8>, String, String), CmdError> {
+        // Drafts may hold unfinished addresses: keep only the valid ones. A contact group not yet
+        // expanded (`Team <group:ID>`, which has no address) is one of them: the copy filed here
+        // or on the server carries the addresses alone, with no error, and the group stays only
+        // in the message being written. Expanding it at every save would make saving wait on the
+        // server; a draft reopened from Drafts has its addresses, and the group is typed again.
+        let lenient = addr::parse_valid;
+        let (body, html, inline) = c.bodies();
+        let d = mime::Draft {
+            reply_to: lenient(&c.reply_to),
+            to: lenient(&c.to),
+            cc: lenient(&c.cc),
+            bcc: lenient(&c.bcc),
+            subject: c.subject.clone(),
+            body,
+            in_reply_to: c.in_reply_to.clone(),
+            references: c.references.clone(),
+            attachments: c.attachments.clone(),
+            html,
+            inline,
+            importance: c.importance,
+            read_receipt: c.read_receipt,
+            voting: String::new(),
+            seven_bit: false,
+        };
+        // A server account without one gets Drafts made where it's filed, as Outlook makes it
+        // (refused, the message was lost as Quatrelle closed).
+        let account = self.account(&c.account);
+        let folder = match account.and_then(|a| a.folder(FolderRole::Drafts)) {
+            Some(f) => f.path.clone(),
+            None if account.is_some_and(|a| !a.is_local()) => "Drafts".to_string(),
+            None => return Err(CmdError::Failed("this account has no Drafts folder".into())),
+        };
+        let earlier = Some(c.saved_id.as_str()).filter(|m| !m.is_empty());
+        let (raw, _, mid) = self.compose_bytes_as(c, &d, earlier)?;
+        // Its copy keeps its Bcc and the message it answers, as Outlook's drafts do (opened
+        // again, it had neither).
+        let source = c.source.as_ref().zip(c.mode).map(|(k, m)| (m, k.to_id()));
+        let raw = mime::draft_copy(raw, &d.bcc, source.as_ref().map(|(m, k)| (*m, k.as_str())));
+        Ok((raw, folder, mid))
+    }
 }
