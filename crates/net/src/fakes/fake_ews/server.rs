@@ -457,6 +457,8 @@ fn serve_connection(mut s: std::net::TcpStream, shared: &Arc<Mutex<Data>>) {
         } else {
             let tag = if name == "GetMailTipsResponse" {
                 "MailTipsResponseMessageType".to_string()
+            } else if name == "GetDelegateResponse" {
+                "DelegateUserResponseMessageType".to_string()
             } else {
                 name.trim_end_matches("Response").to_string() + "ResponseMessage"
             };

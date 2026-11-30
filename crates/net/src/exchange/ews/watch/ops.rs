@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! EWS: one EWS operation per watch signal — `GetDelegate`, `GetFolder` on the Inbox for its
-//! `PermissionSet`, a deep `FindFolder` asking `PR_ATTR_HIDDEN` (0x10F4), and the experimental
-//! `FindItem Traversal="Associated"` on the Inbox for `IPM.Rule.*` items. Every count is capped
-//! and every page is asked for, as Exchange answers.
+//! EWS: one EWS operation per watch signal — `GetDelegate`, the Inbox's `PermissionSet` (as the
+//! folder permissions read it), a deep `FindFolder` asking `PR_ATTR_HIDDEN` (0x10F4), and the
+//! experimental `FindItem Traversal="Associated"` on the Inbox for `IPM.Rule.*` items. Each
+//! request as the schema has it; every count is capped, and the pages are asked for one after the
+//! other, each after the last one read.
 
 use super::*;
+use quatrelle_model::job::{ReadAccess, Who};
 use quatrelle_model::organize::rulewatch::signals::PermSignal;
 
 const MAX_DELEGATES: usize = 50;
@@ -14,17 +16,43 @@ const MAX_HIDDEN: usize = 500;
 const MAX_ASSOC: usize = 100;
 const PAGE: usize = 100;
 
+/// Whom a permission names, as the watch says it: `Default`, `Anonymous`, or the address (else
+/// the name, the SID, the outside identity).
+fn who_named(who: &Who) -> String {
+    match who {
+        Who::Default => "Default".into(),
+        Who::Anonymous => "Anonymous".into(),
+        Who::User { address, name, sid } => [address, name, sid].into_iter().find(|x| !x.trim().is_empty()).cloned().unwrap_or_default(),
+        Who::External { identity } => identity.clone(),
+    }
+}
+
+/// Whether a folder of this class holds mail. The server hides folders of its own for settings,
+/// contacts and files (« Quick Step Settings », `IPF.Configuration`…): not the watch's business.
+fn holds_mail(class: &str) -> bool {
+    let class = class.trim();
+    class.is_empty() || class == "IPF.Note"
+}
+
 impl Client {
-    /// `GetDelegate`: the addresses with delegate rights on this mailbox.
+    /// `GetDelegate`: the addresses with delegate rights on this mailbox. A mailbox without
+    /// delegates is answered with no message at all: none, not an error.
     pub(super) fn delegate_list(&self) -> Result<Vec<String>> {
         let doc = self.call(&format!(
-            "<m:GetDelegate><m:Mailbox><t:EmailAddress>{}</t:EmailAddress></t:Mailbox><m:IncludeDelegates>true</m:IncludeDelegates></m:GetDelegate>",
+            "<m:GetDelegate IncludePermissions=\"false\"><m:Mailbox><t:EmailAddress>{}</t:EmailAddress></m:Mailbox></m:GetDelegate>",
             esc(&self.email)
         ))?;
-        let m = operation(&doc, "GetDelegateResponseMessage")?;
-        check_message(m)?;
+        // A refusal is the response's own class (Exchange), or its one message's.
+        if let Some(r) = doc.find("GetDelegateResponse") {
+            check_message(r)?;
+        }
         let mut users = Vec::new();
         doc.all("DelegateUser", &mut users);
+        if users.is_empty()
+            && let Some(m) = messages(&doc).first()
+        {
+            check_message(m)?;
+        }
         let mut out = Vec::new();
         for u in users {
             let addr = u.find("PrimarySmtpAddress").map(|a| a.text.trim().to_string()).unwrap_or_default();
@@ -38,73 +66,50 @@ impl Client {
         Ok(out)
     }
 
-    /// `GetFolder` on the Inbox with all properties: its `PermissionSet`.
+    /// Who may read the Inbox's mail, from its `PermissionSet`. Seeing the folder (what sharing
+    /// one of its subfolders needs) or dropping items in (Contributor) reads nothing: left out.
     pub(super) fn inbox_permissions(&self) -> Result<Vec<PermSignal>> {
-        let doc = self.call(
-            "<m:GetFolder><m:FolderShape><t:BaseShape>AllProperties</t:BaseShape></m:FolderShape>\
-             <m:FolderIds><t:DistinguishedFolderId Id=\"inbox\"/></m:FolderIds></m:GetFolder>",
-        )?;
-        let m = operation(&doc, "GetFolderResponse")?;
-        check_message(m)?;
-        let mut perms = Vec::new();
-        doc.all("Permission", &mut perms);
-        let mut out = Vec::new();
-        for p in perms {
-            let user = p
-                .find("UserId")
-                .map(|u| u.text_of("SmtpAddress").or_else(|| u.text_of("SpecialRecipient")).unwrap_or("").trim().to_string())
-                .unwrap_or_default();
-            let level = p.text_of("PermissionLevel").unwrap_or("None").trim().to_string();
-            if user.is_empty() || level == "None" {
-                continue;
-            }
-            out.push(PermSignal { folder: "Inbox".into(), user, level });
-            if out.len() >= MAX_PERMS {
-                break;
-            }
-        }
-        Ok(out)
+        let inbox = crate::ews_sharing::Target { element: "<t:DistinguishedFolderId Id=\"inbox\"/>".into(), kind: "Folder", calendar: false };
+        let set = self.folder_permissions(&inbox)?;
+        Ok(set
+            .entries
+            .iter()
+            .filter(|p| p.rights.read == ReadAccess::FullDetails)
+            .take(MAX_PERMS)
+            .map(|p| PermSignal { folder: "Inbox".into(), user: who_named(&p.who), level: p.level(false).ews().to_string() })
+            .filter(|p| !p.user.is_empty())
+            .collect())
     }
 
-    /// `FindFolder` deep, with `PR_ATTR_HIDDEN` (0x10F4) asked as an extended property: the
-    /// folders the server keeps hidden. Paged, as Exchange answers.
+    /// `FindFolder` deep, with `PR_ATTR_HIDDEN` (0x10F4) asked as an extended property and the
+    /// folders' names and classes: the mail folders the server keeps hidden.
     pub(super) fn hidden_folders(&self) -> Result<Vec<String>> {
         let mut out: Vec<String> = Vec::new();
         let mut offset = 0usize;
         loop {
             let doc = self.call(&format!(
                 "<m:FindFolder Traversal=\"Deep\"><m:FolderShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
+                 <t:FieldURI FieldURI=\"folder:DisplayName\"/><t:FieldURI FieldURI=\"folder:FolderClass\"/>\
                  <t:ExtendedFieldURI PropertyTag=\"0x10F4\" PropertyType=\"Boolean\"/></t:AdditionalProperties></m:FolderShape>\
-                 <m:IndexedPageFolderView MaxEntriesReturned=\"{PAGE}\" Offset=\"{offset}\"/>\
+                 <m:IndexedPageFolderView MaxEntriesReturned=\"{PAGE}\" Offset=\"{offset}\" BasePoint=\"Beginning\"/>\
                  <m:ParentFolderIds><t:DistinguishedFolderId Id=\"msgfolderroot\"/></m:ParentFolderIds></m:FindFolder>"
             ))?;
             let m = operation(&doc, "FindFolderResponse")?;
             check_message(m)?;
             let root = m.find("RootFolder").ok_or_else(|| NetError::Protocol("no RootFolder".into()))?;
-            let mut folders = Vec::new();
-            root.all("Folder", &mut folders);
-            let mut pages = Vec::new();
-            root.all("CalendarFolder", &mut pages);
-            folders.extend(pages);
+            let folders = root.folders();
+            let page = folders.len();
             for f in folders {
                 let hidden = f.find("ExtendedProperty").and_then(|e| e.find("Value")).is_some_and(|v| v.text.trim() == "true");
-                if hidden {
-                    let name = f.text_of("DisplayName").unwrap_or("").trim().to_string();
-                    if !out.contains(&name) {
-                        out.push(name);
-                    }
+                let name = f.text_of("DisplayName").unwrap_or("").trim().to_string();
+                if hidden && holds_mail(f.text_of("FolderClass").unwrap_or("")) && !name.is_empty() && !out.contains(&name) {
+                    out.push(name);
                 }
             }
-            if out.len() >= MAX_HIDDEN {
-                break;
-            }
-            let last = root.attr("IncludesLastItemInRange") == Some("true");
-            let count = root.children("Folders").count();
-            if last || count == 0 {
-                break;
-            }
-            offset += count;
-            if offset >= MAX_HIDDEN {
+            // The next page starts after the folders this one gave (not after one of them).
+            offset = offset.saturating_add(page);
+            let last = root.attr("IncludesLastItemInRange").is_none_or(|v| v == "true");
+            if last || page == 0 || out.len() >= MAX_HIDDEN || offset >= MAX_HIDDEN * 4 {
                 break;
             }
         }
@@ -121,14 +126,15 @@ impl Client {
             let doc = self.call(&format!(
                 "<m:FindItem Traversal=\"Associated\"><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
                  <t:FieldURI FieldURI=\"item:ItemClass\"/></t:AdditionalProperties></m:ItemShape>\
-                 <m:IndexedPageItemView MaxEntriesReturned=\"{PAGE}\" Offset=\"{offset}\"/>\
+                 <m:IndexedPageItemView MaxEntriesReturned=\"{PAGE}\" Offset=\"{offset}\" BasePoint=\"Beginning\"/>\
                  <m:ParentFolderIds><t:DistinguishedFolderId Id=\"inbox\"/></m:ParentFolderIds></m:FindItem>"
             ))?;
             let m = operation(&doc, "FindItemResponse")?;
             check_message(m)?;
             let root = m.find("RootFolder").ok_or_else(|| NetError::Protocol("no RootFolder".into()))?;
-            let mut items = Vec::new();
-            root.all("Item", &mut items);
+            // The items of the page, whatever their kind (`Item`, `Message`…).
+            let items: Vec<&El> = root.child("Items").map(|i| i.kids.iter().collect()).unwrap_or_default();
+            let page = items.len();
             for it in items {
                 let class = it.text_of("ItemClass").unwrap_or("").trim();
                 if class.starts_with("IPM.Rule") {
@@ -139,16 +145,9 @@ impl Client {
                     }
                 }
             }
-            if out.len() >= MAX_ASSOC {
-                break;
-            }
-            let last = root.attr("IncludesLastItemInRange") == Some("true");
-            let count = root.children("Items").count();
-            if last || count == 0 {
-                break;
-            }
-            offset += count;
-            if offset >= MAX_ASSOC {
+            offset = offset.saturating_add(page);
+            let last = root.attr("IncludesLastItemInRange").is_none_or(|v| v == "true");
+            if last || page == 0 || out.len() >= MAX_ASSOC || offset >= MAX_ASSOC * 10 {
                 break;
             }
         }
