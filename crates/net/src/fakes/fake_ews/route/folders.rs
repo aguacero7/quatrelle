@@ -216,7 +216,7 @@ impl Data {
                 let to = op.child("ToFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_else(|| "ROOT".into());
                 for id in ids(op.child("FolderIds")) {
                     if self.within(&to, &id) {
-                        out.push(self.into_itself());
+                        out.push(self.copied_into_itself());
                         continue;
                     }
                     if let Some(f) = self.folders.iter_mut().find(|f| f.id == id) {
@@ -231,7 +231,7 @@ impl Data {
                 let to = op.child("ToFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_else(|| "ROOT".into());
                 for id in ids(op.child("FolderIds")) {
                     if self.within(&to, &id) {
-                        out.push(self.into_itself());
+                        out.push(self.copied_into_itself());
                         continue;
                     }
                     match self.folders.iter().find(|f| f.id == id).map(|f| f.name.clone()) {
@@ -294,7 +294,7 @@ impl Data {
 
     /// The answer to a folder copied or moved into itself or a folder inside it: refused, as
     /// Exchange does; grommunio took it, and its store fell over (nothing done here but noted).
-    fn into_itself(&mut self) -> String {
+    fn copied_into_itself(&mut self) -> String {
         if self.grommunio.copies_into_itself {
             self.grommunio.fell_over = true;
             return "<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode></m:R>".into();

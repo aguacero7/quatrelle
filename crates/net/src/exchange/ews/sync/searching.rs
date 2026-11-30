@@ -184,7 +184,7 @@ fn found_in(
         }
     }
     // The newest of all the folders' finds.
-    out.sort_by(|a, b| b.received.cmp(&a.received));
+    out.sort_by_key(|m| std::cmp::Reverse(m.received));
     out.truncate(limit);
     Ok(Answer { found: out, refused })
 }
