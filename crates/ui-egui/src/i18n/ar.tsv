@@ -627,6 +627,7 @@ month	May	مايو
 	Send / Receive all folders	إرسال/تلقي كل المجلدات
 	Send all	إرسال الكل
 	Send what's waiting in the Outbox	إرسال ما ينتظر في «صندوق الصادر»
+	Nothing is waiting in the Outbox	لا شيء ينتظر في «صندوق الصادر»
 	Work offline	العمل دون اتصال
 	Working offline	العمل دون اتصال
 	Close every connection: changes, mail you send and drafts wait on this computer	إغلاق كل الاتصالات: تنتظر التغييرات والبريد الذي ترسله والمسودات على هذا الكمبيوتر

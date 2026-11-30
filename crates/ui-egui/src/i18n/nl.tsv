@@ -625,6 +625,7 @@
 	Send / Receive all folders	Alle mappen verzenden/ontvangen
 	Send all	Alles verzenden
 	Send what's waiting in the Outbox	Verzenden wat in Postvak UIT wacht
+	Nothing is waiting in the Outbox	Er staat niets klaar in het Postvak UIT
 	Work offline	Offline werken
 	Working offline	Offline aan het werk
 	Close every connection: changes, mail you send and drafts wait on this computer	Alle verbindingen sluiten: wijzigingen, mail die je verzendt en concepten wachten op deze computer

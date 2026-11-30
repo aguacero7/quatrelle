@@ -55,10 +55,15 @@ pub(super) fn send_receive(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &
     if widgets::big_button(ui, Icon::Folder, "Update folder", &t, enabled("folder.sync")).on_hover_text("Shift+F9").clicked() {
         acts.push(Action::Run("folder.sync", json!({})));
     }
-    if widgets::big_button(ui, Icon::Send, "Send all", &t, enabled("outbox.send") && !s.prefs.work_offline)
-        .on_hover_text(tl!("Send what's waiting in the Outbox"))
-        .clicked()
-    {
+    // Greyed: why, where its words were (a button egui knows to be off says only that).
+    let r = widgets::big_button(ui, Icon::Send, "Send all", &t, enabled("outbox.send") && !s.prefs.work_offline)
+        .on_hover_text(tl!("Send what's waiting in the Outbox"));
+    let r = if s.prefs.work_offline {
+        r.on_disabled_hover_text(tl!("Working offline"))
+    } else {
+        r.on_disabled_hover_text(tl!("Nothing is waiting in the Outbox"))
+    };
+    if r.clicked() {
         acts.push(Action::Run("outbox.send", json!({})));
     }
     groups.end(ui, &t, "Send & Receive");

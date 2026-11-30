@@ -297,7 +297,10 @@ fn ribbon(ui: &mut Ui, t: &Tokens, f: &mut EventForm, s: &Session, checking: boo
             (true, true) => (Icon::Send, "Send Update"),
             _ => (Icon::Calendar, "Save & Close"),
         };
-        if widgets::big_button(ui, icon, label, &t, !f.summary.trim().is_empty() && !send_off).clicked() {
+        let r = widgets::big_button(ui, icon, label, &t, !f.summary.trim().is_empty() && !send_off);
+        // Greyed for want of a subject: said.
+        let r = if f.summary.trim().is_empty() { r.on_disabled_hover_text(tl!("Add a subject")) } else { r };
+        if r.clicked() {
             submit(f, acts);
         }
     }

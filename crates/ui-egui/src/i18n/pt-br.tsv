@@ -626,6 +626,7 @@
 	Send / Receive all folders	Enviar/Receber todas as pastas
 	Send all	Enviar tudo
 	Send what's waiting in the Outbox	Enviar o que está na Caixa de Saída
+	Nothing is waiting in the Outbox	Não há nada aguardando na Caixa de Saída
 	Work offline	Trabalhar offline
 	Working offline	Trabalhando offline
 	Close every connection: changes, mail you send and drafts wait on this computer	Fechar todas as conexões: alterações, emails enviados e rascunhos aguardam neste computador

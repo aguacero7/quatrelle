@@ -625,6 +625,7 @@
 	Send / Receive all folders	모든 폴더 보내기/받기
 	Send all	모두 보내기
 	Send what's waiting in the Outbox	보낼 편지함에서 대기 중인 메일 보내기
+	Nothing is waiting in the Outbox	보낼 편지함에 대기 중인 항목이 없습니다
 	Work offline	오프라인 작업
 	Working offline	오프라인 작업 중
 	Close every connection: changes, mail you send and drafts wait on this computer	모든 연결 닫기: 변경 사항, 보내는 메일, 임시 보관 메일은 이 컴퓨터에서 대기합니다

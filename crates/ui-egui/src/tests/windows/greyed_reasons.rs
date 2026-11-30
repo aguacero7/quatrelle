@@ -62,8 +62,9 @@ fn with_exchange_group(name: &str) -> (MailApp, std::path::PathBuf, egui::Contex
     (a, dir, ctx)
 }
 
-/// Cancel all, greyed with nothing going on, says why on the ribbon; and in its group drawn
-/// compact (the window too narrow for its large buttons), where it's a small button.
+/// Cancel all, greyed with nothing going on, says why on the ribbon, and Send all with nothing in
+/// the Outbox; Cancel all in its group drawn compact too (the window too narrow for its large
+/// buttons), where it's a small button.
 #[test]
 fn a_greyed_ribbon_button_says_why_large_and_compact() {
     let (mut a, dir) = app("greyed-ribbon");
@@ -75,6 +76,10 @@ fn a_greyed_ribbon_button_says_why_large_and_compact() {
     }
     let at = *drawn_at(&frame_shapes(&ctx, &mut a, vec![], wide), "Cancel all").first().expect("Cancel all drawn");
     assert!(rests_and_says(&ctx, &mut a, at, NOTHING, wide), "large: the reason shows");
+    away(&ctx, &mut a, wide);
+    // Send all with nothing in the Outbox: why, where it said nothing at all.
+    let at = *drawn_at(&frame_shapes(&ctx, &mut a, vec![], wide), "Send all").first().expect("Send all drawn");
+    assert!(rests_and_says(&ctx, &mut a, at, "Nothing is waiting in the Outbox", wide), "Send all says why");
     away(&ctx, &mut a, wide);
     // Narrow enough for the Download group to be drawn compact (it never folds).
     let narrow = [700.0, 620.0, 560.0, 500.0, 460.0]

@@ -56,8 +56,8 @@
 	Delete	Supprimer
 	Delete (Del)	Supprimer (Suppr)
 	Delete folder…	Supprimer le dossier…
-	Delete permanently?	Supprimer définitivement ?
-	Delete “{folder}”?	Supprimer « {folder} » ?
+	Delete permanently?	Supprimer définitivement ?
+	Delete “{folder}”?	Supprimer « {folder} » ?
 	Deleted Items	Éléments supprimés
 	Discard	Abandonner
 	Disconnected: {error}	Déconnecté : {error}
@@ -200,7 +200,7 @@
 	Quote	Citation
 	Reading pane	Volet de lecture
 	Remove	Retirer
-	Remove account?	Retirer le compte ?
+	Remove account?	Retirer le compte ?
 	Remove account…	Retirer le compte…
 	Remove from Favorites	Retirer des favoris
 	Remove…	Retirer…
@@ -245,7 +245,7 @@
 	Send / Receive all folders (F9)	Envoyer / recevoir tous les dossiers (F9)
 	Send anyway	Envoyer quand même
 	Send now	Envoyer maintenant
-	Send without a subject?	Envoyer sans objet ?
+	Send without a subject?	Envoyer sans objet ?
 	Send without formatting	Envoyer sans mise en forme
 	Sender, recipients or subject contain	L’expéditeur, les destinataires ou l’objet contiennent
 	Sending…	Envoi…
@@ -376,7 +376,7 @@
 	Empty	Vider
 	Empty Deleted Items…	Vider Éléments supprimés…
 	Empty Junk Email…	Vider Courrier indésirable…
-	Empty “{folder}”?	Vider « {folder} » ?
+	Empty “{folder}”?	Vider « {folder} » ?
 	Everything in it will be deleted for good, including mail not downloaded to this computer. This can't be undone.	Tout son contenu sera supprimé définitivement, y compris le courrier non téléchargé sur cet ordinateur. Cette action est irréversible.
 	Everything in it will be deleted from here, but the Exchange server keeps it for a while among its recoverable items. You can bring it back with Recover deleted items, in the Deleted Items menu.	Tout son contenu sera supprimé d’ici, mais le serveur Exchange le garde un temps parmi ses éléments récupérables. Vous pouvez le ramener avec « Récupérer les éléments supprimés », dans le menu de Éléments supprimés.
 	General	Général
@@ -569,7 +569,7 @@
 	Cc ->	Cc ->
 	Bcc ->	Cci ->
 	OK	OK
-	Want to save your changes?	Voulez-vous enregistrer vos modifications ?
+	Want to save your changes?	Voulez-vous enregistrer vos modifications ?
 	The message is kept in Drafts if you save it.	Si vous l’enregistrez, le message est conservé dans Brouillons.
 	Yes	Oui
 	No	Non
@@ -626,6 +626,7 @@
 	Send / Receive all folders	Envoyer/Recevoir tous les dossiers
 	Send all	Tout envoyer
 	Send what's waiting in the Outbox	Envoyer ce qui attend dans la Boîte d'envoi
+	Nothing is waiting in the Outbox	Rien n'attend dans la Boîte d'envoi
 	Work offline	Travailler hors connexion
 	Working offline	Travail hors connexion
 	Close every connection: changes, mail you send and drafts wait on this computer	Fermer toutes les connexions : les modifications, le courrier envoyé et les brouillons attendent sur cet ordinateur
@@ -665,7 +666,7 @@
 	Account settings…	Paramètres du compte…
 	Delete all…	Tout supprimer…
 	Delete all	Tout supprimer
-	Delete everything in “{folder}”?	Vider entièrement « {folder} » ?
+	Delete everything in “{folder}”?	Vider entièrement « {folder} » ?
 	Every message in it will be moved to Deleted Items.	Tous ses messages seront déplacés dans Éléments supprimés.
 	Find related	Rechercher les éléments associés
 	Messages in this conversation	Messages de cette conversation
@@ -772,7 +773,7 @@
 	Open shared calendar…	Ouvrir un calendrier partagé…
 	Remove this calendar	Supprimer ce calendrier
 	Shared with you, opened from {account}	Partagé avec vous, ouvert depuis {account}
-	Whose calendar? It opens read-only beside yours, when they've shared it with you in Exchange.	Le calendrier de qui ? Il s'ouvre en lecture seule à côté du vôtre, s'il a été partagé avec vous dans Exchange.
+	Whose calendar? It opens read-only beside yours, when they've shared it with you in Exchange.	Le calendrier de qui ? Il s'ouvre en lecture seule à côté du vôtre, s'il a été partagé avec vous dans Exchange.
 	read-only	lecture seule
 	Public Folders	Dossiers publics
 	Copy the whole message	Copier tout le message
@@ -791,7 +792,7 @@
 	Mailbox won't open	La boîte aux lettres ne s'ouvre pas
 	The mailbox won't open	La boîte aux lettres ne s'ouvre pas
 	Microsoft Graph reaches the mailbox without IMAP, and brings its calendar and contacts too. The account starts again through it: its mail comes down from the server.	Microsoft Graph accède à la boîte aux lettres sans IMAP et apporte aussi son calendrier et ses contacts. Le compte repart par ce biais : son courrier est téléchargé depuis le serveur.
-	Turned IMAP on, or picked another account in the browser? Sign in again	Vous avez activé IMAP ou choisi un autre compte dans le navigateur ? Reconnectez-vous
+	Turned IMAP on, or picked another account in the browser? Sign in again	Vous avez activé IMAP ou choisi un autre compte dans le navigateur ? Reconnectez-vous
 	Use Microsoft Graph	Utiliser Microsoft Graph
 	A message opened in its own window (double-click) is always marked as read.	Un message ouvert dans sa propre fenêtre (double-clic) est toujours marqué comme lu.
 	Mark messages as read in the reading pane	Marquer les messages comme lus dans le volet de lecture
@@ -866,8 +867,8 @@
 	Country/Region	Pays/Région
 	Business address	Adresse (bureau)
 	Home address	Adresse (domicile)
-	Delete “{name}”?	Supprimer « {name} » ?
-	Delete this contact?	Supprimer ce contact ?
+	Delete “{name}”?	Supprimer « {name} » ?
+	Delete this contact?	Supprimer ce contact ?
 	This contact will be deleted, along with everything kept about them. This can't be undone.	Ce contact sera supprimé, avec tout ce qui est enregistré à son sujet. Cette action est irréversible.
 	Export…	Exporter…
 	Add the rules from a file saved by Quatrelle. A rule for an account this computer doesn't have comes in turned off.	Ajoute les règles d'un fichier enregistré par Quatrelle. Une règle pour un compte absent de cet ordinateur arrive désactivée.
@@ -1063,7 +1064,7 @@ month	May	mai
 	1 day after	1 jour après
 	{n} days after	{n} jours après
 	None	Aucun
-	Close Quatrelle?	Fermer Quatrelle ?
+	Close Quatrelle?	Fermer Quatrelle ?
 	Close anyway	Fermer quand même
 	Edit notes	Modifier les notes
 	Getting them from the server…	Récupération depuis le serveur…
@@ -1165,8 +1166,8 @@ month	May	mai
 	Characters (with spaces)	Caractères (espaces compris)
 	Paragraphs	Paragraphes
 	Lines	Lignes
-	Save the message you're writing?	Enregistrer le message en cours de rédaction ?
-	Save the messages you're writing?	Enregistrer les messages en cours de rédaction ?
+	Save the message you're writing?	Enregistrer le message en cours de rédaction ?
+	Save the messages you're writing?	Enregistrer les messages en cours de rédaction ?
 	It's kept in Drafts if you save it.	Il est conservé dans Brouillons si vous l'enregistrez.
 	{n} messages are being written. They're kept in Drafts if you save them.	{n} messages sont en cours de rédaction. Ils sont conservés dans Brouillons si vous les enregistrez.
 	Don't save	Ne pas enregistrer
@@ -1184,11 +1185,11 @@ month	May	mai
 	Other terms	Autres termes
 	Clear	Effacer
 	No results. Try fewer words.	Aucun résultat. Essayez avec moins de mots.
-	Move this occurrence or the whole series?	Déplacer cette occurrence ou toute la série ?
+	Move this occurrence or the whole series?	Déplacer cette occurrence ou toute la série ?
 	This occurrence	Cette occurrence
 	The whole series	Toute la série
 	On Microsoft 365, only the whole series can be moved from here.	Sur Microsoft 365, seule la série entière peut être déplacée d’ici.
-	Send the update to the attendees?	Envoyer la mise à jour aux participants ?
+	Send the update to the attendees?	Envoyer la mise à jour aux participants ?
 	Send update	Envoyer la mise à jour
 	Save without sending	Enregistrer sans envoyer
 	Microsoft 365 tells the attendees of the change itself.	Microsoft 365 informe lui-même les participants de la modification.
@@ -1252,7 +1253,7 @@ month	May	mai
 	Busy	Occupé
 	Out of office	Absent du bureau
 	Working elsewhere	Travaille ailleurs
-	Open a network share?	Ouvrir un partage réseau ?
+	Open a network share?	Ouvrir un partage réseau ?
 	This link opens {path} on the server {server}.	Ce lien ouvre {path} sur le serveur {server}.
 	The server can ask for your sign-in: open a share only when you trust the person who sent the link.	Le serveur peut demander vos identifiants : n’ouvrez un partage que si vous faites confiance à la personne qui a envoyé le lien.
 	Don't ask again for this server	Ne plus demander pour ce serveur
@@ -1287,7 +1288,7 @@ month	May	mai
 	Careful: the sender's name shows {shown}, but this comes from {real}.	Attention : le nom de l'expéditeur affiche {shown}, mais ceci vient de l'adresse {real}.
 	Don't open its links or attachments, or answer it, unless you're sure who sent it.	N'ouvrez pas ses liens ni ses pièces jointes et n'y répondez pas sans être sûr de l'expéditeur.
 	Check before sending	Vérifier avant l'envoi
-	{address} looks like an address at {like}, but isn't one. Is it the right one?	L'adresse {address} ressemble à une adresse chez {like}, sans en être une. Est-ce la bonne ?
+	{address} looks like an address at {like}, but isn't one. Is it the right one?	L'adresse {address} ressemble à une adresse chez {like}, sans en être une. Est-ce la bonne ?
 	{n} people who may not know each other will all see each other's addresses.	{n} personnes qui ne se connaissent peut-être pas verront toutes les adresses des autres.
 	Something about the recipients was found to look at, but it can't be shown. Look them over before sending.	Quelque chose à vérifier a été trouvé parmi les destinataires, mais ne peut pas être affiché. Vérifiez-les avant d’envoyer.
 	Put everyone in Bcc	Mettre tout le monde en Cci
@@ -1617,7 +1618,7 @@ month	May	mai
 	Each recipient's certificate comes from a signed message of theirs, or for an Exchange account from its address book; replies to encrypted mail are always encrypted.	Le certificat de chaque destinataire vient d’un message signé de sa part ou, pour un compte Exchange, de son carnet d’adresses ; les réponses aux courriers chiffrés sont toujours chiffrées.
 	Exchange won't change the rules of the account {email} while Outlook keeps its own copy of them.	Exchange refuse de modifier les règles du compte {email} tant qu’Outlook en garde sa propre copie.
 	Replace Outlook's copy…	Remplacer la copie d’Outlook…
-	Replace Outlook's copy of the rules?	Remplacer la copie des règles gardée par Outlook ?
+	Replace Outlook's copy of the rules?	Remplacer la copie des règles gardée par Outlook ?
 	Outlook keeps a copy of this mailbox's rules, and Exchange won't change them while it's there. Replacing it lets Quatrelle change them. The rules Outlook runs only while it's open on a computer will be lost; the rules on the server stay.	Outlook garde une copie des règles de cette boîte, et Exchange refuse de les modifier tant qu’elle existe. La remplacer permet à Quatrelle de les modifier. Les règles qu’Outlook n’applique que lorsqu’il est ouvert sur un ordinateur seront perdues ; les règles du serveur restent.
 	Replace Outlook's copy of the rules	Remplacer la copie des règles gardée par Outlook
 	the account is offline: connect it, then replace Outlook's copy of the rules	le compte est hors connexion : connectez-le, puis remplacez la copie des règles gardée par Outlook
@@ -1662,7 +1663,7 @@ month	May	mai
 	Downloading Quatrelle {version}…	Téléchargement de Quatrelle {version}…
 	Downloading Quatrelle {version}… {percent}%	Téléchargement de Quatrelle {version}… {percent} %
 	If you close Quatrelle now, the download pauses, and carries on from where it stopped the next time you open Quatrelle.	Si vous fermez Quatrelle maintenant, le téléchargement s'interrompt et reprend là où il s'est arrêté à la prochaine ouverture de Quatrelle.
-	Install Quatrelle {version} as it closes?	Installer Quatrelle {version} à sa fermeture ?
+	Install Quatrelle {version} as it closes?	Installer Quatrelle {version} à sa fermeture ?
 	It installs the next time you close Quatrelle.	Il s'installera la prochaine fois que vous fermerez Quatrelle.
 	It installs when you close Quatrelle.	Il s'installera à la fermeture de Quatrelle.
 	Keep Quatrelle open	Garder Quatrelle ouvert
@@ -1777,7 +1778,7 @@ month	May	mai
 	Warning	Avertissement
 	Information	Information
 	Something else the watch found	Autre chose trouvée par la surveillance
-	Delete the rule “{name}” from the server?	Supprimer du serveur la règle « {name} » ?
+	Delete the rule “{name}” from the server?	Supprimer du serveur la règle « {name} » ?
 	The server stops running it, whichever program reads this mailbox. This can't be undone.	Le serveur cesse de l'appliquer, quel que soit le programme qui lit cette boîte aux lettres. Impossible de revenir en arrière.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — la règle « {name} » ressemble à celle d'un intrus
 	{who} asks for a change of bank details (account ending {last4})	{who} demande un changement de coordonnées bancaires (compte finissant par {last4})
@@ -1980,8 +1981,8 @@ month	May	mai
 	To or Cc one of these	À ou Cc est l’un de ceux-ci
 	Subject has one of these (comma-separated)	L’objet contient l’un de ces mots (séparés par des virgules)
 	Messages still being sent: {n}. They may not go if Quatrelle closes now: wait a moment, or close anyway.	Messages encore en cours d'envoi : {n}. Ils risquent de ne pas partir si Quatrelle se ferme maintenant : patientez un instant, ou fermez quand même.
-	Allow another server?	Autoriser un autre serveur ?
-	The server proposes to set up {account} with {domain}. Your password or sign-in will be sent there. Allow it?	Le serveur propose de configurer {account} avec {domain}. Votre mot de passe ou votre connexion y seront envoyés. Autoriser ?
+	Allow another server?	Autoriser un autre serveur ?
+	The server proposes to set up {account} with {domain}. Your password or sign-in will be sent there. Allow it?	Le serveur propose de configurer {account} avec {domain}. Votre mot de passe ou votre connexion y seront envoyés. Autoriser ?
 	Allow	Autoriser
 	Don't allow	Ne pas autoriser
 	{domain} is waiting for your answer	{domain} attend votre accord
@@ -2119,7 +2120,7 @@ menu	View	Afficher
 	A passphrase to lock {file} with, twice:	Une phrase secrète pour protéger {file}, deux fois :
 	The two passphrases aren't the same.	Les deux phrases secrètes ne sont pas identiques.
 	Without this passphrase the backup can't be opened, by you or anyone: keep both somewhere safe. GnuPG and other OpenPGP programs read it too.	Sans cette phrase secrète, la sauvegarde ne peut être ouverte ni par vous ni par personne : gardez les deux en lieu sûr. GnuPG et les autres logiciels OpenPGP la lisent aussi.
-	Forget this OpenPGP key?	Oublier cette clé OpenPGP ?
+	Forget this OpenPGP key?	Oublier cette clé OpenPGP ?
 	Your key for {who} goes from this computer, its secret part from the system's keychain too.	Votre clé pour {who} quitte cet ordinateur, et sa partie secrète le trousseau du système.
 	Mail encrypted to it can't be read here any more, until its backup is imported again.	Le courrier chiffré pour elle ne pourra plus être lu ici, tant que sa sauvegarde n’aura pas été importée de nouveau.
 	No backup of it was saved: mail encrypted to it can't be read any more, here or anywhere.	Aucune sauvegarde n’en a été enregistrée : le courrier chiffré pour elle ne pourra plus être lu, ici ni ailleurs.
@@ -2260,13 +2261,13 @@ folder	Online Archive	Archive en ligne
 	{name}: what this import had brought in was not noted, so it can't go on. Open the file again to bring it in whole.	{name} : ce qu’avait apporté cet import n’a pas été noté, il ne peut donc pas reprendre. Ouvrez de nouveau le fichier pour l’importer en entier.
 	{name}: the import could not go on: {error}	{name} : l’import n’a pas pu continuer : {error}
 	The file has changed	Le fichier a changé
-	The file has changed since the import began. Bring in what is new?	Le fichier a changé depuis le début de l’import. Importer ce qui est nouveau ?
+	The file has changed since the import began. Bring in what is new?	Le fichier a changé depuis le début de l’import. Importer ce qui est nouveau ?
 	Tick box	Case à cocher
 	{title} – Note	{title} – Note
 	These servers were found through the domain's DNS records, which nothing vouches for: {incoming} (incoming mail) and {smtp} (outgoing mail). Your password will be sent to them. Check that they are your mail provider's.	Ces serveurs ont été trouvés par les enregistrements DNS du domaine, que rien ne garantit : {incoming} (courrier entrant) et {smtp} (courrier sortant). Votre mot de passe leur sera envoyé. Vérifiez que ce sont bien ceux de votre fournisseur de messagerie.
 	These are my mail provider's servers	Ce sont bien les serveurs de mon fournisseur de messagerie
-	Add these events to your calendar?	Ajouter ces événements à votre calendrier ?
-	Add these people to your contacts?	Ajouter ces personnes à vos contacts ?
+	Add these events to your calendar?	Ajouter ces événements à votre calendrier ?
+	Add these people to your contacts?	Ajouter ces personnes à vos contacts ?
 	Events in {file}: {n}	Événements dans {file} : {n}
 	People in {file}: {n}	Personnes dans {file} : {n}
 	They go to {place} ({account}).	Ils iront dans {place} ({account}).
@@ -2291,7 +2292,7 @@ folder	Online Archive	Archive en ligne
 	Switch Teams on and fill in both IDs first	Activez d'abord Teams et remplissez les deux ID
 	Your sign-in won't be remembered: no keychain is available	Votre connexion ne sera pas mémorisée : aucun trousseau n'est disponible
 	Sign out of Teams	Se déconnecter de Teams
-	Delete the copy of your conversations kept on this computer too?	Supprimer aussi la copie de vos conversations gardée sur cet ordinateur ?
+	Delete the copy of your conversations kept on this computer too?	Supprimer aussi la copie de vos conversations gardée sur cet ordinateur ?
 	Keep the copy	Garder la copie
 	Delete the copy	Supprimer la copie
 	Copying your conversations… {done} of {of} conversations	Copie de vos conversations… {done} sur {of} conversations
@@ -2353,7 +2354,7 @@ module	Conversations	Conversations
 	This message couldn't be edited	Ce message n’a pas pu être modifié
 	Your last message can't be edited here	Votre dernier message ne peut pas être modifié ici
 # Teams: reacting to a message, and one's edits and deletions going out.
-	Delete this message?	Supprimer ce message ?
+	Delete this message?	Supprimer ce message ?
 	It will be deleted for everyone in this conversation.	Il sera supprimé pour toutes les personnes de cette conversation.
 	Editing…	Modification…
 	Deleting…	Suppression…
@@ -2388,7 +2389,7 @@ presence	Offline	Hors ligne
 	Rename calendar	Renommer le calendrier
 	Delete calendar	Supprimer le calendrier
 	Calendar name	Nom du calendrier
-	Delete the calendar {name} and its events? It goes to Deleted Items.	Supprimer le calendrier {name} et ses événements ? Il va dans les Éléments supprimés.
+	Delete the calendar {name} and its events? It goes to Deleted Items.	Supprimer le calendrier {name} et ses événements ? Il va dans les Éléments supprimés.
 	Appointments not yet sent went to the main calendar: the calendar they were in was deleted elsewhere	Des rendez-vous pas encore envoyés sont allés dans le calendrier principal : le calendrier où ils étaient a été supprimé ailleurs
 	Made in {account}	Créé dans {account}
 	the message isn't downloaded	le message n’est pas téléchargé
@@ -2451,11 +2452,11 @@ presence	Offline	Hors ligne
 	You wrote that something is attached, but nothing is.	Vous avez écrit qu'un élément est joint, mais rien ne l'est.
 	{email}: {line}	{email} : {line}
 	This message is larger than the {size} this recipient accepts	Ce message dépasse les {size} que ce destinataire accepte
-	Open this file?	Ouvrir ce fichier ?
+	Open this file?	Ouvrir ce fichier ?
 	Opening it in a browser can run its scripts and load content from the internet.	L’ouvrir dans un navigateur peut exécuter ses scripts et charger du contenu depuis Internet.
 	It can run macros: open it only if you trust the sender.	Il peut exécuter des macros : ne l’ouvrez que si vous faites confiance à l’expéditeur.
 	Its name doesn't say what kind of file it is: the program that opens it can run what's in it.	Son nom ne dit pas de quel genre de fichier il s’agit : le programme qui l’ouvrira peut exécuter ce qu’il contient.
-	Send without a file?	Envoyer sans fichier ?
+	Send without a file?	Envoyer sans fichier ?
 # Teams meetings: what the calendar says of them, and why one wasn't made, changed or deleted.
 	Teams meetings need your permission	Les réunions Teams demandent votre autorisation
 	Sign in to Teams again	Reconnectez-vous à Teams
@@ -2502,7 +2503,7 @@ presence	Offline	Hors ligne
 	Microsoft 365 keeps an online meeting once it is made	Microsoft 365 garde une réunion en ligne une fois créée
 # A data file copied in whole whose folder list couldn't be read back (the disk failing).
 	{name}: {messages} messages imported, but its folder list couldn't be read back: Quatrelle reads it again when it next starts	{name} : {messages} messages importés, mais la liste de ses dossiers n’a pas pu être relue : Quatrelle la relira à son prochain démarrage
-	Send this message?	Envoyer ce message ?
+	Send this message?	Envoyer ce message ?
 	Don't Send	Ne pas envoyer
 	Don't ask again	Ne plus demander
 	What Ctrl+Enter does in a message	Ce que fait Ctrl+Entrée dans un message
@@ -2589,7 +2590,7 @@ presence	Offline	Hors ligne
 	Rename group…	Renommer le groupe…
 	Delete group…	Supprimer le groupe…
 	Move to group	Déplacer vers le groupe
-	Delete the calendar group {name}?	Supprimer le groupe de calendriers {name} ?
+	Delete the calendar group {name}?	Supprimer le groupe de calendriers {name} ?
 	New calendar group	Nouveau groupe de calendriers
 	Rename calendar group	Renommer le groupe de calendriers
 	Delete calendar group	Supprimer le groupe de calendriers
@@ -2760,7 +2761,7 @@ presence	Offline	Hors ligne
 	no such address book in this account	pas de tel carnet d'adresses dans ce compte
 	too many changes to address books are waiting: try again after the next sync	trop de changements de carnets d'adresses attendent : réessayez après la prochaine synchronisation
 	In the List view	Dans la vue Liste
-	Delete the address book {name} and the {count} contacts in it?	Supprimer le carnet d'adresses {name} et les {count} contacts qu'il contient ?
+	Delete the address book {name} and the {count} contacts in it?	Supprimer le carnet d'adresses {name} et les {count} contacts qu'il contient ?
 	On Exchange they go to Deleted Items.	Sur Exchange, ils vont dans Éléments supprimés.
 	They can't be brought back from Quatrelle.	Quatrelle ne peut pas les faire revenir.
 	It shows once the server has made it, at the next sync.	Il s'affiche une fois créé par le serveur, à la prochaine synchronisation.
@@ -2789,7 +2790,7 @@ presence	Offline	Hors ligne
 	Expand this group	Développer ce groupe
 	Collapse this group	Réduire ce groupe
 	Task list name	Nom de la liste de tâches
-	Delete this task?	Supprimer cette tâche ?
+	Delete this task?	Supprimer cette tâche ?
 	For a flagged message, not a task	Pour un message avec indicateur, pas pour une tâche
 	For a task, not a flagged message	Pour une tâche, pas pour un message avec indicateur
 	A meeting about it, those it went to invited	Une réunion à son sujet, ses destinataires invités
@@ -2801,7 +2802,7 @@ presence	Offline	Hors ligne
 	The list has no groups as it's arranged	La liste n'a pas de groupes dans ce classement
 	Collapse the selected task's group	Réduire le groupe de la tâche sélectionnée
 	Expand the selected task's group	Développer le groupe de la tâche sélectionnée
-	Delete the task list {name} and the {count} tasks in it?	Supprimer la liste de tâches {name} et les {count} tâches qu'elle contient ?
+	Delete the task list {name} and the {count} tasks in it?	Supprimer la liste de tâches {name} et les {count} tâches qu'elle contient ?
 	This task will be deleted here and on the Exchange server, where it goes to Deleted Items.	Cette tâche sera supprimée ici et sur le serveur Exchange, où elle va dans Éléments supprimés.
 	This task will be deleted. This can't be undone.	Cette tâche sera supprimée. Cette action est irréversible.
 	the To-Do List gathers every list's tasks: it isn't a list of its own	la Liste des tâches réunit les tâches de toutes les listes : ce n'est pas une liste à part
@@ -2891,7 +2892,7 @@ presence	Offline	Hors ligne
 	Hello,\n\nI've given you access to my calendar "{calendar}" ({level}).\n\nTo see it, open another person's calendar in your mail program and choose my address: {address}.\n\n{name}\n	Bonjour,\n\nJe vous ai donné accès à mon calendrier « {calendar} » ({level}).\n\nPour le voir, ouvrez le calendrier d'une autre personne dans votre messagerie et choisissez mon adresse : {address}.\n\n{name}\n
 	Contacts shared with you: {book}	Contacts partagés avec vous : {book}
 	Hello,\n\nI've given you access to my contacts "{book}" ({level}).\n\nTo see them, open another person's contacts in your mail program and choose my address: {address}.\n\n{name}\n	Bonjour,\n\nJe vous ai donné accès à mes contacts « {book} » ({level}).\n\nPour les voir, ouvrez les contacts d'une autre personne dans votre messagerie et choisissez mon adresse : {address}.\n\n{name}\n
-	With whom?	Avec qui ?
+	With whom?	Avec qui ?
 	They have now: {level}	Cette personne a maintenant : {level}
 	What they can do	Ce que cette personne peut faire
 	They see when you're busy	Elle voit quand vous êtes occupé
@@ -2901,9 +2902,9 @@ presence	Offline	Hors ligne
 	They see the contacts	Elle voit les contacts
 	Continue	Continuer
 	Open shared contacts	Ouvrir les contacts partagés
-	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	Les contacts de qui ? Ils s'ouvrent en lecture seule parmi vos carnets d'adresses, si cette personne les a partagés avec vous dans Exchange.
+	Whose contacts? They open read-only among your address books, when they've shared them with you in Exchange.	Les contacts de qui ? Ils s'ouvrent en lecture seule parmi vos carnets d'adresses, si cette personne les a partagés avec vous dans Exchange.
 	Contacts ->	Contacts ->
-	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	Les tâches de qui ? Elles s'ouvrent en lecture seule sous votre compte dans Mes tâches, si cette personne les a partagées avec vous dans Exchange.
+	Whose tasks? They open read-only under your account in My Tasks, when they've shared them with you in Exchange.	Les tâches de qui ? Elles s'ouvrent en lecture seule sous votre compte dans Mes tâches, si cette personne les a partagées avec vous dans Exchange.
 	Tasks ->	Tâches ->
 	Folder permissions	Autorisations du dossier
 	Calendar permissions	Autorisations du calendrier
@@ -3024,7 +3025,7 @@ presence	Offline	Hors ligne
 	Shown now	Affiché maintenant
 	Shown now: {view}	Affiché maintenant : {view}
 	You have a view of that name	Vous avez un affichage de ce nom
-	Delete the view “{name}”?	Supprimer l’affichage « {name} » ?
+	Delete the view “{name}”?	Supprimer l’affichage « {name} » ?
 	{module}, the view shown: {view}	{module}, l’affichage en place : {view}
 	Changed: Reset view puts back how Quatrelle made it	Modifié : « Rétablir l’affichage » remet ses réglages d’origine
 	Back to how Quatrelle made this view	Revenir aux réglages d’origine de cet affichage

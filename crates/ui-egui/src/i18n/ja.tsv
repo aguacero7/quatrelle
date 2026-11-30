@@ -628,6 +628,7 @@ month	May	5月
 	Send / Receive all folders	すべてのフォルダーを送受信
 	Send all	すべて送信
 	Send what's waiting in the Outbox	送信トレイで待機中のメールを送信
+	Nothing is waiting in the Outbox	送信トレイに待機中のものはありません
 	Work offline	オフライン作業
 	Working offline	オフライン作業中
 	Close every connection: changes, mail you send and drafts wait on this computer	すべての接続を閉じます。変更、送信するメール、下書きはこのコンピューターで待機します

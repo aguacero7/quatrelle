@@ -626,6 +626,7 @@
 	Send / Receive all folders	Alle Ordner senden/empfangen
 	Send all	Alle senden
 	Send what's waiting in the Outbox	Senden, was im Postausgang wartet
+	Nothing is waiting in the Outbox	Im Postausgang wartet nichts
 	Work offline	Offline arbeiten
 	Working offline	Offline
 	Close every connection: changes, mail you send and drafts wait on this computer	Alle Verbindungen schließen: Änderungen, gesendete E-Mails und Entwürfe warten auf diesem Computer
