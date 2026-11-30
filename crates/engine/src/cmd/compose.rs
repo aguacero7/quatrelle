@@ -7,13 +7,14 @@ use quatrelle_model::MessageKey;
 
 use super::*;
 
+mod finding;
 mod saving;
 pub(crate) use saving::mark_from_internet;
 pub(super) use saving::{export_pdf, message_headers, refuse_runnable, save_message, save_messages};
 use saving::{preview_attachment, save_all_attachments, save_attachment};
 
 pub(super) fn commands() -> Vec<CommandSpec> {
-    vec![
+    let mut all = vec![
         // Compose
         CommandSpec::new("compose.list", "Messages being written", "Message", |s, _| {
             let active = s.compose.as_ref().map(|c| c.id);
@@ -177,7 +178,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .when(has_reading),
         CommandSpec::new("attachment.saveAll", "Save all attachments", "Reading pane", save_all_attachments).params(r#"{"dir": string, "indices"?: [number] (only these attachments)}"#).when(has_reading),
         CommandSpec::new("attachment.preview", "Preview attachment", "Reading pane", preview_attachment).params(r#"{"index": number}"#).when(has_reading),
-    ]
+    ];
+    // Find and Replace in the message (Format Text › Editing).
+    all.extend(finding::commands());
+    all
 }
 
 pub(super) fn compose_mail_tips(s: &mut Session, v: &Value) -> CmdResult {

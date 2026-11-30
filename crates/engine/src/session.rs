@@ -88,8 +88,9 @@ pub use security::{
 pub(crate) use writing::Answered;
 use writing::NameCheck;
 pub use writing::{
-    AssistKind, Assistant, Compose, Filing, ItemChoice, ItemKind, LlmModels, MailTipsState, NAMES_NOT_FOUND, NameChoice, Outcome, Quote, QuotePoint,
-    Resolved, Rewrite, RewriteProblem, SendBlock, SendCheck, Sender, Written, add_pictures, group_entry, mail_tips_recipients, style_signature,
+    AssistKind, Assistant, Compose, FIND_MAX, Filing, FindIn, Finding, Found, ItemChoice, ItemKind, LlmModels, MailTipsState, NAMES_NOT_FOUND,
+    NameChoice, Outcome, Quote, QuotePoint, REPLACE_ALL_MAX, Resolved, Rewrite, RewriteProblem, SendBlock, SendCheck, Sender, Written, add_pictures,
+    find_text_problem, group_entry, mail_tips_recipients, style_signature,
 };
 
 /// A mailbox in the folder pane: an account, or a shared mailbox one opens ([`Session::pane_sections`]).
