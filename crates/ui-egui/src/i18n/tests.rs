@@ -355,6 +355,20 @@ fn french_keeps_filled_in_values_away_from_words_that_elide() {
     assert_eq!(word_before("{x}", 0), "");
 }
 
+/// French says « nobody » with its « ne »: « Personne n'a été trouvé », « Personne ne
+/// correspond ». « Personne trouvé » read as a broken sentence in the address book.
+#[test]
+fn french_says_nobody_with_its_ne() {
+    let Some(fr) = LANGUAGES.iter().find(|l| l.code == "fr") else { panic!("no French catalog") };
+    let (entries, _) = parse(fr.source);
+    let wrong: Vec<String> = entries
+        .iter()
+        .filter(|(_, french)| french.starts_with("Personne ") && ![" ne ", " n'", " n\u{2019}"].iter().any(|ne| french.contains(ne)))
+        .map(|(source, french)| format!("{source} | {french}"))
+        .collect();
+    assert!(wrong.is_empty(), "« Personne » without its « ne »: {wrong:#?}");
+}
+
 #[test]
 fn every_interface_string_is_translated() {
     let strings = interface_strings();
