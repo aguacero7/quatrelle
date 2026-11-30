@@ -1804,6 +1804,8 @@ month	May	Май
 	Clean Up moved {n} messages to Deleted Items	Очистка переместила в «Удалённые» писем: {n}
 	Downloading {total} messages…	Загрузка писем: {total}…
 	Every message is already on this computer	Все письма уже есть на этом компьютере
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	Все письма, хранимые на этом компьютере, уже здесь: ещё {count} остаются на сервере, за пределами хранимого (Файл › Параметры › Почта)
+	Downloading {total} messages… {count} more stay on the server, past what's kept	Загрузка писем: {total}… ещё {count} остаются на сервере, за пределами хранимого
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	Exchange отклонил ваш ответ на приглашение {summary}: {error}. Ответьте в Outlook в Интернете.
 	It will be sent {when}	Будет отправлено {when}
 	Mail from {n} senders is never treated as junk	Почта от этих отправителей ({n}) никогда не считается нежелательной

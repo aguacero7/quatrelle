@@ -1804,6 +1804,8 @@ month	May	maggio
 	Clean Up moved {n} messages to Deleted Items	Pulizia ha spostato {n} messaggi in Posta eliminata
 	Downloading {total} messages…	Download di {total} messaggi in corso…
 	Every message is already on this computer	Tutti i messaggi sono già su questo computer
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	Tutti i messaggi conservati su questo computer ci sono: altri {count} restano sul server, oltre ciò che si conserva (File › Opzioni › Posta)
+	Downloading {total} messages… {count} more stay on the server, past what's kept	Download di {total} messaggi in corso… altri {count} restano sul server, oltre ciò che si conserva
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	Exchange ha rifiutato la tua risposta a {summary}: {error}. Rispondi in Outlook sul web.
 	It will be sent {when}	Verrà inviato il {when}
 	Mail from {n} senders is never treated as junk	La posta di {n} mittenti non viene mai considerata indesiderata

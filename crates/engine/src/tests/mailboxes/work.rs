@@ -67,6 +67,47 @@ fn download_all_brings_every_message_a_batch_at_a_time() {
     let _ = std::fs::remove_dir_all(store.root());
 }
 
+/// Download all on an Exchange folder whose mail is past what's kept here (read on the server,
+/// "more on the server"): what stays there is counted and said, never "every message is already on
+/// this computer"; with some listed and still to download, both are said.
+#[test]
+fn download_all_says_what_stays_on_the_server() {
+    let store = temp("download-all-on-server");
+    let mut s = Session::open(Some(store.clone()), quatrelle_model::dates::Clock::new(NOW, 0));
+    let id = s
+        .run("account.add", &json!({"email": "zoe@contoso.example", "password": "pw", "ews": "https://mail.contoso.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let folder = |total: u32| quatrelle_model::Folder { account: id.clone(), path: "Old".into(), selectable: true, total, ..Default::default() };
+    s.apply(Event::Folders { account: id.clone(), folders: vec![folder(300)] });
+    s.take_jobs();
+    let v = s.run("account.downloadAll", &json!({"account": id})).unwrap();
+    assert_eq!((v["total"].as_u64(), v["onServer"].as_u64()), (Some(0), Some(300)), "{v}");
+    assert!(!s.notices.iter().any(|n| n.text == "Every message is already on this computer"), "{:?}", s.notices);
+    assert!(
+        s.notices.iter().any(|n| n.text.starts_with("Every message kept on this computer is here: 300 more stay on the server")),
+        "{:?}",
+        s.notices
+    );
+    // Ten of 310 listed here, without their text: those come, the 300 others are said to stay.
+    let mut st = store.load_folder(&id, "Old").unwrap();
+    st.validity = 1;
+    for uid in 1..=10u32 {
+        let key = quatrelle_model::MessageKey { account: id.clone(), folder: "Old".into(), validity: 1, uid };
+        st.messages.push(quatrelle_model::Summary { key, subject: format!("Report {uid}"), ..Default::default() });
+    }
+    store.save_folder(&id, "Old", &st).unwrap();
+    s.apply(Event::Folders { account: id.clone(), folders: vec![folder(310)] });
+    s.apply(Event::FolderChanged { account: id.clone(), folder: "Old".into() });
+    let v = s.run("account.downloadAll", &json!({"account": id})).unwrap();
+    assert_eq!((v["total"].as_u64(), v["onServer"].as_u64()), (Some(10), Some(300)), "{v}");
+    assert!(s.notices.iter().any(|n| n.text == "Downloading 10 messages… 300 more stay on the server, past what's kept"), "{:?}", s.notices);
+    assert_eq!(s.take_jobs().iter().filter(|j| matches!(j, Job::FetchBody { .. })).count(), 10);
+    let _ = std::fs::remove_dir_all(store.root());
+}
+
 /// Show progress lists what goes on, account by account, and Cancel all stops only what stops
 /// with nothing lost: Download all and an import, each saying so; a sync and the changes
 /// waiting for the server stay, saying why.

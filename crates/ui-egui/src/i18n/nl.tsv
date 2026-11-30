@@ -1801,6 +1801,8 @@ month	May	mei
 	Clean Up moved {n} messages to Deleted Items	Opruimen heeft {n} berichten naar Verwijderde items verplaatst
 	Downloading {total} messages…	{total} berichten downloaden…
 	Every message is already on this computer	Alle berichten staan al op deze computer
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	Alle berichten die op deze computer worden bewaard, staan er: {count} andere blijven op de server, buiten wat wordt bewaard (Bestand › Opties › Mail)
+	Downloading {total} messages… {count} more stay on the server, past what's kept	{total} berichten downloaden… {count} andere blijven op de server, buiten wat wordt bewaard
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	Exchange heeft je antwoord op {summary} geweigerd: {error}. Beantwoord het in Outlook op het web.
 	It will be sent {when}	Het wordt verzonden op {when}
 	Mail from {n} senders is never treated as junk	Mail van {n} afzenders wordt nooit als ongewenst behandeld

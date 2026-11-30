@@ -1801,6 +1801,8 @@ month	May	מאי
 	Clean Up moved {n} messages to Deleted Items	הניקוי העביר {n} הודעות אל פריטים שנמחקו
 	Downloading {total} messages…	מתבצעת הורדה של {total} הודעות…
 	Every message is already on this computer	כל ההודעות כבר נמצאות במחשב הזה
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	כל ההודעות שנשמרות במחשב הזה נמצאות כאן: עוד {count} נשארות בשרת, מעבר למה שנשמר (קובץ › אפשרויות › דואר)
+	Downloading {total} messages… {count} more stay on the server, past what's kept	מתבצעת הורדה של {total} הודעות… עוד {count} נשארות בשרת, מעבר למה שנשמר
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	Exchange דחה את התשובה שלך לפגישה {summary}: {error}. השב עליה ב-Outlook באינטרנט.
 	It will be sent {when}	תישלח ב-{when}
 	Mail from {n} senders is never treated as junk	דואר מ-{n} שולחים לעולם לא ייחשב לדואר זבל

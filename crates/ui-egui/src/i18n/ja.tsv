@@ -1802,6 +1802,8 @@ month	May	5月
 	Clean Up moved {n} messages to Deleted Items	クリーンアップで {n} 件のメッセージを削除済みアイテムに移動しました
 	Downloading {total} messages…	{total} 件のメッセージをダウンロードしています…
 	Every message is already on this computer	すべてのメッセージがすでにこのコンピューターにあります
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	このコンピューターに保持するメッセージはすべてあります。保持する範囲外の {count} 件はサーバーに残ります (ファイル › オプション › メール)
+	Downloading {total} messages… {count} more stay on the server, past what's kept	{total} 件のメッセージをダウンロードしています… 保持する範囲外の {count} 件はサーバーに残ります
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	Exchange は {summary} への返信を拒否しました: {error}。Outlook on the web で返信してください。
 	It will be sent {when}	{when} に送信されます
 	Mail from {n} senders is never treated as junk	{n} 人の差出人からのメールは迷惑メールとして扱われません

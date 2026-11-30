@@ -1801,6 +1801,8 @@ month	May	مايو
 	Clean Up moved {n} messages to Deleted Items	عدد الرسائل التي نقلها التنظيف إلى العناصر المحذوفة: {n}
 	Downloading {total} messages…	جارٍ تنزيل الرسائل: {total}…
 	Every message is already on this computer	كل الرسائل موجودة بالفعل على هذا الكمبيوتر
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	كل الرسائل المحفوظة على هذا الكمبيوتر موجودة: تبقى {count} رسالة أخرى على الخادم، خارج ما يُحفظ (ملف › الخيارات › البريد)
+	Downloading {total} messages… {count} more stay on the server, past what's kept	جارٍ تنزيل الرسائل: {total}… تبقى {count} رسالة أخرى على الخادم، خارج ما يُحفظ
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	رفض Exchange ردّك على {summary}: {error}. أجب عنه في Outlook على الويب.
 	It will be sent {when}	ستُرسل في {when}
 	Mail from {n} senders is never treated as junk	البريد من هؤلاء المرسلين ({n}) لا يُعامل أبدًا كبريد عشوائي

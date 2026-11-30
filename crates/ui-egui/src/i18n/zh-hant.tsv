@@ -1804,6 +1804,8 @@ month	May	5月
 	Clean Up moved {n} messages to Deleted Items	清理已將 {n} 封郵件移至刪除的郵件
 	Downloading {total} messages…	正在下載 {total} 封郵件…
 	Every message is already on this computer	所有郵件都已在這台電腦上
+	Every message kept on this computer is here: {count} more stay on the server, past what's kept (File › Options › Mail)	此電腦上保留的郵件都已在這裡：另有 {count} 封超出保留範圍，留在伺服器上（檔案 › 選項 › 郵件）
+	Downloading {total} messages… {count} more stay on the server, past what's kept	正在下載 {total} 封郵件…另有 {count} 封超出保留範圍，留在伺服器上
 	Exchange refused your answer to {summary}: {error}. Answer it in Outlook on the web.	Exchange 拒絕了你對 {summary} 的回覆: {error}。請在 Outlook 網頁版中回覆。
 	It will be sent {when}	將於 {when} 傳送
 	Mail from {n} senders is never treated as junk	來自 {n} 個寄件者的郵件永遠不會被視為垃圾郵件
