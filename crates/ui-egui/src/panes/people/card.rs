@@ -73,7 +73,15 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                         if s.person_read_only(&c.uid) {
                             ui.label(RichText::new(tl!("In a shared address book: read-only")).color(t.faint).small());
                         } else {
-                            if widgets::pill_button(ui, Icon::Drafts, "Edit", &t).clicked() {
+                            // An Exchange contact group isn't changed here: Edit greyed, saying
+                            // why, as the ribbon's (it opened Edit contact, which wasn't saved).
+                            let refused = s.card_change_refused(&c.uid);
+                            let r = ui.add_enabled_ui(refused.is_none(), |ui| widgets::pill_button(ui, Icon::Drafts, "Edit", &t)).inner;
+                            let r = match refused {
+                                Some(why) => r.on_disabled_hover_text(tl!(why)),
+                                None => r,
+                            };
+                            if r.clicked() {
                                 acts.push(Action::Dialog(Dialog::edit_contact(c)));
                             }
                             if widgets::pill_button(ui, Icon::Delete, "Delete", &t).clicked() {

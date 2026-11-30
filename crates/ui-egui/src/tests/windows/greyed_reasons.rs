@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! UI tests: a button greyed out with a reason says it as the pointer rests on it — on the
-//! ribbon, in a group drawn compact, in the menu of a group folded.
+//! ribbon, in a group drawn compact, in the menu of a group folded — and a contact group's card
+//! greys its Edit as the ribbon does, saying why.
 
 use quatrelle_engine::model::pim::{BookInfo, StoredCard};
 use quatrelle_engine::model::vcard::Card;
@@ -121,5 +122,24 @@ fn a_contact_groups_greyed_buttons_say_why_on_the_ribbon_and_folded() {
     let edit = text_at(&frame_shapes(&ctx, &mut a, vec![], narrow), "Edit").expect("Edit in the folded menu");
     assert!(edit.y > actions.y, "under the folded button: {edit:?}");
     assert!(rests_and_says(&ctx, &mut a, edit, GROUP, narrow), "folded: the reason shows");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The card of an Exchange contact group: its Edit greyed as the ribbon's is, saying why; a click
+/// opens nothing (it opened Edit contact, which the engine then refused to save).
+#[test]
+fn a_contact_groups_card_greys_edit_with_its_reason() {
+    let (mut a, dir, ctx) = with_exchange_group("greyed-group-card");
+    let size = egui::vec2(1320.0, 800.0);
+    for _ in 0..4 {
+        frame_sized(&ctx, &mut a, vec![], size);
+    }
+    // The card's Edit: below the ribbon's.
+    let edit = *drawn_at(&frame_shapes(&ctx, &mut a, vec![], size), "Edit").last().expect("the card's Edit");
+    assert!(edit.y > 160.0, "the card's, not the ribbon's: {edit:?}");
+    click_at(&ctx, &mut a, edit, 1, size);
+    assert!(a.ui.dialog.is_none(), "nothing opens");
+    away(&ctx, &mut a, size);
+    assert!(rests_and_says(&ctx, &mut a, edit, GROUP, size), "the card's Edit says why");
     let _ = std::fs::remove_dir_all(dir);
 }
