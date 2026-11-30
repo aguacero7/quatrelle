@@ -508,3 +508,51 @@ fn text_of_round_trips_check_names_output() {
         Piece::Chip { who: Addressee::new("Studio Annex", "annex@contoso.example", AddresseeKind::Room), refused: Some("This isn't a room".into()) };
     assert_eq!(text_of(&[annex], ""), "Studio Annex <annex@contoso.example>; ");
 }
+
+/// Two rows as a message window has them, To then Cc, each with its book's button before its
+/// field, in one frame: the events of each.
+fn draw_rows(ctx: &egui::Context, mut rows: [(&mut FieldState, &FieldInput<'_>); 2], events: Vec<Event>) -> [Vec<PeopleEvent>; 2] {
+    let raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 700.0))), events, ..Default::default() };
+    let t = Tokens::light();
+    let mut got = [Vec::new(), Vec::new()];
+    let mut out = ctx.run_ui(raw, |ui| {
+        ui.allocate_ui(egui::vec2(600.0, 650.0), |ui| {
+            for (n, (st, input)) in rows.iter_mut().enumerate() {
+                if let Some(slot) = got.get_mut(n) {
+                    *slot = people_field(ui, &t, st, input);
+                }
+            }
+        });
+    });
+    out.textures_delta.clear();
+    got
+}
+
+/// Tab on a suggestion takes it and goes into the next field itself, not onto the book's button
+/// drawn before it (« Cc »): what's typed next goes in Cc (it went nowhere, and a space opened the
+/// address book). A plain Tab, with no list, goes there too.
+#[test]
+fn tab_on_a_suggestion_goes_into_the_next_field() {
+    let ctx = egui::Context::default();
+    let one = [recent(person("Pat Pierce", "pat@studio.example"))];
+    let to = FieldInput { focus: true, ..field("tab-to", &one) };
+    let cc = FieldInput { label: "Cc", focus: false, ..field("tab-cc", &[]) };
+    let (mut st_to, mut st_cc) = (FieldState::default(), FieldState::default());
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![]);
+    let to = FieldInput { focus: false, ..to };
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![Event::Text("pa".into())]);
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![]);
+    let [taken, _] = draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![key(Key::Tab, Modifiers::NONE)]);
+    assert!(taken.iter().any(|e| matches!(e, PeopleEvent::Take(0))), "taken: {taken:?}");
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![]);
+    assert!(ctx.memory(|m| m.has_focus(input_id(cc.id))), "in Cc's field");
+    let [_, typed] = draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![Event::Text("Bonjour".into())]);
+    assert_eq!(st_cc.input, "Bonjour", "typed in Cc: {typed:?}");
+    assert!(st_to.input.is_empty(), "not in To: {:?}", st_to.input);
+    // Back in To, a plain Tab (no list open) goes into Cc as well.
+    ctx.memory_mut(|m| m.request_focus(input_id(to.id)));
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![]);
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![key(Key::Tab, Modifiers::NONE)]);
+    draw_rows(&ctx, [(&mut st_to, &to), (&mut st_cc, &cc)], vec![]);
+    assert!(ctx.memory(|m| m.has_focus(input_id(cc.id))), "a plain Tab goes into Cc's field too");
+}

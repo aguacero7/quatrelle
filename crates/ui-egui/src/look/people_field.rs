@@ -175,6 +175,11 @@ pub fn label_id(field: Id) -> Id {
     field.with("people-label")
 }
 
+/// Where the field whose input Tab (not Shift+Tab) last left is kept: the pass, and the field.
+fn tab_from_id() -> Id {
+    Id::unique("people-tab-from")
+}
+
 /// The icon for a kind of entry.
 pub fn kind_icon(kind: AddresseeKind) -> Icon {
     match kind {
@@ -296,6 +301,12 @@ pub fn people_field(ui: &mut Ui, t: &Tokens, st: &mut FieldState, input: &FieldI
     let rows = list::rows(st, input, focused);
     st.highlighted = st.highlighted.min(rows.len().saturating_sub(1));
     let mut refocus = false;
+    // Tab from the input, before its list takes the key: the next field's book button, which Tab
+    // reaches first, hands the keyboard on to that field's input (below).
+    if focused && ui.input(|i| i.key_pressed(Key::Tab) && !i.modifiers.shift) {
+        let pass = ui.ctx().cumulative_pass_nr();
+        ui.data_mut(|d| d.insert_temp(tab_from_id(), (pass, input.id)));
+    }
     if focused {
         refocus |= keys(ui, st, input, &rows, &mut ev);
     }
@@ -308,6 +319,15 @@ pub fn people_field(ui: &mut Ui, t: &Tokens, st: &mut FieldState, input: &FieldI
             let book = crate::widgets::field_button(ui, t, input.label, input.book, false);
             if input.book && book.clicked() {
                 ev.push(PeopleEvent::OpenBook);
+            }
+            // Reached by Tab from the field before: on into this field's input, as Tab goes from
+            // one field to the next in Outlook (on the button, what was typed next went nowhere,
+            // and a space opened the book). Shift+Tab from the input still reaches the button.
+            let pass = ui.ctx().cumulative_pass_nr();
+            let from = ui.data(|d| d.get_temp::<(u64, Id)>(tab_from_id()));
+            if book.has_focus() && from.is_some_and(|(at, from)| from != input.id && pass.saturating_sub(at) <= 1) {
+                ui.data_mut(|d| d.remove::<(u64, Id)>(tab_from_id()));
+                ui.memory_mut(|m| m.request_focus(edit));
             }
             book.id
         };
