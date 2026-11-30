@@ -65,6 +65,30 @@ pub struct OofSignal {
     pub text_hash: u64,
 }
 
+impl OofSignal {
+    /// The signal of automatic replies as the server keeps them (the same whoever reads them: the
+    /// watch, or Quatrelle's own change read back).
+    pub fn of(v: &crate::job::Vacation) -> OofSignal {
+        OofSignal {
+            enabled: v.enabled,
+            // `outside` empty is Exchange's "All": every outside sender gets a reply.
+            outside_all: v.outside.is_empty(),
+            external_reply: v.external.is_some(),
+            text_hash: fnv(&format!("{}\u{1}{}", v.text, v.external.as_deref().unwrap_or_default())),
+        }
+    }
+}
+
+/// FNV-1a: stable across builds, and the account document's schema versions it anyway.
+fn fnv(text: &str) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for b in text.as_bytes() {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
 /// One permission on the Inbox: who has it (`Default`, `Anonymous`, or an address) and how much.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -134,15 +158,24 @@ impl SignalFinding {
     }
 }
 
-fn severity_of(_signal: SignalKind, reason: &SignalReason) -> Severity {
+/// How much a finding weighs. `first`: no baseline accepted yet, so what is there was there
+/// before the watch — a mailbox's ordinary state (an assistant delegated for years, automatic
+/// replies for a leave, the folders the server hides itself) is said without alarm; only an open
+/// door is critical whenever it's seen.
+fn severity_of(reason: &SignalReason, first: bool) -> Severity {
     match reason {
-        SignalReason::OofToEveryoneOutside | SignalReason::NewDelegate(_) | SignalReason::OpenPermission { .. } => Severity::Critical,
-        SignalReason::OofExternalReply
-        | SignalReason::OofChanged
-        | SignalReason::NewPermission { .. }
-        | SignalReason::HiddenFolder(_)
-        | SignalReason::NewHiddenFolder(_)
-        | SignalReason::AssociatedRule(_) => Severity::Warning,
+        // Everyone in the organisation, or anyone not signed in, may read the Inbox.
+        SignalReason::OpenPermission { .. } => Severity::Critical,
+        SignalReason::NewDelegate(_) if first => Severity::Warning,
+        SignalReason::NewDelegate(_) => Severity::Critical,
+        SignalReason::NewPermission { .. } | SignalReason::NewHiddenFolder(_) | SignalReason::AssociatedRule(_) => Severity::Warning,
+        // Automatic replies going to every outside sender, changed elsewhere since the baseline:
+        // a warning (a leave, as often as not, but also where an intruder writes); already on at
+        // the first audit, or any other change (turned off), information.
+        SignalReason::OofToEveryoneOutside if !first => Severity::Warning,
+        SignalReason::OofToEveryoneOutside | SignalReason::OofExternalReply | SignalReason::OofChanged => Severity::Info,
+        // A folder already hidden at the first audit: the server hides some of its own.
+        SignalReason::HiddenFolder(_) => Severity::Info,
     }
 }
 
@@ -174,27 +207,19 @@ pub fn audit_signals(prev: Option<&Signals>, cur: &Signals) -> Vec<SignalFinding
     let prev_assoc = prev.and_then(|p| p.associated_rules.ok.as_ref());
 
     if let Some(oof) = &cur.oof.ok {
-        let mut reasons: Vec<SignalReason> = Vec::new();
-        if oof.enabled && oof.outside_all {
-            reasons.push(SignalReason::OofToEveryoneOutside);
-        }
-        if oof.enabled && oof.external_reply && oof.outside_all {
-            reasons.push(SignalReason::OofExternalReply);
-        }
-        let change = match prev_oof {
-            None if prev.is_some() => Change::Added,
-            Some(p) if p != oof => {
-                reasons.push(SignalReason::OofChanged);
-                Change::Modified
-            }
-            _ => Change::Existing,
+        let outside = oof.enabled && oof.outside_all;
+        // First audit ever (or the baseline couldn't read them): on for every outside sender is
+        // said, as information. Once accepted, an unchanged auto-reply is quiet; a change is one
+        // finding: a warning when it now goes to every outside sender.
+        let said = match (prev, prev_oof) {
+            (None, _) => outside.then_some((Change::Existing, SignalReason::OofToEveryoneOutside, true)),
+            (Some(_), None) => outside.then_some((Change::Added, SignalReason::OofToEveryoneOutside, true)),
+            (Some(_), Some(p)) if p == oof => None,
+            (Some(_), Some(_)) if outside => Some((Change::Modified, SignalReason::OofToEveryoneOutside, false)),
+            (Some(_), Some(_)) => Some((Change::Modified, SignalReason::OofChanged, false)),
         };
-        // First audit ever: report what is dangerous, as Existing. Once the baseline is
-        // accepted, an unchanged auto-reply is not reported again until it changes.
-        if prev.is_none() || change != Change::Existing {
-            for reason in reasons {
-                out.push(SignalFinding { signal: SignalKind::Oof, change, severity: severity_of(SignalKind::Oof, &reason), reason });
-            }
+        if let Some((change, reason, first)) = said {
+            out.push(SignalFinding { signal: SignalKind::Oof, change, severity: severity_of(&reason, first), reason });
         }
     }
 
@@ -202,12 +227,8 @@ pub fn audit_signals(prev: Option<&Signals>, cur: &Signals) -> Vec<SignalFinding
         let (change, added, _removed) = diff(prev_del.map(Vec::as_slice), del.as_slice());
         if change == Change::Modified || prev.is_none() {
             for a in &added {
-                out.push(SignalFinding {
-                    signal: SignalKind::Delegates,
-                    change,
-                    severity: Severity::Critical,
-                    reason: SignalReason::NewDelegate(a.clone()),
-                });
+                let reason = SignalReason::NewDelegate(a.clone());
+                out.push(SignalFinding { signal: SignalKind::Delegates, change, severity: severity_of(&reason, prev.is_none()), reason });
             }
         }
     }
@@ -221,7 +242,7 @@ pub fn audit_signals(prev: Option<&Signals>, cur: &Signals) -> Vec<SignalFinding
                 } else {
                     SignalReason::NewPermission { folder: p.folder.clone(), user: p.user.clone(), level: p.level.clone() }
                 };
-                out.push(SignalFinding { signal: SignalKind::Permissions, change, severity: severity_of(SignalKind::Permissions, &reason), reason });
+                out.push(SignalFinding { signal: SignalKind::Permissions, change, severity: severity_of(&reason, prev.is_none()), reason });
             }
         }
         // Even unchanged, an open Inbox permission is always worth saying (it can predate the
@@ -233,7 +254,7 @@ pub fn audit_signals(prev: Option<&Signals>, cur: &Signals) -> Vec<SignalFinding
                     out.push(SignalFinding {
                         signal: SignalKind::Permissions,
                         change: Change::Existing,
-                        severity: severity_of(SignalKind::Permissions, &reason),
+                        severity: severity_of(&reason, true),
                         reason,
                     });
                 }
@@ -246,7 +267,7 @@ pub fn audit_signals(prev: Option<&Signals>, cur: &Signals) -> Vec<SignalFinding
         if change == Change::Modified || prev.is_none() {
             for name in &added {
                 let reason = if prev.is_none() { SignalReason::HiddenFolder(name.clone()) } else { SignalReason::NewHiddenFolder(name.clone()) };
-                out.push(SignalFinding { signal: SignalKind::Folders, change, severity: severity_of(SignalKind::Folders, &reason), reason });
+                out.push(SignalFinding { signal: SignalKind::Folders, change, severity: severity_of(&reason, prev.is_none()), reason });
             }
         }
     }

@@ -24,6 +24,9 @@ pub(crate) struct WatchState {
     /// When each account's next scheduled read is due (unix seconds); an account not yet in it
     /// is due now.
     due: HashMap<String, i64>,
+    /// The accounts whose automatic replies Quatrelle has just changed: the server's answer
+    /// moves the baseline (the user's own change is no finding).
+    own_vacation: HashSet<String>,
 }
 
 /// How many trusted domains one account may list.
@@ -225,6 +228,28 @@ impl Session {
             f
         };
         for f in &findings {
+            // Information (what an ordinary mailbox has) shows on the audit page only; a warning
+            // or worse is journaled and notified once, not at every read.
+            if f.severity < rw::Severity::Warning {
+                continue;
+            }
+            let key = f.key();
+            let fresh = {
+                let doc = self.watch_doc(account);
+                if doc.notified.contains(&key) {
+                    false
+                } else {
+                    doc.notified.push(key);
+                    if doc.notified.len() > rw::MAX_NOTIFIED {
+                        let drop = doc.notified.len() - rw::MAX_NOTIFIED;
+                        doc.notified.drain(..drop);
+                    }
+                    true
+                }
+            };
+            if !fresh {
+                continue;
+            }
             let journal = self.watch_journal(account);
             journal.entries.push(rw::JournalEntry {
                 at: now,
@@ -241,64 +266,71 @@ impl Session {
                 let drop = journal.entries.len() - rw::MAX_JOURNAL_ENTRIES;
                 journal.entries.drain(..drop);
             }
-            if f.severity >= rw::Severity::Warning {
-                let key = f.key();
-                let fresh = {
-                    let doc = self.watch_doc(account);
-                    if doc.notified.contains(&key) {
-                        false
-                    } else {
-                        doc.notified.push(key);
-                        if doc.notified.len() > rw::MAX_NOTIFIED {
-                            let drop = doc.notified.len() - rw::MAX_NOTIFIED;
-                            doc.notified.drain(..drop);
-                        }
-                        true
+            match f.signal {
+                SignalKind::Oof => match f.reason {
+                    SignalReason::OofToEveryoneOutside => {
+                        self.notice_with("Automatic replies on this account now go to every outside sender", &[], true)
                     }
-                };
-                if fresh {
-                    match f.signal {
-                        SignalKind::Oof => match f.reason {
-                            SignalReason::OofToEveryoneOutside => {
-                                self.notice_with("Automatic replies on this account now go to every outside sender", &[], true)
-                            }
-                            _ => self.notice_with("The automatic replies on this account changed", &[], true),
-                        },
-                        SignalKind::Delegates => {
-                            let who = match &f.reason {
-                                SignalReason::NewDelegate(a) => a.as_str(),
-                                _ => "",
-                            };
-                            self.notice_with("A delegate was added on this account: {who}", &[("who", who)], true)
-                        }
-                        SignalKind::Permissions => {
-                            let (who, level) = match &f.reason {
-                                SignalReason::OpenPermission { level, .. } => ("Default", level.as_str()),
-                                SignalReason::NewPermission { user, level, .. } => (user.as_str(), level.as_str()),
-                                _ => ("", ""),
-                            };
-                            self.notice_with("This account's Inbox grants access to {who} ({level})", &[("who", who), ("level", level)], true)
-                        }
-                        SignalKind::Folders => {
-                            let name = match &f.reason {
-                                SignalReason::HiddenFolder(n) | SignalReason::NewHiddenFolder(n) => n.as_str(),
-                                _ => "",
-                            };
-                            self.notice_with("A hidden folder was found on this account: {name}", &[("name", name)], true)
-                        }
-                        SignalKind::AssociatedRules => {
-                            let id = match &f.reason {
-                                SignalReason::AssociatedRule(id) => id.as_str(),
-                                _ => "",
-                            };
-                            self.notice_with("A hidden rule item was found in this account's Inbox: {id}", &[("id", id)], true)
-                        }
-                    }
+                    _ => self.notice_with("The automatic replies on this account changed", &[], true),
+                },
+                SignalKind::Delegates => {
+                    let who = match &f.reason {
+                        SignalReason::NewDelegate(a) => a.as_str(),
+                        _ => "",
+                    };
+                    self.notice_with("A delegate was added on this account: {who}", &[("who", who)], true)
+                }
+                SignalKind::Permissions => {
+                    let (who, level) = match &f.reason {
+                        SignalReason::OpenPermission { level, .. } => ("Default", level.as_str()),
+                        SignalReason::NewPermission { user, level, .. } => (user.as_str(), level.as_str()),
+                        _ => ("", ""),
+                    };
+                    self.notice_with("This account's Inbox grants access to {who} ({level})", &[("who", who), ("level", level)], true)
+                }
+                SignalKind::Folders => {
+                    let name = match &f.reason {
+                        SignalReason::HiddenFolder(n) | SignalReason::NewHiddenFolder(n) => n.as_str(),
+                        _ => "",
+                    };
+                    self.notice_with("A hidden folder was found on this account: {name}", &[("name", name)], true)
+                }
+                SignalKind::AssociatedRules => {
+                    let id = match &f.reason {
+                        SignalReason::AssociatedRule(id) => id.as_str(),
+                        _ => "",
+                    };
+                    self.notice_with("A hidden rule item was found in this account's Inbox: {id}", &[("id", id)], true)
                 }
             }
         }
         self.save_watch(account);
         log::info!("{account}: rule watch signals: {} findings", findings.len());
+    }
+
+    /// Quatrelle is changing the account's automatic replies: the server's answer will be the
+    /// user's own change.
+    pub(crate) fn watch_own_vacation(&mut self, account: &str) {
+        self.watch.own_vacation.insert(account.to_string());
+    }
+
+    /// The server's automatic replies, read: after Quatrelle's own change (`ok`), they become the
+    /// baseline's, and what the watch said of them before goes.
+    pub(crate) fn watch_vacation_read(&mut self, account: &str, vacation: Option<&quatrelle_model::job::Vacation>, ok: bool) {
+        if !self.watch.own_vacation.remove(account) {
+            return;
+        }
+        let Some(v) = vacation.filter(|_| ok) else { return };
+        let oof = rw::signals::OofSignal::of(v);
+        let doc = self.watch_doc(account);
+        if let Some(base) = doc.baseline_signals.as_mut() {
+            base.oof = rw::signals::Maybe::ok(oof.clone());
+        }
+        if let Some(last) = doc.last_signals.as_mut() {
+            last.oof = rw::signals::Maybe::ok(oof);
+        }
+        doc.signal_findings.retain(|f| f.signal != rw::signals::SignalKind::Oof);
+        self.save_watch(account);
     }
 
     /// `security.rules.accept`: the rules as last read become the baseline (« this is me »).

@@ -128,6 +128,7 @@ impl Session {
         }
         a.vacation = VacationState::Loading;
         self.jobs.push(Job::SetVacation { account: account.to_string(), vacation: v });
+        self.watch_own_vacation(account);
         Ok(self.vacation_json(account))
     }
 

@@ -272,6 +272,7 @@ impl Session {
                 }
             }
             Event::Vacation { account, vacation, error } => {
+                self.watch_vacation_read(&account, vacation.as_ref(), error.is_none());
                 let mut failed = None;
                 if let Some(a) = self.account_mut(&account) {
                     a.vacation = match (vacation, error) {

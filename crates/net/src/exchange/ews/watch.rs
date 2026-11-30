@@ -8,16 +8,6 @@
 use super::*;
 use quatrelle_model::organize::rulewatch::signals::{Maybe, OofSignal, Signals};
 
-/// FNV-1a: stable across builds, and the account document's schema versions it anyway.
-fn fnv(text: &str) -> u64 {
-    let mut h = 0xcbf2_9ce4_8422_2325u64;
-    for b in text.as_bytes() {
-        h ^= u64::from(*b);
-        h = h.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    h
-}
-
 mod ops;
 pub(crate) mod rules;
 
@@ -26,13 +16,7 @@ impl Client {
     pub fn watch_signals(&self, associated_rules: bool) -> Signals {
         Signals {
             oof: match self.vacation() {
-                Ok(v) => Maybe::ok(OofSignal {
-                    enabled: v.enabled,
-                    // `outside` empty is Exchange's "All": every outside sender gets a reply.
-                    outside_all: v.outside.is_empty(),
-                    external_reply: v.external.is_some(),
-                    text_hash: fnv(&format!("{}\u{1}{}", v.text, v.external.unwrap_or_default())),
-                }),
+                Ok(v) => Maybe::ok(OofSignal::of(&v)),
                 Err(e) => Maybe::err(e.to_string()),
             },
             delegates: match self.delegate_list() {

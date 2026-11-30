@@ -59,9 +59,11 @@ fn fraud_line(f: &serde_json::Value) -> String {
 /// The banner, when the account has an unaccepted finding. `account`: the one the pane shows.
 pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, acts: &mut Vec<Action>) {
     let snap = s.security_snapshot(account);
-    let mut findings: Vec<&serde_json::Value> = snap["findings"].as_array().into_iter().flatten().collect();
-    findings.extend(snap["signalFindings"].as_array().into_iter().flatten());
-    let fraud: Vec<&serde_json::Value> = snap["fraud"]["findings"].as_array().into_iter().flatten().collect();
+    // Information (what an ordinary mailbox has) is for the audit page, not the banner.
+    let worth = |f: &&serde_json::Value| f["severity"].as_str().is_some_and(|v| v != "info");
+    let mut findings: Vec<&serde_json::Value> = snap["findings"].as_array().into_iter().flatten().filter(worth).collect();
+    findings.extend(snap["signalFindings"].as_array().into_iter().flatten().filter(worth));
+    let fraud: Vec<&serde_json::Value> = snap["fraud"]["findings"].as_array().into_iter().flatten().filter(worth).collect();
     let critical = findings.iter().chain(fraud.iter()).any(|f| f["severity"].as_str() == Some("critical"));
     if findings.is_empty() && fraud.is_empty() {
         return;

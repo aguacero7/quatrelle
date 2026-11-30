@@ -189,8 +189,9 @@ fn the_journal_and_the_documents_survive_a_reopen() {
     assert!(report["findings"].as_array().unwrap().is_empty());
 }
 
-/// The other signals: a new delegate is Critical and notified once, a refused signal says
-/// Unavailable, accept clears both rules and signals.
+/// The other signals: a delegate already there is a warning, one added after the baseline is
+/// critical, each notified once; a refused signal says Unavailable; accept clears both rules and
+/// signals.
 #[test]
 fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
     use quatrelle_model::organize::rulewatch::signals::{Maybe, OofSignal, Signals};
@@ -206,11 +207,11 @@ fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
     assert_eq!(report["signalStates"]["delegates"], "complete");
     assert_eq!(report["signalStates"]["permissions"], "unavailable", "a refused signal is unavailable, never 'none'");
     let sf = report["signalFindings"].as_array().unwrap();
-    assert!(sf.iter().any(|f| f["signal"] == "delegates" && f["severity"] == "critical"));
-    assert!(sf.iter().any(|f| f["signal"] == "oof" && f["severity"] == "critical"));
-    let n_findings = sf.len();
-    assert!(n_findings >= 2, "delegate + oof findings, got {n_findings}");
-    assert_eq!(watch_notices(&s), n_findings, "one notice per finding");
+    assert!(sf.iter().any(|f| f["signal"] == "delegates" && f["severity"] == "warning"));
+    assert!(sf.iter().any(|f| f["signal"] == "oof" && f["severity"] == "info"));
+    let n_findings = sf.iter().filter(|f| f["severity"] != "info").count();
+    assert_eq!(n_findings, 1, "the delegate: {sf:?}");
+    assert_eq!(watch_notices(&s), n_findings, "one notice per finding worth one");
     // Again: findings stay (baseline didn't move), notices don't repeat.
     s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals });
     assert_eq!(watch_notices(&s), n_findings);
@@ -221,8 +222,72 @@ fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
     // The journal has the entries.
     let journal = s.run("security.rules.journal", &json!({"account": account})).unwrap();
     assert!(journal["entries"].as_array().unwrap().iter().any(|e| e["signal"] == "delegates"));
+    // A delegate added after the baseline: critical, notified.
+    let more = Signals {
+        delegates: Maybe::ok(vec!["evil@outside.test".into(), "new@outside.test".into()]),
+        oof: Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: true, text_hash: 9 }),
+        permissions: Maybe { ok: None, error: Some("ErrorAccessDenied".to_string()) },
+        ..Default::default()
+    };
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: more });
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert!(report["signalFindings"].as_array().unwrap().iter().any(|f| f["signal"] == "delegates" && f["severity"] == "critical"));
+    assert_eq!(watch_notices(&s), n_findings + 1);
     // The tick queues the signals read too.
     s.apply(quatrelle_model::Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
     s.tick();
     assert!(s.take_jobs().iter().any(|j| matches!(j, quatrelle_model::Job::AuditSignals { .. })));
+}
+
+/// What a mailbox ordinarily has is no « critical » alarm: automatic replies on for a leave (to
+/// everyone outside, Exchange's default), an assistant delegated for years, folders the server
+/// hides itself. At the first audit the delegate is said once, as a warning; the auto-reply and
+/// the hidden folder only on the audit page.
+#[test]
+fn an_ordinary_mailbox_raises_no_critical_alarm() {
+    use quatrelle_model::organize::rulewatch::signals::{Maybe, OofSignal, Signals};
+    let (mut s, account) = session_with_account("rulewatch-ordinary");
+    let signals = Signals {
+        oof: Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: true, text_hash: 9 }),
+        delegates: Maybe::ok(vec!["assistant@contoso.example".into()]),
+        permissions: Maybe::ok(vec![]),
+        hidden_folders: Maybe::ok(vec!["Quick Step Settings".into()]),
+        ..Default::default()
+    };
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: signals.clone() });
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    let sf = report["signalFindings"].as_array().unwrap().clone();
+    assert!(sf.iter().all(|f| f["severity"] != "critical"), "nothing critical: {sf:?}");
+    assert!(sf.iter().any(|f| f["signal"] == "delegates" && f["severity"] == "warning"), "{sf:?}");
+    assert_eq!(watch_notices(&s), 1, "the delegate, once: {:?}", s.notices.iter().map(|n| n.template).collect::<Vec<_>>());
+    // Ten minutes later, the same: nothing more said, nothing more journaled.
+    let journal = s.run("security.rules.journal", &json!({"account": account})).unwrap()["entries"].as_array().unwrap().len();
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals });
+    assert_eq!(watch_notices(&s), 1);
+    let again = s.run("security.rules.journal", &json!({"account": account})).unwrap()["entries"].as_array().unwrap().len();
+    assert_eq!(again, journal, "the journal says a finding once, not at every read");
+    // Accepted; the leave ends and the next one is set here: the server's answer is the baseline.
+    s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    let leave = quatrelle_model::job::Vacation { enabled: true, text: "Back on Monday".into(), ..Default::default() };
+    s.run("account.setVacation", &json!({"account": account, "enabled": true, "text": "Back on Monday"})).unwrap();
+    s.take_jobs();
+    s.apply(quatrelle_model::Event::Vacation { account: account.clone(), vacation: Some(leave.clone()), error: None });
+    let read = |oof: OofSignal| Signals {
+        oof: Maybe::ok(oof),
+        delegates: Maybe::ok(vec!["assistant@contoso.example".into()]),
+        permissions: Maybe::ok(vec![]),
+        hidden_folders: Maybe::ok(vec!["Quick Step Settings".into()]),
+        ..Default::default()
+    };
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: read(OofSignal::of(&leave)) });
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    assert!(report["signalFindings"].as_array().unwrap().is_empty(), "the user's own auto-reply: {report}");
+    // Changed elsewhere (another text, to everyone outside): a warning, said once.
+    let elsewhere = OofSignal { text_hash: 1, ..OofSignal::of(&leave) };
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: read(elsewhere.clone()) });
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: read(elsewhere) });
+    let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
+    let sf = report["signalFindings"].as_array().unwrap().clone();
+    assert!(sf.len() == 1 && sf[0]["signal"] == "oof" && sf[0]["severity"] == "warning", "{sf:?}");
+    assert_eq!(watch_notices(&s), 2, "the delegate, then the auto-reply changed elsewhere");
 }

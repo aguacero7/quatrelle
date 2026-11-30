@@ -31,15 +31,18 @@ fn delegates_at_the_first_audit_are_existing_not_new() {
     let f = audit_signals(None, &cur);
     assert_eq!(f.len(), 1);
     assert_eq!(f[0].change, Change::Existing);
+    // Delegated before the watch (an assistant): said once, without « critical ».
+    assert_eq!(f[0].severity, Severity::Warning);
 }
 
 #[test]
-fn auto_replies_to_everyone_outside_are_critical() {
+fn auto_replies_already_on_are_information() {
+    // A leave's auto-reply, to everyone outside (Exchange's default): no alarm at the first audit.
     let mut cur = sig();
     cur.oof = Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: true, text_hash: 7 });
     let f = audit_signals(None, &cur);
-    assert!(f.iter().any(|x| matches!(x.reason, SignalReason::OofToEveryoneOutside) && x.severity == Severity::Critical));
-    assert!(f.iter().any(|x| matches!(x.reason, SignalReason::OofExternalReply)));
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(matches!(f[0].reason, SignalReason::OofToEveryoneOutside) && f[0].severity == Severity::Info);
     // Disabled auto-replies: nothing.
     let mut off = sig();
     off.oof = Maybe::ok(OofSignal { enabled: false, outside_all: true, external_reply: true, text_hash: 7 });
@@ -54,6 +57,14 @@ fn a_changed_auto_reply_is_reported() {
     cur.oof = Maybe::ok(OofSignal { enabled: true, outside_all: false, external_reply: false, text_hash: 2 });
     let f = audit_signals(Some(&base), &cur);
     assert!(f.iter().any(|x| matches!(x.reason, SignalReason::OofChanged) && x.change == Change::Modified));
+    // Turned on elsewhere for every outside sender: a warning, never critical.
+    cur.oof = Maybe::ok(OofSignal { enabled: true, outside_all: true, external_reply: false, text_hash: 2 });
+    let f = audit_signals(Some(&base), &cur);
+    assert_eq!(f.len(), 1);
+    assert!(matches!(f[0].reason, SignalReason::OofToEveryoneOutside) && f[0].severity == Severity::Warning);
+    // Turned off again: information.
+    let f = audit_signals(Some(&cur), &base);
+    assert!(f.iter().all(|x| x.severity == Severity::Info), "{f:?}");
 }
 
 #[test]
@@ -82,11 +93,27 @@ fn a_new_user_permission_is_a_warning() {
 }
 
 #[test]
-fn hidden_folders_are_warnings() {
+fn a_folder_hidden_since_the_baseline_is_a_warning() {
+    // Already hidden at the first audit (the server hides some of its own): information.
     let mut cur = sig();
-    cur.hidden_folders = Maybe::ok(vec!["Secret".into()]);
+    cur.hidden_folders = Maybe::ok(vec!["Quick Step Settings".into()]);
     let f = audit_signals(None, &cur);
-    assert!(f.iter().any(|x| matches!(&x.reason, SignalReason::HiddenFolder(n) if n == "Secret") && x.severity == Severity::Warning));
+    assert!(f.iter().any(|x| matches!(&x.reason, SignalReason::HiddenFolder(n) if n == "Quick Step Settings") && x.severity == Severity::Info));
+    // Hidden since: a warning.
+    let mut later = cur.clone();
+    later.hidden_folders = Maybe::ok(vec!["Quick Step Settings".into(), "Secret".into()]);
+    let f = audit_signals(Some(&cur), &later);
+    assert_eq!(f.len(), 1);
+    assert!(matches!(&f[0].reason, SignalReason::NewHiddenFolder(n) if n == "Secret") && f[0].severity == Severity::Warning);
+}
+
+#[test]
+fn the_signal_of_automatic_replies_is_the_same_read_or_written() {
+    let v = crate::job::Vacation { enabled: true, text: "Away".into(), ..Default::default() };
+    assert_eq!(OofSignal::of(&v), OofSignal::of(&v.clone()));
+    assert!(OofSignal::of(&v).outside_all, "`outside` empty is every outside sender");
+    let other = crate::job::Vacation { text: "Away until Monday".into(), ..v.clone() };
+    assert_ne!(OofSignal::of(&v).text_hash, OofSignal::of(&other).text_hash);
 }
 
 #[test]
