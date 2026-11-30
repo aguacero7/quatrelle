@@ -29,14 +29,16 @@ pub(super) fn members(one_offs: Option<Val<'_>>, wrapped: Option<Val<'_>>) -> Ve
         list.iter().for_each(|b| add(crate::pst::one_off_address(b)));
     }
     if let Some(Val::Bins(list)) = wrapped {
-        // Flags, the provider, then a type whose low bits say what's wrapped (0: a one-off).
-        for b in list {
-            if b.get(4..20) == Some(&WRAPPED[..]) && b.get(20).is_some_and(|t| t & 0x0F == 0) {
-                add(b.get(21..).and_then(crate::pst::one_off_address));
-            }
-        }
+        list.iter().for_each(|b| add(wrapped_one_off(b).and_then(crate::pst::one_off_address)));
     }
     out
+}
+
+/// The one-off entry id a contact group's member wraps (PidLidDistributionListMembers,
+/// MS-OXOCNTC 2.2.2.2.1): flags, the wrapping provider, then a type whose low bits say what's
+/// wrapped (0: a one-off). `None` when it wraps something else (a contact's entry).
+pub(crate) fn wrapped_one_off(b: &[u8]) -> Option<&[u8]> {
+    if b.get(4..20) == Some(&WRAPPED[..]) && b.get(20).is_some_and(|t| t & 0x0F == 0) { b.get(21..) } else { None }
 }
 
 /// A contact group's member as [`members`] reads one from PidLidDistributionListMembers: the

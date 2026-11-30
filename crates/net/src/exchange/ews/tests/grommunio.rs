@@ -50,3 +50,42 @@ fn an_opaque_signed_message_stays_signed_when_the_server_drops_its_type() {
         let _ = std::fs::remove_dir_all(store.root());
     }
 }
+
+/// How many times the fake was asked this operation.
+fn asked(server: &fake_ews::Server, op: &str) -> usize {
+    server.data.lock().unwrap().calls.iter().filter(|c| c.as_str() == op).count()
+}
+
+/// A contact group is expanded by its item id as Exchange does. A server that refuses that
+/// (grommunio: "no email address in request") is asked for the group itself: its members when it
+/// says them (the one-off entries Outlook keeps in it), read so from then on; when it says them
+/// neither way, they aren't known — said, and said again at once, without asking the server.
+#[test]
+fn a_contact_groups_members_come_however_the_server_says_them() {
+    let members = vec![("Ana".to_string(), "ana@studio.example".to_string()), ("Bob".to_string(), "bob@studio.example".to_string())];
+    for (grommunio, props) in [(false, false), (true, true), (true, false)] {
+        let server = served(grommunio, |d| {
+            d.grommunio.gives_member_props = props;
+            d.contact_groups.push(("Equipe".into(), "AAMkGroup=".into()));
+            d.list_members.push(("AAMkGroup=".into(), members.clone()));
+        });
+        let c = signed_in(&server);
+        let got = c.expand_list("", Some("AAMkGroup="));
+        if grommunio && !props {
+            let said = got.err().map(|e| e.to_string()).unwrap_or_default();
+            assert!(said.contains("contact group"), "the members aren't known: {said}");
+            let before = server.data.lock().unwrap().calls.len();
+            assert!(c.expand_list("", Some("AAMkGroup=")).is_err());
+            assert_eq!(server.data.lock().unwrap().calls.len(), before, "not asked again this session");
+            continue;
+        }
+        let (got, more, total) = got.unwrap();
+        let addresses: Vec<&str> = got.iter().map(|a| a.address.as_str()).collect();
+        assert_eq!(addresses, ["ana@studio.example", "bob@studio.example"], "grommunio {grommunio}");
+        assert_eq!((more, total), (false, 2));
+        let expands = asked(&server, "ExpandDL");
+        assert_eq!(c.expand_list("", Some("AAMkGroup=")).unwrap().0.len(), 2);
+        let again = asked(&server, "ExpandDL") - expands;
+        assert_eq!(again, usize::from(!grommunio), "grommunio {grommunio}: a refused expansion isn't asked again");
+    }
+}

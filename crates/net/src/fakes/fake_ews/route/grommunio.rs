@@ -14,12 +14,19 @@ pub struct Grommunio {
     /// A message's source is given back rebuilt: an `application/pkcs7-mime` without its
     /// parameters (`smime-type`, `name`) and its `Content-Disposition`.
     pub drops_pkcs7_type: bool,
+    /// `ExpandDL` of a contact group by its item id is refused (`ErrorNameResolutionNoResults`,
+    /// "no email address in request"), and the group is given as a plain `Item` (its name in
+    /// `Subject`, no `Members`).
+    pub refuses_expand_by_id: bool,
+    /// Such a group gives the members Outlook keeps in it when asked by their properties
+    /// (PidLidDistributionListOneOffMembers): not seen, so not in [`Grommunio::all`].
+    pub gives_member_props: bool,
 }
 
 impl Grommunio {
     /// Every switch on: the fake answers as grommunio does wherever it was seen to differ.
     pub fn all() -> Grommunio {
-        Grommunio { ignores_words: true, refuses_body_contains: true, drops_pkcs7_type: true }
+        Grommunio { ignores_words: true, refuses_body_contains: true, drops_pkcs7_type: true, refuses_expand_by_id: true, ..Default::default() }
     }
 
     /// A message's source as the server gives it back.

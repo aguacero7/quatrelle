@@ -2,9 +2,10 @@
 // Copyright (c) 2026 Didier Gaudin
 //! Exchange Web Services' answers, read as hostile XML: the folder list (`FindFolder`) and a
 //! folder's changes (`SyncFolderItems`), the items a `FindItem` lists with their marks, response
-//! codes and refusals, the directory (`ResolveNames`, `ExpandDL`, its certificates), the Inbox
-//! rules (`GetInboxRules`, and the rule written back for it), reminders and archive tags. Never a
-//! panic: counts, names and items stay within their caps; a refusal is an `Err`, not a value.
+//! codes and refusals, the directory (`ResolveNames`, `ExpandDL`, a contact group read whole, its
+//! certificates), the Inbox rules (`GetInboxRules`, and the rule written back for it), reminders
+//! and archive tags. Never a panic: counts, names and items stay within their caps; a refusal is
+//! an `Err`, not a value.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -61,6 +62,14 @@ fuzz_target!(|data: &[u8]| {
     }
     let (members, _more, total) = ews::members_listed(&root);
     assert!(members.len() <= 500 && total >= members.len(), "{} members of {total}", members.len());
+    // A contact group read whole (`GetItem`): its members, as Exchange lists them or as Outlook
+    // keeps them in it (one-off entries), each once, at most the cap.
+    for m in ews::messages(&root).into_iter().chain([&root]) {
+        if let Some((members, _more, total)) = ews::group_listed(m) {
+            assert!(members.len() <= 500 && total >= members.len(), "{} members of {total}", members.len());
+            assert!(members.iter().all(|a| a.address.len() <= 320 && a.name.chars().count() <= 200));
+        }
+    }
     for c in ews::certificates_listed(&root, "zoe@studio.example") {
         assert!(!c.is_empty() && c.len() <= 64 << 10);
     }

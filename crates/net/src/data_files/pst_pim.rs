@@ -29,7 +29,7 @@ mod rest;
 mod sharing;
 mod tasks;
 pub(crate) use files::{card_file, event_file};
-pub(crate) use groups::{group_of, wrapped_entry_id};
+pub(crate) use groups::{group_of, wrapped_entry_id, wrapped_one_off};
 pub(crate) use meetings::invitation;
 pub(crate) use meetings::uid_of;
 use meetings::{known_zone, zone_key_name};

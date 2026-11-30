@@ -90,6 +90,16 @@ impl Data {
     pub(super) fn expand_dl(&mut self, op: &El) -> (String, Vec<String>) {
         let mailbox = op.child("Mailbox");
         let id = mailbox.and_then(|m| m.child("ItemId")).and_then(|i| i.attr("Id")).map(str::to_string);
+        if id.is_some() && self.grommunio.refuses_expand_by_id {
+            return (
+                "ExpandDLResponse".into(),
+                vec![
+                    "<m:R ResponseClass=\"Error\"><m:MessageText>E-3310: ExpandDL: no email address in request</m:MessageText>\
+                      <m:ResponseCode>ErrorNameResolutionNoResults</m:ResponseCode></m:R>"
+                        .into(),
+                ],
+            );
+        }
         let address = mailbox.and_then(|m| m.text_of("EmailAddress")).unwrap_or("").trim().to_string();
         let members = self
             .list_members
@@ -106,5 +116,50 @@ impl Data {
             "ExpandDLResponse".into(),
             vec![ok(&format!("<m:DLExpansion TotalItemsInView=\"{n}\" IncludesLastItemInRange=\"true\">{list}</m:DLExpansion>"))],
         )
+    }
+
+    /// `GetItem` of one of the account's contact groups: Exchange's `DistributionList` with its
+    /// `Members` when asked; grommunio's plain `Item` (name in `Subject`), with the members Outlook
+    /// keeps in it only when it gives those ([`super::Grommunio::gives_member_props`]).
+    pub(super) fn group_route(&mut self, op: &El) -> Option<(String, Vec<String>)> {
+        if op.name != "GetItem" {
+            return None;
+        }
+        let id = op.child("ItemIds").and_then(|i| i.kids.first()).and_then(|i| i.attr("Id"))?.to_string();
+        let name = self.contact_groups.iter().find(|(_, i)| *i == id).map(|(n, _)| n.clone())?;
+        let members: Vec<(String, String)> = self.list_members.iter().find(|(k, _)| *k == id).map(|(_, m)| m.clone()).unwrap_or_default();
+        let wanted = |uri: &str| {
+            let mut all = Vec::new();
+            op.all("FieldURI", &mut all);
+            all.iter().any(|f| f.attr("FieldURI") == Some(uri))
+        };
+        let head =
+            format!("<t:ItemId Id=\"{}\" ChangeKey=\"EQ\"/><t:ItemClass>IPM.DistList</t:ItemClass><t:Subject>{}</t:Subject>", esc(&id), esc(&name));
+        let item = if self.grommunio.refuses_expand_by_id {
+            let props = if self.grommunio.gives_member_props && op.find("ExtendedFieldURI").is_some() {
+                let values: String =
+                    members.iter().map(|(n, e)| format!("<t:Value>{}</t:Value>", crate::imap::base64(&crate::pst::one_off_entry_id(n, e)))).collect();
+                format!(
+                    "<t:ExtendedProperty><t:ExtendedFieldURI DistinguishedPropertySetId=\"Address\" PropertyId=\"32852\" PropertyType=\"BinaryArray\"/>\
+                     <t:Values>{values}</t:Values></t:ExtendedProperty>"
+                )
+            } else {
+                String::new()
+            };
+            format!("<t:Item>{head}{props}</t:Item>")
+        } else {
+            let list: String = if wanted("distributionlist:Members") {
+                let each: String = members
+                    .iter()
+                    .enumerate()
+                    .map(|(n, (name, e))| format!("<t:Member Key=\"m{n}\">{}<t:Status>Normal</t:Status></t:Member>", self.mailbox_xml(name, e)))
+                    .collect();
+                format!("<t:Members>{each}</t:Members>")
+            } else {
+                String::new()
+            };
+            format!("<t:DistributionList>{head}{list}</t:DistributionList>")
+        };
+        Some(("GetItemResponse".into(), vec![ok(&format!("<m:Items>{item}</m:Items>"))]))
     }
 }

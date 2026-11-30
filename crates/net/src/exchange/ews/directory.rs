@@ -32,6 +32,17 @@ const MAX_ADDRESS: usize = 320;
 /// The longest item id kept (a contact group with a longer one is dropped).
 const MAX_ITEM_ID: usize = 512;
 
+/// What a server that says a contact group's members neither way is answered with.
+const MEMBERS_UNKNOWN: &str = "this server doesn't say who is in a contact group";
+
+/// The members Outlook keeps in a contact group ([MS-OXOCNTC] 2.2.2.2.2 and 2.2.2.2.1:
+/// PidLidDistributionListOneOffMembers and PidLidDistributionListMembers, in PSETID_Address).
+const GROUP_MEMBER_PROPS: &str = "<t:ExtendedFieldURI DistinguishedPropertySetId=\"Address\" PropertyId=\"32852\" PropertyType=\"BinaryArray\"/>\
+<t:ExtendedFieldURI DistinguishedPropertySetId=\"Address\" PropertyId=\"32853\" PropertyType=\"BinaryArray\"/>";
+
+/// The longest member entry read (an entry id is a few hundred bytes).
+const MAX_ENTRY: usize = 4096;
+
 impl Client {
     /// The people, lists, contact groups and rooms the directory and the account's contacts have
     /// for `query` (the start of a name, a first or last name, an alias or an address: Exchange's
@@ -63,7 +74,7 @@ impl Client {
     /// it says the list has. A list the server doesn't know has none.
     pub fn expand_list(&self, address: &str, item_id: Option<&str>) -> Result<(Vec<Addressee>, bool, usize)> {
         let mailbox = match item_id.map(str::trim).filter(|id| !id.is_empty()) {
-            Some(id) if valid_item_id(id) => format!("<t:ItemId Id=\"{}\"/>", esc(id)),
+            Some(id) if valid_item_id(id) => return self.group_members(id),
             Some(_) => return Err(NetError::No("that contact group's id isn't one Exchange gives".into())),
             None => {
                 let address = address.trim();
@@ -83,6 +94,82 @@ impl Client {
         }
         check_message(&m)?;
         Ok(members_of(&m))
+    }
+
+    /// The members of the contact group `id`. Exchange expands one by its item id (`ExpandDL`); a
+    /// server that won't (grommunio refuses: "no email address in request") is asked for the
+    /// group itself ([`Client::members_in_group`]), as it is from then on this session when that
+    /// gave members. A server that says them neither way: they aren't known, said at once from
+    /// then on (never asked again and again).
+    fn group_members(&self, id: &str) -> Result<(Vec<Addressee>, bool, usize)> {
+        if self.learnt.group_members_unknown() {
+            return Err(NetError::No(MEMBERS_UNKNOWN.into()));
+        }
+        let mut expanded = None;
+        if !self.learnt.groups_read_whole() {
+            let doc = self.call(&format!("<m:ExpandDL><m:Mailbox><t:ItemId Id=\"{}\"/></m:Mailbox></m:ExpandDL>", esc(id)))?;
+            match messages(&doc).first().map(|m| (check_message(m), *m)) {
+                Some((Ok(()), m)) => {
+                    let found = members_of(m);
+                    if !found.0.is_empty() {
+                        return Ok(found);
+                    }
+                    expanded = Some(found);
+                }
+                Some((Err(e @ NetError::Later(_)), _)) => return Err(e),
+                Some((Err(e), _)) => log::info!("ews: a contact group not expanded by its id ({e}): the group itself is read"),
+                None => {}
+            }
+        }
+        // None expanded (or the server refused): what the group itself says.
+        match self.members_in_group(id)? {
+            Some(found) => {
+                if !found.0.is_empty() && !self.learnt.groups_read_whole() {
+                    log::info!("ews: the server doesn't expand a contact group by its id: groups are read whole this session");
+                    self.learnt.note_groups_read_whole();
+                }
+                Ok(found)
+            }
+            // Expanded as having none, and the group says nothing more: none.
+            None => expanded.ok_or_else(|| {
+                log::info!("ews: the server says a contact group's members neither way: not known this session");
+                self.learnt.note_group_members_unknown();
+                NetError::No(MEMBERS_UNKNOWN.into())
+            }),
+        }
+    }
+
+    /// The contact group `id` read whole (`GetItem`): its members as Exchange gives them
+    /// (`distributionlist:Members`), else as Outlook keeps them in the item ([MS-OXOCNTC]
+    /// 2.2.2.2: PidLidDistributionListOneOffMembers, PidLidDistributionListMembers). A server
+    /// that won't name the members' field is asked again without it. `None` when the item says
+    /// nothing of them ([`group_listed`]).
+    fn members_in_group(&self, id: &str) -> Result<Option<(Vec<Addressee>, bool, usize)>> {
+        for with_members in [true, false] {
+            let members = if with_members { "<t:FieldURI FieldURI=\"distributionlist:Members\"/>" } else { "" };
+            let asked = self.call(&format!(
+                "<m:GetItem><m:ItemShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties><t:FieldURI FieldURI=\"item:ItemClass\"/>\
+                 {members}{GROUP_MEMBER_PROPS}</t:AdditionalProperties></m:ItemShape><m:ItemIds><t:ItemId Id=\"{}\"/></m:ItemIds></m:GetItem>",
+                esc(id)
+            ));
+            let doc = match asked {
+                Err(e @ NetError::Later(_)) => return Err(e),
+                Err(e) if with_members => {
+                    log::info!("ews: a contact group's members' field refused ({e}): asked without it");
+                    continue;
+                }
+                r => r?,
+            };
+            let Some(m) = messages(&doc).first().copied() else { return Ok(None) };
+            if let Err(e) = check_message(m) {
+                if with_members && m.text_of("ResponseCode").is_some_and(|c| c.trim() == "ErrorInvalidPropertyRequest") {
+                    continue;
+                }
+                return Err(e);
+            }
+            return Ok(group_listed(m));
+        }
+        Ok(None)
     }
 
     /// The certificates Exchange's directory keeps for an address, as DER: those Outlook
@@ -186,6 +273,53 @@ pub(super) fn certificates_of(m: &El, email: &str) -> Vec<Vec<u8>> {
         }
     }
     out
+}
+
+/// A contact group's members as the group itself says them (a `GetItem` answer's response
+/// message, or its item): Exchange's `Members` (each `Member`'s `Mailbox`), else the one-off
+/// entries Outlook keeps in it, each once, five hundred at most; whether there are more, and how
+/// many. An Exchange `DistributionList` saying neither has none; any other item saying neither
+/// (a server that gives a group as a plain item) says nothing: `None`. For the fuzz target too.
+#[doc(hidden)]
+pub fn group_listed(m: &El) -> Option<(Vec<Addressee>, bool, usize)> {
+    let it = m.find("Items").and_then(|i| i.kids.first()).unwrap_or(m);
+    let mut out: Vec<Addressee> = Vec::new();
+    if let Some(list) = it.child("Members") {
+        let listed = list.children("Member").count();
+        for a in list.children("Member").filter_map(|x| x.child("Mailbox")).take(MAX_MEMBERS).filter_map(addressee_of) {
+            if !known(&out, &a) {
+                out.push(a);
+            }
+        }
+        let total = listed.max(out.len());
+        return Some((out, listed > MAX_MEMBERS, total));
+    }
+    let entries = |id: &str| -> Vec<Vec<u8>> {
+        it.children("ExtendedProperty")
+            .filter(|p| p.child("ExtendedFieldURI").and_then(|u| u.attr("PropertyId")).is_some_and(|i| i.trim() == id))
+            .filter_map(|p| p.child("Values"))
+            .flat_map(|v| v.children("Value"))
+            .filter(|v| v.text.trim().len() <= MAX_ENTRY * 2)
+            .filter_map(|v| unb64(v.text.trim()))
+            .take(MAX_MEMBERS * 2)
+            .collect()
+    };
+    let (one_offs, wrapped) = (entries("32852"), entries("32853"));
+    if one_offs.is_empty() && wrapped.is_empty() {
+        return (it.name == "DistributionList").then(|| (Vec::new(), false, 0));
+    }
+    let said = one_offs.iter().map(Vec::as_slice).chain(wrapped.iter().filter_map(|b| crate::pst_pim::wrapped_one_off(b)));
+    let mut seen = 0usize;
+    for (name, address) in said.filter_map(crate::pst::one_off_address) {
+        seen += 1;
+        let name: String = name.chars().take(MAX_NAME).collect();
+        let a = Addressee::new(name, &address, AddresseeKind::Person);
+        if address.len() <= MAX_ADDRESS && !known(&out, &a) && out.len() < MAX_MEMBERS {
+            out.push(a);
+        }
+    }
+    let total = seen.max(out.len());
+    Some((out, seen > MAX_MEMBERS, total))
 }
 
 /// The people in a `ResolveNames` answer (at most a hundred, each once) and whether there are

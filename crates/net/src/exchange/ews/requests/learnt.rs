@@ -15,6 +15,10 @@ pub(crate) struct Learnt {
     words: Cell<Option<bool>>,
     /// A search by fields leaves the recipients out: the server refused them.
     narrow_search: Cell<bool>,
+    /// Contact groups are read whole (`GetItem`): the server doesn't expand one by its id.
+    groups_read_whole: Cell<bool>,
+    /// The server says a contact group's members neither way.
+    group_members_unknown: Cell<bool>,
 }
 
 impl Learnt {
@@ -24,6 +28,22 @@ impl Learnt {
 
     pub(crate) fn note_narrow_search(&self) {
         self.narrow_search.set(true);
+    }
+
+    pub(crate) fn groups_read_whole(&self) -> bool {
+        self.groups_read_whole.get()
+    }
+
+    pub(crate) fn note_groups_read_whole(&self) {
+        self.groups_read_whole.set(true);
+    }
+
+    pub(crate) fn group_members_unknown(&self) -> bool {
+        self.group_members_unknown.get()
+    }
+
+    pub(crate) fn note_group_members_unknown(&self) {
+        self.group_members_unknown.set(true);
     }
 }
 
