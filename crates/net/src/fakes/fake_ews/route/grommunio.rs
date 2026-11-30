@@ -33,6 +33,10 @@ pub struct Grommunio {
     pub fell_over: bool,
     /// `ResolveNames` doesn't resolve an X.500 name (as Autodiscover gives one).
     pub ignores_x500: bool,
+    /// `ResolveNames` finds someone only by their whole address (not by the start of a name or
+    /// an address), and `FindPeople` is unknown (a test may make it known: not seen either way).
+    pub resolves_whole_addresses_only: bool,
+    pub unknown_find_people: bool,
 }
 
 impl Grommunio {
@@ -47,6 +51,8 @@ impl Grommunio {
             holds_streams: true,
             copies_into_itself: true,
             ignores_x500: true,
+            resolves_whole_addresses_only: true,
+            unknown_find_people: true,
             ..Default::default()
         }
     }

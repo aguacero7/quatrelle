@@ -58,10 +58,14 @@ impl Data {
             .find(|b| legacy_dn(&b.address).eq_ignore_ascii_case(&want) || b.address.eq_ignore_ascii_case(&want))
             .map(|b| (b.name.clone(), b.address.clone()))
             .or_else(|| self.directory.iter().find(|(dn, _)| dn.eq_ignore_ascii_case(&want)).map(|(_, email)| (email.clone(), email.clone())));
+        // grommunio: only someone's whole address.
+        let found = found.or_else(|| {
+            self.people.iter().find(|(_, e)| self.grommunio.resolves_whole_addresses_only && e.eq_ignore_ascii_case(want.trim())).cloned()
+        });
         let mut set: Vec<String> = Vec::new();
         if let Some((n, e)) = &found {
             set.push(self.mailbox_xml(n, e));
-        } else {
+        } else if !self.grommunio.resolves_whole_addresses_only {
             // A name or an address begun (Exchange's ambiguous name resolution).
             let w = want.to_lowercase();
             let begun = |name: &str, email: &str| {
@@ -172,5 +176,37 @@ impl Data {
             format!("<t:DistributionList>{head}{list}</t:DistributionList>")
         };
         Some(("GetItemResponse".into(), vec![ok(&format!("<m:Items>{item}</m:Items>"))]))
+    }
+
+    /// `FindPeople` in the directory (Exchange 2013 and later): the people whose name or address
+    /// begins with the query, as personas.
+    pub(super) fn find_people(&mut self, op: &El) -> (String, Vec<String>) {
+        let w = op.text_of("QueryString").unwrap_or_default().trim().to_lowercase();
+        let begun = |name: &str, email: &str| {
+            !w.is_empty() && (email.to_lowercase().starts_with(&w) || name.to_lowercase().split(' ').any(|p| p.starts_with(&w)))
+        };
+        let people: Vec<String> = self
+            .people
+            .iter()
+            .filter(|(n, e)| begun(n, e))
+            .map(|(n, e)| {
+                format!(
+                    "<t:Persona><t:PersonaId Id=\"P-{}\"/><t:PersonaType>Person</t:PersonaType><t:DisplayName>{}</t:DisplayName>\
+                     <t:EmailAddress><t:Name>{}</t:Name><t:EmailAddress>{}</t:EmailAddress><t:RoutingType>SMTP</t:RoutingType></t:EmailAddress></t:Persona>",
+                    esc(e),
+                    esc(n),
+                    esc(n),
+                    esc(e)
+                )
+            })
+            .collect();
+        let n = people.len();
+        (
+            "FindPeopleResponse".into(),
+            vec![format!(
+                "<m:ResponseCode>NoError</m:ResponseCode><m:People>{}</m:People><m:TotalNumberOfPeopleInView>{n}</m:TotalNumberOfPeopleInView>",
+                people.concat()
+            )],
+        )
     }
 }

@@ -98,6 +98,7 @@ impl Data {
             }
             "ResolveNames" => return self.resolve_names(op),
             "ExpandDL" => return self.expand_dl(op),
+            "FindPeople" => return self.find_people(op),
             // As Exchange: CalendarItemType can't be searched on.
             "FindItem" if op.find("FieldURI").is_some_and(|f| f.attr("FieldURI") == Some("calendar:CalendarItemType")) => {
                 out.push(err("ErrorUnsupportedPathForQuery"));

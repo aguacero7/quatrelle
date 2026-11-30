@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Didier Gaudin
 //! Exchange Web Services' answers, read as hostile XML: the folder list (`FindFolder`) and a
 //! folder's changes (`SyncFolderItems`), the items a `FindItem` lists with their marks, response
-//! codes and refusals, the directory (`ResolveNames`, `ExpandDL`, a contact group read whole, its
-//! certificates), the Inbox rules (`GetInboxRules`, and the rule written back for it), reminders
+//! codes and refusals, the directory (`ResolveNames`, `FindPeople`, `ExpandDL`, a contact group read
+//! whole, its certificates), the Inbox rules (`GetInboxRules`, and the rule written back for it), reminders
 //! and archive tags. Never a panic: counts, names and items stay within their caps; a refusal is
 //! an `Err`, not a value.
 #![no_main]
@@ -69,6 +69,12 @@ fuzz_target!(|data: &[u8]| {
             assert!(members.len() <= 500 && total >= members.len(), "{} members of {total}", members.len());
             assert!(members.iter().all(|a| a.address.len() <= 320 && a.name.chars().count() <= 200));
         }
+    }
+    // `FindPeople`'s personas, only those holding the query, each once, at most the cap.
+    for m in ews::messages(&root).into_iter().chain([&root]) {
+        let (people, _more) = ews::personas_listed(m, "an");
+        assert!(people.len() <= 100, "{} people", people.len());
+        assert!(people.iter().all(|p| p.name.to_lowercase().contains("an") || p.address.to_lowercase().contains("an")));
     }
     for c in ews::certificates_listed(&root, "zoe@studio.example") {
         assert!(!c.is_empty() && c.len() <= 64 << 10);

@@ -393,6 +393,13 @@ fn serve_connection(mut s: std::net::TcpStream, shared: &Arc<Mutex<Data>>) {
             respond(&mut s, chunked, 500, &[], b"");
             continue;
         }
+        // An operation grommunio doesn't know.
+        if op.name == "FindPeople" && d.grommunio.unknown_find_people {
+            drop(d);
+            let (status, body) = super::Grommunio::unknown_request(&op.name);
+            respond(&mut s, chunked, status, &[], body.as_bytes());
+            continue;
+        }
         // Reminders (Exchange 2013 and later), under the version the request asked for.
         if super::reminders::is_reminders(&op.name) {
             let version = doc.find("RequestServerVersion").and_then(|v| v.attr("Version")).unwrap_or_default().to_string();
@@ -453,7 +460,11 @@ fn serve_connection(mut s: std::net::TcpStream, shared: &Arc<Mutex<Data>>) {
             || name.starts_with("SetUserOof")
             || matches!(
                 name.as_str(),
-                "GetRoomListsResponse" | "GetRoomsResponse" | "GetUserAvailabilityResponse" | "GetUserRetentionPolicyTagsResponse"
+                "GetRoomListsResponse"
+                    | "GetRoomsResponse"
+                    | "GetUserAvailabilityResponse"
+                    | "GetUserRetentionPolicyTagsResponse"
+                    | "FindPeopleResponse"
             );
         let inner = if plain {
             parts.concat()

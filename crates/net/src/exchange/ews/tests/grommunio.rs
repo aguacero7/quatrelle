@@ -122,3 +122,32 @@ fn a_folder_never_goes_into_itself_even_from_an_old_list() {
         assert_eq!(asked(&server, "CopyFolder"), 1);
     }
 }
+
+/// The directory searched by the start of a name: Exchange resolves it (`ResolveNames`). A
+/// server that resolves only a whole address (grommunio) is asked the other documented way
+/// (`FindPeople`), what it gives checked against the query; one that doesn't offer that either
+/// finds nothing — no error, and not asked it again this session.
+#[test]
+fn the_directory_is_searched_by_the_start_of_a_name_however_the_server_answers() {
+    for (grommunio, find_people) in [(false, true), (true, true), (true, false)] {
+        let server = served(grommunio, |d| {
+            d.grommunio.unknown_find_people &= !find_people;
+            d.people = vec![("Ana Exemple".into(), "ana@contoso.example".into()), ("Bob Martin".into(), "bob@contoso.example".into())];
+        });
+        let c = signed_in(&server);
+        let (found, _) = c.search_directory("an").unwrap();
+        let names: Vec<&str> = found.iter().map(|a| a.address.as_str()).collect();
+        let want: &[&str] = if find_people { &["ana@contoso.example"] } else { &[] };
+        assert_eq!(names, want, "grommunio {grommunio}, FindPeople {find_people}");
+        assert_eq!(asked(&server, "FindPeople"), usize::from(grommunio), "asked only when ResolveNames found nothing");
+        let (again, _) = c.search_directory("bo").unwrap();
+        assert_eq!(again.len(), usize::from(find_people));
+        assert_eq!(
+            asked(&server, "FindPeople"),
+            if grommunio { if find_people { 2 } else { 1 } } else { 0 },
+            "an operation not offered isn't asked again"
+        );
+        // A whole address is resolved everywhere.
+        assert_eq!(c.search_directory("bob@contoso.example").unwrap().0.len(), 1);
+    }
+}

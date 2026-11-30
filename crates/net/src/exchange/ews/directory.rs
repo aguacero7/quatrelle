@@ -59,13 +59,54 @@ impl Client {
         ))?;
         let Some(m) = messages(&doc).first().map(|m| (*m).clone()) else { return Ok((Vec::new(), false)) };
         if m.text_of("ResponseCode") == Some("ErrorNameResolutionNoResults") {
-            return Ok((Vec::new(), false));
+            // Nothing begins so, as far as this server resolves names (grommunio resolves only a
+            // whole address): the directory searched the other documented way.
+            return Ok(match self.find_people(&query) {
+                Ok(found) => found.unwrap_or_default(),
+                Err(e) => {
+                    log::info!("ews: the directory wasn't searched by FindPeople ({e})");
+                    (Vec::new(), false)
+                }
+            });
         }
         // Several matches answer with a warning, and the matches.
         if m.attr("ResponseClass") == Some("Error") {
             check_message(&m)?;
         }
         Ok(people_of(&m))
+    }
+
+    /// The directory searched by `FindPeople` (Exchange 2013 and later: its `directory` folder,
+    /// the Global Address List) for a query `ResolveNames` found nothing for; `None` when the
+    /// server doesn't offer it (not asked again this session). What it gives is checked against
+    /// the query ([`personas_listed`]): a server that ignored it can't fill the list.
+    fn find_people(&self, query: &str) -> Result<Option<(Vec<Addressee>, bool)>> {
+        if self.server_major().is_some_and(|v| v < 15) {
+            return Ok(None);
+        }
+        let Some(doc) = self.call_optional(
+            "Exchange2013",
+            &format!(
+                "<m:FindPeople><m:PersonaShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
+                 <t:FieldURI FieldURI=\"persona:DisplayName\"/><t:FieldURI FieldURI=\"persona:EmailAddress\"/>\
+                 <t:FieldURI FieldURI=\"persona:PersonaType\"/></t:AdditionalProperties></m:PersonaShape>\
+                 <m:IndexedPageItemView BasePoint=\"Beginning\" MaxEntriesReturned=\"{MAX_ANSWER}\" Offset=\"0\"/>\
+                 <m:ParentFolderId><t:DistinguishedFolderId Id=\"directory\"/></m:ParentFolderId>\
+                 <m:QueryString>{}</m:QueryString></m:FindPeople>",
+                esc(query)
+            ),
+        )?
+        else {
+            return Ok(None);
+        };
+        let m = operation(&doc, "FindPeopleResponse")?;
+        if let Err(e) = check_message(m) {
+            // A server without the directory folder, or that won't search it: not offered.
+            log::info!("ews: the directory isn't searched by FindPeople here ({e}): not asked again this session");
+            self.learnt.note_not_offered("FindPeople");
+            return Ok(None);
+        }
+        Ok(Some(personas_listed(m, query)))
     }
 
     /// The members of a list: a distribution list by its `address`, or a contact group by its
@@ -320,6 +361,37 @@ pub fn group_listed(m: &El) -> Option<(Vec<Addressee>, bool, usize)> {
     }
     let total = seen.max(out.len());
     Some((out, seen > MAX_MEMBERS, total))
+}
+
+/// The people in a `FindPeople` answer (its `Persona`s: a name, an address, a kind) whose name or
+/// address holds `query` (without case), each once, a hundred at most; and whether there are more
+/// (the server says so, or it gave more than were read). For the fuzz target too.
+#[doc(hidden)]
+pub fn personas_listed(m: &El, query: &str) -> (Vec<Addressee>, bool) {
+    let want = query.trim().to_lowercase();
+    let Some(people) = m.find("People") else { return (Vec::new(), false) };
+    let listed = people.children("Persona").count();
+    let mut out: Vec<Addressee> = Vec::new();
+    for p in people.children("Persona").take(MAX_ANSWER) {
+        let Some(mut a) = p.child("EmailAddress").and_then(addressee_of) else { continue };
+        if a.name.is_empty() {
+            a.name = p.text_of("DisplayName").unwrap_or("").trim().chars().take(MAX_NAME).collect();
+        }
+        if a.kind == AddresseeKind::Unknown {
+            a.kind = match p.text_of("PersonaType").unwrap_or("").trim() {
+                "Person" => AddresseeKind::Person,
+                "DistributionList" => AddresseeKind::DistributionList,
+                "ModernGroup" => AddresseeKind::Microsoft365Group,
+                _ => AddresseeKind::Unknown,
+            };
+        }
+        let holds = want.is_empty() || a.name.to_lowercase().contains(&want) || a.address.to_lowercase().contains(&want);
+        if holds && !known(&out, &a) {
+            out.push(a);
+        }
+    }
+    let total = m.text_of("TotalNumberOfPeopleInView").and_then(|t| t.trim().parse::<usize>().ok()).unwrap_or(listed);
+    (out, listed > MAX_ANSWER || total > listed)
 }
 
 /// The people in a `ResolveNames` answer (at most a hundred, each once) and whether there are
