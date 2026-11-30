@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
-//! The mention list in the message text: `@` followed by a letter opens, under the cursor, the
-//! same list of people the To field offers. The arrows and Enter choose, Escape closes, and a
-//! space or a punctuation without a choice leaves the text as it is (the token no longer ends
-//! at the cursor). The choice replaces the `@…` typed with `@Name`, a `mailto:` link, and adds
+//! The mention list in the message text (and the subject, `reading::compose::subject`): `@`
+//! followed by a letter opens, under the cursor, the same list of people the To field offers.
+//! The arrows and Enter choose, Escape closes, and a space or a punctuation without a choice
+//! leaves the text as it is (the token no longer ends at the cursor). The choice replaces the
+//! `@…` typed with `@Name` (a `mailto:` link in the text, plain text in the subject), and adds
 //! the person to To when they aren't in it or Cc.
+
+use std::hash::Hash;
 
 use egui::{Pos2, Rect, Sense, Ui, pos2, vec2};
 use quatrelle_engine::mime::rich;
@@ -20,13 +23,14 @@ const ROW_H: f32 = 34.0;
 /// The list's width.
 const W: f32 = 320.0;
 
-/// The mention list's state for one message, kept in the editor between frames.
-#[derive(Default)]
+/// A mention list's state for one field, kept between frames.
+#[derive(Clone, Default)]
 pub(crate) struct Mentions {
     pub open: Option<Open>,
 }
 
 /// The list while it's open.
+#[derive(Clone)]
 pub(crate) struct Open {
     /// Where the `@` stands (in characters).
     pub start: usize,
@@ -40,98 +44,84 @@ pub(crate) struct Open {
     pub dismissed: bool,
 }
 
-/// The keys the open list takes, before the text box sees them: the arrows move in it, Enter
-/// takes the highlighted row, Escape closes it (until the text changes). Anything else goes to
-/// the text, so a space or punctuation without a choice leaves the text as it is.
-pub(crate) fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose) {
-    /// A key the list takes; acted on after `input_mut` has let go of the context (taking a
-    /// suggestion writes the text box's state, which needs the context's lock).
-    enum K {
-        Esc,
-        Down,
-        Up,
-        Enter,
-    }
-    // Nothing to take while no list is open: Escape then goes to the rest (a menu's, egui's).
-    if ed.mentions.open.as_ref().is_none_or(|o| o.dismissed) {
-        return;
-    }
-    let n = ed.mentions.open.as_ref().map_or(0, |o| o.list.len());
-    let mut pressed = None;
-    ui.input_mut(|i| {
-        if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
-            pressed = Some(K::Esc);
-        } else if n > 0 && i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown) {
-            pressed = Some(K::Down);
-        } else if n > 0 && i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp) {
-            pressed = Some(K::Up);
-        } else if n > 0 && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter) {
-            pressed = Some(K::Enter);
-        }
-    });
-    let ctx = ui.ctx().clone();
-    match pressed {
-        Some(K::Esc) => {
-            if let Some(o) = &mut ed.mentions.open {
-                o.dismissed = true;
-            }
-        }
-        Some(K::Down) => {
-            if let Some(o) = &mut ed.mentions.open {
-                o.hi = (o.hi + 1).min(n - 1);
-            }
-        }
-        Some(K::Up) => {
-            if let Some(o) = &mut ed.mentions.open {
-                o.hi = o.hi.saturating_sub(1);
-            }
-        }
-        Some(K::Enter) => {
-            let hi = ed.mentions.open.as_ref().map_or(0, |o| o.hi);
-            take(&ctx, ed, c, hi);
-        }
-        None => {}
-    }
-}
+impl Mentions {
+    /// The list's width.
+    pub(crate) const WIDTH: f32 = W;
 
-/// Follow the text: the `@…` ending at the cursor opens the list (unless Escape closed it for
-/// this very token), anything else closes it. `suggest` asks the session for the people the
-/// typed text fits (the To field's own list).
-pub(crate) fn update(ed: &mut Editor, c: &Compose, focused: bool, suggest: Option<&mut dyn FnMut(&str) -> Vec<Suggestion>>) {
-    if c.id == SIGNATURE_ID || ed.in_quote {
-        ed.mentions.open = None;
-        return;
+    /// Whether the list shows: open, and not closed by Escape.
+    pub(crate) fn showing(&self) -> bool {
+        self.open.as_ref().is_some_and(|o| !o.dismissed)
     }
-    if !focused {
-        // The keyboard went elsewhere: the list goes with it, unless Escape just closed it for
-        // this token (it stays closed until the typed text changes).
-        if ed.mentions.open.as_ref().is_some_and(|o| !o.dismissed) {
-            ed.mentions.open = None;
-        }
-        return;
-    }
-    let token = rich::mention::at_token(&c.body, ed.sel.end);
-    let same = matches!((&ed.mentions.open, &token), (Some(o), Some((start, typed))) if o.start == *start && o.typed == *typed);
-    if !same {
-        ed.mentions.open = token.map(|(start, typed)| Open { start, typed: typed.to_string(), list: Vec::new(), hi: 0, dismissed: false });
-    }
-    if let (Some(suggest), Some(o)) = (suggest, &mut ed.mentions.open) {
-        o.list = suggest(&o.typed).into_iter().take(quatrelle_engine::MAX_SUGGESTIONS).collect();
-        if o.hi >= o.list.len() {
-            o.hi = o.list.len().saturating_sub(1);
-        }
-    }
-}
 
-/// Draw the list under the cursor; a click on a row takes it.
-pub(crate) fn show(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, galley: &egui::Galley, origin: Pos2) {
-    let Some(o) = ed.mentions.open.take() else { return };
-    if !o.dismissed && !o.list.is_empty() {
-        let row = galley.pos_from_cursor(egui::text::CCursor::new(ed.sel.end.min(c.body.chars().count())));
-        let at = (origin.to_vec2() + row.min.to_vec2() + vec2(0.0, row.height() + 2.0)).to_pos2();
-        let ctx = ui.ctx().clone();
+    /// The keys the open list takes, before the text box sees them: the arrows move in it,
+    /// Enter takes the highlighted row (its number is returned), Escape closes it (until the
+    /// text changes). Anything else goes to the text, so a space or punctuation without a
+    /// choice leaves the text as it is.
+    pub(crate) fn keys(&mut self, ui: &mut Ui) -> Option<usize> {
+        enum K {
+            Esc,
+            Down,
+            Up,
+            Enter,
+        }
+        // Nothing to take while no list shows: Escape then goes to the rest (a menu's, egui's).
+        if !self.showing() {
+            return None;
+        }
+        let n = self.open.as_ref().map_or(0, |o| o.list.len());
+        let mut pressed = None;
+        ui.input_mut(|i| {
+            if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
+                pressed = Some(K::Esc);
+            } else if n > 0 && i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown) {
+                pressed = Some(K::Down);
+            } else if n > 0 && i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp) {
+                pressed = Some(K::Up);
+            } else if n > 0 && i.consume_key(egui::Modifiers::NONE, egui::Key::Enter) {
+                pressed = Some(K::Enter);
+            }
+        });
+        let o = self.open.as_mut()?;
+        match pressed? {
+            K::Esc => o.dismissed = true,
+            K::Down => o.hi = (o.hi + 1).min(n.saturating_sub(1)),
+            K::Up => o.hi = o.hi.saturating_sub(1),
+            K::Enter => return Some(o.hi),
+        }
+        None
+    }
+
+    /// Follow `text` and its cursor (`cursor`, in characters): the `@…` ending at the cursor
+    /// opens the list (unless Escape closed it for this very token), anything else closes it.
+    /// `suggest` asks the session for the people the typed text fits (the To field's own list).
+    pub(crate) fn follow(&mut self, text: &str, cursor: usize, focused: bool, suggest: Option<&mut dyn FnMut(&str) -> Vec<Suggestion>>) {
+        if !focused {
+            // The keyboard went elsewhere: the list goes with it, unless Escape just closed it
+            // for this token (it stays closed until the typed text changes).
+            if self.showing() {
+                self.open = None;
+            }
+            return;
+        }
+        let token = rich::mention::at_token(text, cursor);
+        let same = matches!((&self.open, &token), (Some(o), Some((start, typed))) if o.start == *start && o.typed == *typed);
+        if !same {
+            self.open = token.map(|(start, typed)| Open { start, typed: typed.to_string(), list: Vec::new(), hi: 0, dismissed: false });
+        }
+        if let (Some(suggest), Some(o)) = (suggest, &mut self.open) {
+            o.list = suggest(&o.typed).into_iter().take(quatrelle_engine::MAX_SUGGESTIONS).collect();
+            if o.hi >= o.list.len() {
+                o.hi = o.list.len().saturating_sub(1);
+            }
+        }
+    }
+
+    /// Draw the list with its top left at `at`, over everything (`salt` tells it from another
+    /// field's); the row clicked.
+    pub(crate) fn list(&self, ui: &mut Ui, t: &Tokens, at: Pos2, salt: impl Hash + std::fmt::Debug) -> Option<usize> {
+        let o = self.open.as_ref().filter(|o| !o.dismissed && !o.list.is_empty())?;
         let mut pick = None;
-        egui::Area::new(egui::Id::unique(("mention-list", c.id))).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
+        egui::Area::new(egui::Id::unique(("mention-list", salt))).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(4)).show(ui, |ui| {
                 ui.set_width(W);
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -147,11 +137,10 @@ pub(crate) fn show(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, ga
                     let icon = Rect::from_center_size(pos2(rect.left() + 16.0, rect.center().y), vec2(16.0, 16.0));
                     icons::paint(p, icon, kind_icon(s.who.kind), t.accent);
                     let left = icon.right() + 8.0;
-                    let address = if s.who.address.is_empty() { String::new() } else { s.who.address.clone() };
                     let g = widgets::one_line(ui, &name, theme::regular(13.0), t.text, rect.right() - 8.0 - left);
                     p.galley(pos2(left, rect.center().y - g.size().y / 2.0 - 5.0), g, t.text);
-                    if !address.is_empty() {
-                        let a = widgets::one_line(ui, &address, theme::regular(11.5), t.dim, rect.right() - 8.0 - left);
+                    if !s.who.address.is_empty() {
+                        let a = widgets::one_line(ui, &s.who.address, theme::regular(11.5), t.dim, rect.right() - 8.0 - left);
                         p.galley(pos2(left, rect.center().y + 3.0), a, t.dim);
                     }
                     if resp.clicked() {
@@ -160,36 +149,58 @@ pub(crate) fn show(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, ga
                 }
             });
         });
-        if let Some(k) = pick {
-            take(&ctx, ed, c, k);
-            return;
-        }
+        pick
     }
-    ed.mentions.open = Some(o);
+
+    /// The person on row `k`: their address, and the name the list shows for them (their
+    /// address when it has no name).
+    pub(crate) fn person(&self, k: usize) -> Option<(String, String)> {
+        let s = self.open.as_ref()?.list.get(k)?;
+        Some((s.who.address.trim().to_string(), s.who.display().trim().to_string()))
+    }
+}
+
+/// The keys the open list of the message's text takes, before its text box sees them; Enter
+/// takes the highlighted person.
+pub(crate) fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose) {
+    if let Some(k) = ed.mentions.keys(ui) {
+        let ctx = ui.ctx().clone();
+        take(&ctx, ed, c, k);
+    }
+}
+
+/// Follow the message's text: its own body only (not a signature, not the original under a
+/// reply).
+pub(crate) fn update(ed: &mut Editor, c: &Compose, focused: bool, suggest: Option<&mut dyn FnMut(&str) -> Vec<Suggestion>>) {
+    if c.id == SIGNATURE_ID || ed.in_quote {
+        ed.mentions.open = None;
+        return;
+    }
+    let cursor = ed.sel.end;
+    ed.mentions.follow(&c.body, cursor, focused, suggest);
+}
+
+/// Draw the list under the cursor; a click on a row takes it.
+pub(crate) fn show(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, galley: &egui::Galley, origin: Pos2) {
+    if !ed.mentions.showing() {
+        return;
+    }
+    let row = galley.pos_from_cursor(egui::text::CCursor::new(ed.sel.end.min(c.body.chars().count())));
+    let at = (origin.to_vec2() + row.min.to_vec2() + vec2(0.0, row.height() + 2.0)).to_pos2();
+    if let Some(k) = ed.mentions.list(ui, t, at, c.id) {
+        let ctx = ui.ctx().clone();
+        take(&ctx, ed, c, k);
+    }
 }
 
 /// Take the suggestion `k`: the `@…` typed becomes `@Name`, linked to their address, and they
 /// go in To when they aren't in it or Cc. The cursor goes just after the mention.
 fn take(ctx: &egui::Context, ed: &mut Editor, c: &mut Compose, k: usize) {
-    let (email, name, at) = match &ed.mentions.open {
-        Some(o) => match o.list.get(k) {
-            Some(s) => {
-                let name = if s.who.name.trim().is_empty() { s.who.address.trim().to_string() } else { s.who.name.trim().to_string() };
-                (s.who.address.trim().to_string(), name, ed.sel.end)
-            }
-            None => return,
-        },
-        None => return,
-    };
-    match c.insert_mention(&email, &name, at) {
-        Ok(end) => {
-            ed.mentions.open = None;
-            ed.sel = end..end;
-            set_selection(ctx, body_id(c), end..end);
-        }
-        Err(_) => {
-            ed.mentions.open = None;
-        }
+    let Some((email, name)) = ed.mentions.person(k) else { return };
+    ed.mentions.open = None;
+    if let Ok(end) = c.insert_mention(&email, &name, ed.sel.end) {
+        ed.sel = end..end;
+        set_selection(ctx, body_id(c), end..end);
     }
 }
 

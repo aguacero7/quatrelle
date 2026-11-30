@@ -318,6 +318,23 @@ impl Compose {
         Ok(start + m)
     }
 
+    /// [`Compose::insert_mention`] in the subject, as Outlook does: the `@…` being typed at
+    /// `at` (in characters) becomes `@name` there, plain text (a subject has no links), and the
+    /// person goes in To unless already in To or Cc. Returns where the cursor goes.
+    pub fn insert_subject_mention(&mut self, email: &str, name: &str, at: usize) -> Result<usize, CmdError> {
+        let (email, name) = mention_checked(email, name)?;
+        let at = at.min(self.subject.chars().count());
+        let Some((start, _typed)) = mime::rich::mention::at_token(&self.subject, at) else {
+            return Err(CmdError::Params("no `@…` is being typed there".into()));
+        };
+        let byte = |i: usize| self.subject.char_indices().nth(i).map_or(self.subject.len(), |(b, _)| b);
+        let (a, b) = (byte(start), byte(at));
+        let mention = format!("@{name}");
+        self.subject.replace_range(a..b, &mention);
+        self.add_mentioned(name, email);
+        Ok(start + mention.chars().count())
+    }
+
     /// The person mentioned goes in To, unless they already are a recipient (To or Cc).
     fn add_mentioned(&mut self, name: &str, email: &str) {
         let to = quatrelle_model::addr::parse_valid(&self.to);

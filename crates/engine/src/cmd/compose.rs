@@ -65,13 +65,18 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if c.sending {
                 return Err(CmdError::Disabled("the message is being sent".into()));
             }
-            let n = c.body.chars().count();
+            let subject = match p::str(v, "field") {
+                None | Some("body") => false,
+                Some("subject") => true,
+                Some(_) => return Err(CmdError::Params("`field` is \"body\" or \"subject\"".into())),
+            };
+            let n = if subject { c.subject.chars().count() } else { c.body.chars().count() };
             let at = p::u64(v, "at").map_or(n, |a| usize::try_from(a).unwrap_or(n).min(n));
-            let end = c.insert_mention(&email, &name, at)?;
+            let end = if subject { c.insert_subject_mention(&email, &name, at)? } else { c.insert_mention(&email, &name, at)? };
             Ok(json!({ "at": end, "to": c.to }))
         })
         .params(
-            r#"{"email": string, "name": string, "at"?: number (the cursor, just after the `@…` typed; default the end of the text)} (the `@…` becomes `@name` as a mailto link, and the person goes in To unless already in To or Cc; answers {"at": where the cursor goes, "to": the To field})"#,
+            r#"{"email": string, "name": string, "at"?: number (the cursor, just after the `@…` typed; default the end of the text), "field"?: "body" (default) | "subject"} (the `@…` becomes `@name`, in the text as a mailto link, in the subject as plain text, and the person goes in To unless already in To or Cc; answers {"at": where the cursor goes, "to": the To field})"#,
         )
         .when(has_compose),
         CommandSpec::new("spelling.add", "Add a word to the dictionary", "Message", |s, v| {

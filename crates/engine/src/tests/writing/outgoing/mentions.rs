@@ -150,3 +150,33 @@ fn a_mention_goes_out_as_outlook_writes_it_with_an_id_of_its_own() {
     assert!(again.iter().all(|(id, _)| !once.contains(&id.as_str())), "{again:?} / {once:?}");
     done(s);
 }
+
+#[test]
+fn a_mention_in_the_subject_is_plain_text_and_adds_the_recipient_once() {
+    let mut s = sample_session("mention-subject");
+    composing(&mut s, "Bonjour");
+    s.run("compose.update", &json!({"subject": "Revue pour @jea"})).unwrap();
+    let out = s
+        .run("compose.mention", &json!({"email": "jean@x.example", "name": "Jean Alic", "at": at_of("Revue pour @jea", "@jea"), "field": "subject"}))
+        .unwrap();
+    let c = s.compose.as_ref().unwrap();
+    assert_eq!(c.subject, "Revue pour @Jean Alic");
+    assert_eq!(out["at"], "Revue pour @Jean Alic".chars().count());
+    assert_eq!(c.body, "Bonjour", "the text is left alone");
+    assert!(c.to.contains("Jean Alic <jean@x.example>"), "to: {}", c.to);
+    // The same person again: To keeps one entry; someone known by their address alone is
+    // `@address`.
+    s.run("compose.update", &json!({"subject": "Revue pour @Jean Alic et @j"})).unwrap();
+    s.run("compose.mention", &json!({"email": "JEAN@x.example", "name": "Jean Alic", "field": "subject"})).unwrap();
+    s.run("compose.update", &json!({"subject": "Revue pour @Jean Alic et @Jean Alic, @z"})).unwrap();
+    s.run("compose.mention", &json!({"email": "zed@y.example", "name": "zed@y.example", "field": "subject"})).unwrap();
+    let c = s.compose.as_ref().unwrap();
+    assert_eq!(c.subject, "Revue pour @Jean Alic et @Jean Alic, @zed@y.example");
+    assert_eq!(c.to.to_lowercase().matches("jean@x.example").count(), 1, "to: {}", c.to);
+    assert!(c.to.contains("zed@y.example"), "to: {}", c.to);
+    // No `@…` there, or another field: refused, nothing changed.
+    assert!(s.run("compose.mention", &json!({"email": "jean@x.example", "name": "Jean", "at": 2, "field": "subject"})).is_err());
+    assert!(s.run("compose.mention", &json!({"email": "jean@x.example", "name": "Jean", "field": "cc"})).is_err());
+    assert_eq!(s.compose.as_ref().unwrap().subject, "Revue pour @Jean Alic et @Jean Alic, @zed@y.example");
+    done(s);
+}
