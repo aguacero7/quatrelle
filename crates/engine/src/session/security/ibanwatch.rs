@@ -85,6 +85,14 @@ impl Session {
         }
     }
 
+    /// The account's findings accepted (« This is me »): they go, and what was said of them, so
+    /// that one coming back later is said again (the journal keeps them).
+    pub(crate) fn fraud_accepted(&mut self, account: &str) {
+        self.fraud_doc(account).findings.clear();
+        self.fraud.notified.remove(account);
+        self.save_fraud(account);
+    }
+
     /// A finding is notified once per account, then only written to the journal.
     fn fraud_notice(&mut self, account: &str, f: &iban::FraudFinding) {
         let key = f.key();

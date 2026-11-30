@@ -337,3 +337,27 @@ fn the_window_reads_on_its_lane() {
     assert_eq!(n.len(), 1, "{n:?}");
     assert!(n[0].contains("asks for a change of bank details"), "{n:?}");
 }
+
+/// A fraud finding accepted away (« This is me ») that comes back later is said again: here sent
+/// mail vanishing in a burst, the same count again an hour and more after the acceptance. What
+/// had been said was kept in memory after it, and the second burst was on the banner only.
+#[test]
+fn a_fraud_finding_that_comes_back_after_this_is_me_is_said_again() {
+    let (mut s, account) = session_with_account("fraud-comes-back");
+    with_sent(&mut s, &account);
+    let burst = |s: &mut Session, from: u32| {
+        let now = s.clock.now;
+        synced(s, &account, "Sent Items", (from..from + 6).map(|u| sent(&account, u, now - 600)).collect(), vec![]);
+        for u in from..from + 6 {
+            synced(s, &account, "Sent Items", vec![], vec![u]);
+        }
+    };
+    burst(&mut s, 20);
+    assert_eq!(fraud_notices(&s).len(), 1, "the burst is said");
+    s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    s.clock.now += 3 * 3600;
+    burst(&mut s, 40);
+    let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
+    assert_eq!(report["findings"].as_array().map_or(0, Vec::len), 1, "found again: {report}");
+    assert_eq!(fraud_notices(&s).len(), 2, "and said again: {:?}", fraud_notices(&s));
+}

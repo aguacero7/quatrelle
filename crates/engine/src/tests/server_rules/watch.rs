@@ -331,3 +331,43 @@ fn the_watch_revision_moves_with_what_it_says() {
     s.run("security.rules.accept", &json!({"account": account})).unwrap();
     assert_ne!(s.watch_revision(), r1, "an acceptance");
 }
+
+/// A finding accepted away (« This is me ») that comes back later is said again, once, and a
+/// signal's is journaled again: a rule put back after it was taken off and the acceptance, a
+/// delegate added again. It was said only on the banner (its notice, and a signal's journal line,
+/// skipped): what had been said of it was kept after the acceptance.
+#[test]
+fn a_finding_that_comes_back_after_this_is_me_is_said_again() {
+    use quatrelle_model::organize::rulewatch::signals::{Maybe, Signals};
+    let (mut s, account) = session_with_account("rulewatch-comes-back");
+    let accept = |s: &mut Session| {
+        s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    };
+    server_rules(&mut s, &account, Vec::new(), None);
+    accept(&mut s);
+    let intruder = || vec![forward_rule("R2", "News", "z@evil.test")];
+    server_rules(&mut s, &account, intruder(), None);
+    assert_eq!(watch_notices(&s), 1, "the rule added is said");
+    server_rules(&mut s, &account, Vec::new(), None);
+    accept(&mut s);
+    server_rules(&mut s, &account, intruder(), None);
+    assert_eq!(watch_notices(&s), 2, "back after the acceptance: said again");
+    server_rules(&mut s, &account, intruder(), None);
+    assert_eq!(watch_notices(&s), 2, "once");
+
+    let delegates = |who: &[&str]| Signals { delegates: Maybe::ok(who.iter().map(|w| w.to_string()).collect()), ..Default::default() };
+    let lines = |s: &mut Session| {
+        let journal = s.run("security.rules.journal", &json!({"account": account})).unwrap();
+        journal["entries"].as_array().map_or(0, |e| e.iter().filter(|e| e["signal"] == "delegates").count())
+    };
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: delegates(&[]) });
+    accept(&mut s);
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: delegates(&["new@outside.test"]) });
+    assert_eq!((watch_notices(&s), lines(&mut s)), (3, 1), "the delegate added is said and journaled");
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: delegates(&[]) });
+    accept(&mut s);
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: delegates(&["new@outside.test"]) });
+    assert_eq!((watch_notices(&s), lines(&mut s)), (4, 2), "added again after the acceptance: said and journaled again");
+    s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: delegates(&["new@outside.test"]) });
+    assert_eq!((watch_notices(&s), lines(&mut s)), (4, 2), "once");
+}

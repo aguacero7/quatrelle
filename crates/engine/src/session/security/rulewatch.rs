@@ -371,11 +371,15 @@ impl Session {
                 doc.baseline_signals = Some(signals.clone());
                 doc.signal_findings = rw::signals::audit_signals(Some(&signals), &signals);
             }
+            // What was said of the findings accepted goes with them: one that comes back after
+            // this (a rule put back, a delegate added again) is said, and journaled, again, once.
+            // What is still found against the new baseline stays said.
+            doc.notified = doc.findings.iter().map(rw::Finding::key).chain(doc.signal_findings.iter().map(|f| f.key())).collect();
             (n, doc.signal_findings.len())
         };
-        // The fraud watch's findings are acknowledged too (the journal keeps them).
-        self.fraud_doc(account).findings.clear();
-        self.save_fraud(account);
+        // The fraud watch's findings are acknowledged too (the journal keeps them), and what was
+        // said of them.
+        self.fraud_accepted(account);
         self.save_watch(account);
         Ok(serde_json::json!({ "account": account, "accepted": last.len(), "findings": n_findings, "signalFindings": n_signals }))
     }
