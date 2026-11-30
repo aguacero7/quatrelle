@@ -154,7 +154,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
         ui.label(RichText::new(tl!("The list isn't open any more.")).color(t.dim));
         return !close_row(ui);
     };
-    // The question before a purge: Enter is Purge, Escape and Cancel keep everything (`keys.rs`).
+    // The question before a purge: Purge alone purges; Enter, Escape and Cancel keep everything
+    // (`danger_buttons`, `keys.rs`).
     if let Some(ids) = f.confirming.clone() {
         let what = if ids.len() == 1 {
             tl!("This item will be deleted for good. Nobody can bring it back, and this can't be undone.").to_string()
@@ -162,9 +163,8 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             tf!("These {n} items will be deleted for good. Nobody can bring them back, and this can't be undone.", n = ids.len())
         };
         ui.label(RichText::new(what).color(t.dim));
-        let (ok, cancel) = buttons(ui, t, "Purge", !r.working);
-        let enter = !cancel && !r.working && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if ok || enter {
+        let (ok, cancel) = danger_buttons(ui, t, "Purge", !r.working);
+        if ok {
             acts.push(Action::Run("folder.recoverPurge", json!({"ids": ids})));
             f.confirming = None;
             f.selected.clear();
@@ -205,7 +205,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
         if ui.add_enabled(idle, egui::Button::new(RichText::new(tl!("Purge")).color(t.danger))).clicked() {
             f.confirming = Some(picked.clone());
         }
-        if widgets::primary_button(ui, "Restore", t, idle).clicked() {
+        if widgets::primary_button(ui, "Restore", t, idle).clicked() || (idle && enter(ui)) {
             acts.push(Action::Run("folder.recoverRestore", json!({"ids": picked})));
             f.selected.clear();
         }

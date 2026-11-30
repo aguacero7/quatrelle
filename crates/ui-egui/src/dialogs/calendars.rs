@@ -14,9 +14,8 @@
 use quatrelle_engine::model::Addressee;
 
 use super::names::{self, AddressSearch};
-use super::people_field::{DIALOG_WINDOWS, PeopleFields, accepts_of, dialog_field, egui_id};
+use super::people_field::{DIALOG_WINDOWS, PeopleFields, accepts_of, dialog_field};
 use super::*;
-use crate::look::people_field::input_id;
 
 mod copying;
 mod sending;
@@ -82,10 +81,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut CalendarsForm, s: &Session, people: &mut
     ui.add_space(8.0);
     let field = dialog_field(0, "calendar");
     let account = s.directory_account(None);
-    // Enter in the field's input goes for Open; one its list took (a suggestion) is gone by now.
-    let had = ui.memory(|m| m.has_focus(input_id(egui_id(field))));
     let drawn = people.draw(ui, t, field, account.as_deref(), accepts_of(field.name), pick, "", &mut f.text, false, account.is_some(), true, acts);
-    let enter = had && ui.input(|i| i.key_pressed(egui::Key::Enter));
     // The person picked in the book goes in, as Select Names' `To ->` does.
     add |= drawn.book;
     if add && let Some(a) = f.search.picked() {
@@ -104,7 +100,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut CalendarsForm, s: &Session, people: &mut
     let something = people.pieces(field).iter().any(|p| !p.is_red()) || !people.typing(field).trim().is_empty();
     let ready = something && !held;
     let (ok, cancel) = buttons(ui, t, "Open", ready);
-    if (ok || enter) && ready {
+    if ok {
         acts.push(Action::DialogOk);
     }
     !cancel
@@ -171,7 +167,7 @@ pub(super) fn draw_change(ui: &mut Ui, f: &mut CalendarForm, s: &Session, t: &To
         if let Some(e) = &f.error {
             ui.label(RichText::new(e.as_str()).color(t.danger).small());
         }
-        let (ok, cancel) = buttons(ui, t, "Delete", true);
+        let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
         if ok {
             f.error = None;
             acts.push(Action::Submit("calendar.delete", json!({"account": f.account, "calendar": calendar})));
@@ -194,14 +190,12 @@ pub(super) fn draw_change(ui: &mut Ui, f: &mut CalendarForm, s: &Session, t: &To
     if ui.memory(|m| m.focused().is_none()) {
         r.request_focus();
     }
-    // One field: Enter means OK wherever the focus is.
-    let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
     if let Some(e) = &f.error {
         ui.label(RichText::new(e.as_str()).color(t.danger).small());
     }
     let ready = !f.name.trim().is_empty();
     let (ok, cancel) = buttons(ui, t, if renaming { "Rename" } else { "Create" }, ready);
-    if (ok || enter) && ready {
+    if ok {
         f.error = None;
         let name = f.name.trim();
         match &f.ask {
@@ -304,7 +298,7 @@ pub(super) fn draw_group_change(ui: &mut Ui, f: &mut CalendarGroupForm, s: &Sess
         if let Some(e) = &f.error {
             ui.label(RichText::new(e.as_str()).color(t.danger).small());
         }
-        let (ok, cancel) = buttons(ui, t, "Delete", true);
+        let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
         if ok {
             f.error = None;
             acts.push(Action::Submit("calendar.group.delete", json!({"account": f.account, "group": group})));
@@ -350,13 +344,12 @@ pub(super) fn draw_group_change(ui: &mut Ui, f: &mut CalendarGroupForm, s: &Sess
     if ui.memory(|m| m.focused().is_none()) {
         r.request_focus();
     }
-    let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
     if let Some(e) = &f.error {
         ui.label(RichText::new(e.as_str()).color(t.danger).small());
     }
     let ready = !f.name.trim().is_empty();
     let (ok, cancel) = buttons(ui, t, if renaming { "Rename" } else { "Create" }, ready);
-    if (ok || enter) && ready {
+    if ok {
         f.error = None;
         let name = f.name.trim();
         match &f.ask {

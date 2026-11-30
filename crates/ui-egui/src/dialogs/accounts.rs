@@ -407,14 +407,12 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             ui.label(RichText::new(tf!("Enter the password for {email}.", email = email)).color(t.dim));
             ui.add_space(8.0);
             let r = ui.add(egui::TextEdit::singleline(password).password(true).desired_width(f32::INFINITY));
-            // Before the focus request below, which would hide the Enter that ended input.
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             // The one thing to type: ready for it.
             if ui.memory(|m| m.focused().is_none()) {
                 r.request_focus();
             }
             let (ok, cancel) = buttons(ui, t, "Sign in", !password.is_empty());
-            if (ok || enter) && !password.is_empty() {
+            if ok {
                 acts.push(Action::Run("account.setPassword", json!({"account": account, "password": password})));
                 return false;
             }
@@ -439,10 +437,13 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             );
             ui.add_space(10.0);
             let (mut allow, mut refuse) = (false, false);
+            // The safe answer is the default button: a sign-in goes to another server only by a
+            // click on Allow.
             button_row(ui, |ui| {
-                allow = widgets::primary_button(ui, tl!("Allow"), t, true).clicked();
-                refuse = ui.button(tl!("Don't allow")).clicked();
+                allow = ui.button(tl!("Allow")).clicked();
+                refuse = widgets::primary_button(ui, tl!("Don't allow"), t, true).clicked();
             });
+            refuse |= !allow && enter(ui);
             if allow {
                 acts.push(Action::Run("account.trustDomain", json!({"account": account, "domain": site})));
             } else if refuse {
@@ -461,7 +462,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             ui.add_space(10.0);
             let (mut yes, mut no) = (false, false);
             button_row(ui, |ui| {
-                yes = widgets::primary_button(ui, tl!("Yes"), t, true).clicked();
+                yes = widgets::primary_button(ui, tl!("Yes"), t, true).clicked() || enter(ui);
                 no = ui.button(tl!("No")).clicked();
             });
             if yes {
@@ -491,7 +492,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
                 None => tf!("{email} will be removed from Quatrelle. Nothing is deleted on the server.", email = email),
             };
             ui.add(egui::Label::new(RichText::new(text).color(t.dim)).wrap());
-            let (ok, cancel) = buttons(ui, t, "Remove", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Remove", true);
             if ok {
                 acts.push(Action::Run("account.remove", json!({"account": account})));
                 return false;
@@ -520,7 +521,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
                 acts.push(Action::Run("account.signIn", json!({"account": account})));
                 return false;
             }
-            let (ok, cancel) = buttons(ui, t, "Use Microsoft Graph", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Use Microsoft Graph", true);
             if ok {
                 acts.push(Action::Run("account.useGraph", json!({"account": account})));
                 return false;
@@ -544,10 +545,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             // A contacts field of one entry: a name typed is checked as OK goes (`dialog_ok`).
             let field = dialog_field(0, "mailbox");
             let input = input_id(egui_id(field));
-            // Before the focus request below, which would hide the Enter that ended input.
-            let had = ui.memory(|m| m.has_focus(input));
             people.draw(ui, t, field, Some(account.as_str()), accepts_of(field.name), "", "support@example.com", email, false, false, false, acts);
-            let enter = had && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if ui.memory(|m| m.focused().is_none()) {
                 ui.memory_mut(|m| m.request_focus(input));
             }
@@ -567,7 +565,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             // An entry its place refuses still lets OK go: it stops there, saying why.
             let ready = !held && (!people.pieces(field).is_empty() || !people.typing(field).trim().is_empty());
             let (ok, cancel) = buttons(ui, t, "Open", ready);
-            if (ok || enter) && ready {
+            if ok {
                 acts.push(Action::DialogOk);
             }
             !cancel
@@ -708,7 +706,8 @@ fn other_servers(ui: &mut Ui, t: &Tokens, f: &mut EditForm, s: &Session, acts: &
             add = ui.add_enabled(typed, egui::Button::new(tl!("Add"))).clicked();
             let width = ui.available_width().max(140.0);
             let r = ui.add_sized([width, 26.0], egui::TextEdit::singleline(&mut f.trust_add).hint_text("example.com").char_limit(300));
-            add |= r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            // Enter there adds it, and is taken: it doesn't press Save too.
+            add |= r.lost_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
         });
     });
     if add && typed {

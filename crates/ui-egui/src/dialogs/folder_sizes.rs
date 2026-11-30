@@ -86,7 +86,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
     }
     ui.add_space(10.0);
     button_row(ui, |ui| {
-        let close = ui.button(tl!("Close")).clicked();
+        let close = ui.button(tl!("Close")).clicked() || enter(ui);
         if ui.button(tl!("Refresh")).clicked() {
             acts.push(Action::Run("account.folderSizes", json!({"account": account})));
         }

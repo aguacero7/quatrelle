@@ -69,12 +69,21 @@ fn the_window_opens_lists_and_asks_before_purging() {
     press(&ctx, &mut a, Key::Escape);
     assert!(matches!(&a.ui.dialog, Some(Dialog::Recover(f)) if f.confirming.is_none()), "back to the list: {:?}", a.ui.dialog);
     assert!(a.session.take_jobs().is_empty() && a.session.recovering.is_some());
-    // Enter purges.
+    // Enter keeps everything too: Cancel is the question's default button, as for every question
+    // whose yes can't be taken back.
     if let Some(Dialog::Recover(f)) = &mut a.ui.dialog {
         f.confirming = Some(vec!["i1".into()]);
     }
     frame(&ctx, &mut a, vec![]);
     press(&ctx, &mut a, Key::Enter);
+    assert!(matches!(&a.ui.dialog, Some(Dialog::Recover(f)) if f.confirming.is_none()), "back to the list: {:?}", a.ui.dialog);
+    assert!(a.session.take_jobs().is_empty() && a.session.recovering.as_ref().is_some_and(|r| !r.working), "nothing purged");
+    // Purge, pressed, purges.
+    if let Some(Dialog::Recover(f)) = &mut a.ui.dialog {
+        f.confirming = Some(vec!["i1".into()]);
+    }
+    let purge = settled_text_at(&ctx, &mut a, "Purge", egui::vec2(1280.0, 800.0)).expect("the question's Purge");
+    click_at(&ctx, &mut a, purge, 1, egui::vec2(1280.0, 800.0));
     assert!(a.session.recovering.as_ref().is_some_and(|r| r.working), "the purge was asked for");
     // Escape from the list closes it, and the session lets go of the list.
     a.session.apply(MailEvent::RecoverableDone { account: id.clone(), ask, done: vec!["i1".into()], purge: true, error: None });

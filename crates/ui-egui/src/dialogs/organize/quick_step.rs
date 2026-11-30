@@ -19,8 +19,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut QuickStepForm, s: &Session, t: &Tokens, 
     ui.add(egui::Label::new(RichText::new(about).color(t.dim)).wrap());
     ui.add_space(8.0);
     ui.label(RichText::new(tl!("Name")).color(t.dim).small());
-    let r = ui.add(egui::TextEdit::singleline(&mut f.name).hint_text(tl!("Done")).desired_width(f32::INFINITY));
-    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    ui.add(egui::TextEdit::singleline(&mut f.name).hint_text(tl!("Done")).desired_width(f32::INFINITY));
     ui.add_space(6.0);
     ui.checkbox(&mut f.read, tl!("Mark as read"));
     ui.checkbox(&mut f.flag, tl!("Flag"));
@@ -72,7 +71,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut QuickStepForm, s: &Session, t: &Tokens, 
         }
     }
     let (ok, cancel) = buttons(ui, t, if f.original.is_some() { "Save" } else { "Create" }, ready);
-    if (ok || enter) && ready {
+    if ok {
         acts.push(Action::Submit(if f.original.is_some() { "quickStep.edit" } else { "quickStep.create" }, f.params()));
     }
     !cancel

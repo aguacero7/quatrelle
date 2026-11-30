@@ -26,9 +26,10 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                         .small(),
                 );
                 egui::ScrollArea::vertical().id_salt("signature-code").max_height(220.0).auto_shrink([false, false]).show(ui, |ui| {
-                    ui.add(
+                    let r = ui.add(
                         egui::TextEdit::multiline(&mut f.html_code).code_editor().desired_rows(10).desired_width(f32::INFINITY).char_limit(200_000),
                     );
+                    lines(ui, r.id);
                 });
             } else {
                 egui::Frame::new().stroke(egui::Stroke::new(1.0, t.border)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
@@ -36,6 +37,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                         ui.set_min_height(220.0);
                         let SignatureForm { compose, editor, .. } = &mut **f;
                         crate::rich_edit::body(ui, t, &mut editor.0, compose, None, acts);
+                        lines(ui, crate::rich_edit::body_id(compose));
                         crate::rich_edit::link_dialog(ui, t, &mut editor.0, compose);
                     });
                 });
@@ -162,7 +164,8 @@ pub(super) fn vacation(ui: &mut Ui, f: &mut VacationForm, t: &Tokens, acts: &mut
         if f.exchange {
             ui.label(RichText::new(tl!("Inside my organization")).strong().small());
         }
-        ui.add(egui::TextEdit::multiline(&mut f.text).hint_text(tl!("I'm away until…")).desired_rows(rows).desired_width(f32::INFINITY));
+        let r = ui.add(egui::TextEdit::multiline(&mut f.text).hint_text(tl!("I'm away until…")).desired_rows(rows).desired_width(f32::INFINITY));
+        lines(ui, r.id);
         // Exchange: who outside the organisation gets a reply, and which (Outlook's two tabs).
         if f.exchange {
             ui.add_space(6.0);
@@ -175,9 +178,10 @@ pub(super) fn vacation(ui: &mut Ui, f: &mut VacationForm, t: &Tokens, acts: &mut
             if f.outside != "none" {
                 ui.checkbox(&mut f.split, tl!("A different reply for them"));
                 if f.split {
-                    ui.add(
+                    let r = ui.add(
                         egui::TextEdit::multiline(&mut f.external).hint_text(tl!("I'm away until…")).desired_rows(rows).desired_width(f32::INFINITY),
                     );
+                    lines(ui, r.id);
                 }
             }
         }

@@ -59,7 +59,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut MoveForm, t: &Tokens, acts: &mut Vec<Act
             if ui.button(tl!("Cancel")).clicked() {
                 keep = false;
             }
-            if widgets::primary_button(ui, "The whole series", t, true).clicked() {
+            if widgets::primary_button(ui, "The whole series", t, true).clicked() || enter(ui) {
                 picked = Some(false);
             }
             if f.occurrence_allowed && ui.button(tl!("This occurrence")).clicked() {
@@ -85,7 +85,7 @@ pub(super) fn draw(ui: &mut Ui, f: &mut MoveForm, t: &Tokens, acts: &mut Vec<Act
             if ui.button(tl!("Cancel")).clicked() {
                 keep = false;
             }
-            if widgets::primary_button(ui, "Send update", t, true).clicked() {
+            if widgets::primary_button(ui, "Send update", t, true).clicked() || enter(ui) {
                 acts.push(Action::Submit("event.move", f.params(true)));
             }
             if f.quiet_allowed && ui.button(tl!("Save without sending")).clicked() {

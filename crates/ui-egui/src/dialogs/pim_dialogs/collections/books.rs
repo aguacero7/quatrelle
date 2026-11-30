@@ -6,7 +6,7 @@
 use quatrelle_engine::model::pim::{BOOK_NAME_CHARS, BookInfo, plain_name};
 
 use super::*;
-use crate::dialogs::{buttons, close_row, title};
+use crate::dialogs::{buttons, close_row, danger_buttons, title};
 
 /// What's asked of an address book.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,7 +70,7 @@ pub(crate) fn draw_book_change(ui: &mut Ui, f: &mut BookForm, s: &Session, t: &T
         if let Some(e) = &f.error {
             ui.label(RichText::new(e.as_str()).color(t.danger).small());
         }
-        let (ok, cancel) = buttons(ui, t, "Delete", true);
+        let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
         if ok {
             f.error = None;
             acts.push(Action::Submit("book.delete", json!({"account": f.account, "book": book})));
@@ -93,14 +93,12 @@ pub(crate) fn draw_book_change(ui: &mut Ui, f: &mut BookForm, s: &Session, t: &T
     if ui.memory(|m| m.focused().is_none()) {
         r.request_focus();
     }
-    // One field: Enter means OK wherever the focus is.
-    let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
     if let Some(e) = &f.error {
         ui.label(RichText::new(e.as_str()).color(t.danger).small());
     }
     let ready = !f.name.trim().is_empty();
     let (ok, cancel) = buttons(ui, t, if renaming { "Rename" } else { "Create" }, ready);
-    if (ok || enter) && ready {
+    if ok {
         f.error = None;
         let name = f.name.trim();
         match &f.ask {

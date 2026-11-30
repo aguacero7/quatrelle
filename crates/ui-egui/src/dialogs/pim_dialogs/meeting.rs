@@ -625,10 +625,11 @@ fn body(ui: &mut Ui, t: &Tokens, f: &mut EventForm, acts: &mut Vec<Action>) {
     let rows = ((h - 16.0) / 18.0).max(4.0) as usize;
     egui::ScrollArea::vertical().id_salt("meeting-notes").max_height(h).show(ui, |ui| {
         let w = ui.available_width();
-        ui.add_enabled(
+        let r = ui.add_enabled(
             !f.read_only,
             egui::TextEdit::multiline(&mut f.description).hint_text(tl!("Notes")).desired_width(w).desired_rows(rows).margin(Margin::symmetric(8, 6)),
         );
+        crate::dialogs::lines(ui, r.id);
     });
     // Its links, to open (the box only edits them): a Teams invitation's "Join the meeting now".
     if !f.links.is_empty() {

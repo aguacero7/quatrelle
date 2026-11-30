@@ -239,7 +239,9 @@ pub(super) fn field(ui: &mut Ui, value: &mut String, hint: &str, width: f32) -> 
 /// A field of several lines, the rest of the row wide.
 pub(super) fn area(ui: &mut Ui, value: &mut String, hint: &str, rows: usize) -> egui::Response {
     let w = ui.available_width();
-    ui.add(egui::TextEdit::multiline(value).hint_text(hint).desired_width(w).desired_rows(rows).margin(Margin::symmetric(8, 6)))
+    let r = ui.add(egui::TextEdit::multiline(value).hint_text(hint).desired_width(w).desired_rows(rows).margin(Margin::symmetric(8, 6)));
+    super::lines(ui, r.id);
+    r
 }
 
 /// The tallest the notes are shown before they scroll.

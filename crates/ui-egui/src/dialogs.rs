@@ -19,6 +19,8 @@ mod calendars;
 mod closing;
 mod folder_sizes;
 mod folders;
+mod keys;
+pub(crate) use keys::{enter, lines};
 mod mailbox;
 mod moving;
 mod names;
@@ -476,11 +478,14 @@ pub(crate) fn button_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     ui.allocate_ui_with_layout(vec2(ui.available_width(), 30.0), egui::Layout::right_to_left(egui::Align::Center), add).inner
 }
 
-/// A Close button on its own row; whether the dialog stays open.
+/// A Close button on its own row, the default one (Enter closes too, [`enter`]); whether the
+/// dialog stays open.
 fn close_row(ui: &mut Ui) -> bool {
-    button_row(ui, |ui| !ui.button(tl!("Close")).clicked())
+    button_row(ui, |ui| !ui.button(tl!("Close")).clicked()) && !enter(ui)
 }
 
+/// A dialog's OK and Cancel (`ok` names OK, enabled with `ok_enabled`): whether each was pressed.
+/// OK is the default button, pressed by Enter too ([`enter`]).
 pub(crate) fn buttons(ui: &mut Ui, t: &Tokens, ok: &str, ok_enabled: bool) -> (bool, bool) {
     let mut res = (false, false);
     ui.add_space(10.0);
@@ -492,6 +497,25 @@ pub(crate) fn buttons(ui: &mut Ui, t: &Tokens, ok: &str, ok_enabled: bool) -> (b
             res.1 = true;
         }
     });
+    res.0 |= ok_enabled && !res.1 && enter(ui);
+    res
+}
+
+/// [`buttons`] for a question whose yes can't be taken back (delete for good, remove, empty,
+/// open what may run): its safe answer, Cancel, is the default button, drawn as one and pressed by
+/// Enter; the other is pressed only by a click (or Tab, then Enter).
+pub(crate) fn danger_buttons(ui: &mut Ui, t: &Tokens, ok: &str, ok_enabled: bool) -> (bool, bool) {
+    let mut res = (false, false);
+    ui.add_space(10.0);
+    button_row(ui, |ui| {
+        if ui.add_enabled(ok_enabled, egui::Button::new(tl!(ok))).clicked() {
+            res.0 = true;
+        }
+        if widgets::primary_button(ui, "Cancel", t, true).clicked() {
+            res.1 = true;
+        }
+    });
+    res.1 |= !res.0 && enter(ui);
     res
 }
 

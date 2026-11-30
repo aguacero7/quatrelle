@@ -19,7 +19,7 @@ fn risky_question(ui: &mut Ui, t: &Tokens, name: &str, risk: OpenRisk) -> (bool,
         OpenRisk::Unknown => tl!("Its name doesn't say what kind of file it is: the program that opens it can run what's in it."),
     };
     ui.add(egui::Label::new(RichText::new(why).color(t.dim)).wrap());
-    buttons(ui, t, "Open", true)
+    danger_buttons(ui, t, "Open", true)
 }
 
 /// What a calendar or contacts file opened with Quatrelle holds, as `file.open` answers.
@@ -114,7 +114,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                 title(ui, t, &tf!("Delete “{name}”?", name = name));
             }
             ui.label(RichText::new(tl!("This contact will be deleted, along with everything kept about them. This can't be undone.")).color(t.dim));
-            let (ok, cancel) = buttons(ui, t, "Delete", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
             if ok {
                 acts.push(Action::Run("contact.delete", json!({"uid": uid})));
                 return false;
@@ -127,7 +127,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             ui.set_width(400.0);
             title(ui, t, &tf!("Delete the rule “{name}” from the server?", name = name));
             ui.label(RichText::new(tl!("The server stops running it, whichever program reads this mailbox. This can't be undone.")).color(t.dim));
-            let (ok, cancel) = buttons(ui, t, "Delete", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
             if ok {
                 acts.push(Action::Run("rules.server.delete", json!({"account": account, "id": id, "confirmed": true})));
             }
@@ -147,8 +147,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                 .find_event(uid)
                 .is_some_and(|(account, e)| s.organizes(&e.event) && !e.event.attendees.is_empty() && !s.server_tells_guests(account));
             let mut keep = true;
+            // Deleting can't be taken back: Cancel is the default button (`danger_buttons`).
             button_row(ui, |ui| {
-                if ui.button(tl!("Cancel")).clicked() {
+                if widgets::primary_button(ui, "Cancel", t, true).clicked() {
                     keep = false;
                 }
                 if ui.button(tl!("Delete the series")).clicked() {
@@ -159,7 +160,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                     }
                     keep = false;
                 }
-                if widgets::primary_button(ui, "Delete this occurrence", t, true).clicked() {
+                if ui.button(tl!("Delete this occurrence")).clicked() {
                     if asks {
                         acts.push(Action::Dialog(Dialog::CancelMeeting(crate::pim_dialogs::CancelForm::new(uid, name, Some(*occurrence)))));
                     } else {
@@ -168,7 +169,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                     keep = false;
                 }
             });
-            keep
+            keep && !enter(ui)
         }
         Dialog::OpenShare { link, server, path, always } => {
             ui.set_width(460.0);
@@ -187,7 +188,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             }
             ui.add_space(6.0);
             ui.checkbox(always, tl!("Don't ask again for this server"));
-            let (ok, cancel) = buttons(ui, t, "Open", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Open", true);
             if ok {
                 if *always {
                     acts.push(Action::Run("link.trustShareServer", json!({"server": server})));
@@ -266,7 +267,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             });
             ui.add_space(6.0);
             button_row(ui, |ui| {
-                let keep = !ui.button(tl!("Close")).clicked();
+                let keep = !ui.button(tl!("Close")).clicked() && !enter(ui);
                 if ui.button(tl!("Copy")).clicked() {
                     ui.ctx().copy_text(text.clone());
                 }
@@ -286,7 +287,6 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             ui.add(egui::Label::new(RichText::new(ask).color(t.dim)).wrap());
             ui.add_space(8.0);
             let r = ui.add(egui::TextEdit::singleline(password).password(true).desired_width(f32::INFINITY));
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if ui.memory(|m| m.focused().is_none()) {
                 r.request_focus();
             }
@@ -304,7 +304,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
                 .wrap(),
             );
             let (ok, cancel) = buttons(ui, t, if unlock { "Unlock" } else { "Import" }, true);
-            if ok || enter {
+            if ok {
                 let params = match data {
                     Some(d) => json!({"account": account, "data": d, "password": password}),
                     None if unlock => json!({"account": account, "kept": true, "password": password}),
@@ -330,8 +330,6 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             );
             ui.add_space(8.0);
             let r = ui.add(egui::TextEdit::singleline(url).hint_text("webcal://example.com/calendar.ics").desired_width(f32::INFINITY));
-            // Before the focus request below, which would hide the Enter that ended input.
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             if ui.memory(|m| m.focused().is_none()) {
                 r.request_focus();
             }
@@ -344,7 +342,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             }
             let ready = quatrelle_engine::model::pim::calendar_link(url).is_some();
             let (ok, cancel) = buttons(ui, t, "Subscribe", ready);
-            if (ok || enter) && ready {
+            if ok {
                 acts.push(Action::Submit("calendar.subscribe", json!({"url": url.trim(), "name": name.trim()})));
             }
             !cancel
@@ -368,12 +366,13 @@ fn smart_card(ui: &mut Ui, s: &Session, t: &Tokens, acts: &mut Vec<Action>, acco
     ui.add_space(8.0);
     ui.label(RichText::new(tl!("The card's PIN")).color(t.dim));
     let r = ui.add(egui::TextEdit::singleline(pin).password(true).desired_width(f32::INFINITY));
-    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     ui.add_space(8.0);
     let search = s.card_search();
     ui.horizontal(|ui| {
         let ready = !module.trim().is_empty() && !search.searching;
-        if ui.add_enabled(ready, egui::Button::new(tl!("Find certificates"))).clicked() || (enter && ready) {
+        // Enter in the PIN looks for the certificates (taken, so the dialog's Close isn't pressed).
+        let enter = r.lost_focus() && ready && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+        if ui.add_enabled(ready, egui::Button::new(tl!("Find certificates"))).clicked() || enter {
             acts.push(Action::Run("security.findKeys", json!({"module": module.trim(), "pin": pin})));
         }
         if cfg!(target_os = "macos") && ui.add_enabled(!search.searching, egui::Button::new(tl!("Look in the Keychain"))).clicked() {

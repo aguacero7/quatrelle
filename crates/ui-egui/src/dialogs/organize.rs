@@ -51,10 +51,9 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             if let Some(e) = error {
                 ui.label(RichText::new(e.as_str()).color(t.danger).small());
             }
-            let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
             let ready = !name.trim().is_empty();
             let (ok, cancel) = buttons(ui, t, "Create", ready);
-            if (ok || enter) && ready {
+            if ok {
                 *error = None;
                 acts.push(Action::Submit("category.create", json!({"name": name.trim(), "color": color})));
             }
@@ -68,7 +67,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             ui.label(RichText::new(tl!(
                 "Outlook keeps a copy of this mailbox's rules, and Exchange won't change them while it's there. Replacing it lets Quatrelle change them. The rules Outlook runs only while it's open on a computer will be lost; the rules on the server stay."
             )));
-            let (ok, cancel) = buttons(ui, t, "Replace", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Replace", true);
             if ok {
                 acts.push(Action::Run("rules.replaceOutlookCopy", json!({"account": account})));
             }
@@ -357,8 +356,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             }
             ui.add_space(6.0);
             ui.label(RichText::new(tl!("Name")).color(t.dim).small());
-            let r = ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(f32::INFINITY));
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(f32::INFINITY));
             if let Some(e) = &f.error {
                 ui.add_space(4.0);
                 ui.label(RichText::new(e.as_str()).color(t.danger).small());
@@ -368,7 +366,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
             let stopped = needs_people && people.blocked(dialog_field(0, "search-people"));
             let ready = !f.name.trim().is_empty() && !query.trim().is_empty() && !stopped;
             let (ok, cancel) = buttons(ui, t, if f.original.is_some() { "Save" } else { "Create" }, ready);
-            if (ok || enter) && ready {
+            if ok {
                 let p = match &f.original {
                     Some(old) => json!({"name": old, "newName": f.name.trim(), "query": query}),
                     None => json!({"name": f.name.trim(), "query": query}),

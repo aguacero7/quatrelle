@@ -48,17 +48,19 @@ pub fn cancel(ui: &mut Ui, f: &mut CancelForm, t: &Tokens, acts: &mut Vec<Action
         egui::Label::new(RichText::new(tl!("Your guests are sent a cancellation. Add a message to them, if you like.")).color(t.dim).small()).wrap(),
     );
     ui.add_space(6.0);
-    ui.add(
+    let r = ui.add(
         egui::TextEdit::multiline(&mut f.message)
             .hint_text(tl!("Message to your guests"))
             .desired_rows(4)
             .desired_width(f32::INFINITY)
             .margin(Margin::symmetric(8, 6)),
     );
+    crate::dialogs::lines(ui, r.id);
     ui.add_space(10.0);
+    // The meeting goes, for its guests too: Cancel is the default button (`danger_buttons`).
     crate::dialogs::button_row(ui, |ui| {
         let mut keep = true;
-        if widgets::primary_button(ui, "Send cancellation", t, true).clicked() {
+        if ui.button(tl!("Send cancellation")).clicked() {
             acts.push(Action::Submit("event.delete", f.params(true)));
             keep = false;
         }
@@ -66,7 +68,7 @@ pub fn cancel(ui: &mut Ui, f: &mut CancelForm, t: &Tokens, acts: &mut Vec<Action
             acts.push(Action::Submit("event.delete", f.params(false)));
             keep = false;
         }
-        if ui.button(tl!("Cancel")).clicked() {
+        if widgets::primary_button(ui, "Cancel", t, true).clicked() || (keep && crate::dialogs::enter(ui)) {
             keep = false;
         }
         keep

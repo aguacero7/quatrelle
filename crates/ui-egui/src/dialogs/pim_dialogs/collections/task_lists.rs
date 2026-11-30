@@ -6,7 +6,7 @@
 use quatrelle_engine::model::pim::{TASK_LIST_NAME_CHARS, plain_name};
 
 use super::*;
-use crate::dialogs::{buttons, title};
+use crate::dialogs::{buttons, danger_buttons, title};
 
 /// What's asked of a task list (`list`: its My Tasks id).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,7 +72,7 @@ pub(crate) fn draw_task_list_change(ui: &mut Ui, f: &mut TaskListForm, s: &Sessi
         if let Some(e) = &f.error {
             ui.label(RichText::new(e.as_str()).color(t.danger).small());
         }
-        let (ok, cancel) = buttons(ui, t, "Delete", true);
+        let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
         if ok {
             f.error = None;
             acts.push(Action::Submit("taskList.delete", json!({"list": list})));
@@ -95,14 +95,12 @@ pub(crate) fn draw_task_list_change(ui: &mut Ui, f: &mut TaskListForm, s: &Sessi
     if ui.memory(|m| m.focused().is_none()) {
         r.request_focus();
     }
-    // One field: Enter means OK wherever the focus is.
-    let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
     if let Some(e) = &f.error {
         ui.label(RichText::new(e.as_str()).color(t.danger).small());
     }
     let ready = !f.name.trim().is_empty();
     let (ok, cancel) = buttons(ui, t, if renaming { "Rename" } else { "Create" }, ready);
-    if (ok || enter) && ready {
+    if ok {
         f.error = None;
         let name = f.name.trim();
         match &f.ask {
@@ -129,7 +127,7 @@ pub(crate) fn draw_delete_task(ui: &mut Ui, uid: &str, subject: &str, s: &Sessio
         tl!("This task will be deleted. This can't be undone.")
     };
     ui.add(egui::Label::new(RichText::new(text).color(t.dim)).wrap());
-    let (ok, cancel) = buttons(ui, t, "Delete", true);
+    let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
     if ok {
         acts.push(Action::Run("task.delete", json!({"uid": uid})));
         return false;

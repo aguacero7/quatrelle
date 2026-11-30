@@ -6,6 +6,7 @@
 use super::*;
 
 mod calendar_ribbon;
+mod dialog_keys;
 mod greyed_reasons;
 mod guard;
 mod mail_work;

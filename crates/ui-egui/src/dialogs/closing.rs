@@ -42,7 +42,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                     .wrap(),
                 );
             }
-            let (ok, cancel) = buttons(ui, t, "Close anyway", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Close anyway", true);
             if ok {
                 acts.push(Action::CloseAnyway);
                 return false;
@@ -68,7 +68,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                     acts.push(Action::CloseAnyway);
                     keep = false;
                 }
-                if widgets::accent_button(ui, crate::icons::Icon::Drafts, "Save", t, true).clicked() {
+                if widgets::accent_button(ui, crate::icons::Icon::Drafts, "Save", t, true).clicked() || enter(ui) {
                     acts.push(Action::Run("compose.keepAll", json!({})));
                     acts.push(Action::CloseAnyway);
                     keep = false;
@@ -97,7 +97,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                         acts.push(Action::UpdateOnClose(false));
                         keep = false;
                     }
-                    if widgets::accent_button(ui, Icon::Sync, "Update and close", t, true).clicked() {
+                    if widgets::accent_button(ui, Icon::Sync, "Update and close", t, true).clicked() || enter(ui) {
                         acts.push(Action::UpdateOnClose(true));
                         keep = false;
                     }
@@ -128,7 +128,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                     if ui.button(tl!("Keep Quatrelle open")).clicked() {
                         keep = false;
                     }
-                    if widgets::accent_button(ui, Icon::Close, "Close", t, true).clicked() {
+                    if widgets::accent_button(ui, Icon::Close, "Close", t, true).clicked() || enter(ui) {
                         // Kept for later: should it finish as Quatrelle closes, it isn't installed
                         // without its own question.
                         acts.push(Action::UpdateOnClose(false));

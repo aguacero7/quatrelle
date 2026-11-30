@@ -142,9 +142,8 @@ pub(super) fn draw_save(ui: &mut Ui, f: &mut SaveViewForm, s: &Session, t: &Toke
         ui.label(RichText::new(e.as_str()).color(t.danger).small());
     }
     let ready = view_name(name).is_some() && !full;
-    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
     let (ok, cancel) = buttons(ui, t, "Save", ready);
-    if (ok || enter) && ready {
+    if ok {
         f.error = None;
         let mut p = view_params(f.module, &f.list, None);
         p["name"] = json!(name);
@@ -195,8 +194,9 @@ pub(super) fn draw_manage(ui: &mut Ui, f: &mut ManageViewsForm, s: &Session, t: 
                     ui.add(egui::TextEdit::singleline(to).char_limit(VIEW_NAME_MAX).desired_width(240.0).id_salt(("rename-view", v.name.as_str())));
                 let taken = own.iter().any(|o| same_name(&o.name, to.trim()) && !same_name(&o.name, &v.name));
                 let ready = view_name(to).is_some() && !taken;
-                let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if ui.add_enabled(ready, egui::Button::new(tl!("Rename"))).clicked() || (enter && ready) {
+                // Enter in the name renames the view, taken from the dialog's Close.
+                let enter = edit.lost_focus() && ready && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+                if ui.add_enabled(ready, egui::Button::new(tl!("Rename"))).clicked() || enter {
                     acts.push(Action::Run("view.renameView", {
                         let mut p = view_params(m, &list, None);
                         p["name"] = json!(v.name);
@@ -243,7 +243,7 @@ pub(super) fn draw_manage(ui: &mut Ui, f: &mut ManageViewsForm, s: &Session, t: 
     }
     ui.add_space(10.0);
     button_row(ui, |ui| {
-        let keep = !ui.button(tl!("Close")).clicked();
+        let keep = !ui.button(tl!("Close")).clicked() && !enter(ui);
         if ui.add_enabled(own.len() < VIEWS_MAX, egui::Button::new(tl!("Save current view as a new view…"))).clicked() {
             acts.push(Action::Dialog(Dialog::SaveView(Box::new(SaveViewForm::new(m, &list)))));
         }
@@ -280,7 +280,7 @@ pub(super) fn draw_settings(ui: &mut Ui, f: &ViewSettingsForm, s: &Session, t: &
     });
     ui.add_space(10.0);
     button_row(ui, |ui| {
-        let keep = !ui.button(tl!("Close")).clicked();
+        let keep = !ui.button(tl!("Close")).clicked() && !enter(ui);
         let r = ui.add_enabled(changed, egui::Button::new(tl!("Reset view"))).on_disabled_hover_text(nothing_to_reset(&current));
         if r.clicked() {
             acts.push(Action::Run("view.reset", view_params(m, list, None)));

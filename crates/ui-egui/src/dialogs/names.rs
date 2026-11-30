@@ -251,7 +251,7 @@ pub(super) fn address_book(ui: &mut Ui, f: &mut AddressSearch, s: &Session, t: &
         if ui.button(tl!("Close")).clicked() {
             stays = false;
         }
-        if widgets::primary_button(ui, "New message", t, picked.is_some()).clicked()
+        if (widgets::primary_button(ui, "New message", t, picked.is_some()).clicked() || (picked.is_some() && enter(ui)))
             && let Some(a) = &picked
         {
             acts.push(Action::Run("mail.new", json!({"to": a.to_string()})));

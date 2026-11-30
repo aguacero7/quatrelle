@@ -318,7 +318,7 @@ pub(crate) fn draw_permissions(ui: &mut Ui, f: &mut PermissionsForm, s: &Session
         said(ui, t, v.error.as_ref().or(f.error.as_ref()));
         ui.label(RichText::new(tl!("What the server has now isn't known: read it again.")).color(t.dim));
         return button_row(ui, |ui| {
-            let shut = ui.button(tl!("Close")).clicked();
+            let shut = ui.button(tl!("Close")).clicked() || enter(ui);
             if ui.button(tl!("Read again")).clicked() {
                 acts.push(Action::Run("folder.rereadPermissions", json!({})));
             }
@@ -429,7 +429,8 @@ pub(crate) fn draw_permissions(ui: &mut Ui, f: &mut PermissionsForm, s: &Session
     let stuck = f.entries.iter().any(|p| p.unreadable);
     ui.add_space(6.0);
     button_row(ui, |ui| {
-        if widgets::primary_button(ui, "Review the changes", t, changed && locked.is_none() && !stuck).clicked() {
+        let ready = changed && locked.is_none() && !stuck;
+        if widgets::primary_button(ui, "Review the changes", t, ready).clicked() || (ready && enter(ui)) {
             f.error = None;
             f.reviewing = true;
         }

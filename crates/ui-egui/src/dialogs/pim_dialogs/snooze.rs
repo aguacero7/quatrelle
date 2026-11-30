@@ -59,7 +59,7 @@ pub fn snooze(ui: &mut Ui, f: &mut SnoozeForm, s: &Session, t: &Tokens, acts: &m
     let mut keep = true;
     ui.allocate_ui_with_layout(vec2(ui.available_width(), 32.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
         let ready = at.as_ref().filter(|(_, ahead)| *ahead);
-        if widgets::accent_button(ui, Icon::Clock, "Snooze", t, ready.is_some()).clicked()
+        if (widgets::accent_button(ui, Icon::Clock, "Snooze", t, ready.is_some()).clicked() || (ready.is_some() && crate::dialogs::enter(ui)))
             && let Some((when, _)) = ready
         {
             acts.push(Action::Run("mail.snooze", json!({"at": when})));

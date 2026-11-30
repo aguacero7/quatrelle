@@ -23,7 +23,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut people
                     acts.push(Action::Run("compose.close", json!({"save": false})));
                     keep = false;
                 }
-                if widgets::accent_button(ui, crate::icons::Icon::Drafts, "Yes", t, true).clicked() {
+                if widgets::accent_button(ui, crate::icons::Icon::Drafts, "Yes", t, true).clicked() || enter(ui) {
                     acts.push(Action::Run("compose.close", json!({"save": true})));
                     keep = false;
                 }
@@ -49,7 +49,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut people
             let (mut send, mut not) = (false, false);
             // Right to left: Send rightmost, as each dialog's main button.
             button_row(ui, |ui| {
-                send = widgets::accent_button(ui, Icon::Send, "Send", t, true).clicked();
+                send = widgets::accent_button(ui, Icon::Send, "Send", t, true).clicked() || enter(ui);
                 not = ui.button(tl!("Don't Send")).clicked();
             });
             if send || not {
@@ -109,7 +109,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut people
                     });
                     ui.add_space(10.0);
                     button_row(ui, |ui| {
-                        if widgets::primary_button(ui, "Change", t, f.chosen.is_some()).clicked()
+                        if (widgets::primary_button(ui, "Change", t, f.chosen.is_some()).clicked() || (f.chosen.is_some() && enter(ui)))
                             && let Some(with) = f.chosen.clone()
                         {
                             acts.push(Action::Run(

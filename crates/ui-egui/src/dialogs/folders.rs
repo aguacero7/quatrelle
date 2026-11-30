@@ -32,11 +32,10 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 ),
             };
             ui.label(RichText::new(what).color(t.dim));
+            // Delete is the default button here (Shift+Delete, then Enter, deletes for good);
+            // the other questions that can't be taken back answer no to Enter (`danger_buttons`).
             let (ok, cancel) = buttons(ui, t, "Delete", true);
-            // Enter is Delete (Escape, Cancel: `keys.rs`); with Cancel reached by Tab, Enter
-            // presses Cancel.
-            let enter = !cancel && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if ok || enter {
+            if ok {
                 acts.push(Action::Run("mail.delete", json!({"permanent": true})));
                 return false;
             }
@@ -108,14 +107,12 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             if ui.memory(|m| m.focused().is_none()) {
                 r.request_focus();
             }
-            // One field: Enter means OK wherever the focus is.
-            let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
             if let Some(e) = error {
                 ui.label(RichText::new(e.as_str()).color(t.danger).small());
             }
             let ready = !name.trim().is_empty();
             let (ok, cancel) = buttons(ui, t, if rename.is_some() { "Rename" } else { "Create" }, ready);
-            if (ok || enter) && ready {
+            if ok {
                 *error = None;
                 match rename {
                     Some(path) => acts.push(Action::Submit("folder.rename", json!({"account": account, "folder": path, "name": name.trim()}))),
@@ -182,7 +179,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             if let Some(e) = error {
                 ui.label(RichText::new(e.as_str()).color(t.danger).small());
             }
-            let (ok, cancel) = buttons(ui, t, "Delete", true);
+            let (ok, cancel) = danger_buttons(ui, t, "Delete", true);
             if ok {
                 *error = None;
                 acts.push(Action::Submit("folder.delete", json!({"account": account, "folder": folder})));
@@ -209,7 +206,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
             ui.add_space(8.0);
             // As Outlook's: every folder's size, here and on the server.
             button_row(ui, |ui| {
-                let close = ui.button(tl!("Close")).clicked();
+                let close = ui.button(tl!("Close")).clicked() || enter(ui);
                 let sizes = ui.button(tl!("Folder Size…")).on_hover_text(tl!("How much space each folder takes, here and on the server")).clicked();
                 if sizes {
                     acts.push(Action::Run("account.folderSizes", json!({"account": id})));
@@ -236,7 +233,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, t: &Tokens, acts: &
                 title(ui, t, &tf!("Delete everything in “{folder}”?", folder = name));
                 ui.label(RichText::new(tl!("Every message in it will be moved to Deleted Items.")).color(t.dim));
             }
-            let (ok, cancel) = buttons(ui, t, if *for_good { "Empty" } else { "Delete all" }, true);
+            let (ok, cancel) = danger_buttons(ui, t, if *for_good { "Empty" } else { "Delete all" }, true);
             if ok {
                 acts.push(Action::Run("folder.empty", json!({"account": account, "folder": folder})));
                 return false;

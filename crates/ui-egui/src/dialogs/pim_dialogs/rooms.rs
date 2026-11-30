@@ -143,8 +143,9 @@ pub(super) fn finder(ui: &mut Ui, f: &mut EventForm, s: &Session, t: &Tokens, ac
         ui.horizontal(|ui| {
             let r = field(ui, &mut st.address, tl!("A room's address"), 280.0);
             let ok = st.address.contains('@');
-            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (ui.add_enabled(ok, egui::Button::new(tl!("Add"))).clicked() || (enter && ok))
+            // Enter in the address adds the room (taken, so the dialog's default button isn't pressed).
+            let enter = r.lost_focus() && ok && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+            if (ui.add_enabled(ok, egui::Button::new(tl!("Add"))).clicked() || enter)
                 && let Some(a) = quatrelle_engine::model::addr::parse_list(&st.address).ok().and_then(|l| l.into_iter().next())
             {
                 f.add_room(&a.name, &a.email);
