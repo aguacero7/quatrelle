@@ -2,10 +2,11 @@
 // Copyright (c) 2026 Didier Gaudin
 //! Exchange Web Services' answers, read as hostile XML: the folder list (`FindFolder`) and a
 //! folder's changes (`SyncFolderItems`), the items a `FindItem` lists with their marks, response
-//! codes and refusals, the directory (`ResolveNames`, `FindPeople`, `ExpandDL`, a contact group read
-//! whole, its certificates), the Inbox rules (`GetInboxRules`, and the rule written back for it), reminders
-//! and archive tags. Never a panic: counts, names and items stay within their caps; a refusal is
-//! an `Err`, not a value.
+//! codes and refusals, the directory (`ResolveNames`, `FindPeople`, `ExpandDL`, a contact group
+//! read whole, its certificates), the Inbox rules (`GetInboxRules`, and the rule written back for
+//! it), the rule watch's delegates, hidden folders and the Inbox's associated items, reminders and
+//! archive tags. Never a panic: counts, names and items stay within their caps; a refusal is an
+//! `Err`, not a value.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -101,6 +102,20 @@ fuzz_target!(|data: &[u8]| {
             assert!(a.rule.is_some());
         }
     }
+
+    // The rule watch's readers: `GetDelegate`'s delegates, pages of the hidden folders and of the
+    // Inbox's associated items (read into one list, as page after page is): within their caps.
+    if let Ok(delegates) = ews::delegates_listed(&root) {
+        assert!(delegates.len() <= ews::MAX_DELEGATES, "{} delegates", delegates.len());
+        assert!(delegates.iter().all(|d| d.contains('@') && d.len() <= 320 && !d.chars().any(char::is_control)));
+    }
+    let (mut hidden, mut associated) = (Vec::new(), Vec::new());
+    for _ in 0..3 {
+        let _ = ews::hidden_listed(&root, &mut hidden);
+        let _ = ews::associated_listed(&root, &mut associated);
+    }
+    assert!(hidden.len() <= ews::MAX_HIDDEN && hidden.iter().all(|n| !n.is_empty() && n.chars().count() <= ews::MAX_NAME));
+    assert!(associated.len() <= ews::MAX_ASSOC && associated.iter().all(|a| a.starts_with("IPM.Rule")));
 
     // Base64 in answers (a message source, a certificate, a picture) never makes more than its
     // text can.

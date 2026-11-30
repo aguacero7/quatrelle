@@ -10,6 +10,7 @@ use quatrelle_model::organize::rulewatch::signals::{Maybe, OofSignal, Signals};
 
 mod ops;
 pub(crate) mod rules;
+pub use ops::{MAX_ASSOC, MAX_DELEGATES, MAX_HIDDEN, MAX_NAME, MAX_PERMS, Page, associated_listed, delegates_listed, hidden_listed, readers_of};
 
 impl Client {
     /// All the watch's signals in one pass.

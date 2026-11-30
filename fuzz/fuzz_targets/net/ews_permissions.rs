@@ -3,8 +3,9 @@
 //! A folder's permissions as Exchange answers them (`GetFolder` with `folder:PermissionSet`, a
 //! calendar's `CalendarPermissions`), read as hostile XML: entries, names, addresses, SIDs,
 //! outside identities and the entries the server can't name within their caps, on one line where
-//! they're shown; a refusal an `Err`. The set read is written back as an update carries it, and
-//! that XML, answered as a server echoing it would, reads back with the same people and levels.
+//! they're shown; a refusal an `Err`; who may read its mail, as the rule watch says it. The set
+//! read is written back as an update carries it, and that XML, answered as a server echoing it
+//! would, reads back with the same people and levels.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
@@ -33,6 +34,9 @@ fuzz_target!(|data: &[u8]| {
         assert!(p.said.is_none_or(|l| l != Level::Custom && l != p.level(set.calendar)));
     }
     assert!(set.unknown.iter().all(|u| !u.chars().any(char::is_control)));
+    // Who may read the folder's mail, as the rule watch says it: at most its cap, each named.
+    let readers = ews::readers_of(&set);
+    assert!(readers.len() <= ews::MAX_PERMS && readers.iter().all(|r| !r.user.is_empty()));
     // Written back whole, when it can be; what a server echoing it gives reads the same.
     if set.unwritable().is_some() {
         return;

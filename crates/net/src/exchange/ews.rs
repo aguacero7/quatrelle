@@ -721,6 +721,8 @@ pub use sync::{
 };
 pub use text_first::{fetch_text, text_first};
 pub use watch::rules::{rule_written, rules_listed};
+#[doc(hidden)]
+pub use watch::{MAX_ASSOC, MAX_DELEGATES, MAX_HIDDEN, MAX_NAME, MAX_PERMS, Page, associated_listed, delegates_listed, hidden_listed, readers_of};
 pub use xml::{El, esc, parse, unb64};
 use xml::{b64, envelope, envelope_as};
 
