@@ -191,11 +191,14 @@ impl Session {
                 };
                 if fresh {
                     match f.severity {
-                        rw::Severity::Critical => self.notice_with(
-                            "A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}",
-                            &[("rule", f.rule_name.as_str())],
-                            true,
-                        ),
+                        rw::Severity::Critical => {
+                            self.notice_with(
+                                "A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}",
+                                &[("rule", f.rule_name.as_str())],
+                                true,
+                            );
+                            self.mark_critical();
+                        }
                         _ => self.notice_with("A rule on this account looks suspicious: {rule}", &[("rule", f.rule_name.as_str())], true),
                     }
                 }
@@ -315,6 +318,9 @@ impl Session {
                     };
                     self.notice_with("A hidden rule item was found in this account's Inbox: {id}", &[("id", id)], true)
                 }
+            }
+            if f.severity == rw::Severity::Critical {
+                self.mark_critical();
             }
         }
         self.save_watch(account);

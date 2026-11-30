@@ -738,6 +738,6 @@ impl MailApp {
         }
         caption::tell_before_zooming(&ctx, &mut *self.services);
         let busy = self.session.accounts.iter().any(|a| matches!(a.status, SyncStatus::Connecting | SyncStatus::Syncing { .. }));
-        ctx.request_repaint_after(std::time::Duration::from_secs(if busy || self.ui.toast.is_some() { 1 } else { 20 }));
+        ctx.request_repaint_after(std::time::Duration::from_secs(if busy || !self.ui.toasts.is_empty() { 1 } else { 20 }));
     }
 }

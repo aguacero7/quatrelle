@@ -34,6 +34,7 @@ fn a_new_iban_from_a_known_correspondent_notifies_once_and_critical_when_it_asks
     s.apply(body(&key, "billing@supplier.example", &format!("Nouveau compte: {IBAN_2}")));
     assert_eq!(fraud_notices(&s).len(), 1);
     assert!(fraud_notices(&s)[0].contains("new bank account number"));
+    assert!(s.notices.last().is_some_and(|n| !n.critical), "a warning isn't critical");
     s.apply(body(&key, "billing@supplier.example", &format!("Nouveau compte: {IBAN_2}")));
     assert_eq!(fraud_notices(&s).len(), 1, "notified once");
     // A new IBAN with the change words: critical.
@@ -42,6 +43,7 @@ fn a_new_iban_from_a_known_correspondent_notifies_once_and_critical_when_it_asks
     let n = fraud_notices(&s);
     assert_eq!(n.len(), 2);
     assert!(n[1].contains("asks for a change of bank details"), "{n:?}");
+    assert!(s.notices.last().is_some_and(|n| n.critical), "asking for the change is critical");
     // The report carries them, the journal too, and no IBAN is anywhere in the documents.
     let report = s.run("security.fraud.report", &json!({"account": account})).unwrap();
     assert_eq!(report["findings"].as_array().unwrap().len(), 2);

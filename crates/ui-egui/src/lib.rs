@@ -241,7 +241,7 @@ impl MailApp {
                 thumbs_asked: Default::default(),
                 shown_pictures: HashMap::new(),
                 cell_heights: reading::CellHeights::default(),
-                toast: None,
+                toasts: Vec::new(),
                 seen_notices: seen,
                 scroll_to_focus: false,
                 backstage_typing: false,

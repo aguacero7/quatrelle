@@ -89,7 +89,7 @@ fn type_in(ctx: &egui::Context, a: &mut MailApp, at: egui::Pos2, text: &str) {
 /// Nothing was refused: no notice, so no toast.
 fn nothing_refused(a: &MailApp) {
     assert!(a.session.notices.is_empty(), "{:?}", a.session.notices);
-    assert!(a.ui.toast.is_none(), "{:?}", a.ui.toast);
+    assert!(a.ui.toasts.is_empty(), "{:?}", a.ui.toasts);
 }
 
 /// Each room has its row: its name (the unnamed one hinting it's the personal room), its link and

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The top bar (search, sync, settings), the status bar, its progress window, and notices.
+//! The top bar (search, sync, settings), the status bar, its progress window, and notices
+//! ([`toasts`]).
 
 use crate::*;
 
@@ -9,6 +10,7 @@ use super::caption;
 
 pub(crate) mod importing;
 mod progress;
+mod toasts;
 pub(crate) use progress::ProgressWindow;
 
 impl MailApp {
@@ -275,76 +277,6 @@ impl MailApp {
         }
         // Send / Receive › Show progress, over the window while it's open.
         self.progress_window(ui.ctx());
-    }
-
-    pub(crate) fn toasts(&mut self, ctx: &egui::Context) {
-        let now = ctx.input(|i| i.time);
-        if self.session.notices.len() < self.ui.seen_notices {
-            self.ui.seen_notices = 0;
-        }
-        if let Some(n) = self.session.notices.get(self.ui.seen_notices..).and_then(|v| v.last()) {
-            self.ui.toast = Some((crate::i18n::notice(n), n.error, now, n.undo));
-        }
-        self.ui.seen_notices = self.session.notices.len();
-        let Some((text, error, at, undo)) = self.ui.toast.clone() else { return };
-        let undo = undo && !self.session.undo.is_empty();
-        let mut undone = false;
-        let ttl = if error { 7.0 } else { 3.5 };
-        if now - at > ttl {
-            self.ui.toast = None;
-            return;
-        }
-        let t = self.ui.tokens;
-        // In: up from a little below, settling; out: fading over its last moments.
-        let since = (now - at) as f32;
-        let (enter, leave) = if motion::enabled(ctx) {
-            (
-                motion::decelerate((since / motion::GENTLE).clamp(0.0, 1.0)),
-                1.0 - motion::accelerate(((since - (ttl as f32 - motion::GENTLE)) / motion::GENTLE).clamp(0.0, 1.0)),
-            )
-        } else {
-            (1.0, 1.0)
-        };
-        if enter < 1.0 || leave < 1.0 {
-            ctx.request_repaint();
-        } else {
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64((at + ttl - motion::GENTLE as f64 - now).max(0.0)));
-        }
-        egui::Area::new(egui::Id::unique("toast"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -36.0 + 14.0 * (1.0 - enter)))
-            .order(egui::Order::Foreground)
-            .fade_in(false)
-            .show(ctx, |ui| {
-                ui.multiply_opacity(enter.min(leave));
-                egui::Frame::new()
-                    .fill(if error { t.danger } else { t.text })
-                    .corner_radius(8)
-                    .inner_margin(Margin::symmetric(14, 10))
-                    .shadow(egui::epaint::Shadow { offset: [0, 2], blur: 10, spread: 0, color: Color32::from_black_alpha(60) })
-                    .show(ui, |ui| {
-                        ui.set_max_width(420.0);
-                        // Already in the interface's language (`i18n::notice`).
-                        ui.label(RichText::new(text).color(if error { Color32::WHITE } else { t.surface }));
-                        // The move it tells of, taken back (Ctrl+Z does the same while it shows).
-                        if undo
-                            && ui
-                                .add(
-                                    egui::Label::new(
-                                        RichText::new(tl!("Undo (Ctrl+Z)")).color(if error { Color32::WHITE } else { t.surface }).underline(),
-                                    )
-                                    .sense(Sense::click()),
-                                )
-                                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                                .clicked()
-                        {
-                            undone = true;
-                        }
-                    });
-            });
-        if undone {
-            self.ui.toast = None;
-            self.act(Action::Run("edit.undo", json!({})));
-        }
     }
 }
 

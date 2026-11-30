@@ -440,11 +440,11 @@ fn a_notice_shows_in_the_interfaces_language() {
     frame(&ctx, &mut a, vec![]);
     a.session.notice_with("the server's rules weren't changed: {error}", &[("error", "the server refused: Mailbox is full")], true);
     let said = "Les règles du serveur n’ont pas été modifiées : le serveur a refusé : Mailbox is full";
-    assert!(settled_text_at(&ctx, &mut a, said, egui::vec2(1280.0, 800.0)).is_some(), "{:?}", a.ui.toast);
+    assert!(settled_text_at(&ctx, &mut a, said, egui::vec2(1280.0, 800.0)).is_some(), "{:?}", a.ui.toasts);
     // From the network, with no account to name: said whole.
     a.session.apply(MailEvent::Notice { account: String::new(), message: "export: the server closed the connection: bye".into() });
     let said = "exportation : le serveur a fermé la connexion : bye";
-    assert!(settled_text_at(&ctx, &mut a, said, egui::vec2(1280.0, 800.0)).is_some(), "{:?}", a.ui.toast);
+    assert!(settled_text_at(&ctx, &mut a, said, egui::vec2(1280.0, 800.0)).is_some(), "{:?}", a.ui.toasts);
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let _ = std::fs::remove_dir_all(dir);
 }

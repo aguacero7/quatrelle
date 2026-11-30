@@ -234,6 +234,8 @@ fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
     let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
     assert!(report["signalFindings"].as_array().unwrap().iter().any(|f| f["signal"] == "delegates" && f["severity"] == "critical"));
     assert_eq!(watch_notices(&s), 1, "the delegate added is said");
+    let said: Vec<_> = s.notices.iter().filter(|n| n.template.contains("this account")).collect();
+    assert!(said.iter().all(|n| n.critical), "a critical finding's notice comes before the others: {said:?}");
     // The tick queues the signals read too.
     s.apply(quatrelle_model::Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
     s.tick();

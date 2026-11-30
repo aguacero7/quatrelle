@@ -150,8 +150,8 @@ pub struct UiState {
     pub(super) shown_pictures: HashMap<String, (Option<(egui::TextureHandle, egui::Vec2)>, u64)>,
     /// The heights of HTML messages' table cells as last drawn, for their rows' alignment.
     pub(super) cell_heights: reading::CellHeights,
-    /// The notice on show: its words, whether it is an error, when it appeared, and whether Undo is on offer.
-    pub toast: Option<(String, bool, f64, bool)>,
+    /// The notices on show or waiting their turn, the critical ones first.
+    pub toasts: Vec<Toast>,
     pub(super) seen_notices: usize,
     pub(super) scroll_to_focus: bool,
     /// A text field on the File page had the keyboard at the end of the last frame: Esc leaves it
@@ -302,4 +302,18 @@ pub struct UiState {
     pub conversations: conversations::ConversationsUi,
     /// The Teams worker's events, applied a few a frame (a first copy sends thousands).
     pub(crate) teams_queue: conversations::TeamsQueue,
+}
+
+/// A notice in the window's corner ([`UiState::toasts`]).
+#[derive(Clone, Debug)]
+pub struct Toast {
+    /// In the interface's language.
+    pub text: String,
+    pub error: bool,
+    /// Shown before the others, and longer ([`quatrelle_engine::Notice::critical`]).
+    pub critical: bool,
+    /// Undo on offer while it shows (the newest move's notice only).
+    pub undo: bool,
+    /// When it was first shown: its time runs from then.
+    pub shown: Option<f64>,
 }

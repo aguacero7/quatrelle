@@ -253,7 +253,7 @@ fn the_notice_offers_undo() {
     let to = MessageKey { account: "a2".into(), folder: "Work/INBOX".into(), validity: 1, uid: 9 };
     a.session.apply(MailEvent::Archived { account: "a1".into(), moved: vec![(key, to.clone())], kept: Vec::new() });
     let undo = settled_text_at(&ctx, &mut a, "Undo (Ctrl+Z)", SIZE);
-    assert!(undo.is_some(), "the notice has Undo: {:?}", a.ui.toast);
+    assert!(undo.is_some(), "the notice has Undo: {:?}", a.ui.toasts);
     assert!(settled_text_at(&ctx, &mut a, "1 messages archived on this computer", SIZE).is_some());
     // Clicked, the mail goes back up.
     click_at(&ctx, &mut a, undo.unwrap_or_default(), 1, SIZE);

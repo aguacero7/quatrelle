@@ -131,6 +131,9 @@ impl Session {
                 true,
             ),
         }
+        if f.severity() == rw::Severity::Critical {
+            self.mark_critical();
+        }
     }
 
     /// A finding goes to the account's journal too (the rule watch's), so the audit page shows

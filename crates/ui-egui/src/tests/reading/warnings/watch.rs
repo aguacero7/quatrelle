@@ -111,3 +111,30 @@ fn deleting_a_rule_from_the_banner_asks_first_naming_it() {
     assert!(settled_text_at(&ctx, &mut a, "Delete the rule “Cleanup” from the server?", SIZE).is_some(), "the rule named");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Notices that come together each show: the critical ones (a delegate added, the Inbox open to
+/// all) first, never put out of sight by a warning that came after them; past three, the rest
+/// wait their turn, and « and N more » says so.
+#[test]
+fn notices_that_come_together_each_show_the_critical_ones_first() {
+    let (mut a, dir) = app("toasts-stack");
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    a.session.notice_with("A delegate was added on this account: {who}", &[("who", "evil@outside.test")], true);
+    a.session.mark_critical();
+    a.session.notice_with("This account's Inbox grants access to {who} ({level})", &[("who", "Default"), ("level", "Reviewer")], true);
+    a.session.mark_critical();
+    a.session.notice_with("A hidden folder was found on this account: {name}", &[("name", "Cache")], true);
+    a.session.notice("Draft saved", false);
+    a.session.notice("Draft saved again", false);
+    let delegate = settled_text_at(&ctx, &mut a, "A delegate was added on this account: evil@outside.test", SIZE).expect("the first critical");
+    let inbox = settled_text_at(&ctx, &mut a, "This account's Inbox grants access to Default (Reviewer)", SIZE).expect("the second critical");
+    let hidden = settled_text_at(&ctx, &mut a, "A hidden folder was found on this account: Cache", SIZE).expect("the warning, after them");
+    assert!(delegate.y < inbox.y && inbox.y < hidden.y, "the critical ones first: {delegate:?} {inbox:?} {hidden:?}");
+    assert!(settled_text_at(&ctx, &mut a, "and 2 more", SIZE).is_some(), "the others wait their turn: {:?}", a.ui.toasts);
+    assert!(settled_text_at(&ctx, &mut a, "Draft saved", SIZE).is_none(), "three at once");
+    // A warning after them doesn't put them out of sight.
+    a.session.notice_with("A hidden folder was found on this account: {name}", &[("name", "Other")], true);
+    assert!(settled_text_at(&ctx, &mut a, "A delegate was added on this account: evil@outside.test", SIZE).is_some());
+    let _ = std::fs::remove_dir_all(dir);
+}
