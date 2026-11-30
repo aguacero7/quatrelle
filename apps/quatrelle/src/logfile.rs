@@ -4,9 +4,11 @@
 //! The log file, for working out what happened when something misbehaves on an account (its
 //! servers' errors, its statuses, how long syncing took). `quatrelle.log` in the data folder:
 //! a new one each time Quatrelle starts (the last run's renamed `quatrelle.old.log`), up to
-//! [`MAX`] a run. Quatrelle's own lines from Info up, other
-//! libraries' warnings (the HTML reader's errors only). Lines name accounts, folders and errors; never a message's content or a
-//! password (Quatrelle doesn't log either anywhere).
+//! [`MAX`] a run, both readable by their owner only (0600, the folder 0700, as everything
+//! Quatrelle writes). Quatrelle's own lines from Info up (`RUST_LOG` lowers or raises that for
+//! them: [`Levels`]), other libraries' warnings (the HTML reader's errors only). Lines name
+//! accounts, folders and errors; never a message's content or a password (Quatrelle doesn't log
+//! either anywhere).
 //!
 //! Lines are written on a thread of the log's own: a line logged is handed over and the caller
 //! goes on. Written where it was logged, a line from the window's thread (a slow wait it reports,
@@ -36,6 +38,8 @@ const OLD: &str = "quatrelle.old.log";
 struct FileLog {
     /// The open file and how much has gone into it.
     out: Mutex<Option<(File, u64)>>,
+    /// How much of Quatrelle's own lines is kept.
+    levels: Levels,
     /// Lines also go to the terminal (a debug build, or `--log`).
     echo: bool,
     /// What waits for the log's thread.
@@ -65,7 +69,7 @@ fn echo(to: &mut dyn Write, line: &str) {
 
 impl FileLog {
     fn new(file: Option<File>, echo: bool) -> FileLog {
-        FileLog { out: Mutex::new(file.map(|f| (f, 0))), echo, waiting: Mutex::default(), moved: Condvar::new() }
+        FileLog { out: Mutex::new(file.map(|f| (f, 0))), levels: Levels::default(), echo, waiting: Mutex::default(), moved: Condvar::new() }
     }
 
     fn waiting(&self) -> std::sync::MutexGuard<'_, Waiting> {
@@ -152,7 +156,7 @@ impl FileLog {
 
 impl log::Log for FileLog {
     fn enabled(&self, m: &Metadata) -> bool {
-        enabled(m.target(), m.level())
+        enabled(&self.levels, m.target(), m.level())
     }
 
     fn log(&self, r: &Record) {
@@ -174,12 +178,66 @@ impl log::Log for FileLog {
     }
 }
 
-/// Whether a line is kept: Quatrelle's from Info up, everyone else's warnings — but the HTML
-/// reader's, which warns of every table a message's HTML lays out loosely (hundreds of lines a
-/// quarter of an hour, nothing wrong).
-fn enabled(target: &str, level: Level) -> bool {
+/// How much of Quatrelle's own lines is kept: from Info up, unless `RUST_LOG` says otherwise —
+/// a level for all of them (`debug`), or for those of a part (`quatrelle_net=debug`, the
+/// longest name that fits a line's place winning). Other libraries' lines stay as [`enabled`]
+/// keeps them whatever it says: what an HTTP or TLS library writes below its warnings can carry
+/// what it sends (a header with a password), which the log never holds.
+#[derive(Clone, Debug, PartialEq)]
+struct Levels {
+    own: LevelFilter,
+    parts: Vec<(String, LevelFilter)>,
+}
+
+impl Default for Levels {
+    fn default() -> Self {
+        Levels { own: LevelFilter::Info, parts: Vec::new() }
+    }
+}
+
+/// The most directives of `RUST_LOG` read.
+const DIRECTIVES_MAX: usize = 32;
+
+impl Levels {
+    /// What `RUST_LOG` (`value`) asks for: what isn't a level, or names another library, is
+    /// passed over.
+    fn from_env(value: Option<&str>) -> Levels {
+        let mut out = Levels::default();
+        for d in value.unwrap_or("").split(',').map(str::trim).filter(|d| !d.is_empty()).take(DIRECTIVES_MAX) {
+            match d.split_once('=') {
+                None => {
+                    if let Ok(l) = d.parse::<LevelFilter>() {
+                        out.own = l;
+                    }
+                }
+                Some((part, l)) => {
+                    let part = part.trim();
+                    if let (true, Ok(l)) = (part.starts_with("quatrelle"), l.trim().parse::<LevelFilter>()) {
+                        out.parts.push((part.to_string(), l));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The level kept for one of Quatrelle's own places (`quatrelle_net::worker`).
+    fn of(&self, target: &str) -> LevelFilter {
+        self.parts.iter().filter(|(p, _)| target.starts_with(p.as_str())).max_by_key(|(p, _)| p.len()).map_or(self.own, |(_, l)| *l)
+    }
+
+    /// The most detailed level any line is kept at (others' warnings always).
+    fn most(&self) -> LevelFilter {
+        self.parts.iter().map(|(_, l)| *l).chain([self.own, LevelFilter::Warn]).max().unwrap_or(LevelFilter::Info)
+    }
+}
+
+/// Whether a line is kept: Quatrelle's from Info up (or as `RUST_LOG` says, [`Levels`]),
+/// everyone else's warnings — but the HTML reader's, which warns of every table a message's HTML
+/// lays out loosely (hundreds of lines a quarter of an hour, nothing wrong).
+fn enabled(levels: &Levels, target: &str, level: Level) -> bool {
     if target.starts_with("quatrelle") {
-        level <= Level::Info
+        level <= levels.of(target)
     } else if target.starts_with("html5ever") {
         level <= Level::Error
     } else {
@@ -219,20 +277,57 @@ fn stamp() -> String {
 /// when the file can't be made, lines go to the terminal only if `echo`.
 pub fn start(dir: Option<&Path>, echo: bool) -> Option<PathBuf> {
     let path = dir.map(|d| d.join(NAME));
-    let file = path.as_ref().and_then(|p| {
-        if let Some(d) = p.parent() {
-            let _ = std::fs::create_dir_all(d);
-            let _ = std::fs::rename(p, d.join(OLD));
-        }
-        File::create(p).ok()
-    });
+    let file = dir.and_then(open_in);
     let opened = file.is_some();
-    let logger: &'static FileLog = Box::leak(Box::new(FileLog::new(file, echo)));
+    let levels = Levels::from_env(std::env::var("RUST_LOG").ok().as_deref());
+    let most = levels.most();
+    let logger: &'static FileLog = Box::leak(Box::new(FileLog { levels, ..FileLog::new(file, echo) }));
     if log::set_logger(logger).is_ok() {
-        log::set_max_level(LevelFilter::Info);
+        log::set_max_level(most);
         logger.start_thread();
     }
     path.filter(|_| opened)
+}
+
+/// The log's file in `dir`, made anew: the last run's kept as the old one; both, and the
+/// folder, readable by their owner only on Unix (the log names accounts, folders and servers).
+fn open_in(dir: &Path) -> Option<File> {
+    let _ = std::fs::create_dir_all(dir);
+    owner_only(dir, 0o700);
+    let path = dir.join(NAME);
+    let old = dir.join(OLD);
+    if std::fs::rename(&path, &old).is_ok() {
+        // An earlier version made it readable by all.
+        owner_only(&old, 0o600);
+    }
+    let mut new = File::options();
+    new.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut new, 0o600);
+    let file = match new.open(&path) {
+        Ok(f) => f,
+        // Still there (it couldn't be renamed): written over, and closed to others.
+        Err(_) => {
+            let f = File::options().write(true).truncate(true).open(&path).ok()?;
+            owner_only(&path, 0o600);
+            f
+        }
+    };
+    Some(file)
+}
+
+/// On Unix, `path` closed to everyone but its owner (`mode`) when others can get at it. Best
+/// effort: a log that can't be closed is still written.
+fn owner_only(path: &Path, mode: u32) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if std::fs::symlink_metadata(path).is_ok_and(|m| !m.file_type().is_symlink() && m.permissions().mode() & 0o077 != 0) {
+            let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode));
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = (path, mode);
 }
 
 /// Every panic, on any thread, goes into the log too (then on to the default hook, which prints
@@ -317,6 +412,7 @@ mod tests {
 
     #[test]
     fn lines_and_levels() {
+        let enabled = |target: &str, level: Level| enabled(&Levels::default(), target, level);
         assert!(enabled("quatrelle_net::worker", Level::Info));
         assert!(!enabled("quatrelle_net::worker", Level::Debug));
         assert!(!enabled("rustls::client", Level::Info));
@@ -330,6 +426,52 @@ mod tests {
         assert_eq!(forged.lines().count(), 1);
         let s = stamp();
         assert_eq!((s.len(), s.as_bytes()[4], s.as_bytes()[13], s.as_bytes()[19]), (23, b'-', b':', b'.'));
+    }
+
+    /// `RUST_LOG` lowers or raises the level of Quatrelle's own lines, all of them or a part's;
+    /// another library's lines stay at their warnings whatever it says (they could carry what an
+    /// HTTP library sends), and what isn't a level is passed over.
+    #[test]
+    fn rust_log_sets_quatrelles_own_levels() {
+        let kept = |rust_log: &str, target: &str, level: Level| enabled(&Levels::from_env(Some(rust_log)), target, level);
+        assert!(kept("debug", "quatrelle_net::worker", Level::Debug) && !kept("debug", "quatrelle_net::worker", Level::Trace));
+        assert!(!kept("debug", "rustls::client", Level::Debug) && !kept("trace", "ureq::unit", Level::Info), "others' lines stay out");
+        assert!(kept("quatrelle_net=trace", "quatrelle_net::worker", Level::Trace));
+        assert!(!kept("quatrelle_net=trace", "quatrelle_engine::session", Level::Debug), "another part keeps Info");
+        assert!(kept("debug,quatrelle_net::worker=warn", "quatrelle_net::sync", Level::Debug));
+        assert!(!kept("debug,quatrelle_net::worker=warn", "quatrelle_net::worker::idle", Level::Info), "the longest name wins");
+        assert!(!kept("off", "quatrelle::main", Level::Error));
+        assert!(!kept("rustls=trace", "rustls::client", Level::Info), "another library isn't raised");
+        assert_eq!(Levels::from_env(Some("loud, =debug, quatrelle=nonsense")), Levels::default(), "nonsense is passed over");
+        assert_eq!(Levels::from_env(None), Levels::default());
+        assert_eq!(Levels::from_env(Some("quatrelle_net=trace")).most(), LevelFilter::Trace);
+        assert_eq!(Levels::default().most(), LevelFilter::Info);
+    }
+
+    /// The log and the last run's are readable by their owner only, and their folder too, even
+    /// where an earlier version left them readable by all (probe: they were 0644).
+    #[cfg(unix)]
+    #[test]
+    fn the_log_is_its_owners_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("quatrelle-log-private-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::write(dir.join(NAME), "last run\n").unwrap();
+        std::fs::set_permissions(dir.join(NAME), std::fs::Permissions::from_mode(0o644)).unwrap();
+        let mut file = open_in(&dir).expect("the log is made");
+        file.write_all(b"this run\n").unwrap();
+        drop(file);
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!((mode(&dir.join(NAME)), mode(&dir.join(OLD)), mode(&dir)), (0o600, 0o600, 0o700));
+        assert_eq!(std::fs::read_to_string(dir.join(OLD)).unwrap(), "last run\n", "the last run's kept");
+        assert_eq!(std::fs::read_to_string(dir.join(NAME)).unwrap(), "this run\n");
+        // A folder made for it is its owner's too.
+        let fresh = dir.join("fresh");
+        drop(open_in(&fresh).expect("made in a new folder"));
+        assert_eq!((mode(&fresh), mode(&fresh.join(NAME))), (0o700, 0o600));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
