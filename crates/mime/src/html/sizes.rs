@@ -2,7 +2,7 @@
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
 //! The pictures of an HTML body as its tags size them: their width and height, the tag's or its
-//! style's.
+//! style's, each matched to its picture in the text by its address as a browser reads it.
 
 use super::*;
 
@@ -39,11 +39,19 @@ fn picture_width(v: &str) -> Option<layout::Width> {
     }
 }
 
-/// The size each `<img>` of `html` sets, in order, with its address (`src`).
+/// A picture's address (its `src`, as written) as a browser reads it, as the text's converter
+/// reads it too: `&amp;` and every other character reference decoded (a forge's avatar, at
+/// `…?s=20&amp;v=4`, wasn't matched to its picture, which showed at its own size). Without a
+/// tokenizer: the message's reads of its addresses are counted ([`pictures::MAX_DECODED`]).
+fn address(raw: &str) -> String {
+    decode_refs(raw.trim(), Refs::Value).trim().to_string()
+}
+
+/// The size each `<img>` of `html` sets, in order, with its address (`src`) as a browser reads it.
 pub(crate) fn picture_sizes(html: &str) -> Vec<(String, ImageSize)> {
     let mut out = Vec::new();
     pictures::img_tags(html, |tag, _| {
-        let Some(src) = tag_attr(tag, "src").map(str::trim).filter(|s| !s.is_empty()) else { return true };
+        let Some(src) = tag_attr(tag, "src").map(address).filter(|s| !s.is_empty()) else { return true };
         let style = tag_attr(tag, "style").map(css::declarations).unwrap_or_default();
         // The one that counts, as in CSS ([`css::pick`]): the last marked `!important`, else the last.
         let css = |prop: &str| css::pick(&style, prop);

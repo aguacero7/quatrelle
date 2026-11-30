@@ -59,3 +59,32 @@ fn a_picture_sized_in_points_takes_that_size() {
     assert_eq!(of("cid:pt"), Some(ImageSize { width: Some(Width::Px(200)), height: Some(100), max_width: None }));
     assert_eq!(of("cid:in"), Some(ImageSize { width: Some(Width::Px(192)), height: None, max_width: Some(288) }));
 }
+
+/// A picture's size is matched to it by its address as a browser reads it, as the converter reads
+/// it: a forge's avatar at `…?s=20&amp;v=4` takes the 20 by 20 its tag sets, in a line of text and
+/// in a table's cell (written again from the layout's tree); it was left at its own size (420
+/// pixels, as a forge serves its avatars), the `&amp;` of its tag never matching the `&` of its
+/// picture.
+#[test]
+fn a_pictures_size_follows_its_address_as_a_browser_reads_it() {
+    use layout::Width;
+    let avatar =
+        r#"<img height="20" width="20" style="border-radius:50%; margin-right: 4px;" src="https://avatars.forge.example/u/4821?s=20&amp;v=4" />"#;
+    let html = format!(
+        r#"<div style="display: flex; flex-wrap: wrap; align-items: center">{avatar}<strong>sam-k</strong> opened an issue</div>
+        <p><img src="https://forge.example/a&#38;b.png" width="30" alt="A"></p>"#
+    );
+    let rich = html_to_rich(&html);
+    let of = |src: &str| rich.iter().flatten().find(|sp| sp.image.as_deref() == Some(src)).and_then(|sp| sp.image_size);
+    let avatar_src = "https://avatars.forge.example/u/4821?s=20&v=4";
+    assert_eq!(of(avatar_src).map(|z| (z.width, z.height)), Some((Some(Width::Px(20)), Some(20))), "{rich:?}");
+    assert_eq!(of("https://forge.example/a&b.png").and_then(|z| z.width), Some(Width::Px(30)));
+    let mut laid = layout::html_layout(&format!("<table><tr><td>{avatar}</td><td><p>sam-k opened an issue</p></td></tr></table>"));
+    let mut sized = Vec::new();
+    layout::each_span(&mut laid, &mut |sp| {
+        if sp.image.as_deref() == Some(avatar_src) {
+            sized.push(sp.image_size.map(|z| (z.width, z.height)));
+        }
+    });
+    assert_eq!(sized, [Some((Some(Width::Px(20)), Some(20)))], "{laid:?}");
+}
