@@ -10,7 +10,9 @@ mod rows;
 mod shown_as;
 mod table;
 pub(crate) mod text_selection;
-pub(super) use bars::{hidden_bar, html_bar, unsubscribe_line, unsubscribe_link};
+#[cfg(test)]
+pub(super) use bars::unsubscribe_link;
+pub(super) use bars::{hidden_bar, html_bar, unsubscribe_line};
 pub(crate) use shown_as::*;
 use table::*;
 pub(crate) use text_selection::TextSelection;
