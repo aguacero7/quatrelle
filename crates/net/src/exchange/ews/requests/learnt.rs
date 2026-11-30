@@ -19,6 +19,8 @@ pub(crate) struct Learnt {
     groups_read_whole: Cell<bool>,
     /// The server says a contact group's members neither way.
     group_members_unknown: Cell<bool>,
+    /// Operations the server doesn't offer (it doesn't know the request), by name.
+    not_offered: RefCell<Vec<String>>,
 }
 
 impl Learnt {
@@ -47,7 +49,25 @@ impl Learnt {
     }
 }
 
+impl Learnt {
+    /// The most operations remembered as not offered (there are only so many optional ones).
+    const MAX_NOT_OFFERED: usize = 32;
+
+    pub(crate) fn note_not_offered(&self, op: &str) {
+        let mut list = self.not_offered.borrow_mut();
+        if !list.iter().any(|o| o == op) && list.len() < Self::MAX_NOT_OFFERED {
+            list.push(op.to_string());
+        }
+    }
+}
+
 impl Client {
+    /// Whether the server offers an operation, as far as this session knows (a server that
+    /// doesn't know a request is never asked it again).
+    pub(crate) fn offers(&self, op: &str) -> bool {
+        !self.learnt.not_offered.borrow().iter().any(|o| o == op)
+    }
+
     /// Whether the server searches by words, as far as this session knows.
     pub(crate) fn words_searched(&self) -> Option<bool> {
         self.learnt.words.get()

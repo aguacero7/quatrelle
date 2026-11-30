@@ -10,7 +10,7 @@ mod refusals;
 pub(super) use learnt::Learnt;
 pub(super) use refusals::Busy;
 pub(crate) use refusals::operation;
-use refusals::{TRANSIENT, busy};
+use refusals::{TRANSIENT, busy, not_offered};
 pub use refusals::{check_message, messages};
 
 impl Client {
@@ -234,7 +234,7 @@ impl Client {
                     std::thread::sleep(wait);
                 }
                 Err(Busy::Wait(_)) => return Err(NetError::Later("Exchange is busy and asked to be left alone for a while".into())),
-                Err(Busy::Failed(e)) => return Err(e),
+                Err(Busy::Failed(e) | Busy::Unknown(e)) => return Err(e),
                 Ok(doc) => return Ok(doc),
             }
         }
@@ -285,11 +285,15 @@ impl Client {
             let code = detail.and_then(|d| d.text_of("ResponseCode")).unwrap_or("").trim().to_string();
             let more = detail.and_then(|d| d.text_of("Message")).unwrap_or("").trim().to_string();
             let transient = TRANSIENT.contains(&code.as_str());
+            let unknown = !transient && not_offered(fault, &code);
             let said = [code, more].into_iter().filter(|s| !s.is_empty() && *s != why).collect::<Vec<_>>().join(": ");
             let message = if said.is_empty() { why } else { format!("{why} ({said})") };
             // The answer came whole: the connection is fine, and a refusal of one request (a
             // folder it won't list, an item it won't take) isn't a reason to drop it and start
             // the whole sync again — that kept a big mailbox's sync from ever finishing.
+            if unknown {
+                return Err(Busy::Unknown(NetError::No(message)));
+            }
             return Err(Busy::Failed(if transient { NetError::Later(message) } else { NetError::No(message) }));
         }
         if resp.status == 503 {
@@ -358,7 +362,26 @@ pub(super) fn answered_http(status: u16) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::op_name;
+    use super::{El, not_offered, op_name, parse};
+
+    /// A SOAP fault that says the server doesn't know the request: Exchange's codes for it, or a
+    /// server's own words without Exchange's detail; a refusal Exchange explains isn't one.
+    #[test]
+    fn a_fault_says_when_the_server_doesnt_know_the_request() {
+        let fault = |inner: &str| -> El {
+            parse(&format!("<s:Envelope><s:Body><s:Fault>{inner}</s:Fault></s:Body></s:Envelope>")).find("Fault").cloned().unwrap_or_default()
+        };
+        let grommunio = fault("<faultcode>SOAP:Server</faultcode><faultstring>Unknown request 'GetReminders'.</faultstring>");
+        assert!(not_offered(&grommunio, ""));
+        let version = fault(
+            "<faultcode>a:ErrorInvalidServerVersion</faultcode><faultstring>x</faultstring><detail><e:ResponseCode>ErrorInvalidServerVersion</e:ResponseCode></detail>",
+        );
+        assert!(not_offered(&version, "ErrorInvalidServerVersion"));
+        let denied = fault(
+            "<faultcode>a:ErrorAccessDenied</faultcode><faultstring>x</faultstring><detail><e:ResponseCode>ErrorAccessDenied</e:ResponseCode></detail>",
+        );
+        assert!(!not_offered(&denied, "ErrorAccessDenied"));
+    }
 
     #[test]
     fn the_operation_is_named_without_its_prefix() {

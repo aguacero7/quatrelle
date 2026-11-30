@@ -90,7 +90,7 @@ impl Client {
             .map(str::to_string);
         let doc = Client::answer(&resp).map_err(|b| match b {
             Busy::Wait(_) => NetError::Later("Exchange is busy".into()),
-            Busy::Failed(e) => e,
+            Busy::Failed(e) | Busy::Unknown(e) => e,
         })?;
         let m = operation(&doc, "SubscribeResponse")?;
         check_message(m)?;

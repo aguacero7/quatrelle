@@ -117,3 +117,29 @@ fn a_hostile_reminders_list_is_survived() {
         assert!(server.data.lock().unwrap().reminders.done.is_empty());
     }
 }
+
+/// A server that doesn't know the reminders' operations (grommunio: "Unknown request") has no
+/// reminders to answer, as Exchange 2010: the answers stay on this computer, said answered, never
+/// an error at each sync, and the server isn't asked again this session.
+#[test]
+fn a_server_without_reminders_keeps_the_answers_here() {
+    let mut d = mailbox();
+    d.grommunio = crate::fakes::fake_ews::Grommunio::all();
+    let server = serve(d);
+    let c = connect(&server.url);
+    let asked = || server.data.lock().unwrap().calls.iter().filter(|c| c.as_str() == "GetReminders").count();
+    let pim = Pim {
+        reminder_answers: vec![answer("one", "E-one", false, Some(NOV4 - 300)), answer("series", "E-series", true, None)],
+        ..Default::default()
+    };
+    let sync = crate::ews_pim::sync(&c, &pim, NOV4 - 900).unwrap();
+    assert!(sync.errors.is_empty(), "{:?}", sync.errors);
+    assert_eq!(sync.answered, pim.reminder_answers, "kept on this computer");
+    assert_eq!(asked(), 1);
+    let later = Pim { reminder_answers: vec![answer("later", "E-one", false, None)], ..Default::default() };
+    let sync = crate::ews_pim::sync(&c, &later, NOV4 - 600).unwrap();
+    assert!(sync.errors.is_empty(), "{:?}", sync.errors);
+    assert_eq!(sync.answered, later.reminder_answers);
+    assert_eq!(asked(), 1, "not asked again this session");
+    assert!(server.data.lock().unwrap().reminders.done.is_empty());
+}

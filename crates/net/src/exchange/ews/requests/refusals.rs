@@ -10,6 +10,23 @@ use super::*;
 pub(crate) enum Busy {
     Wait(std::time::Duration),
     Failed(NetError),
+    /// The server doesn't know the operation asked ([`not_offered`]): failed, and for an
+    /// operation Quatrelle can do without, one it doesn't offer.
+    Unknown(NetError),
+}
+
+/// The codes of a SOAP fault that say the server doesn't know the request (or not under the
+/// version asked for), rather than that it won't do it: Exchange 2010 answers an operation of
+/// 2013 so.
+const UNKNOWN_REQUEST: [&str; 3] = ["ErrorInvalidServerVersion", "ErrorSchemaValidation", "ErrorInvalidRequest"];
+
+/// Whether a SOAP fault says the server doesn't know the operation: its code ([`UNKNOWN_REQUEST`],
+/// in its detail or as its own `faultcode`), or no code of Exchange's at all (a server's own words,
+/// as grommunio's "Unknown request 'GetReminders'.", with no detail).
+pub(crate) fn not_offered(fault: &El, code: &str) -> bool {
+    let faultcode = fault.text_of("faultcode").unwrap_or_default().trim();
+    let own = faultcode.rsplit(':').next().unwrap_or_default();
+    UNKNOWN_REQUEST.contains(&code) || UNKNOWN_REQUEST.contains(&own) || (code.is_empty() && fault.find("detail").is_none())
 }
 
 /// Refusals that say the server can't now, not that it won't: tried again later rather than

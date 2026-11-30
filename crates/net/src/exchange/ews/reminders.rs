@@ -64,11 +64,21 @@ impl Client {
         }
     }
 
-    /// An operation of Exchange 2013 and later, in the user's own mailbox, asked under that
-    /// version: the answer's elements. A busy server is for later.
-    pub(crate) fn call_2013(&self, body: &str) -> Result<El> {
-        match self.call_once_in(envelope_as("Exchange2013", body)) {
-            Ok(doc) => Ok(doc),
+    /// An operation Quatrelle can do without, asked under `version` in the user's own mailbox:
+    /// the answer, or `None` when the server doesn't offer it (a SOAP fault saying it doesn't know
+    /// the request) — remembered, so it isn't asked again this session.
+    pub(crate) fn call_optional(&self, version: &str, body: &str) -> Result<Option<El>> {
+        let op = super::requests::op_name(body).to_string();
+        if !self.offers(&op) {
+            return Ok(None);
+        }
+        match self.call_once_in(envelope_as(version, body)) {
+            Ok(doc) => Ok(Some(doc)),
+            Err(Busy::Unknown(e)) => {
+                log::info!("ews: the server doesn't offer {op} ({e}): not asked again this session");
+                self.learnt.note_not_offered(&op);
+                Ok(None)
+            }
             Err(Busy::Failed(e)) => Err(e),
             Err(Busy::Wait(_)) => Err(NetError::Later("Exchange is busy and asked to be left alone for a while".into())),
         }

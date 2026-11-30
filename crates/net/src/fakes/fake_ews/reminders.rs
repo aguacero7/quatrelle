@@ -45,6 +45,9 @@ impl Data {
         if self.reminders.unreachable {
             return None;
         }
+        if self.grommunio.no_reminders {
+            return Some(super::Grommunio::unknown_request(&op.name));
+        }
         let header = self.version_header();
         if self.reminders.before_2013 || !version.starts_with("Exchange2013") {
             return Some((

@@ -21,12 +21,33 @@ pub struct Grommunio {
     /// Such a group gives the members Outlook keeps in it when asked by their properties
     /// (PidLidDistributionListOneOffMembers): not seen, so not in [`Grommunio::all`].
     pub gives_member_props: bool,
+    /// The reminders' operations (`GetReminders`, `PerformReminderAction`) are unknown: a SOAP
+    /// fault, "Unknown request", without Exchange's detail.
+    pub no_reminders: bool,
 }
 
 impl Grommunio {
     /// Every switch on: the fake answers as grommunio does wherever it was seen to differ.
     pub fn all() -> Grommunio {
-        Grommunio { ignores_words: true, refuses_body_contains: true, drops_pkcs7_type: true, refuses_expand_by_id: true, ..Default::default() }
+        Grommunio {
+            ignores_words: true,
+            refuses_body_contains: true,
+            drops_pkcs7_type: true,
+            refuses_expand_by_id: true,
+            no_reminders: true,
+            ..Default::default()
+        }
+    }
+
+    /// The answer to an operation the server doesn't know (HTTP 500), as grommunio gives it.
+    pub(crate) fn unknown_request(op: &str) -> (u16, String) {
+        (
+            500,
+            format!(
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?><SOAP:Envelope xmlns:SOAP=\"http://schemas.xmlsoap.org/soap/envelope/\"><SOAP:Body>\
+                 <SOAP:Fault><faultcode>SOAP:Server</faultcode><faultstring>Unknown request '{op}'.</faultstring></SOAP:Fault></SOAP:Body></SOAP:Envelope>"
+            ),
+        )
     }
 
     /// A message's source as the server gives it back.
