@@ -109,11 +109,12 @@ fn text_files_in_every_encoding_are_saved_byte_for_byte() {
     // From one parse too, as the reading pane takes them.
     let all = attachments_data(&raw, &[0, 1, 2, 3], usize::MAX, usize::MAX);
     assert!(all.len() == 4 && all.iter().all(|(_, d)| d == LATIN));
-    // Shown, a file that names its charset is read in it; one that doesn't, as UTF-8 can.
+    // Shown, a file that names its charset is read in it; one that doesn't, as UTF-8 when it
+    // is, else as Windows-1252 (it showed « Caf� au lait »).
     assert_eq!(attachment_text(&raw, 2).as_deref(), Some("Caf\u{e9} au lait\r\n\u{201c}quoted\u{201d} costs \u{a3}5\r\nlast line\r\n"));
     // (Latin-1 is read as Windows-1252, as browsers read it.)
     assert_eq!(attachment_text(&raw, 3), attachment_text(&raw, 2));
-    assert!(attachment_text(&raw, 0).is_some_and(|t| t.starts_with("Caf\u{fffd} au lait")));
+    assert_eq!(attachment_text(&raw, 0), attachment_text(&raw, 2));
     assert_eq!(attachment_text(&raw, 9), None);
 }
 

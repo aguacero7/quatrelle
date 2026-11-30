@@ -17,22 +17,15 @@ pub(crate) fn files_of<'m>(m: MessageRef<'m>) -> impl Iterator<Item = MessagePar
     m.parts().filter(|p| p.is_attachment() || matches!(p.role(), PartRole::MediaBody | PartRole::Dropped))
 }
 
-/// A part's bytes as the reading pane takes them: a text part's text (read in its charset, as
-/// UTF-8), any other's bytes with the transfer encoding undone (an attached message's source),
-/// and nothing for a multipart.
+/// A part's bytes as the reading pane takes them: a text part's text (read as [`read_text`]
+/// reads it, as UTF-8), any other's bytes with the transfer encoding undone (an attached
+/// message's source), and nothing for a multipart.
 pub(crate) fn contents<'m>(p: MessagePart<'m>) -> Cow<'m, [u8]> {
     match p.kind() {
-        PartKind::Text | PartKind::Html => {
-            let bytes = text_bytes(p);
-            let charset = charset_of(&p, &bytes);
-            match bytes {
-                Cow::Borrowed(b) => match charset.decode(b) {
-                    Cow::Borrowed(t) => Cow::Borrowed(t.as_bytes()),
-                    Cow::Owned(t) => Cow::Owned(t.into_bytes()),
-                },
-                Cow::Owned(b) => Cow::Owned(charset.decode_owned(b).into_bytes()),
-            }
-        }
+        PartKind::Text | PartKind::Html => match read_text(&p, text_bytes(p)) {
+            Cow::Borrowed(t) => Cow::Borrowed(t.as_bytes()),
+            Cow::Owned(t) => Cow::Owned(t.into_bytes()),
+        },
         PartKind::Multipart => Cow::Borrowed(&[]),
         PartKind::Binary | PartKind::InlineBinary | PartKind::Message(_) => p.decoded(),
     }
@@ -66,18 +59,59 @@ fn charset_of(p: &MessagePart<'_>, bytes: &[u8]) -> Charset {
     if ascii && !bytes.is_ascii() && std::str::from_utf8(bytes).is_ok() { Charset::Utf8 } else { named }
 }
 
-/// A text or HTML part's text, the transfer encoding undone and read in its charset
-/// ([`charset_of`]), as mail-parser's `text()` otherwise reads it; `None` for other parts.
+/// A text or HTML part's text, the transfer encoding undone and read as [`read_text`] reads it
+/// (mail-parser's `text()` reads it in its charset, else as UTF-8); `None` for other parts.
 pub(crate) fn part_text<'m>(p: MessagePart<'m>) -> Option<Cow<'m, str>> {
     if !p.is_text() {
         return None;
     }
-    let bytes = p.decoded();
-    let charset = charset_of(&p, &bytes);
-    Some(match bytes {
-        Cow::Borrowed(b) => charset.decode(b),
-        Cow::Owned(b) => Cow::Owned(charset.decode_owned(b)),
-    })
+    Some(read_text(&p, p.decoded()))
+}
+
+/// A text part's bytes, its transfer encoding undone, as text: in the charset [`charset_of`]
+/// gives; read as UTF-8 (said to be, or saying nothing, or naming a charset unknown), any byte
+/// that isn't part of UTF-8 as Windows-1252 ([`utf8_or_1252`]).
+fn read_text<'a>(p: &MessagePart<'_>, bytes: Cow<'a, [u8]>) -> Cow<'a, str> {
+    match (charset_of(p, &bytes), bytes) {
+        (Charset::Utf8, Cow::Borrowed(b)) => utf8_or_1252(b),
+        (Charset::Utf8, Cow::Owned(b)) => Cow::Owned(String::from_utf8(b).unwrap_or_else(|e| utf8_or_1252(e.as_bytes()).into_owned())),
+        (c, Cow::Borrowed(b)) => c.decode(b),
+        (c, Cow::Owned(b)) => Cow::Owned(c.decode_owned(b)),
+    }
+}
+
+/// Bytes read as UTF-8 that aren't all UTF-8: what is UTF-8 kept, each byte that isn't read as
+/// Windows-1252 (which reads Latin-1 too; its five bytes without a character as Windows reads
+/// them, [`super::decode_code_page`]), rather than as « � ». Webmail set to a French charset
+/// sent it said to be UTF-8, or saying nothing; and a server's text version of an HTML message
+/// was seen to mix the two, its title in UTF-8 and the letters the HTML names (`&eacute;`) as
+/// Latin-1 bytes: the list's preview, read from it, showed « test éàç ����� » where the reading
+/// pane, from the HTML, showed « éèàçê ». UTF-8 comes back as it is, borrowed.
+pub(crate) fn utf8_or_1252(bytes: &[u8]) -> Cow<'_, str> {
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(bytes.len().saturating_add(bytes.len() / 2));
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        match std::str::from_utf8(rest) {
+            Ok(text) => {
+                out.push_str(text);
+                break;
+            }
+            Err(e) => {
+                let (good, bad) = rest.split_at_checked(e.valid_up_to()).unwrap_or((rest, &[]));
+                out.push_str(&String::from_utf8_lossy(good));
+                // The bytes no UTF-8 character starts with or goes on with (one to three), or,
+                // at the end, what is left of one cut short.
+                let n = e.error_len().unwrap_or(bad.len());
+                let (odd, after) = bad.split_at_checked(n).unwrap_or((bad, &[]));
+                out.push_str(&super::decode_code_page(odd, 1252));
+                rest = after;
+            }
+        }
+    }
+    Cow::Owned(out)
 }
 
 /// The `index`-th part of a message's text body as text (an HTML part made text), as
@@ -158,54 +192,4 @@ pub(crate) fn dmarc_failed(raw: &[u8]) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    /// A message of one part of `content_type`, its body as it came.
-    fn message(content_type: &str, body: &[u8]) -> Vec<u8> {
-        let mut raw = format!(
-            "From: Studio <news@contoso.example>\r\nTo: riley@contoso.example\r\nSubject: Survey\r\nMessage-ID: <survey@contoso.example>\r\n\
-             MIME-Version: 1.0\r\nContent-Type: {content_type}\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"
-        )
-        .into_bytes();
-        raw.extend_from_slice(body);
-        raw
-    }
-
-    /// A part said to be ASCII (`us-ascii`, as a newsletter's HTML said) that writes « répondre »
-    /// in UTF-8, its hidden preview line too: read as UTF-8, in the message, in its list row's
-    /// preview and in what search finds, the text part's and the HTML part's alike. It read
-    /// « rÃ©pondre » (ASCII is read as Windows-1252).
-    #[test]
-    fn a_part_said_to_be_ascii_that_is_utf8_reads_as_utf8() {
-        let words = "Une minute pour répondre à notre enquête";
-        for (ct, body) in [
-            ("text/html; charset=\"us-ascii\"", format!("<html><body><div style=\"display:none\">{words}</div><p>{words}</p></body></html>")),
-            ("text/plain; charset=US-ASCII", format!("{words}\r\n")),
-            ("text/plain; charset=ascii", format!("{words}\r\n")),
-        ] {
-            let raw = message(ct, body.as_bytes());
-            let p = crate::parse(&raw).unwrap_or_else(|| panic!("{ct}: a message"));
-            assert!(p.text.contains(words), "{ct}: the message's text: {}", p.text);
-            let rich: String = p.rich.iter().flatten().map(|s| s.text.as_str()).collect();
-            assert!(!rich.contains('Ã') && (rich.is_empty() || rich.contains(words)), "{ct}: the message as shown: {rich}");
-            let preview = crate::preview_from_source(&raw);
-            assert!(preview.contains("répondre") && !preview.contains('Ã'), "{ct}: the list's preview: {preview}");
-            assert!(crate::search_text(&raw).contains("répondre"), "{ct}: what search finds");
-        }
-    }
-
-    /// A part said to be ASCII that is: as before. One that isn't UTF-8 either (Latin-1 sent as
-    /// `us-ascii`): as before, read as Windows-1252. A part in another charset: in its own, even
-    /// when it's UTF-8 sent as Latin-1.
-    #[test]
-    fn other_parts_read_as_before() {
-        let text = |ct: &str, body: &[u8]| crate::parse(&message(ct, body)).map(|p| p.text.trim().to_string()).unwrap_or_default();
-        assert_eq!(text("text/plain; charset=us-ascii", b"Plain words, nothing else.\r\n"), "Plain words, nothing else.");
-        assert_eq!(
-            crate::preview_from_source(&message("text/plain; charset=us-ascii", b"Plain words, nothing else.\r\n")),
-            "Plain words, nothing else."
-        );
-        assert_eq!(text("text/plain; charset=us-ascii", b"Caf\xe9 cr\xe8me\r\n"), "Café crème");
-        assert_eq!(text("text/plain; charset=iso-8859-1", "répondre".as_bytes()), "rÃ©pondre");
-        assert_eq!(text("text/plain", "répondre".as_bytes()), "répondre");
-    }
-}
+mod tests;
