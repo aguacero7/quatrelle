@@ -7,4 +7,5 @@ use super::*;
 mod kept_cid;
 mod parts_listed;
 mod percent;
+mod server_html;
 mod text_attach;

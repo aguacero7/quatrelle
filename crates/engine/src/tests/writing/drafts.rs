@@ -297,6 +297,37 @@ fn a_forward_left_in_drafts_marks_its_message() {
     done(s);
 }
 
+/// A draft kept in plain text comes back from its server with an HTML part the server made of it
+/// (gromox: a `<pre>` holding the same text): taken up again, it's that text, in the usual font —
+/// not the `<pre>`, which wrote it all in a fixed-width one.
+#[test]
+fn a_draft_the_server_gave_a_pre_of_its_text_comes_back_as_text() {
+    let mut s = sample_session("draft-server-pre");
+    let text = "Texte du brouillon, repris ensuite.";
+    let raw = format!(
+        "From: Riley Moreno <riley@studio.example>\r\nTo: ann@x.example\r\nSubject: Kept plain\r\nMessage-ID: <kept-plain@studio.example>\r\n\
+         MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"b\"\r\n\r\n\
+         --b\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n{text}\r\n\
+         --b\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<html><head><meta name=\"Generator\" content=\"gromox-texttohtml\"></head>\
+         <body><pre>{text}</pre></body></html>\r\n--b--\r\n"
+    );
+    let store = s.store.clone().unwrap();
+    let mut drafts = store.load_folder("sample", "Drafts").unwrap();
+    drafts.validity = drafts.validity.max(1);
+    let key = MessageKey { account: "sample".into(), folder: "Drafts".into(), validity: drafts.validity, uid: 9500 };
+    let flags = quatrelle_model::Flags { draft: true, seen: true, ..Default::default() };
+    drafts.messages.insert(0, quatrelle_mime::summary_from_full(raw.as_bytes(), key.clone(), flags, 0, NOW - 60));
+    store.save_folder("sample", "Drafts", &drafts).unwrap();
+    store.write_body(&key, raw.as_bytes()).unwrap();
+    s.apply(Event::FolderChanged { account: "sample".into(), folder: "Drafts".into() });
+    assert_eq!(draft_key(&mut s, "Kept plain"), key);
+    s.run("draft.edit", &json!({"key": key.to_id()})).unwrap();
+    let c = s.compose.clone().expect("being written again");
+    assert_eq!(c.body.trim_end(), text);
+    assert!(c.body.char_indices().all(|(i, _)| !c.styles.style(i).mono), "not in a fixed-width font");
+    done(s);
+}
+
 /// A signature written in HTML comes back from Drafts as it went in: where it stood, the same
 /// HTML, its picture with it once (it came back as text, the HTML lost).
 #[test]

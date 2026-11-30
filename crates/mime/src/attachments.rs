@@ -16,6 +16,7 @@ pub use tnef::{
 mod index_text;
 mod kind;
 mod parts;
+mod server_html;
 mod text_first;
 mod tnef;
 pub use index_text::{IndexDoc, MAX_INDEX_CHARS, index_doc};
@@ -25,6 +26,7 @@ pub(crate) use kind::from_header;
 pub use kind::{MAX_KIND_PART, MeetingMail, Report, meeting_mail, message_kind, report_of_status};
 use parts::sent_bytes;
 pub(crate) use parts::{body_html, body_text, contents, dmarc_failed, files_of, header_raw, part_text};
+pub(crate) use server_html::html_is_real;
 pub use text_first::{MOST_PENDING_FILES, PendingFile, is_protected_file, parse_text_first, part_name, text_first};
 
 /// A part's size: its bytes (`data`), or, with none yet (a message's text that came first), the

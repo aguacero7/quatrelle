@@ -53,7 +53,7 @@ pub use attachments::{
 #[doc(hidden)]
 pub use attachments::{IndexStats, index_doc_stats};
 pub use attachments::{MAX_KIND_PART, MeetingMail, Report, meeting_mail, message_kind, report_of_status};
-use attachments::{attached, body_html, body_text, dmarc_failed, files_of, has_real_attachments, header_raw};
+use attachments::{attached, body_html, body_text, dmarc_failed, files_of, has_real_attachments, header_raw, html_is_real};
 use files::attachment_name;
 pub use files::{OpenRisk, alt_code_char, alt_code_pages, alt_code_system_pages, mime_from_name, open_risk, runs_code, sanitize_filename};
 pub use hidden::{HIDDEN_WORDS_MIN, hidden_text};
@@ -365,7 +365,7 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
 fn parse_as(raw: &[u8], read: fn(Option<AddressList<'_>>) -> Vec<EmailAddress>) -> Option<Parsed> {
     let m = MessageParser::default().parse(raw)?;
     // mail-parser lists text parts among the HTML bodies too (converted); only real HTML counts.
-    let real_html = m.html_body().any(|p| is_html(&p));
+    let real_html = html_is_real(m.root());
     // A `winmail.dat` gives its files, and its rich body when the message has no HTML (issue #18).
     let (attached, tnef_body) = attached(&m);
     let tnef_html = match &tnef_body {
@@ -469,7 +469,7 @@ pub fn preview_from_source(raw: &[u8]) -> String {
 /// a `winmail.dat` (issue #18).
 pub fn html_body(raw: &[u8]) -> Option<String> {
     let m = MessageParser::default().parse(raw)?;
-    if !m.html_body().any(|p| is_html(&p)) {
+    if !html_is_real(m.root()) {
         return match attached(&m).1 {
             TnefBody::Html(h) => Some(h),
             _ => None,
