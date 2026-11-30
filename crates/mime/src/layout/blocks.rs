@@ -5,6 +5,9 @@
 
 use super::*;
 
+mod room;
+use room::Room;
+
 pub(super) struct Ctx {
     /// The message's `<style>` blocks, given to each piece of text (for colours and hidden parts).
     pub(super) css: String,
@@ -296,8 +299,9 @@ fn starts_with_a_break(html: &str) -> bool {
 fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
     let mut out = Vec::new();
     let mut pending = String::new();
+    let mut room = Room::default();
     // `between`: a box comes next (line breaks alone before it are room between two boxes).
-    let flush = |pending: &mut String, out: &mut Vec<Block>, ctx: &Ctx, between: bool| {
+    let flush = |pending: &mut String, room: &mut Room, out: &mut Vec<Block>, ctx: &Ctx, between: bool| {
         if pending.chars().any(|c| !c.is_whitespace()) || pending.contains("<img") {
             let style = ctx.inherited();
             let rich = if style.is_empty() {
@@ -312,15 +316,19 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                 if starts_with_a_break(pending) {
                     rich.insert(0, Vec::new());
                 }
+                // Empty paragraphs before its words and after them, where a browser shows them:
+                // after a box or at a cell's top, before a box or at a cell's bottom (`room`).
+                room.around(&mut rich, depth > 0 || !out.is_empty(), depth > 0 || between);
                 out.push(Block::Text(rich));
-            } else if between && !out.is_empty() && pending.contains("<br") {
-                // Line breaks alone between two boxes: the empty lines a browser leaves there
-                // (not those that end a cell, or make a spacer of one).
-                let n = pending.matches("<br").count().clamp(1, 4);
+            } else if between && !out.is_empty() && (pending.contains("<br") || room.alone() > 0) {
+                // Line breaks or empty paragraphs alone between two boxes: the empty lines a
+                // browser leaves there (not those that end a cell, or make a spacer of one).
+                let n = (pending.matches("<br").count() + room.alone()).clamp(1, 4);
                 out.push(Block::Text(vec![Vec::new(); n]));
             }
         }
         pending.clear();
+        *room = Room::default();
     };
     // Which parts are a line of their own: between nothing or blocks (a paragraph, a line
     // break), not among words.
@@ -340,7 +348,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
         match k {
             Kid::El(n) if n.hidden() => {}
             Kid::El(n) if n.tag == "table" && depth < MAX_DEPTH => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 // Its `border="1"`: a border around it, and one around each cell; its
                 // `cellpadding`: its cells' padding. Their own styles win over both.
                 let (table_border, cell_border) = n.border_attr();
@@ -407,7 +415,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             }
             // A box with others placed over it: its content, and theirs on top.
             Kid::El(n) if depth < MAX_DEPTH && n.has_overlays() => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 let (placed, base): (Vec<&Kid>, Vec<&Kid>) = n.kids.iter().partition(|k| matches!(k, Kid::El(c) if c.placed()));
                 let base: Vec<Kid> = base.into_iter().map(copy).collect();
                 let overlays: Vec<Overlay> = inheriting(ctx, n, |ctx| {
@@ -442,7 +450,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             }
             // A box with a picture behind it (a banner): one cell that carries it.
             Kid::El(n) if depth < MAX_DEPTH && !matches!(n.tag.as_str(), "img" | "td" | "th" | "tr") && n.background_image().is_some() => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 ctx.cells += 1;
                 // Its content is the box itself without the picture, so columns in it stay columns.
                 let cell = Cell {
@@ -458,7 +466,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             }
             // Boxes side by side with CSS: a table of one row per line of boxes.
             Kid::El(n) if depth < MAX_DEPTH && n.columns().is_some() => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 let rows: Vec<Vec<Cell>> = inheriting(ctx, n, |ctx| {
                     n.columns()
                         .unwrap_or_default()
@@ -518,7 +526,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             // A box of words on a line of its own (a newsletter's button): a box as wide as its
             // words, as a browser draws an `inline-block`; among words, it's one of them.
             Kid::El(n) if depth < MAX_DEPTH && own_line.get(i).copied().unwrap_or(false) && n.button() => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 ctx.cells += 1;
                 out.push(button_box(n, ctx, depth));
             }
@@ -532,7 +540,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     && (n.has_picture(0) || (depth > 0 && n.has_text(0)))
                     && (!n.has_block_inside(0) || n.holds_a_title()) =>
             {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 ctx.cells += 1;
                 let inner = inheriting(ctx, n, |ctx| blocks(&n.kids, ctx, depth + 1));
                 if !inner.is_empty() {
@@ -546,7 +554,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             // A column of a set width (`max-width: 600px; margin: 0 auto`): a one-cell table that
             // wide, so it isn't stretched across the window (upstream issue #10).
             Kid::El(n) if depth < MAX_DEPTH && n.fixed_width() && (n.has_text(0) || n.has_picture(0)) => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 ctx.cells += 1;
                 let inner = inheriting(ctx, n, |ctx| blocks(&n.kids, ctx, depth + 1));
                 if !inner.is_empty() {
@@ -568,7 +576,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
             }
             // A wrapper around tables (`<div>`, `<center>`): its parts in turn.
             Kid::El(n) if depth < MAX_DEPTH && n.has_table(0) => {
-                flush(&mut pending, &mut out, ctx, true);
+                flush(&mut pending, &mut room, &mut out, ctx, true);
                 let inner = inheriting(ctx, n, |ctx| blocks(&n.kids, ctx, depth));
                 if n.tag == "center" || n.align() == Align::Center {
                     // Centred: as a one-cell table that sits in the middle.
@@ -583,10 +591,13 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     out.extend(inner);
                 }
             }
-            k => write(k, &mut pending),
+            k => {
+                room.saw(k);
+                write(k, &mut pending);
+            }
         }
     }
-    flush(&mut pending, &mut out, ctx, false);
+    flush(&mut pending, &mut room, &mut out, ctx, false);
     out
 }
 
