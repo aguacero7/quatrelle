@@ -13,6 +13,8 @@ const MARKED: [u8; 3] = [0xff, 0xf2, 0xcc];
 /// Each column's width as its first row sets it, and as its widest cell does (a browser's).
 const WIDTHS: [u32; 7] = [120, 77, 64, 64, 132, 365, 559];
 const WIDEST: [u32; 7] = [120, 79, 64, 64, 132, 365, 594];
+/// Each cell's padding on each side (4 points, in whole pixels).
+const PAD: f32 = 5.0;
 
 /// The report: a heading row of grey, then rows whose cells are of very different lengths (one
 /// many lines long, in a row marked yellow), one of two paragraphs, one with a line break, and
@@ -182,4 +184,98 @@ fn a_word_reports_rows_are_a_grid() {
     let (first, second) = (text_rect(&shown, "Premier paragraphe de la cellule."), text_rect(&shown, "Second paragraphe, juste dessous."));
     let gap = first.zip(second).map(|(a, b)| b.top() - a.bottom());
     assert!(gap.is_some_and(|g| (-0.5..1.5).contains(&g)), "no empty line between the cell's paragraphs: {gap:?} ({first:?}, {second:?})");
+}
+
+/// Hostile tables: one of the most columns a table of figures is read with, its cells across
+/// up to fifty of them, their widths out of reach, below nothing or nonsense, long lines not to
+/// wrap; another with a row of two hundred cells, shares of the table, and tables in cells deeper
+/// than any mail. They draw without a panic, in a bounded time: the layout reads a bounded number
+/// of rows, columns and levels, and every frame the same.
+#[test]
+fn hostile_tables_draw_in_bounded_time() {
+    let widths = ["999999", "-5", "1e9", "0", "NaN", "4000", "1"];
+    let td = |span: usize, i: usize| {
+        let wrap = if i.is_multiple_of(5) { " nowrap" } else { "" };
+        format!(
+            "<td colspan=\"{span}\" width=\"{}\"{wrap} valign=\"top\"><p style=\"margin:0\">{i} mot{}</p></td>",
+            widths[i % widths.len()],
+            "x".repeat(i)
+        )
+    };
+    let mut html = String::from("<table border=\"1\" style=\"border-collapse:collapse\">");
+    for r in 0..16 {
+        let cells: String = match r % 4 {
+            1 => std::iter::once(td(50, r)).chain((0..14).map(|c| td(1, c))).collect(),
+            2 => (0..32).map(|c| td(2, c)).collect(),
+            _ => (0..64).map(|c| td(1, c + r)).collect(),
+        };
+        html += &format!("<tr>{cells}</tr>");
+    }
+    html += "</table><table border=\"1\">";
+    html += &format!("<tr>{}</tr>", "<td style=\"width:3px\">a</td>".repeat(200));
+    html += &format!("<tr>{}</tr>", "<td width=\"50%\">b</td>".repeat(6));
+    html += &format!(
+        "<tr><td colspan=\"3\">{}profond{}</td></tr></table>",
+        "<table border=\"1\"><tr><td>a</td><td>".repeat(20),
+        "</td></tr></table>".repeat(20)
+    );
+    let (mut a, dir) = app_with_html("hostile-table", "Tableaux hostiles", &html);
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let k = a.session.list.iter().find(|m| m.subject == "Tableaux hostiles").map(|m| m.key.clone()).unwrap();
+    a.run("list.open", json!({"key": k.to_id()}));
+    let laid_out = a.session.reading.as_ref().and_then(|r| r.parsed.as_ref()).is_some_and(|p| !p.layout.is_empty());
+    assert!(laid_out, "laid out as tables (under the most cells read)");
+    let started = std::time::Instant::now();
+    for size in [egui::vec2(2400.0, 1400.0), egui::vec2(700.0, 1400.0)] {
+        for _ in 0..5 {
+            frame_shapes(&ctx, &mut a, vec![], size);
+        }
+    }
+    assert!(started.elapsed() < std::time::Duration::from_secs(60), "ten frames in {:?}", started.elapsed());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The columns as a browser sizes them: each as wide as its widest cell sets (its text's width,
+/// padding added, CSS's `width` being the content's), when the pane has the room; in a pane too
+/// narrow for that but wide enough for its words, the table fits the pane, every column narrowed
+/// toward its longest word and no word cut. Each column took its first row's width, the padding
+/// in it, and never less: two columns narrower than the message set, and in a narrower pane the
+/// whole table went past its edge, to be scrolled sideways.
+#[test]
+fn a_word_reports_columns_are_as_wide_as_a_browser_makes_them() {
+    let wide = report_drawn("word-report-wide", (3000, 2000), "word-report-wide.png");
+    let heading = |shapes: &[egui::Shape]| -> Vec<f32> {
+        let fills = filled(shapes, HEAD);
+        let top = fills.first().map_or(0.0, |f| f.top());
+        let mut xs: Vec<f32> = filled(shapes, LINE)
+            .into_iter()
+            .filter(|r| r.width() <= 2.0 && r.height() > 2.0 && (r.top() - top).abs() < 2.0)
+            .map(|r| r.center().x)
+            .collect();
+        xs.sort_by(f32::total_cmp);
+        xs
+    };
+    let xs = heading(&wide);
+    assert_eq!(xs.len(), 8, "the heading's lines down: {xs:?}");
+    let columns: Vec<f32> = xs.windows(2).map(|p| p[1] - p[0]).collect();
+    for (i, (got, w)) in columns.iter().zip(WIDEST).enumerate() {
+        let want = w as f32 + 2.0 * PAD;
+        assert!((got - want).abs() < 2.0, "column {i} as wide as its widest cell sets and its padding, {want}: {columns:?}");
+    }
+    // Narrower: the window's 1300 hold the table's words but not its widths.
+    let narrow = report_drawn("word-report-narrow", (1300, 2000), "word-report-narrow.png");
+    let xs = heading(&narrow);
+    assert_eq!(xs.len(), 8, "the whole heading in sight, narrow: {xs:?}");
+    assert!(xs.last().is_some_and(|x| *x <= 1300.0), "the table within the window: {xs:?}");
+    assert!(text_rect(&narrow, "Volume agrandi de 650 Go à 1025 Go").is_some(), "the last column in sight");
+    for s in &narrow {
+        let egui::Shape::Text(t) = s else { continue };
+        for pair in t.galley.rows.windows(2) {
+            let end = pair[0].row.glyphs.last().map(|g| g.chr);
+            let start = pair[1].row.glyphs.first().map(|g| g.chr);
+            let at_space = pair[0].ends_with_newline || end.is_none_or(char::is_whitespace) || start.is_none_or(char::is_whitespace);
+            assert!(at_space, "{:?} cut inside a word", t.galley.text());
+        }
+    }
 }

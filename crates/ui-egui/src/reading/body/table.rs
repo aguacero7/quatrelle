@@ -4,17 +4,16 @@
 //! Tables in a message: their width and place, their columns' widths, and their rows' cells side
 //! by side (or one under the other when a layout's few columns can't fit), every cell of a row as
 //! tall as the row, as a browser draws one. A table of figures is laid out as a browser lays it
-//! out, its columns as wide as their content, and scrolls sideways when it's wider than the pane,
-//! as Outlook shows it.
+//! out ([`columns`]), each column between its longest word and the width it sets or its line,
+//! narrowed to the pane, and scrolls sideways when even its words can't fit.
 
 use super::*;
 
+mod columns;
+use columns::*;
+
 /// A layout's few columns squeezed narrower than this go one under the other.
 pub(super) const MIN_COLUMN: f32 = 140.0;
-/// Most columns a table is read with.
-const MAX_COLUMNS: usize = 64;
-/// The rows a table of figures is sized by (a report of thousands, by its first ones).
-const SIZED_BY: usize = 60;
 
 impl Body<'_> {
     /// A table: as wide as it asks (or as its content, for a box of text alone), placed as it
@@ -37,25 +36,14 @@ impl Body<'_> {
             Some(Width::Percent(pc)) => Some(width * f32::from(pc) / 100.0),
             None => None,
         };
-        // A table of figures, sized as a browser sizes one: each column as wide as its content
-        // on one line when they all fit (or the table asks for more: widened alike), else
-        // between that and its longest word, its text wrapping; when even its words can't fit,
-        // it scrolls sideways.
-        let figures = figure_columns(ui, table, &columns, self.zoom);
+        // A table of figures, sized as a browser sizes one ([`columns`]): each column between
+        // its longest word and the most it asks (its line, or the width its cells set), the
+        // table as wide as it sets or as the pane holds; when even its words can't fit, it
+        // scrolls sideways.
+        let figures = figure_columns(ui, table, self.zoom);
         let tw = match &figures {
             Some(f) => {
-                let (least, most) = f.iter().fold((0.0f32, 0.0f32), |(a, b), (lo, hi)| (a + lo, b + hi));
-                let room = asked(table.width);
-                let target = room.unwrap_or(width).max(1.0);
-                let widths: Vec<f32> = if most <= target {
-                    let grow = if room.is_some() { target / most.max(1.0) } else { 1.0 };
-                    f.iter().map(|(_, hi)| hi * grow).collect()
-                } else if least >= target {
-                    f.iter().map(|(lo, _)| *lo).collect()
-                } else {
-                    let share = (target - least) / (most - least).max(1.0);
-                    f.iter().map(|(lo, hi)| lo + (hi - lo) * share).collect()
-                };
+                let widths = share(f, table_width(f, asked(table.width), width).max(1.0));
                 // Rounded down, so they never add up to more than the table: rows would then be
                 // narrowed in proportion, and one with fewer cells not, its lines off the others'.
                 // (`Width::Px` is as written: `row` applies the zoom.)
@@ -437,134 +425,6 @@ pub(super) fn natural_width(ui: &Ui, blocks: &[mime::layout::Block], zoom: f32) 
                 .map(|sp| ui.fonts_mut(|f| f.layout_no_wrap(sp.text.clone(), span_font_in(sp, &faces, zoom), Color32::WHITE).size().x))
                 .sum();
             widest = widest.max(w);
-        }
-    }
-    Some(widest)
-}
-
-/// The width each column of a table asks for: the first cell of one column that sets one, in any
-/// row (HTML sizes a whole column so; only the first row set it in a report whose other rows then
-/// lined up elsewhere).
-pub(super) fn column_widths(rows: &[Vec<mime::layout::Cell>]) -> Vec<Option<mime::layout::Width>> {
-    let mut out: Vec<Option<mime::layout::Width>> = Vec::new();
-    for row in rows {
-        let mut col = 0usize;
-        for c in row {
-            let span = usize::from(c.span.max(1));
-            if span == 1 && col < MAX_COLUMNS {
-                if out.len() <= col {
-                    out.resize(col + 1, None);
-                }
-                if let (Some(slot), Some(w)) = (out.get_mut(col), c.width)
-                    && slot.is_none()
-                {
-                    *slot = Some(w);
-                }
-            }
-            col = col.saturating_add(span);
-        }
-    }
-    out
-}
-
-/// A table of figures — four columns or more, text in every cell (centred or not) — sized as a
-/// browser sizes one: each column's least width (its longest word, its line when it isn't to
-/// wrap) and its width on one line (its widest content unwrapped), padding added; a width it
-/// asks for in pixels is both, unless its text needs more. `None` for any other table (a
-/// layout's), whose columns share its width as before.
-fn figure_columns(ui: &Ui, table: &mime::layout::Table, asked: &[Option<mime::layout::Width>], zoom: f32) -> Option<Vec<(f32, f32)>> {
-    use mime::layout::Width;
-    let columns = table.rows.iter().map(|r| r.iter().map(|c| usize::from(c.span.max(1))).sum::<usize>()).max()?;
-    if !(4..=MAX_COLUMNS).contains(&columns) {
-        return None;
-    }
-    let mut widths = vec![(0.0f32, 0.0f32); columns];
-    for row in table.rows.iter().take(SIZED_BY) {
-        let mut col = 0usize;
-        for c in row {
-            if c.background_image.is_some() || !c.overlays.is_empty() {
-                return None;
-            }
-            let span = usize::from(c.span.max(1));
-            if span == 1 && !c.blocks.is_empty() {
-                // Padding, and a few pixels to spare: a word short of one is cut in two.
-                let pad = padding_of(c).sum().x + 6.0;
-                let (word, line) = text_widths(ui, &c.blocks, zoom, 0)?;
-                // A cell not to wrap can't be narrower than its line.
-                let (lo, hi) = (if c.nowrap { line } else { word } + pad, line + pad);
-                if let Some((a, b)) = widths.get_mut(col) {
-                    (*a, *b) = (a.max(lo), b.max(hi));
-                }
-            }
-            col = col.saturating_add(span);
-        }
-    }
-    for (i, w) in widths.iter_mut().enumerate() {
-        match asked.get(i).copied().flatten() {
-            // The width the message sets, widened to what its text can't do without (its longest
-            // word, its line when it doesn't wrap), as a browser widens a column.
-            Some(Width::Px(px)) => {
-                let least = w.0.max(px as f32 * zoom);
-                *w = (least, least);
-            }
-            Some(Width::Percent(_)) => return None,
-            None => {
-                let least = f32::from(PAD) * 2.0;
-                *w = (w.0.max(least), w.1.max(least));
-            }
-        }
-    }
-    Some(widths)
-}
-
-/// A cell's text: the width of its longest word and of its widest line, looking through the
-/// one-cell boxes a centred paragraph is laid out as (their padding added); `None` for anything
-/// else (a picture, a table of its own).
-fn text_widths(ui: &Ui, blocks: &[mime::layout::Block], zoom: f32, depth: u8) -> Option<(f32, f32)> {
-    let mut out = (0.0f32, 0.0f32);
-    for b in blocks {
-        let (lo, hi) = match b {
-            mime::layout::Block::Text(_) => {
-                let one = std::slice::from_ref(b);
-                (longest_word(ui, one, zoom)?, natural_width(ui, one, zoom)?)
-            }
-            mime::layout::Block::Table(t) => {
-                let [row] = t.rows.as_slice() else { return None };
-                let [c] = row.as_slice() else { return None };
-                if depth >= 3
-                    || t.width.is_some()
-                    || c.width.is_some()
-                    || t.background_image.is_some()
-                    || c.background_image.is_some()
-                    || !c.overlays.is_empty()
-                {
-                    return None;
-                }
-                let (lo, hi) = text_widths(ui, &c.blocks, zoom, depth + 1)?;
-                let pad = padding_of(c).sum().x;
-                (lo + pad, hi + pad)
-            }
-        };
-        out = (out.0.max(lo), out.1.max(hi));
-    }
-    Some(out)
-}
-
-/// How wide formatted text's longest word is (what it can't be narrower than, wrapped); `None`
-/// for anything but text.
-fn longest_word(ui: &Ui, blocks: &[mime::layout::Block], zoom: f32) -> Option<f32> {
-    let faces = crate::look::typefaces::loaded(ui.ctx());
-    let mut widest: f32 = 0.0;
-    for b in blocks {
-        let mime::layout::Block::Text(lines) = b else { return None };
-        for sp in lines.iter().flatten() {
-            // The longest few by letters, measured (`CPU` is wider than `(%)`).
-            let mut words: Vec<&str> = sp.text.split_whitespace().collect();
-            words.sort_by_key(|w| std::cmp::Reverse(w.chars().count()));
-            for word in words.into_iter().take(3) {
-                let w = ui.fonts_mut(|f| f.layout_no_wrap(word.to_string(), span_font_in(sp, &faces, zoom), Color32::WHITE).size().x);
-                widest = widest.max(w);
-            }
         }
     }
     Some(widest)
