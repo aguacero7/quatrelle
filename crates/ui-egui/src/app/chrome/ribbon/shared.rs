@@ -296,10 +296,23 @@ pub(crate) fn close_all_items(s: &Session, embedded: bool) -> Vec<Action> {
     out
 }
 
+/// How wide Search people's box is at least, as Outlook's.
+const FIND_BOX_W: f32 = 150.0;
+
+/// Search people's box's width: its hint whole in the interface's language, and never less than
+/// [`FIND_BOX_W`]. Asked for by the box itself: the ribbon's stack starts its column at no width,
+/// and egui gives a box no more than the room it finds (24 points there, its hint a "…").
+fn find_box_width(ui: &Ui) -> f32 {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let hint = ui.painter().layout_no_wrap(tl!("Search people").to_string(), font, egui::Color32::WHITE).size().x;
+    (hint + 16.0).max(FIND_BOX_W)
+}
+
 /// Search contacts, as Outlook's Find group has it: the contacts matching what's typed listed
 /// under the box; one clicked (or the first, on Enter) opens their card in People.
 fn find_contact(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
-    let r = ui.add(egui::TextEdit::singleline(&mut st.contact_search).desired_width(150.0).hint_text(tl!("Search people")));
+    let w = find_box_width(ui);
+    let r = ui.add(egui::TextEdit::singleline(&mut st.contact_search).desired_width(w).min_size(egui::vec2(w, 0.0)).hint_text(tl!("Search people")));
     let query = st.contact_search.trim().to_string();
     let found = if query.is_empty() { Vec::new() } else { contacts_found(ui.ctx(), s, &query) };
     let mut open = |uid: &str, st: &mut UiState| {

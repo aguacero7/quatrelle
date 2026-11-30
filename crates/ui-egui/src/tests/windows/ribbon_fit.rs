@@ -3,7 +3,8 @@
 //! UI tests: every tab of every module's ribbon fits the window at 1320 and 1100 points, in
 //! English and in French (its names longer), as Outlook's ribbon does: the groups on the right
 //! drawn compact, then folded into one button each, nothing left out; and drawn the same from one
-//! frame to the next once it fits.
+//! frame to the next once it fits. Home's Search people box keeps its width there, or in the menu
+//! of its group folded.
 
 use quatrelle_engine::Module;
 
@@ -26,6 +27,7 @@ const MODULES: [(Module, &str); 6] = [
 fn every_tab_of_every_module_fits_1320_and_1100_points_in_english_and_in_french() {
     let (mut a, dir) = app("ribbon-fit-every-tab");
     let ctx = egui::Context::default();
+    ctx.enable_accesskit();
     let mut unfit: Vec<String> = Vec::new();
     for lang in ["en", "fr"] {
         a.ui.language = lang.into();
@@ -59,6 +61,12 @@ fn every_tab_of_every_module_fits_1320_and_1100_points_in_english_and_in_french(
                     if !f.columns.is_empty() && (f.compact_from == 0 || f.folded_from == 0) {
                         unfit.push(format!("{lang}: {module:?} › {tab:?} at {width}: its first group changed ({f:?})"));
                     }
+                    if tab == RibbonTab::Home && FINDS.contains(&module) {
+                        match search_people_box(&ctx, &mut a, size) {
+                            Some(r) if r.width() >= FIND_BOX_MIN && r.right() <= width => {}
+                            other => unfit.push(format!("{lang}: {module:?} › Home at {width}: Search people's box {other:?}")),
+                        }
+                    }
                 }
                 if tab == RibbonTab::Search {
                     search(&mut a, module, false);
@@ -69,6 +77,42 @@ fn every_tab_of_every_module_fits_1320_and_1100_points_in_english_and_in_french(
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let _ = std::fs::remove_dir_all(dir);
     assert!(unfit.is_empty(), "{}", unfit.join("\n"));
+}
+
+/// The modules whose Home tab has Find › Search people.
+const FINDS: [Module; 4] = [Module::Mail, Module::Calendar, Module::People, Module::Tasks];
+
+/// How wide Search people's box is at least (it was squeezed to 24 points, its hint a "…").
+const FIND_BOX_MIN: f32 = 149.5;
+
+/// A frame drawn now, and what a screen reader is told of it.
+fn told(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2) -> Vec<egui::accesskit::Node> {
+    let input = RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+    let mut out = ctx.run_ui(input, |ui| a.ui(ui));
+    out.textures_delta.clear();
+    out.platform_output.accesskit_update.map(|u| u.nodes.into_iter().map(|(_, n)| n).collect()).unwrap_or_default()
+}
+
+fn bounds(n: &egui::accesskit::Node) -> Option<egui::Rect> {
+    n.bounds().map(|b| egui::Rect::from_min_max(egui::pos2(b.x0 as f32, b.y0 as f32), egui::pos2(b.x1 as f32, b.y1 as f32)))
+}
+
+/// Where Search people's box is drawn on Home (a box to type in, its hint its placeholder): in
+/// the ribbon, or, its group folded, in the menu the group's button opens (closed again after).
+fn search_people_box(ctx: &egui::Context, a: &mut MailApp, size: egui::Vec2) -> Option<egui::Rect> {
+    let hint = tl!("Search people");
+    let find = |nodes: &[egui::accesskit::Node]| nodes.iter().find(|n| n.placeholder() == Some(hint)).and_then(bounds);
+    let nodes = told(ctx, a, size);
+    if let Some(r) = find(&nodes) {
+        return Some(r);
+    }
+    // Folded: its group's button, on the ribbon's row.
+    let button = nodes.iter().filter(|n| n.label() == Some(tl!("Find"))).filter_map(bounds).find(|r| r.top() < 200.0)?;
+    click_at(ctx, a, button.center(), 1, size);
+    let found = find(&told(ctx, a, size));
+    frame_sized(ctx, a, vec![key(Key::Escape, Modifiers::NONE)], size);
+    frame_sized(ctx, a, vec![], size);
+    found
 }
 
 /// The module searched (`on`), or its search closed.
