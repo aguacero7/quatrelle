@@ -285,6 +285,55 @@ impl Compose {
         Ok(())
     }
 
+    /// Replace the `@…` being typed at `at` (in characters) with `@name`, a `mailto:` link to
+    /// `email`, and add the person to To when they are in neither To nor Cc (taking the mention
+    /// back out later doesn't take them out of To). Returns where the cursor goes: just after
+    /// the mention.
+    pub fn insert_mention(&mut self, email: &str, name: &str, at: usize) -> Result<usize, CmdError> {
+        let email = email.trim();
+        let name = name.trim();
+        if email.is_empty()
+            || email.chars().count() > 320
+            || !email.contains('@')
+            || email.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"' | ',' | ';'))
+        {
+            return Err(CmdError::Params("`email` is an email address".into()));
+        }
+        if name.is_empty() || name.chars().count() > 128 || name.contains(['\n', '\r']) {
+            return Err(CmdError::Params("`name` is the person's name".into()));
+        }
+        let n = self.body.chars().count();
+        let at = at.min(n);
+        let Some((start, _typed)) = mime::rich::mention::at_token(&self.body, at) else {
+            return Err(CmdError::Params("no `@…` is being typed there".into()));
+        };
+        let mention = format!("@{name}");
+        let byte = |i: usize| self.body.char_indices().nth(i).map_or(self.body.len(), |(b, _)| b);
+        let (a, b) = (byte(start), byte(at));
+        let old = self.body.clone();
+        let base = self.styles.style(start);
+        self.body.replace_range(a..b, &mention);
+        let m = mention.chars().count();
+        self.styles.edit_at(&old, &self.body, &base, Some(start + m));
+        self.styles.restyle(&self.body, start..start + m, |s| mime::rich::Style { link: Some(mime::rich::mention::mailto(email)), ..s.clone() });
+        // The person is a recipient now, unless they already are (To or Cc).
+        let to = quatrelle_model::addr::parse_valid(&self.to);
+        let cc = quatrelle_model::addr::parse_valid(&self.cc);
+        let there = to.iter().chain(cc.iter()).any(|r| r.email.trim().eq_ignore_ascii_case(email));
+        if !there {
+            let entry = quatrelle_model::addr::Addressee::new(name, email, quatrelle_model::AddresseeKind::Unknown).text();
+            let t = self.to.trim_end();
+            self.to = if t.is_empty() {
+                entry
+            } else if t.ends_with([';', ',']) {
+                format!("{t} {entry}")
+            } else {
+                format!("{t}; {entry}")
+            };
+        }
+        Ok(start + m)
+    }
+
     /// Replace a stretch of the subject (byte offsets): a misspelt word changed for a suggestion.
     pub fn replace_subject(&mut self, from: usize, to: usize, with: &str) -> Result<(), CmdError> {
         if from > to || to > self.subject.len() || !self.subject.is_char_boundary(from) || !self.subject.is_char_boundary(to) {
