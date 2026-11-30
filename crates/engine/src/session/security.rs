@@ -20,6 +20,7 @@ mod cards;
 mod ibanwatch;
 mod opened;
 mod pgp;
+mod protect;
 mod revocation;
 mod rulewatch;
 mod scam;
@@ -524,82 +525,6 @@ impl Session {
         } else {
             smime::cert::check(&k.cert, &k.chain, &self.anchors(), self.clock.now, email).is_ok_and(|problems| problems.is_empty())
         }
-    }
-
-    /// Before `c` goes: what signing and encrypting it takes. `None` when it's neither; else the
-    /// job to sign and encrypt `raw`.
-    pub(super) fn protect_job(&mut self, c: &Compose, raw: &[u8], recipients: &[String], from: &str) -> Result<Option<Job>, CmdError> {
-        if !c.sign && !c.encrypt {
-            return Ok(None);
-        }
-        if self.scheme_for(c) == Some(Scheme::Pgp) {
-            return self.pgp_protect_job(c, raw, recipients, from).map(Some);
-        }
-        let s = self.smime_settings(&c.account);
-        let config = self.account(&c.account).map(|a| a.config.clone()).ok_or_else(|| CmdError::Failed("the sending account is gone".into()))?;
-        let Some(own) = s.chain.first().cloned() else {
-            return Err(CmdError::Params(
-                "there's no certificate for this account to sign or encrypt with: import one in File › Info › Security".into(),
-            ));
-        };
-        // A certificate out of date signs nothing anyone would trust.
-        if let Ok(info) = smime::cert::info(&own)
-            && (info.not_after < self.clock.now || info.not_before > self.clock.now)
-        {
-            return Err(CmdError::Params(format!(
-                "your certificate is valid from {} to {}: replace it in File › Info › Security, or send without signing or encryption",
-                quatrelle_model::dates::full_time(info.not_before, &self.clock),
-                quatrelle_model::dates::full_time(info.not_after, &self.clock)
-            )));
-        }
-        let mut encrypt_to = Vec::new();
-        let mut gcm = true;
-        if c.encrypt {
-            let mut missing = Vec::new();
-            for r in recipients {
-                match self.cert_for(&c.account, r) {
-                    Some((cert, reads_gcm)) => {
-                        gcm &= reads_gcm;
-                        encrypt_to.push(cert);
-                    }
-                    None => missing.push(r.clone()),
-                }
-            }
-            // Exchange's address book may keep theirs, where Outlook finds them: asked once.
-            if !missing.is_empty() && config.ews.is_some() {
-                let s = self.smime.entry(c.account.clone()).or_default();
-                let ask: Vec<String> = missing.iter().map(|m| m.trim().to_lowercase()).filter(|m| !s.looked_up.contains_key(m)).collect();
-                let waiting = missing.iter().any(|m| s.looked_up.get(&m.trim().to_lowercase()) == Some(&true));
-                if !ask.is_empty() || waiting {
-                    for m in &ask {
-                        s.looked_up.insert(m.clone(), true);
-                    }
-                    if !ask.is_empty() {
-                        self.jobs.push(Job::FindCertificates { account: c.account.clone(), emails: ask });
-                    }
-                    return Err(CmdError::Params(LOOKING_UP.into()));
-                }
-            }
-            if !missing.is_empty() {
-                return Err(CmdError::Params(format!(
-                    "there's no certificate to encrypt to {}: a signed message from them brings one, or send it without encryption",
-                    missing.join(", ")
-                )));
-            }
-            // The Sent copy reads too.
-            encrypt_to.push(own);
-        }
-        let job = Job::Protect {
-            account: config,
-            id: c.id,
-            raw: Private(raw.to_vec()),
-            sign: c.sign,
-            encrypt_to,
-            gcm: gcm && c.encrypt,
-            hide_subject: !s.keep_subject,
-        };
-        self.protecting.insert(c.id, Protecting { compose: c.clone(), from: from.to_string(), recipients: recipients.to_vec() });
-        Ok(Some(job))
     }
 
     /// The address book's answer: for each address, its certificate for now (made out to that
