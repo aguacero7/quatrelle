@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! Typing: Alt+numpad character codes (issue #23).
+//! Typing: Alt+numpad character codes (issue #23), and Find and Replace in the text written
+//! (`typing/find.rs`).
 
 use super::*;
+
+mod find;
 
 /// A frame whose input goes through the Alt codes first, as the app's windows' does.
 fn alt_frame(ctx: &egui::Context, a: &mut MailApp, events: Vec<Event>) {

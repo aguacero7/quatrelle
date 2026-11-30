@@ -262,6 +262,7 @@ impl MailApp {
                 quote_editors: Default::default(),
                 quote_focus: None,
                 across: Default::default(),
+                compose_find: Default::default(),
                 people: Default::default(),
                 craft_apps: Vec::new(),
                 language: i18n::AUTO.into(),

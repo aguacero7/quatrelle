@@ -30,7 +30,7 @@ pub(crate) fn cell_box(compose: u64, n: usize) -> egui::Id {
     rich_edit::body_id(&Compose { id: cell_id(compose, n), ..Default::default() })
 }
 
-fn cell_editor(compose: u64, n: usize) -> rich_edit::Editor {
+pub(super) fn cell_editor(compose: u64, n: usize) -> rich_edit::Editor {
     let mut ed = rich_edit::Editor::new(cell_id(compose, n));
     ed.in_quote = true;
     ed

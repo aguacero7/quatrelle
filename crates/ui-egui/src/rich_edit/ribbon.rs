@@ -130,7 +130,9 @@ pub(crate) fn compose_ribbon(ui: &mut Ui, tokens: &Tokens, ed: &mut Editor, c: &
                     });
                     groups.end(ui, &t, "Paragraph");
                     format_choice(ui, c);
-                    groups.last(ui, &t, "Format");
+                    groups.end(ui, &t, "Format");
+                    editing(ui, t, c);
+                    groups.last(ui, &t, "Editing");
                 }
                 ComposeTab::Review => {
                     // The browser has no dictionaries: nothing to check with.
@@ -241,6 +243,27 @@ fn clipboard(ui: &mut Ui, t: Tokens, ed: &mut Editor, c: &mut Compose, sel: &Ran
             copy_selection(ui, c, sel);
             ed.refocus = Some(sel.clone());
         }
+    });
+}
+
+/// Editing, as Outlook's message window has it: Find, Replace and Select. The box is the form's
+/// (`reading/compose/find.rs`): asked for here.
+fn editing(ui: &mut Ui, t: Tokens, c: &Compose) {
+    use crate::reading::{FindAsk, ask_find};
+    widgets::small_stack(ui, |ui| {
+        if widgets::small_button(ui, Icon::Search, "Find", &t, true).on_hover_text(tl!("Find text in the message (F4, Ctrl+F)")).clicked() {
+            ask_find(ui.ctx(), FindAsk::Find);
+        }
+        if widgets::small_button(ui, Icon::Replace, "Replace", &t, !c.sending).on_hover_text(tl!("Replace text in the message (Ctrl+H)")).clicked() {
+            ask_find(ui.ctx(), FindAsk::Replace);
+        }
+        let r = widgets::small_button(ui, Icon::SelectAll, "Select", &t, true);
+        egui::Popup::menu(&r).show(|ui| {
+            if ui.button(tl!("Select all")).clicked() {
+                ask_find(ui.ctx(), FindAsk::SelectAll);
+                ui.close();
+            }
+        });
     });
 }
 

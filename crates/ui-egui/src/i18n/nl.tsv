@@ -3060,3 +3060,20 @@ presence	Offline	Offline
 	the folders couldn't be listed to see whether the copy was made	de mappen konden niet worden opgehaald om te zien of de kopie is gemaakt
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	de machtigingen zijn op de server veranderd sinds ze zijn gelezen, dus er is niets geschreven: bekijk ze opnieuw en bevestig dan
 	a contact group's members are changed in Outlook	de leden van een contactgroep wijzigt u in Outlook
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	Bewerken
+	Select	Selecteren
+	Replace All	Alles vervangen
+	Find and Replace	Zoeken en vervangen
+	Look for	Zoeken naar
+	Replace with	Vervangen door
+	Match case	Hoofdlettergevoelig
+	Whole word	Heel woord
+	Not found	Niet gevonden
+	Continued from the start	Verder gezocht vanaf het begin
+	Continued from the end	Verder gezocht vanaf het einde
+	1 replacement made	1 vervanging uitgevoerd
+	{n} replacements made	{n} vervangingen uitgevoerd
+	{n} replacements made; more are left: Replace All again	{n} vervangingen uitgevoerd; er zijn er nog meer: kies opnieuw Alles vervangen
+	Find text in the message (F4, Ctrl+F)	Tekst in het bericht zoeken (F4, Ctrl+F)
+	Replace text in the message (Ctrl+H)	Tekst in het bericht vervangen (Ctrl+H)

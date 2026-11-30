@@ -3059,3 +3059,20 @@ presence	Offline	غير متصل
 	the folders couldn't be listed to see whether the copy was made	تعذّر سرد المجلدات لمعرفة ما إذا كانت النسخة قد أُنشئت
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	تغيّرت الأذونات على الخادم منذ قراءتها، لذا لم يُكتب شيء: راجعها مرة أخرى ثم أكّد
 	a contact group's members are changed in Outlook	يُغيَّر أعضاء مجموعة جهات الاتصال في Outlook
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	تحرير
+	Select	تحديد
+	Replace All	استبدال الكل
+	Find and Replace	البحث والاستبدال
+	Look for	البحث عن
+	Replace with	الاستبدال بـ
+	Match case	مطابقة حالة الأحرف
+	Whole word	كلمة كاملة
+	Not found	لم يُعثر عليه
+	Continued from the start	استُؤنف البحث من البداية
+	Continued from the end	استُؤنف البحث من النهاية
+	1 replacement made	تم استبدال واحد
+	{n} replacements made	عدد الاستبدالات: {n}
+	{n} replacements made; more are left: Replace All again	عدد الاستبدالات: {n}، وما زال هناك المزيد: اضغط «استبدال الكل» مرة أخرى
+	Find text in the message (F4, Ctrl+F)	البحث عن نص في الرسالة (F4، Ctrl+F)
+	Replace text in the message (Ctrl+H)	استبدال نص في الرسالة (Ctrl+H)

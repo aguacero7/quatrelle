@@ -3063,3 +3063,20 @@ presence	Offline	离线
 	the folders couldn't be listed to see whether the copy was made	无法列出文件夹以确认副本是否已创建
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	读取后服务器上的权限已更改，因此未写入任何内容：请重新查看后再确认
 	a contact group's members are changed in Outlook	联系人组的成员请在 Outlook 中更改
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	编辑
+	Select	选择
+	Replace All	全部替换
+	Find and Replace	查找和替换
+	Look for	查找内容
+	Replace with	替换为
+	Match case	区分大小写
+	Whole word	全字匹配
+	Not found	未找到
+	Continued from the start	已从开头继续查找
+	Continued from the end	已从末尾继续查找
+	1 replacement made	已替换 1 处
+	{n} replacements made	已替换 {n} 处
+	{n} replacements made; more are left: Replace All again	已替换 {n} 处，还有更多：请再次点击“全部替换”
+	Find text in the message (F4, Ctrl+F)	在邮件中查找文本(F4、Ctrl+F)
+	Replace text in the message (Ctrl+H)	在邮件中替换文本(Ctrl+H)

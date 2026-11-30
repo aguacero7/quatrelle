@@ -50,7 +50,9 @@ pub(crate) use compose::picture_alone;
 #[cfg(test)]
 pub(crate) use compose::send_block_lines;
 pub(crate) use compose::send_block_text;
-pub(crate) use compose::{Across, QuoteEditors, voting_menu};
+pub(crate) use compose::{Across, ComposeFinds, FindAsk, QuoteEditors, ask_find, voting_menu};
+#[cfg(test)]
+pub(crate) use compose::{FindSaid, find_text_id, find_with_id, subject_id};
 pub(crate) use find::Finds;
 #[cfg(test)]
 pub(crate) use find::{Doc as FindDoc, MOST as FIND_MOST, field_id as find_field_id, fills as find_fills};

@@ -3060,3 +3060,20 @@ presence	Offline	オフライン
 	the folders couldn't be listed to see whether the copy was made	コピーが作成されたか確認するためのフォルダー一覧を取得できませんでした
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	読み込んだ後にサーバー上のアクセス許可が変わったため、何も書き込みませんでした。もう一度確認してから確定してください
 	a contact group's members are changed in Outlook	連絡先グループのメンバーは Outlook で変更します
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	編集
+	Select	選択
+	Replace All	すべて置換
+	Find and Replace	検索と置換
+	Look for	検索する文字列
+	Replace with	置換後の文字列
+	Match case	大文字と小文字を区別
+	Whole word	単語単位
+	Not found	見つかりません
+	Continued from the start	先頭から検索を続けました
+	Continued from the end	末尾から検索を続けました
+	1 replacement made	1 件置換しました
+	{n} replacements made	{n} 件置換しました
+	{n} replacements made; more are left: Replace All again	{n} 件置換しました。まだ残っています。もう一度［すべて置換］を押してください
+	Find text in the message (F4, Ctrl+F)	メッセージ内のテキストを検索 (F4、Ctrl+F)
+	Replace text in the message (Ctrl+H)	メッセージ内のテキストを置換 (Ctrl+H)

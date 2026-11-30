@@ -138,7 +138,7 @@ impl AcrossState {
 }
 
 /// The text box of block `block` of `c`.
-fn box_of(c: &Compose, block: usize) -> egui::Id {
+pub(super) fn box_of(c: &Compose, block: usize) -> egui::Id {
     match block.checked_sub(1) {
         None => rich_edit::body_id(c),
         Some(n) => cell_box(c.id, n),
@@ -152,7 +152,7 @@ fn len_of(c: &Compose, block: usize) -> usize {
 /// Nothing stays selected in the blocks other than `keep`: a text box without the keyboard still
 /// shows the selection its editor remembers (for a menu or the ribbon to work on), which stayed
 /// lit under a new selection made elsewhere.
-fn clear_others(c: &Compose, ed: &mut rich_edit::Editor, eds: &mut QuoteEditors, keep: Option<usize>) {
+pub(super) fn clear_others(c: &Compose, ed: &mut rich_edit::Editor, eds: &mut QuoteEditors, keep: Option<usize>) {
     if keep != Some(0) {
         ed.sel = ed.sel.end..ed.sel.end;
     }
@@ -357,6 +357,46 @@ fn keys(a: &mut AcrossState, st: &mut UiState, ui: &mut Ui, c: &mut Compose, ed:
             _ => {}
         }
     }
+}
+
+/// A change made to `c` from outside its text boxes (Find and Replace's), from `before` to what
+/// it is now: one step to undo, as a selection taken out is, the cursor at `at` after it.
+pub(super) fn remember(st: &mut UiState, c: &Compose, before: Written, at: QuotePoint) {
+    let mut a = st.across.take(c.id);
+    a.sel = None;
+    a.undo.push(Step { before, after: c.written(), sel: (at, at), at });
+    if a.undo.len() > STEPS {
+        a.undo.remove(0);
+    }
+    a.redo.clear();
+    st.across.put(c.id, a);
+}
+
+/// Whether a selection goes across blocks of message `compose`.
+pub(super) fn spans(st: &UiState, compose: u64) -> bool {
+    st.across.0.get(&compose).is_some_and(|a| a.sel.as_ref().is_some_and(Span::spans))
+}
+
+/// Let go of a selection across blocks of message `compose` (one in a block takes its place).
+pub(super) fn let_go(st: &mut UiState, compose: u64) {
+    if let Some(a) = st.across.0.get_mut(&compose) {
+        a.sel = None;
+    }
+}
+
+/// The whole of `c` selected, its own text and the original's blocks, as Ctrl+A selects it (the
+/// ribbon's Select all): `false` when it's one text alone (its own box selects it).
+pub(super) fn select_all(st: &mut UiState, ui: &Ui, c: &Compose) -> bool {
+    let blocks = c.selectable_blocks();
+    let (Some(first), Some(last)) = (blocks.first().copied(), blocks.last().copied()) else { return false };
+    if blocks.len() < 2 {
+        return false;
+    }
+    let mut a = st.across.take(c.id);
+    a.sel = Some(Span::new(QuotePoint { block: first, at: 0 }, QuotePoint { block: last, at: len_of(c, last) }));
+    ui.memory_mut(|m| m.request_focus(box_of(c, first)));
+    st.across.put(c.id, a);
+    true
 }
 
 /// Take out what `s` holds, kept as a step to undo; the cursor where its two ends meet.

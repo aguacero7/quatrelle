@@ -3064,3 +3064,20 @@ presence	Offline	Desconectado
 	the folders couldn't be listed to see whether the copy was made	no se pudieron listar las carpetas para ver si se hizo la copia
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	los permisos cambiaron en el servidor desde que se leyeron, así que no se escribió nada: revíselos y vuelva a confirmar
 	a contact group's members are changed in Outlook	los miembros de un grupo de contactos se cambian en Outlook
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	Edición
+	Select	Seleccionar
+	Replace All	Reemplazar todo
+	Find and Replace	Buscar y reemplazar
+	Look for	Buscar
+	Replace with	Reemplazar con
+	Match case	Coincidir mayúsculas y minúsculas
+	Whole word	Palabra completa
+	Not found	No encontrado
+	Continued from the start	Búsqueda reanudada desde el principio
+	Continued from the end	Búsqueda reanudada desde el final
+	1 replacement made	1 reemplazo hecho
+	{n} replacements made	{n} reemplazos hechos
+	{n} replacements made; more are left: Replace All again	{n} reemplazos hechos; quedan más: vuelva a pulsar Reemplazar todo
+	Find text in the message (F4, Ctrl+F)	Buscar texto en el mensaje (F4, Ctrl+F)
+	Replace text in the message (Ctrl+H)	Reemplazar texto en el mensaje (Ctrl+H)

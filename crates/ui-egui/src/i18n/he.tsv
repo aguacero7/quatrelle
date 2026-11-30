@@ -3059,3 +3059,20 @@ presence	Offline	לא מחובר
 	the folders couldn't be listed to see whether the copy was made	לא ניתן היה לרשום את התיקיות כדי לראות אם ההעתק נוצר
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	ההרשאות בשרת השתנו מאז שנקראו, ולכן לא נכתב דבר: עברו עליהן שוב ואז אשרו
 	a contact group's members are changed in Outlook	את חברי קבוצת אנשי הקשר משנים ב-Outlook
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	עריכה
+	Select	בחירה
+	Replace All	החלף הכול
+	Find and Replace	חיפוש והחלפה
+	Look for	חפש את
+	Replace with	החלף ב
+	Match case	התאמת רישיות
+	Whole word	מילה שלמה
+	Not found	לא נמצא
+	Continued from the start	החיפוש נמשך מההתחלה
+	Continued from the end	החיפוש נמשך מהסוף
+	1 replacement made	בוצעה החלפה אחת
+	{n} replacements made	בוצעו {n} החלפות
+	{n} replacements made; more are left: Replace All again	בוצעו {n} החלפות; נשארו עוד: לחצו שוב על „החלף הכול”
+	Find text in the message (F4, Ctrl+F)	חיפוש טקסט בהודעה (F4, Ctrl+F)
+	Replace text in the message (Ctrl+H)	החלפת טקסט בהודעה (Ctrl+H)

@@ -195,6 +195,8 @@ pub struct UiState {
     /// A selection that goes across the text being written and its original's blocks, and what
     /// it took out, to undo (`reading/compose/across.rs`).
     pub(crate) across: reading::Across,
+    /// The Find and Replace box of each message being written (`reading/compose/find.rs`).
+    pub(crate) compose_find: reading::ComposeFinds,
     /// The contacts fields on screen (To, Cc, Bcc, Replies to, Select Names' rows), by field, and
     /// the send held for the names still being resolved.
     pub(crate) people: dialogs::people_field::PeopleFields,

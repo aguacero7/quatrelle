@@ -12,6 +12,7 @@ use crate::dialogs::people_field::{COMPOSE_FIELDS, accepts_of};
 
 mod across;
 pub(crate) mod dragged;
+mod find;
 mod quote;
 mod sending;
 mod tables;
@@ -19,6 +20,9 @@ mod tips;
 pub(crate) use across::Across;
 #[cfg(test)]
 pub(crate) use across::AcrossState;
+pub(crate) use find::{Ask as FindAsk, ComposeFinds, ask as ask_find};
+#[cfg(test)]
+pub(crate) use find::{Said as FindSaid, subject_id, text_id as find_text_id, with_id as find_with_id};
 pub(crate) use quote::QuoteEditors;
 #[cfg(test)]
 pub(crate) use quote::cell_box;
@@ -53,13 +57,24 @@ pub(super) fn label_button_menu(ui: &mut Ui, t: &Tokens, label: &str, enabled: b
     crate::widgets::field_button(ui, t, label, enabled, menu)
 }
 
-/// A labelled field; its spelling is checked when `spell` says how.
-pub(super) fn field(ui: &mut Ui, t: &Tokens, label: &str, value: &mut String, hint: &str, focus: bool, spell: Option<&crate::spellcheck::Check>) {
+/// A labelled field, its text box `id`; its spelling is checked when `spell` says how, and the
+/// characters `lit` are lit as selected (what Find found there).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn field(
+    ui: &mut Ui,
+    t: &Tokens,
+    label: &str,
+    value: &mut String,
+    hint: &str,
+    focus: bool,
+    spell: Option<&crate::spellcheck::Check>,
+    id: egui::Id,
+    lit: Option<std::ops::Range<usize>>,
+) {
     ui.horizontal(|ui| {
         ui.add_sized(vec2(LABEL_W, ROW_H), egui::Label::new(RichText::new(tl!(label)).color(t.dim)));
-        let id = ui.make_persistent_id(("field", label));
         let r = match spell {
-            Some(check) => underlined_spelling(ui, t, id, value, hint, check),
+            Some(check) => underlined_spelling(ui, t, id, value, hint, check, lit),
             None => underlined(ui, t, egui::TextEdit::singleline(value).id(id).hint_text(tl!(hint))),
         };
         if focus {
@@ -91,13 +106,24 @@ pub(crate) fn voting_menu(ui: &mut Ui, t: &Tokens, c: &mut quatrelle_engine::Com
 
 /// A one-line field whose misspelt words are underlined in red, as the message's are (the
 /// subject: the words people read first), checked as `check` says (the message's language).
-fn underlined_spelling(ui: &mut Ui, t: &Tokens, id: egui::Id, value: &mut String, hint: &str, check: &crate::spellcheck::Check) -> egui::Response {
+fn underlined_spelling(
+    ui: &mut Ui,
+    t: &Tokens,
+    id: egui::Id,
+    value: &mut String,
+    hint: &str,
+    check: &crate::spellcheck::Check,
+    lit: Option<std::ops::Range<usize>>,
+) -> egui::Response {
     let colour = t.danger;
     let mut layouter = move |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
         let text = buf.as_str().to_string();
         let font = egui::TextStyle::Body.resolve(ui.style());
         let mut job = egui::text::LayoutJob::simple(text.clone(), font, ui.visuals().text_color(), wrap);
         crate::spellcheck::underline_with(&mut job, &text, colour, check);
+        if let Some(r) = &lit {
+            find::light(&mut job, &text, r, ui.visuals().selection.bg_fill.gamma_multiply(0.45));
+        }
         ui.fonts_mut(|f| f.layout_job(job))
     };
     underlined(ui, t, egui::TextEdit::singleline(value).id(id).hint_text(tl!(hint)).layouter(&mut layouter))
@@ -377,6 +403,8 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                     rich_edit::compose_ribbon(ui, &t, &mut ed, c, &input, acts);
                 }
             });
+            // Find and Replace: the ribbon's and the keys' asks, and the box over the message.
+            find::before(st, ui, c, &mut ed, &mut quote_eds, in_window, ui.max_rect());
             super::assistant::rewrite_panel(&t, ui, c, &mut ed, acts);
             if let Some(b) = blocked {
                 ui.add_space(4.0);
@@ -452,7 +480,9 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                 }
                 ui.horizontal(|ui| {
                     ui.add_space(76.0);
-                    ui.vertical(|ui| field(ui, &t, "Subject", &mut c.subject, "Add a subject", false, Some(&subject_check)));
+                    let lit = st.compose_find.subject_lit(ui.ctx(), c.id);
+                    let id = find::subject_id(c.id);
+                    ui.vertical(|ui| field(ui, &t, "Subject", &mut c.subject, "Add a subject", false, Some(&subject_check), id, lit));
                 });
                 // With an OpenPGP key: whether everyone in it can receive it encrypted, and who can't.
                 if let Some(r) = reach.as_ref().filter(|r| has_pgp && r.recipients > 0) {
@@ -578,6 +608,8 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                     let mut drawn: Vec<(usize, rich_edit::Drawn)> = ed.drawn.clone().map(|d| (0, d)).into_iter().collect();
                     // The original, as it came, under the text: changed where it stands.
                     drawn.extend(quote::show(s, st, ui, c, &mut quote_eds, acts));
+                    // The find selected, brought into view.
+                    find::reveal(st, ui, c, &ed, &quote_eds);
                     // A selection that goes on from one of these texts into others.
                     across::after(st, ui, c, &mut ed, &mut quote_eds, drawn);
                 });
@@ -590,6 +622,7 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
     }
     // Those of messages no longer being written go.
     quote_eds.retain(|(id, _), _| *id == taken.id || s.composes.iter().any(|c| c.id == *id));
+    st.compose_find.keep(|id| id == taken.id || s.composes.iter().any(|c| c.id == id));
     st.quote_editors = quote_eds;
 
     s.compose = Some(taken);

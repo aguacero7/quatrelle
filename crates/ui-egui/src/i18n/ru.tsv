@@ -3064,3 +3064,20 @@ presence	Offline	Не в сети
 	the folders couldn't be listed to see whether the copy was made	не удалось получить список папок, чтобы узнать, сделана ли копия
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	разрешения на сервере изменились с момента чтения, поэтому ничего не записано: просмотрите их ещё раз и подтвердите
 	a contact group's members are changed in Outlook	участников группы контактов изменяют в Outlook
+# Find and Replace in the message being written (Format Text › Editing).
+	Editing	Редактирование
+	Select	Выделить
+	Replace All	Заменить все
+	Find and Replace	Поиск и замена
+	Look for	Найти
+	Replace with	Заменить на
+	Match case	С учётом регистра
+	Whole word	Слово целиком
+	Not found	Не найдено
+	Continued from the start	Поиск продолжен с начала
+	Continued from the end	Поиск продолжен с конца
+	1 replacement made	Выполнена 1 замена
+	{n} replacements made	Выполнено замен: {n}
+	{n} replacements made; more are left: Replace All again	Выполнено замен: {n}; осталось ещё — снова нажмите «Заменить все»
+	Find text in the message (F4, Ctrl+F)	Найти текст в сообщении (F4, Ctrl+F)
+	Replace text in the message (Ctrl+H)	Заменить текст в сообщении (Ctrl+H)
