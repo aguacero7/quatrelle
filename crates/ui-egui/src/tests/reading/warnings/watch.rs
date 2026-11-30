@@ -72,3 +72,42 @@ fn the_watch_report_is_kept_till_the_watch_changes() {
     assert!(!std::sync::Arc::ptr_eq(&first, &after), "changed: worked out again");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A rule that looks like an intruder's: the banner says it in the interface's words (« Critical »,
+/// never « critical »), and its « Delete the rule » asks first, naming it, nothing deleted yet.
+#[test]
+fn deleting_a_rule_from_the_banner_asks_first_naming_it() {
+    use quatrelle_engine::model::organize::rulewatch::{Action as RuleAction, Condition, Rule};
+    let (mut a, dir) = app("watch-delete-rule");
+    let ctx = egui::Context::default();
+    let rule = Rule {
+        id: "R1".into(),
+        name: "Cleanup".into(),
+        enabled: true,
+        unsupported: false,
+        conditions: vec![Condition::SubjectContains(vec!["facture".into()])],
+        actions: vec![RuleAction::Forward(vec!["x@evil.test".into()]), RuleAction::Delete],
+    };
+    a.session.apply(MailEvent::ServerRules {
+        account: "sample".into(),
+        ids: Vec::new(),
+        others: Vec::new(),
+        cleared: Vec::new(),
+        error: None,
+        watch: vec![rule],
+    });
+    let key = a.session.list.first().map(|m| m.key.clone()).expect("a message");
+    a.run("list.open", json!({"key": key.to_id()}));
+    let line = "Critical — the rule “Cleanup” looks like an intruder's";
+    assert!(settled_text_at(&ctx, &mut a, line, SIZE).is_some(), "the banner says it in words");
+    let delete = settled_text_at(&ctx, &mut a, "Delete the rule", SIZE).expect("its Delete");
+    click_at(&ctx, &mut a, delete, 1, SIZE);
+    match &a.ui.dialog {
+        Some(Dialog::ConfirmDeleteServerRule { account, id, name, back }) => {
+            assert_eq!((account.as_str(), id.as_str(), name.as_str(), *back), ("sample", "R1", "Cleanup", false));
+        }
+        _ => panic!("asked first"),
+    }
+    assert!(settled_text_at(&ctx, &mut a, "Delete the rule “Cleanup” from the server?", SIZE).is_some(), "the rule named");
+    let _ = std::fs::remove_dir_all(dir);
+}

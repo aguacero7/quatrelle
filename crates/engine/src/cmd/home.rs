@@ -161,10 +161,14 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             s.set_server_rule_enabled(p::req_str(v, "account")?, p::req_str(v, "id")?, p::bool(v, "enabled").unwrap_or(true))
         })
         .params(r#"{"account": string, "id": string, "enabled": bool}"#),
+        // It can't be undone: the interface asks first (naming the rule) and says so here.
         CommandSpec::new("rules.server.delete", "Remove a server rule", "Rules", |s, v| {
+            if !p::bool(v, "confirmed").unwrap_or(false) {
+                return Err(CmdError::Disabled("a rule removed from the server can't be brought back: confirm it first (`confirmed`)".into()));
+            }
             s.delete_server_rule(p::req_str(v, "account")?, p::req_str(v, "id")?)
         })
-        .params(r#"{"account": string, "id": string}"#),
+        .params(r#"{"account": string, "id": string, "confirmed": bool (asked first: it can't be undone)}"#),
         CommandSpec::new("rules.server.save", "Change a server rule", "Rules", |s, v| {
             let rule = v.get("rule").cloned().ok_or_else(|| CmdError::Params("`rule` is required".into()))?;
             let rule = serde_json::from_value(rule).map_err(|e| CmdError::Params(format!("rule: {e}")))?;

@@ -227,7 +227,13 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, people: &mut People
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 ui.spacing_mut().item_spacing.x = 2.0;
                                 if !sieve && widgets::tiny_icon_button(ui, Icon::Delete, "Delete", t).clicked() {
-                                    acts.push(Action::Run("rules.server.delete", json!({"account": f.account, "id": f.id})));
+                                    // Asked first, the rule named; this dialog comes back after.
+                                    acts.push(Action::Dialog(Dialog::ConfirmDeleteServerRule {
+                                        account: f.account.clone(),
+                                        id: f.id.clone(),
+                                        name: f.name.clone(),
+                                        back: true,
+                                    }));
                                 }
                                 if f.runnable {
                                     // On this computer's Inbox, for a Sieve rule too: the server's

@@ -1769,6 +1769,8 @@ month	May	5月
 	Information	資訊
 	another signal	另一項訊號
 	Something else the watch found	監視發現的其他情況
+	Delete the rule “{name}” from the server?	要從伺服器刪除規則「{name}」嗎？
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	無論用哪個程式讀取此信箱，伺服器都不再執行這條規則。此動作無法復原。
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — 規則「{name}」看起來像入侵者所為
 	{who} asks for a change of bank details (account ending {last4})	{who} 要求變更銀行資料（帳戶末尾 {last4}）
 	{who} sent a new bank account number (ending {last4})	{who} 傳來了新的銀行帳號（末尾 {last4}）

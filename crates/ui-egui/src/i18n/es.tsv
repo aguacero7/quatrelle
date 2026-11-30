@@ -1770,6 +1770,8 @@ month	May	mayo
 	Information	Información
 	another signal	otra señal
 	Something else the watch found	Otra cosa que encontró la vigilancia
+	Delete the rule “{name}” from the server?	¿Eliminar la regla «{name}» del servidor?
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	El servidor deja de aplicarla, sea cual sea el programa que lea este buzón. No se puede deshacer.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — la regla «{name}» parece de un intruso
 	{who} asks for a change of bank details (account ending {last4})	{who} pide un cambio de datos bancarios (cuenta terminada en {last4})
 	{who} sent a new bank account number (ending {last4})	{who} envió un número de cuenta nuevo (terminado en {last4})

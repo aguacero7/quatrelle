@@ -3,7 +3,7 @@
 //! The mailbox-watch banner at the top of the reading pane: when the account's server rules,
 //! the other signals, or the fraud watch have an unaccepted finding, it says so here, with the
 //! buttons that answer it — « This is me » accepts the rules as they are, « Disable »/« Delete »
-//! act on one rule, « Confirm by phone » opens the advice for a
+//! act on one rule (« Delete » asks first, naming it), « Confirm by phone » opens the advice for a
 //! bank-details change. Keyboard: every button is a normal button. The banner and the audit page
 //! (File › Info) say the watch's words in the interface's language, never its codes.
 
@@ -128,12 +128,19 @@ pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, 
                     }
                     for f in findings.iter().filter(|f| f["signal"].is_null()).take(2) {
                         let id = f["ruleId"].as_str().unwrap_or("").to_string();
+                        let name = f["ruleName"].as_str().unwrap_or("").to_string();
                         if !id.is_empty() {
-                            if ui.button(tl!("Disable the rule")).clicked() {
+                            if ui.button(tl!("Disable the rule")).on_hover_text(&name).clicked() {
                                 acts.push(Action::Run("rules.server.enabled", json!({"account": account, "id": id, "enabled": false})));
                             }
-                            if ui.button(tl!("Delete the rule")).clicked() {
-                                acts.push(Action::Run("rules.server.delete", json!({"account": account, "id": id})));
+                            // It can't be undone: asked first, the rule named.
+                            if ui.button(tl!("Delete the rule")).on_hover_text(&name).clicked() {
+                                acts.push(Action::Dialog(crate::Dialog::ConfirmDeleteServerRule {
+                                    account: account.to_string(),
+                                    id,
+                                    name,
+                                    back: false,
+                                }));
                             }
                         }
                     }

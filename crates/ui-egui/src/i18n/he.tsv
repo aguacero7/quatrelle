@@ -1766,6 +1766,8 @@ month	May	מאי
 	Information	מידע
 	another signal	אות אחר
 	Something else the watch found	משהו אחר שהמעקב מצא
+	Delete the rule “{name}” from the server?	למחוק את הכלל «{name}» מהשרת?
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	השרת מפסיק להפעיל אותו, בכל תוכנה שקוראת את תיבת הדואר הזו. אי אפשר לבטל זאת.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — הכלל «{name}» נראה כמו של תוקף
 	{who} asks for a change of bank details (account ending {last4})	{who} מבקש שינוי בפרטי בנק (חשבון מסתיים ב־{last4})
 	{who} sent a new bank account number (ending {last4})	{who} שלח מספר חשבון חדש (מסתיים ב־{last4})

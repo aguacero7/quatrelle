@@ -1770,6 +1770,8 @@ month	May	Mai
 	Information	Hinweis
 	another signal	ein anderes Signal
 	Something else the watch found	Etwas anderes, das die Überwachung gefunden hat
+	Delete the rule “{name}” from the server?	Regel „{name}“ vom Server löschen?
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	Der Server wendet sie nicht mehr an, egal mit welchem Programm dieses Postfach gelesen wird. Das lässt sich nicht rückgängig machen.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — die Regel „{name}“ sieht nach einem Eindringling aus
 	{who} asks for a change of bank details (account ending {last4})	{who} bittet um geänderte Bankdaten (Konto endet auf {last4})
 	{who} sent a new bank account number (ending {last4})	{who} hat eine neue Kontonummer geschickt (endet auf {last4})

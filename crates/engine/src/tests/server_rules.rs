@@ -463,5 +463,13 @@ fn a_sieve_rule_is_refused_before_any_job_is_sent() {
     });
     s.run("rules.server.enabled", &json!({"account": account, "id": "R3", "enabled": false})).unwrap();
     assert!(s.take_jobs().iter().any(|j| matches!(j, Job::SetServerRuleEnabled { id, .. } if id == "R3")));
+    // Removing it can't be undone: refused unless confirmed (the interface asks first), with
+    // nothing sent; confirmed, it goes.
+    let refused = s.run("rules.server.delete", &json!({"account": account, "id": "R3"})).unwrap_err();
+    assert!(matches!(refused, CmdError::Disabled(_)), "{refused:?}");
+    assert!(s.run("rules.server.delete", &json!({"account": account, "id": "R3", "confirmed": false})).is_err());
+    assert!(!s.take_jobs().iter().any(|j| matches!(j, Job::DeleteServerRule { .. })), "nothing sent unconfirmed");
+    s.run("rules.server.delete", &json!({"account": account, "id": "R3", "confirmed": true})).unwrap();
+    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::DeleteServerRule { id, .. } if id == "R3")));
     done(s);
 }

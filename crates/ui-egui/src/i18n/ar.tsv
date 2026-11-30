@@ -1766,6 +1766,8 @@ month	May	مايو
 	Information	معلومة
 	another signal	إشارة أخرى
 	Something else the watch found	شيء آخر وجدته المراقبة
+	Delete the rule “{name}” from the server?	هل تريد حذف القاعدة «{name}» من الخادم؟
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	يتوقف الخادم عن تطبيقها، أيًّا كان البرنامج الذي يقرأ صندوق البريد هذا. لا يمكن التراجع عن ذلك.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — القاعدة «{name}» تشبه قاعدة متطفل
 	{who} asks for a change of bank details (account ending {last4})	{who} يطلب تغيير البيانات البنكية (حساب ينتهي بـ {last4})
 	{who} sent a new bank account number (ending {last4})	{who} أرسل رقم حساب جديداً (ينتهي بـ {last4})

@@ -103,6 +103,14 @@ pub enum Dialog {
         uid: String,
         name: String,
     },
+    /// Confirmation before `rules.server.delete`, which can't be undone: the rule named. `back`:
+    /// asked from the Rules dialog, which comes back after.
+    ConfirmDeleteServerRule {
+        account: String,
+        id: String,
+        name: String,
+        back: bool,
+    },
     /// Confirmation before `task.delete` (Tasks › Delete, Remove from List on a task).
     ConfirmDeleteTask {
         uid: String,
@@ -365,6 +373,7 @@ impl Dialog {
                 self,
                 Dialog::ConfirmDelete { .. }
                     | Dialog::ConfirmDeleteContact { .. }
+                    | Dialog::ConfirmDeleteServerRule { .. }
                     | Dialog::ConfirmDeleteTask { .. }
                     | Dialog::DeleteOccurrence { .. }
                     | Dialog::ConfirmEmpty { .. }
@@ -596,6 +605,7 @@ fn body(
         | Dialog::WordCount(..)
         | Dialog::Spelling(..) => writing::draw(ui, d, s, people, t, acts),
         Dialog::ConfirmDeleteContact { .. }
+        | Dialog::ConfirmDeleteServerRule { .. }
         | Dialog::DeleteOccurrence { .. }
         | Dialog::OpenShare { .. }
         | Dialog::RiskyAttachment { .. }

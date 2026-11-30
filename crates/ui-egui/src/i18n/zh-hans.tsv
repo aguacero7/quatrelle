@@ -1767,6 +1767,8 @@ month	May	5月
 	Information	信息
 	another signal	另一项信号
 	Something else the watch found	监视发现的其他情况
+	Delete the rule “{name}” from the server?	要从服务器删除规则“{name}”吗？
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	无论用哪个程序读取此邮箱，服务器都不再运行这条规则。此操作无法撤消。
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — 规则“{name}”看起来像入侵者所为
 	{who} asks for a change of bank details (account ending {last4})	{who} 要求更改银行信息（账户末尾 {last4}）
 	{who} sent a new bank account number (ending {last4})	{who} 发来了新的银行账号（末尾 {last4}）

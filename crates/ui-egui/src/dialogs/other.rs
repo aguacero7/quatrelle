@@ -121,6 +121,21 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, s: &Session, pics: &mut crate::r
             }
             !cancel
         }
+        // A rule the server runs, deleted there for every program that reads the mailbox: the
+        // engine takes it only confirmed, so it's asked here first, naming it.
+        Dialog::ConfirmDeleteServerRule { account, id, name, back } => {
+            ui.set_width(400.0);
+            title(ui, t, &tf!("Delete the rule “{name}” from the server?", name = name));
+            ui.label(RichText::new(tl!("The server stops running it, whichever program reads this mailbox. This can't be undone.")).color(t.dim));
+            let (ok, cancel) = buttons(ui, t, "Delete", true);
+            if ok {
+                acts.push(Action::Run("rules.server.delete", json!({"account": account, "id": id, "confirmed": true})));
+            }
+            if (ok || cancel) && *back {
+                acts.push(Action::Dialog(Dialog::Rules));
+            }
+            !(ok || cancel)
+        }
         // Delete on an appointment of a series, as Outlook asks: this one, or all of them?
         Dialog::DeleteOccurrence { uid, occurrence, name } => {
             ui.set_width(380.0);

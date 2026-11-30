@@ -1767,6 +1767,8 @@ month	May	5月
 	Information	情報
 	another signal	別のシグナル
 	Something else the watch found	監視が見つけたその他のもの
+	Delete the rule “{name}” from the server?	ルール「{name}」をサーバーから削除しますか?
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	どのプログラムでこのメールボックスを読んでも、サーバーはこのルールを実行しなくなります。元に戻せません。
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — ルール「{name}」は侵入者のもののようです
 	{who} asks for a change of bank details (account ending {last4})	{who} が銀行口座の変更を求めています（口座番号の末尾 {last4}）
 	{who} sent a new bank account number (ending {last4})	{who} が新しい銀行口座番号を送ってきました（末尾 {last4}）

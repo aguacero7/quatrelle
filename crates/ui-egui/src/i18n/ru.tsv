@@ -1769,6 +1769,8 @@ month	May	Май
 	Information	Сведения
 	another signal	другой признак
 	Something else the watch found	Что-то ещё, найденное наблюдением
+	Delete the rule “{name}” from the server?	Удалить правило «{name}» с сервера?
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	Сервер перестаёт его применять, какой бы программой ни читался этот почтовый ящик. Это нельзя отменить.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — правило «{name}» похоже на злоумышленника
 	{who} asks for a change of bank details (account ending {last4})	{who} просит изменить банковские реквизиты (счёт оканчивается на {last4})
 	{who} sent a new bank account number (ending {last4})	{who} прислал новый номер счёта (оканчивается на {last4})

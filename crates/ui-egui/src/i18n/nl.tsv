@@ -1766,6 +1766,8 @@ month	May	mei
 	Information	Informatie
 	another signal	een ander signaal
 	Something else the watch found	Iets anders dat de bewaking vond
+	Delete the rule “{name}” from the server?	Regel “{name}” van de server verwijderen?
+	The server stops running it, whichever program reads this mailbox. This can't be undone.	De server past de regel niet meer toe, met welk programma deze postbus ook wordt gelezen. Dit kan niet ongedaan worden gemaakt.
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — de regel “{name}” lijkt van een indringer
 	{who} asks for a change of bank details (account ending {last4})	{who} vraagt om een wijziging van bankgegevens (rekening eindigend op {last4})
 	{who} sent a new bank account number (ending {last4})	{who} stuurde een nieuw rekeningnummer (eindigend op {last4})
