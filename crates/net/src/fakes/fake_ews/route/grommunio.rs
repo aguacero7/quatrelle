@@ -11,11 +11,44 @@ pub struct Grommunio {
     pub ignores_words: bool,
     /// A `Contains` on `item:Body` is refused (`ErrorInvalidRestriction`, the whole request).
     pub refuses_body_contains: bool,
+    /// A message's source is given back rebuilt: an `application/pkcs7-mime` without its
+    /// parameters (`smime-type`, `name`) and its `Content-Disposition`.
+    pub drops_pkcs7_type: bool,
 }
 
 impl Grommunio {
     /// Every switch on: the fake answers as grommunio does wherever it was seen to differ.
     pub fn all() -> Grommunio {
-        Grommunio { ignores_words: true, refuses_body_contains: true }
+        Grommunio { ignores_words: true, refuses_body_contains: true, drops_pkcs7_type: true }
+    }
+
+    /// A message's source as the server gives it back.
+    pub(crate) fn source<'a>(&self, raw: &'a [u8]) -> std::borrow::Cow<'a, [u8]> {
+        if !self.drops_pkcs7_type {
+            return std::borrow::Cow::Borrowed(raw);
+        }
+        let text = String::from_utf8_lossy(raw);
+        let (mut out, mut head, mut skipping) = (String::new(), true, false);
+        for line in text.split_inclusive('\n') {
+            if head && line.trim_end().is_empty() {
+                head = false;
+            }
+            if head && skipping && line.starts_with([' ', '\t']) {
+                continue;
+            }
+            skipping = false;
+            let lower = line.to_ascii_lowercase();
+            if head && lower.starts_with("content-type: application/pkcs7-mime") {
+                out.push_str("Content-Type: application/pkcs7-mime\r\n");
+                skipping = true;
+                continue;
+            }
+            if head && lower.starts_with("content-disposition:") && text.to_ascii_lowercase().contains("pkcs7-mime") {
+                skipping = true;
+                continue;
+            }
+            out.push_str(line);
+        }
+        std::borrow::Cow::Owned(out.into_bytes())
     }
 }

@@ -39,10 +39,11 @@ enum Kind {
     None,
     /// `multipart/signed` with an S/MIME signature, its parts split at this boundary.
     Signed(String),
-    /// `application/pkcs7-mime` (or a `.p7m` sent as `application/octet-stream`); `opaque`:
-    /// `smime-type=signed-data`.
+    /// `application/pkcs7-mime` (or a `.p7m` sent as `application/octet-stream`); `signed`:
+    /// `smime-type=signed-data` (`Some(false)`: another type said; `None`: none said, as some
+    /// servers deliver it, the CMS inside then says which).
     Pkcs7 {
-        opaque: bool,
+        signed: Option<bool>,
     },
 }
 
@@ -64,7 +65,7 @@ fn kind_of(head: MessagePart<'_>) -> Kind {
     if !pkcs7 {
         return Kind::None;
     }
-    Kind::Pkcs7 { opaque: ct.attribute("smime-type").is_some_and(|t| t.eq_ignore_ascii_case("signed-data")) }
+    Kind::Pkcs7 { signed: ct.attribute("smime-type").map(|t| t.trim().eq_ignore_ascii_case("signed-data")) }
 }
 
 /// Whether `raw` is signed or encrypted as a whole, read from its header alone (the body of a
@@ -110,14 +111,17 @@ pub fn protection(raw: &[u8]) -> Protection {
                 _ => Protection::None,
             }
         }
-        Kind::Pkcs7 { opaque } => {
+        Kind::Pkcs7 { signed } => {
             let body = contents(m.root_part()).into_owned();
+            // Unsaid (a server dropped `smime-type`): the CMS's own content type says, as a
+            // signed message decrypted would only fail. One that doesn't read as CMS is taken for
+            // encrypted, as most `.p7m` mail is.
+            let signed = signed.unwrap_or_else(|| smime_type_of(&body) == Some("signed-data"));
             if body.is_empty() {
                 Protection::None
-            } else if opaque {
+            } else if signed {
                 Protection::Opaque(body)
             } else {
-                // Enveloped, authenticated, or unsaid (most `.p7m` mail is encrypted; the CMS says).
                 Protection::Encrypted(body)
             }
         }

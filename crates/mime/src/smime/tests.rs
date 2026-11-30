@@ -139,6 +139,29 @@ fn a_cms_says_what_it_is() {
     assert_eq!(protection(&message), Protection::Opaque(signed.clone()));
 }
 
+/// An `application/pkcs7-mime` without its `smime-type` (a server dropped it: grommunio delivers
+/// it so, its `name` gone too) is signed or encrypted as its CMS says, never decrypted when it's
+/// signed; one whose CMS doesn't read is taken for encrypted, as before.
+#[test]
+fn a_pkcs7_without_its_type_is_what_its_cms_says() {
+    let pkcs7 = |last: u8| [0x06, 0x09, 0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x07, last];
+    let signed = [&[0x30, 0x80][..], &pkcs7(2), &[0xA0, 0x80, 0, 0, 0, 0]].concat();
+    let enveloped = [&[0x30, 0x82, 0x01, 0x00][..], &pkcs7(3), &[0x31, 0x00]].concat();
+    let bare = |cms: &[u8]| {
+        let mut m = b"From: a@b.example\r\nSubject: Proof\r\nMIME-Version: 1.0\r\nContent-Type: application/pkcs7-mime\r\n\
+Content-Transfer-Encoding: base64\r\n\r\n"
+            .to_vec();
+        m.extend(crate::smime::base64_lines(cms));
+        m
+    };
+    assert_eq!(protection(&bare(&signed)), Protection::Opaque(signed.clone()), "signed, not encrypted");
+    assert_eq!(protection(&bare(&enveloped)), Protection::Encrypted(enveloped.clone()));
+    assert_eq!(protection(&bare(b"not CMS at all")), Protection::Encrypted(b"not CMS at all".to_vec()));
+    // A type said is believed, as before.
+    let said = String::from_utf8_lossy(&bare(&signed)).replace("pkcs7-mime\r\n", "pkcs7-mime; smime-type=enveloped-data\r\n");
+    assert_eq!(protection(said.as_bytes()), Protection::Encrypted(signed));
+}
+
 /// What Quatrelle writes for a signed message is 7-bit, short-lined and without trailing
 /// spaces, whatever it holds: accented text, trailing spaces, a long line, an attached message
 /// with 8-bit text.
