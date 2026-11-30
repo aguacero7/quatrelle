@@ -6,6 +6,7 @@ use super::*;
 
 mod pictures;
 mod rules;
+mod sizes;
 
 /// Found in review: HTML pasted with thousands of pictures named by `cid:` had each given its
 /// style in a pass over the whole text (its palette compacted each time): 10,000 pictures before
