@@ -246,7 +246,7 @@ fn what_is_typed_is_drawn_with_its_styles_at_once() {
     let frame = |ed: &mut Editor, c: &mut Compose, events: Vec<egui::Event>, start: Option<usize>| {
         let input = egui::RawInput { events, screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
         let mut acts = Vec::new();
-        let mut out = ctx.run_ui(input, |ui| body(ui, &t, ed, c, start, &mut acts));
+        let mut out = ctx.run_ui(input, |ui| body(ui, &t, ed, c, start, &mut acts, None));
         out.textures_delta.clear();
         out.shapes
     };

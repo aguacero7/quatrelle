@@ -193,6 +193,8 @@ fn summary_from_message(m: &Message<'_>, key: MessageKey, flags: Flags, size: u3
         voted: String::new(),
         forward_of: forward_of(m),
         kind: attachments::from_header(m),
+        // Set from the source when it came ([`Session::mentioned_arrived`]), not from the header.
+        mentioned: false,
     }
 }
 

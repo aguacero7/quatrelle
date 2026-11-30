@@ -518,7 +518,9 @@ pub fn to_text(text: &str, styles: &Styles) -> String {
             }
             let run: String = chars.get(i..j).map(|c| c.iter().collect()).unwrap_or_default();
             s.push_str(&run.replace(PICTURE, "[picture]"));
-            if let Some(l) = style.link.as_ref().filter(|l| safe_link(l) && l.trim() != run.trim() && l.strip_prefix("mailto:") != Some(run.trim())) {
+            if let Some(l) = style.link.as_ref().filter(|l| {
+                safe_link(l) && l.trim() != run.trim() && l.strip_prefix("mailto:") != Some(run.trim()) && !mention::is_mention_run(&run, l)
+            }) {
                 s.push_str(&format!(" <{}>", l.trim()));
             }
             i = j;
@@ -775,6 +777,7 @@ pub fn append_to_fitted(text: &mut String, styles: &mut Styles, add: &str, add_s
     text.push_str(add);
 }
 
+pub mod mention;
 mod rewrite;
 pub use rewrite::{MARKER, RewritePicture, base_style, inbound, outbound};
 

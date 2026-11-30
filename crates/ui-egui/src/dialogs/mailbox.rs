@@ -36,7 +36,7 @@ pub(super) fn draw(ui: &mut Ui, d: &mut Dialog, _s: &Session, t: &Tokens, acts: 
                     egui::ScrollArea::vertical().id_salt("signature-text").max_height(220.0).auto_shrink([false, false]).show(ui, |ui| {
                         ui.set_min_height(220.0);
                         let SignatureForm { compose, editor, .. } = &mut **f;
-                        crate::rich_edit::body(ui, t, &mut editor.0, compose, None, acts);
+                        crate::rich_edit::body(ui, t, &mut editor.0, compose, None, acts, None);
                         lines(ui, crate::rich_edit::body_id(compose));
                         crate::rich_edit::link_dialog(ui, t, &mut editor.0, compose);
                     });

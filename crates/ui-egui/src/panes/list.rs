@@ -530,6 +530,11 @@ fn message_row(
             // Marked complete: a tick where the flag was, as Outlook shows it.
             marker(Icon::Done, t.dim, &mut icons_w);
         }
+        // Mentioned (`@…` to the account's own address): an @ before the other markers.
+        if m.mentioned {
+            icons_w += 12.0;
+            p.text(egui::pos2(right - icons_w + 6.0, line2 + 8.0), egui::Align2::CENTER_CENTER, "@", theme::bold(13.0), t.accent);
+        }
         if m.has_attachments {
             marker(Icon::Attach, t.dim, &mut icons_w);
         }

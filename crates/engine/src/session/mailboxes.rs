@@ -490,6 +490,7 @@ impl Session {
             ListFilter::All => true,
             ListFilter::Unread => !m.flags.seen,
             ListFilter::Flagged => m.flags.flagged,
+            ListFilter::Mentioned => m.mentioned,
             ListFilter::Attachments => m.has_attachments,
             ListFilter::Categorized => self.prefs.categories.iter().any(|c| c.marks(&m.flags)),
             ListFilter::Important => m.importance > 0,
