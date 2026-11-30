@@ -660,8 +660,19 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                     log::info!("paste while a message is written, its text without the keyboard: left to what has it");
                 }
                 egui::ScrollArea::vertical().auto_shrink(false).id_salt("compose-body").show(ui, |ui| {
-                    // Replies start above the quoted text.
-                    rich_edit::body(ui, &t, &mut ed, c, focus_body.then_some(0), acts);
+                    // Replies start above the quoted text. The `@…` in the text opens the same
+                    // list of people the To field offers.
+                    let mention_account = c.account.clone();
+                    let mention_window = c.id;
+                    let mut suggest_mentions = |typed: &str| {
+                        s.people_suggest(
+                            quatrelle_engine::FieldId { window: mention_window, name: "to" },
+                            Some(&mention_account),
+                            &quatrelle_engine::model::addr::Accepts::RECIPIENTS,
+                            typed,
+                        )
+                    };
+                    rich_edit::body(ui, &t, &mut ed, c, focus_body.then_some(0), acts, Some(&mut suggest_mentions));
                     if ui.memory(|m| m.has_focus(body_id)) {
                         st.quote_focus = None;
                     }

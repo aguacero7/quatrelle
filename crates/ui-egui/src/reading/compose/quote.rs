@@ -86,7 +86,7 @@ impl CellEdit for Cells<'_> {
         self.c.id = cell_id(id, n);
         // Its colours read against its cell, as the reading pane draws them.
         let tokens = Tokens { surface: Color32::from_rgb(page[0], page[1], page[2]), ..self.tokens };
-        rich_edit::body(ui, &tokens, &mut ed, self.c, None, acts);
+        rich_edit::body(ui, &tokens, &mut ed, self.c, None, acts, None);
         if ui.memory(|m| m.has_focus(rich_edit::body_id(self.c))) {
             self.focus = Some(n);
         }
