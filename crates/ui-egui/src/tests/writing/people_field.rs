@@ -108,8 +108,8 @@ fn copied(out: &egui::PlatformOutput) -> Option<String> {
     })
 }
 
-/// Typing opens the list; ↑/↓ move in it, Enter takes, Tab takes while it's open and lets the
-/// focus move on once it's closed, Esc closes it for the text typed, Delete forgets a Recent
+/// Typing opens the list; ↑/↓ move in it, Enter takes, Tab takes while it's open (and moves on),
+/// and lets the focus move on once it's closed, Esc closes it for the text typed, Delete forgets a Recent
 /// one, Ctrl+K resolves.
 #[test]
 fn typing_opens_suggestions_and_the_keys_take_move_and_close() {
@@ -144,10 +144,17 @@ fn typing_opens_suggestions_and_the_keys_take_move_and_close() {
     assert_eq!(draw(&ctx, &mut st, &input, vec![key(Key::Enter, Modifiers::NONE)]), vec![PeopleEvent::Take(1)]);
     assert!(st.input.is_empty() && !st.open, "the text typed became the suggestion taken");
 
-    // Tab takes while the list is open.
+    // Tab takes while the list is open, and goes on to the next field: the keyboard given back
+    // to the field for what follows.
     draw(&ctx, &mut st, &input, vec![Event::Text("zo".into())]);
     draw(&ctx, &mut st, &input, vec![]);
     assert_eq!(draw(&ctx, &mut st, &input, vec![key(Key::Tab, Modifiers::NONE)]), vec![PeopleEvent::Take(0)]);
+    draw(&ctx, &mut st, &input, vec![]);
+    assert!(!ctx.memory(|m| m.has_focus(input_id(input.id))), "on to the next field");
+    for _ in 0..2 {
+        draw(&ctx, &mut st, &field("to", &two), vec![]);
+    }
+    assert!(ctx.memory(|m| m.has_focus(input_id(input.id))), "the keyboard back in the field");
 
     // Delete forgets a Recent one; Ctrl+K resolves.
     draw(&ctx, &mut st, &input, vec![Event::Text("zo".into())]);
@@ -460,6 +467,28 @@ fn tab_from_the_book_button_lands_in_the_input() {
     assert!(!seen.iter().any(|e| matches!(e, PeopleEvent::Take(_))), "{seen:?}");
     draw(&ctx, &mut st, &input, vec![]);
     assert!(!ctx.memory(|m| m.has_focus(input_id(input.id))), "Shift+Tab went back");
+}
+
+/// Tab with the list open takes the suggestion and goes on to the next field, as Tab does
+/// without a list: what's typed next isn't the field's (a subject typed after an address went
+/// into To).
+#[test]
+fn tab_takes_the_suggestion_and_goes_on() {
+    let ctx = egui::Context::default();
+    let one = [recent(person("Pat Pierce", "pat@studio.example"))];
+    let input = FieldInput { focus: true, ..field("to", &one) };
+    let mut st = FieldState::default();
+    draw(&ctx, &mut st, &input, vec![]);
+    let input = FieldInput { focus: false, ..input };
+    draw(&ctx, &mut st, &input, vec![Event::Text("pa".into())]);
+    draw(&ctx, &mut st, &input, vec![]);
+    assert!(list_rect(&ctx).is_some(), "the list shows");
+    let seen = draw(&ctx, &mut st, &input, vec![key(Key::Tab, Modifiers::NONE)]);
+    assert!(seen.iter().any(|e| matches!(e, PeopleEvent::Take(0))), "taken: {seen:?}");
+    draw(&ctx, &mut st, &input, vec![]);
+    assert!(!ctx.memory(|m| m.has_focus(input_id(input.id))), "on to the next field");
+    draw(&ctx, &mut st, &input, vec![Event::Text("Subject".into())]);
+    assert!(st.input.is_empty(), "what's typed next isn't the field's: {:?}", st.input);
 }
 
 /// The field's text is what Check Names writes: its entries joined by "; ", then "; " and what's

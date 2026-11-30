@@ -382,6 +382,7 @@ fn keys(ui: &mut Ui, st: &mut FieldState, input: &FieldInput<'_>, rows: &[usize]
     let n = rows.len();
     let mut took = false;
     let mut back = false;
+    let mut on = false;
     let mut copy = None;
     ui.input_mut(|i| {
         if i.consume_shortcut(&KeyboardShortcut::new(Modifiers::COMMAND, Key::K)) {
@@ -398,14 +399,22 @@ fn keys(ui: &mut Ui, st: &mut FieldState, input: &FieldInput<'_>, rows: &[usize]
             if i.consume_key(Modifiers::SHIFT, Key::Tab) {
                 st.open = false;
                 back = true;
-            } else if (i.consume_key(Modifiers::NONE, Key::Enter) || i.consume_key(Modifiers::NONE, Key::Tab))
-                && let Some(&k) = rows.get(st.highlighted)
+            } else if let Some(by_tab) = if i.consume_key(Modifiers::NONE, Key::Enter) {
+                Some(false)
+            } else if i.consume_key(Modifiers::NONE, Key::Tab) {
+                Some(true)
+            } else {
+                None
+            } && let Some(&k) = rows.get(st.highlighted)
             {
                 ev.push(PeopleEvent::Take(k));
                 st.input.clear();
                 st.open = false;
                 st.highlighted = 0;
-                took = true;
+                // Enter stays in the field for the next name; Tab takes it and goes on to the
+                // next field, as Tab does without a list (what was typed next went into To).
+                took = !by_tab;
+                on = by_tab;
             } else if i.consume_key(Modifiers::NONE, Key::Escape) {
                 st.open = false;
                 st.dismissed_for = Some(st.input.clone());
@@ -464,6 +473,9 @@ fn keys(ui: &mut Ui, st: &mut FieldState, input: &FieldInput<'_>, rows: &[usize]
     }
     if back {
         ui.memory_mut(|m| m.move_focus(FocusDirection::Previous));
+    }
+    if on {
+        ui.memory_mut(|m| m.move_focus(FocusDirection::Next));
     }
     took
 }
