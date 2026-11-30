@@ -112,6 +112,115 @@ fn deleting_a_rule_from_the_banner_asks_first_naming_it() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// Where each text drawn that reads `text` is (its letters' rect).
+fn rects(shapes: &[egui::Shape], text: &str) -> Vec<egui::Rect> {
+    shapes
+        .iter()
+        .filter_map(|s| match s {
+            egui::Shape::Text(t) if t.galley.text() == text => Some(t.galley.rect.translate(t.pos.to_vec2())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Two rules that look like an intruder's, as a server lists them.
+fn two_rules(a: &mut MailApp) {
+    use quatrelle_engine::model::organize::rulewatch::{Action as RuleAction, Condition, Rule};
+    let rule = |id: &str, name: &str| Rule {
+        id: id.into(),
+        name: name.into(),
+        enabled: true,
+        unsupported: false,
+        conditions: vec![Condition::SubjectContains(vec!["facture".into()])],
+        actions: vec![RuleAction::Forward(vec!["x@evil.test".into()]), RuleAction::Delete],
+    };
+    a.session.apply(MailEvent::ServerRules {
+        account: "sample".into(),
+        ids: Vec::new(),
+        others: Vec::new(),
+        cleared: Vec::new(),
+        error: None,
+        watch: vec![rule("R1", "Essai transfert dehors"), rule("R2", "Essai factures")],
+    });
+}
+
+/// Two rules flagged and a supplier's change of bank details: every button of the banner shows
+/// inside the window, each rule's under its own line, in French at 1100 points too (the second
+/// rule's « Delete » was cut and « Confirm by phone » went off the pane, widening it, the
+/// message's own Forward cut with it).
+#[test]
+fn the_banners_buttons_all_show_however_narrow_the_pane() {
+    for (lang, width) in [("en", 1320.0), ("fr", 1320.0), ("fr", 1100.0)] {
+        let (mut a, dir) = app(&format!("watch-banner-wrap-{lang}-{width}"));
+        let ctx = egui::Context::default();
+        a.ui.language = lang.into();
+        let size = egui::vec2(width, 800.0);
+        frame_sized(&ctx, &mut a, vec![], size);
+        two_rules(&mut a);
+        deliver_iban(&mut a, 9920, &format!("Pay on {IBAN_1}"));
+        let key = deliver_iban(&mut a, 9921, &format!("Changement de coordonnées bancaires : {IBAN_2}"));
+        a.run("folder.open", json!({"account": "sample", "folder": "INBOX"}));
+        a.run("list.open", json!({"key": key.to_id()}));
+        for _ in 0..6 {
+            frame_sized(&ctx, &mut a, vec![], size);
+        }
+        let shapes = frame_shapes(&ctx, &mut a, vec![], size);
+        let inside = |text: &str, n: usize| {
+            let found = rects(&shapes, text);
+            assert!(found.len() >= n, "{lang} {width}: {n} × « {text} »: {found:?}");
+            for r in found {
+                assert!(r.max.x <= width - 4.0, "{lang} {width}: « {text} » goes past the window's edge: {r:?}");
+            }
+        };
+        inside(tl!("Disable the rule"), 2);
+        inside(tl!("Delete the rule"), 2);
+        inside(tl!("This is me"), 1);
+        inside(tl!("Confirm by phone"), 1);
+        inside(tl!("Forward"), 1);
+        // Each rule's buttons under its own line.
+        let line = |name: &str| rects(&shapes, &tf!("{severity} — the rule “{name}” looks like an intruder's", severity = tl!("Critical"), name = name));
+        let (first, second) = (line("Essai transfert dehors"), line("Essai factures"));
+        let deletes = rects(&shapes, tl!("Delete the rule"));
+        assert!(first.len() == 1 && second.len() == 1, "{lang} {width}: the rules' lines: {first:?} {second:?}");
+        assert!(first[0].max.y < deletes[0].min.y && deletes[0].max.y < second[0].min.y && second[0].max.y < deletes[1].min.y, "{lang} {width}");
+        crate::i18n::set_current(crate::i18n::Lang::EN);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A rule's finding alone says nothing of bank details: no « Confirm by phone ». Past the lines
+/// the banner has room for, « and N more » says there are others.
+#[test]
+fn the_banner_offers_the_phone_for_bank_details_only_and_says_what_it_leaves_out() {
+    let (mut a, dir) = app("watch-banner-more");
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    two_rules(&mut a);
+    let key = a.session.list.first().map(|m| m.key.clone()).expect("a message");
+    a.run("list.open", json!({"key": key.to_id()}));
+    for _ in 0..4 {
+        frame(&ctx, &mut a, vec![]);
+    }
+    let shapes = frame_shapes(&ctx, &mut a, vec![], SIZE);
+    assert_eq!(rects(&shapes, "Disable the rule").len(), 2);
+    assert!(rects(&shapes, "Confirm by phone").is_empty(), "no bank details: no phone");
+    // Two more rules: four findings, three lines and « and 1 more ».
+    use quatrelle_engine::model::organize::rulewatch::{Action as RuleAction, Condition, Rule};
+    let rules: Vec<Rule> = (1..=4)
+        .map(|i| Rule {
+            id: format!("R{i}"),
+            name: format!("Rule {i}"),
+            enabled: true,
+            unsupported: false,
+            conditions: vec![Condition::SubjectContains(vec!["facture".into()])],
+            actions: vec![RuleAction::Forward(vec!["x@evil.test".into()]), RuleAction::Delete],
+        })
+        .collect();
+    a.session.apply(MailEvent::ServerRules { account: "sample".into(), ids: Vec::new(), others: Vec::new(), cleared: Vec::new(), error: None, watch: rules });
+    assert!(settled_text_at(&ctx, &mut a, "and 1 more", SIZE).is_some(), "the rest is said");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Notices that come together each show: the critical ones (a delegate added, the Inbox open to
 /// all) first, never put out of sight by a warning that came after them; past three, the rest
 /// wait their turn, and « and N more » says so.

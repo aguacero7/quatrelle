@@ -90,6 +90,10 @@ pub(crate) fn fraud_line(f: &serde_json::Value) -> String {
 }
 
 /// The banner, when the account has an unaccepted finding. `account`: the one the pane shows.
+/// Each line wraps, and the buttons go to the next line when they run out of room, so all of
+/// them show however narrow the pane: a rule's buttons under its own line (they name it on
+/// hover too), the account's under all of them — « Confirm by phone » only for a bank account
+/// number. Past [`MAX_SHOWN`] lines, « and N more » opens the audit page.
 pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, acts: &mut Vec<Action>) {
     let snap = snapshot(ui.ctx(), s, account);
     // Information (what an ordinary mailbox has) is for the audit page, not the banner.
@@ -101,31 +105,39 @@ pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, 
     if findings.is_empty() && fraud.is_empty() {
         return;
     }
+    // The gravest first, so what's cut past the lines shown is the least grave.
+    let weight = |f: &&serde_json::Value| match f["severity"].as_str() {
+        Some("critical") => 0,
+        _ => 1,
+    };
+    findings.sort_by_key(weight);
+    let mut fraud = fraud;
+    fraud.sort_by_key(weight);
+    let shown_findings = findings.len().min(MAX_SHOWN);
+    let shown_fraud = fraud.len().min(MAX_SHOWN.saturating_sub(shown_findings).max(1));
+    let left = (findings.len() - shown_findings) + (fraud.len() - shown_fraud);
+    let bank = fraud.iter().any(|f| matches!(f["kind"].as_str(), Some("newBankDetails" | "unknownOutgoing")));
     let color = if critical { t.danger } else { t.warn };
+    let line = |ui: &mut Ui, text: String| {
+        ui.add(egui::Label::new(RichText::new(text).color(t.text).small()).wrap());
+    };
     egui::Frame::new().fill(color.gamma_multiply(0.12)).corner_radius(6).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.horizontal(|ui| {
+        ui.horizontal_top(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
             icons::paint(ui.painter(), r, Icon::Warning, color);
             ui.vertical(|ui| {
-                ui.label(
-                    RichText::new(if critical { tl!("This account shows signs of compromise") } else { tl!("Something changed on this account") })
-                        .color(t.text),
-                );
-                for f in findings.iter().take(MAX_SHOWN) {
-                    ui.add(egui::Label::new(RichText::new(finding_line(f)).color(t.text).small()));
-                }
-                for f in fraud.iter().take(MAX_SHOWN) {
-                    ui.add(egui::Label::new(RichText::new(fraud_line(f)).color(t.text).small()));
-                }
-                ui.horizontal(|ui| {
-                    if ui.button(tl!("This is me")).on_hover_text(tl!("Accept the rules and signals as they are now")).clicked() {
-                        acts.push(Action::Run("security.rules.accept", json!({"account": account})));
-                    }
-                    for f in findings.iter().filter(|f| f["signal"].is_null()).take(2) {
-                        let id = f["ruleId"].as_str().unwrap_or("").to_string();
+                // As wide as what's left, never wider: what doesn't fit goes to the next line.
+                ui.set_max_width(ui.available_width());
+                let title = if critical { tl!("This account shows signs of compromise") } else { tl!("Something changed on this account") };
+                ui.add(egui::Label::new(RichText::new(title).color(t.text)).wrap());
+                for f in findings.iter().take(shown_findings) {
+                    line(ui, finding_line(f));
+                    // A rule's own buttons, under its line.
+                    let id = f["ruleId"].as_str().unwrap_or("").to_string();
+                    if f["signal"].is_null() && !id.is_empty() {
                         let name = f["ruleName"].as_str().unwrap_or("").to_string();
-                        if !id.is_empty() {
+                        ui.horizontal_wrapped(|ui| {
                             if ui.button(tl!("Disable the rule")).on_hover_text(&name).clicked() {
                                 acts.push(Action::Run("rules.server.enabled", json!({"account": account, "id": id, "enabled": false})));
                             }
@@ -133,25 +145,41 @@ pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, 
                             if ui.button(tl!("Delete the rule")).on_hover_text(&name).clicked() {
                                 acts.push(Action::Dialog(crate::Dialog::ConfirmDeleteServerRule {
                                     account: account.to_string(),
-                                    id,
-                                    name,
+                                    id: id.clone(),
+                                    name: name.clone(),
                                     back: false,
                                 }));
                             }
+                        });
+                        ui.add_space(2.0);
+                    }
+                }
+                for f in fraud.iter().take(shown_fraud) {
+                    line(ui, fraud_line(f));
+                }
+                if left > 0
+                    && ui
+                        .link(RichText::new(tf!("and {n} more", n = crate::widgets::count_text(left as u64))).small())
+                        .on_hover_text(tl!("Mailbox watch"))
+                        .clicked()
+                {
+                    acts.push(Action::Backstage(crate::panes::backstage::Page::Info));
+                }
+                ui.add_space(2.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(tl!("This is me")).on_hover_text(tl!("Accept the rules and signals as they are now")).clicked() {
+                        acts.push(Action::Run("security.rules.accept", json!({"account": account})));
+                    }
+                    if bank {
+                        let advice_id = egui::Id::unique(("watch-phone-advice", account));
+                        let mut open = ui.data_mut(|d| d.get_temp::<bool>(advice_id).unwrap_or(false));
+                        if ui.button(tl!("Confirm by phone")).clicked() {
+                            open = !open;
+                            ui.data_mut(|d| d.insert_temp(advice_id, open));
                         }
-                    }
-                    let advice_id = egui::Id::unique(("watch-phone-advice", account));
-                    let mut open = ui.data_mut(|d| d.get_temp::<bool>(advice_id).unwrap_or(false));
-                    if ui.button(tl!("Confirm by phone")).clicked() {
-                        open = !open;
-                        ui.data_mut(|d| d.insert_temp(advice_id, open));
-                    }
-                    if open {
-                        ui.label(
-                            RichText::new(tl!("Before paying a new bank account number, call the sender at a number you already know."))
-                                .color(t.dim)
-                                .small(),
-                        );
+                        if open {
+                            line(ui, tl!("Before paying a new bank account number, call the sender at a number you already know.").to_string());
+                        }
                     }
                 });
             });
