@@ -112,21 +112,34 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         let mut d = shared.lock().unwrap();
         d.calls.push("GetStreamingEvents".into());
         d.stream_cookies.push(cookie.to_string());
+        d.stream_timeouts.push(op.text_of("ConnectionTimeout").unwrap_or_default().trim().to_string());
         let scope = d.subscriptions.iter().find(|(id, _)| *id == sub).map(|(_, scope)| scope.clone());
-        scope.map(|scope| (d.told.get(&sub).cloned().unwrap_or_else(|| d.seen(&scope)), scope, d.stream_for, d.stream_head_held))
+        let all_held = d.grommunio.holds_streams;
+        scope
+            .map(|scope| (d.told.get(&sub).cloned().unwrap_or_else(|| d.seen(&scope)), scope, d.stream_for, d.stream_head_held || all_held, all_held))
     };
-    let Some((mut before, scope, stream_for, held)) = found else {
+    let Some((mut before, scope, stream_for, held, all_held)) = found else {
         respond(s, false, 200, &[], gone().as_bytes());
         return;
+    };
+    // What's written: at once, or (grommunio's, `all_held`) kept until the answer ends.
+    let kept = std::cell::RefCell::new(Vec::new());
+    let write = |s: &mut TcpStream, bytes: &[u8]| {
+        if all_held {
+            kept.borrow_mut().extend_from_slice(bytes);
+            true
+        } else {
+            s.write_all(bytes).is_ok()
+        }
     };
     // The status and headers, and the first word: at once, or (held) with the first thing told.
     let mut opened = false;
     let mut open = |s: &mut TcpStream| {
         if !std::mem::replace(&mut opened, true) {
-            let _ = s.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/xml; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n");
+            let _ = write(s, b"HTTP/1.1 200 OK\r\nContent-Type: text/xml; charset=utf-8\r\nTransfer-Encoding: chunked\r\n\r\n");
         }
     };
-    let chunk = |s: &mut TcpStream, text: &str| s.write_all(format!("{:x}\r\n{text}\r\n", text.len()).as_bytes()).is_ok();
+    let chunk = |s: &mut TcpStream, text: &str| write(s, format!("{:x}\r\n{text}\r\n", text.len()).as_bytes());
     if !held {
         open(s);
         if !chunk(s, &status("OK", "")) {
@@ -143,7 +156,10 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
         if !still {
             open(s);
             let _ = chunk(s, &gone());
-            let _ = s.write_all(b"0\r\n\r\n");
+            let _ = write(s, b"0\r\n\r\n");
+            if all_held {
+                let _ = s.write_all(&kept.borrow());
+            }
             return;
         }
         let events = changes(&before, &now);
@@ -160,5 +176,8 @@ pub(super) fn stream_events(s: &mut TcpStream, shared: &Arc<Mutex<Data>>, op: &E
     }
     open(s);
     let _ = chunk(s, &status("Closed", ""));
-    let _ = s.write_all(b"0\r\n\r\n");
+    let _ = write(s, b"0\r\n\r\n");
+    if all_held {
+        let _ = s.write_all(&kept.borrow());
+    }
 }

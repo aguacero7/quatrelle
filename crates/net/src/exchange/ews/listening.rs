@@ -17,10 +17,23 @@ use crate::stream::Stream;
 const EVENT_TYPES: &str = "<t:EventTypes><t:EventType>NewMailEvent</t:EventType><t:EventType>CreatedEvent</t:EventType>\
 <t:EventType>DeletedEvent</t:EventType><t:EventType>ModifiedEvent</t:EventType><t:EventType>MovedEvent</t:EventType>\
 <t:EventType>CopiedEvent</t:EventType></t:EventTypes>";
-/// How long the server keeps one answer open (minutes; Exchange takes 1 to 30), and how long one
-/// may stay silent before it's taken for lost (a connection a router dropped without a word).
+/// How long the server keeps one answer open (minutes; Exchange takes 1 to 30); one may stay
+/// silent a minute longer before it's taken for lost (a connection a router dropped without a word).
 const STREAM_MINUTES: u64 = 10;
-const SILENT_MAX: Duration = Duration::from_secs(STREAM_MINUTES * 60 + 60);
+/// How long an answer is kept open on a server that sends its notifications only when the answer
+/// ends ([`Listener::ended`]): what a new mail may wait, then.
+const HELD_MINUTES: u64 = 1;
+/// An answer whose first envelope came this long after it was opened, together with all it told
+/// (within [`AT_ONCE`] of its end), was held by the server (or something in between) until it
+/// ended. Exchange sends its first word at once, and each notification as it comes.
+#[cfg(not(test))]
+const HELD_AFTER: Duration = Duration::from_secs(30);
+#[cfg(test)]
+const HELD_AFTER: Duration = Duration::from_millis(200);
+#[cfg(not(test))]
+const AT_ONCE: Duration = Duration::from_secs(3);
+#[cfg(test)]
+const AT_ONCE: Duration = Duration::from_millis(150);
 /// An answer the server ends sooner than this wasn't kept open: something in between (a proxy)
 /// doesn't let it be, and asking again at once would only be refused again, and again.
 #[cfg(not(test))]
@@ -45,6 +58,11 @@ pub struct Listener {
     /// When the answer was opened, and when something last came on it.
     opened: Instant,
     last: Instant,
+    /// How long the answer was asked to stay open (minutes); when its first envelope came, and
+    /// whether it told of anything.
+    minutes: u64,
+    first: Option<Instant>,
+    told: bool,
 }
 
 /// What the server told of: the folders whose content changed, and the folders a change of the
@@ -101,7 +119,18 @@ impl Client {
             .ok_or_else(|| NetError::Protocol("the server gave no subscription".into()))?
             .to_string();
         let now = Instant::now();
-        Ok(Listener { mailbox: mailbox.map(str::to_string), subscription, cookie, body: None, opening: None, opened: now, last: now })
+        Ok(Listener {
+            mailbox: mailbox.map(str::to_string),
+            subscription,
+            cookie,
+            body: None,
+            opening: None,
+            opened: now,
+            last: now,
+            minutes: STREAM_MINUTES,
+            first: None,
+            told: false,
+        })
     }
 
     /// The ids of the account's own calendar, contacts and tasks, each with its distinguished
@@ -135,8 +164,9 @@ impl Client {
     fn open_stream(&self, l: &Listener) -> Result<http::Opening> {
         let body = envelope(&format!(
             "<m:GetStreamingEvents><m:SubscriptionIds><t:SubscriptionId>{}</t:SubscriptionId></m:SubscriptionIds>\
-             <m:ConnectionTimeout>{STREAM_MINUTES}</m:ConnectionTimeout></m:GetStreamingEvents>",
-            esc(&l.subscription)
+             <m:ConnectionTimeout>{}</m:ConnectionTimeout></m:GetStreamingEvents>",
+            esc(&l.subscription),
+            l.minutes
         ));
         let anchor = l.mailbox.clone().unwrap_or_else(|| self.email.clone());
         let mut req = Request::post(&self.url, "text/xml; charset=utf-8", body.into_bytes(), MAX_ANSWER)
@@ -184,14 +214,18 @@ impl Listener {
     /// asked for again when the server ended it (it does every few minutes) or it went silent;
     /// an error when the subscription is gone (it's made again then) or the server won't.
     pub fn heard(&mut self, c: &Client, wait: Duration) -> Result<Heard> {
-        if (self.body.is_some() || self.opening.is_some()) && self.last.elapsed() > SILENT_MAX {
+        let silent_max = Duration::from_secs(self.minutes.saturating_mul(60).saturating_add(60));
+        if (self.body.is_some() || self.opening.is_some()) && self.last.elapsed() > silent_max {
             self.body = None;
             self.opening = None;
         }
         if self.body.is_none() && self.opening.is_none() {
+            self.minutes = if c.learnt.streams_held() { HELD_MINUTES } else { STREAM_MINUTES };
             self.opening = Some(c.open_stream(self)?);
             self.opened = Instant::now();
             self.last = self.opened;
+            self.first = None;
+            self.told = false;
         }
         let mut heard = Heard::default();
         let mut wait = wait;
@@ -216,9 +250,13 @@ impl Listener {
         loop {
             let Some(body) = self.body.as_mut() else { return Ok(heard) };
             while let Some(doc) = take_envelope(body.text()) {
-                match told(&doc, &mut heard) {
+                self.first.get_or_insert_with(Instant::now);
+                let was = heard.folders.len() + heard.tree.len();
+                let ends = told(&doc, &mut heard);
+                self.told |= heard.folders.len() + heard.tree.len() > was;
+                match ends {
                     Ok(false) => {}
-                    Ok(true) => return self.ended(heard),
+                    Ok(true) => return self.ended(c, heard),
                     Err(e) => {
                         self.body = None;
                         return Err(e);
@@ -231,7 +269,7 @@ impl Listener {
                     wait = Duration::ZERO;
                 }
                 Ok(false) => return Ok(heard),
-                Err(NetError::Closed(_)) => return self.ended(heard),
+                Err(NetError::Closed(_)) => return self.ended(c, heard),
                 Err(e) => {
                     self.body = None;
                     return Err(e);
@@ -241,8 +279,16 @@ impl Listener {
     }
 
     /// The server ended the answer: asked for again at the next look, unless it ended it at once.
-    fn ended(&mut self, heard: Heard) -> Result<Heard> {
+    /// One that told of something, all of it at its end and nothing before (grommunio's, behind
+    /// its proxy), was held until it ended: a new mail could wait as long as an answer lasts, so
+    /// the answers asked from then on last a minute ([`HELD_MINUTES`]).
+    fn ended(&mut self, c: &Client, heard: Heard) -> Result<Heard> {
         self.body = None;
+        let held = self.first.is_some_and(|f| f.saturating_duration_since(self.opened) >= HELD_AFTER && f.elapsed() <= AT_ONCE);
+        if self.told && held && !c.learnt.streams_held() {
+            log::info!("ews: the server sends its notifications only when an answer ends: answers of {HELD_MINUTES} minute from now on");
+            c.learnt.note_streams_held();
+        }
         if self.opened.elapsed() < SHORTEST && heard.is_empty() {
             return Err(NetError::Later("the server ended its notifications as soon as they began".into()));
         }

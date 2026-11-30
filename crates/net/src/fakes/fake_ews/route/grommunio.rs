@@ -24,6 +24,9 @@ pub struct Grommunio {
     /// The reminders' operations (`GetReminders`, `PerformReminderAction`) are unknown: a SOAP
     /// fault, "Unknown request", without Exchange's detail.
     pub no_reminders: bool,
+    /// An answer of notifications (`GetStreamingEvents`) sends nothing, not even its status, until
+    /// it ends: then all it has to tell at once (as seen behind grommunio's proxy).
+    pub holds_streams: bool,
 }
 
 impl Grommunio {
@@ -35,6 +38,7 @@ impl Grommunio {
             drops_pkcs7_type: true,
             refuses_expand_by_id: true,
             no_reminders: true,
+            holds_streams: true,
             ..Default::default()
         }
     }

@@ -227,3 +227,37 @@ fn an_answer_whose_head_comes_late_is_heard_and_stopped_at_once() {
     assert!(pool.shutdown_within(Duration::from_secs(10)));
     let _ = std::fs::remove_dir_all(store.root());
 }
+
+/// A server that sends nothing of an answer of notifications until it ends (grommunio, behind its
+/// proxy: all at once at the end) would keep a new mail waiting as long as an answer lasts, ten
+/// minutes: once an answer is seen to have held what it told until its end, the next answers are
+/// asked for a minute. Exchange's, which tell as things come, keep their ten minutes.
+#[test]
+fn a_server_that_holds_its_notifications_is_asked_for_short_answers() {
+    for grommunio in [false, true] {
+        let mut d = Data { streaming: true, stream_for: Duration::from_millis(600), ..Default::default() };
+        if grommunio {
+            d.grommunio = crate::fakes::fake_ews::Grommunio::all();
+        }
+        let inbox = d.folder("Inbox", None, Some("inbox"), "IPF.Note");
+        let server = serve(d);
+        let c = crate::ews::Client::connect(&server.url, &format!("{DOMAIN}\\{USER}"), PASSWORD, "riley@contoso.example").unwrap();
+        let mut ear = c.listen(None, &[]).unwrap();
+        let (mut told, mut delivered) = (false, false);
+        let until = Instant::now() + Duration::from_secs(20);
+        while Instant::now() < until && (!told || server.data.lock().unwrap().stream_timeouts.len() < 3) {
+            if !ear.heard(&c, Duration::from_millis(50)).unwrap().is_empty() {
+                told = true;
+            }
+            if !delivered && count(&server, "GetStreamingEvents") >= 1 {
+                server.data.lock().unwrap().deliver(&inbox, &mail("Just now", "n1"), false, "2026-10-24T08:00:00Z");
+                delivered = true;
+            }
+        }
+        assert!(told, "grommunio {grommunio}: the new mail was told of");
+        let timeouts = server.data.lock().unwrap().stream_timeouts.clone();
+        assert_eq!(timeouts.first().map(String::as_str), Some("10"), "{timeouts:?}");
+        let last = if grommunio { "1" } else { "10" };
+        assert_eq!(timeouts.last().map(String::as_str), Some(last), "grommunio {grommunio}: {timeouts:?}");
+    }
+}

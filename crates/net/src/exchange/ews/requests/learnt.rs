@@ -21,6 +21,8 @@ pub(crate) struct Learnt {
     group_members_unknown: Cell<bool>,
     /// Operations the server doesn't offer (it doesn't know the request), by name.
     not_offered: RefCell<Vec<String>>,
+    /// The server sends its notifications only when an answer of them ends.
+    streams_held: Cell<bool>,
 }
 
 impl Learnt {
@@ -52,6 +54,14 @@ impl Learnt {
 impl Learnt {
     /// The most operations remembered as not offered (there are only so many optional ones).
     const MAX_NOT_OFFERED: usize = 32;
+
+    pub(crate) fn streams_held(&self) -> bool {
+        self.streams_held.get()
+    }
+
+    pub(crate) fn note_streams_held(&self) {
+        self.streams_held.set(true);
+    }
 
     pub(crate) fn note_not_offered(&self, op: &str) {
         let mut list = self.not_offered.borrow_mut();

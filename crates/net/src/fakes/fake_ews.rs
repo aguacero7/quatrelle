@@ -316,6 +316,8 @@ pub struct Data {
     pub stream_head_held: bool,
     /// The `Cookie` each answer of notifications was asked with.
     pub stream_cookies: Vec<String>,
+    /// The `ConnectionTimeout` (minutes) each answer of notifications was asked with.
+    pub stream_timeouts: Vec<String>,
     /// Outlook's master category list (the `CategoryList` configuration's XML), when it made one.
     pub category_list: Option<String>,
     /// The `Host` each request named (`127.0.0.1:port`, `localhost:port`), as it came: two sites
@@ -479,6 +481,7 @@ impl Default for Data {
             stream_for: std::time::Duration::from_secs(2),
             stream_head_held: false,
             stream_cookies: Vec::new(),
+            stream_timeouts: Vec::new(),
             category_list: None,
             hosts: Vec::new(),
             redirect_addr: Vec::new(),
