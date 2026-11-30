@@ -823,7 +823,7 @@ fn html_pictures_show_at_the_size_the_message_sets() {
     use quatrelle_engine::mime::ImageSize;
     use quatrelle_engine::mime::layout::Width;
     let v = egui::vec2;
-    let set = |w: Option<Width>, h: Option<u32>, m: Option<u32>| Some(ImageSize { width: w, height: h, max_width: m });
+    let set = |w: Option<Width>, h: Option<u32>, m: Option<u32>| Some(ImageSize { width: w, height: h, max_width: m, ..Default::default() });
     // A logo twice as sharp as it says: at what it says.
     assert_eq!(shown_size(v(400.0, 100.0), set(Some(Width::Px(200)), Some(50), None), 800.0), Some(v(200.0, 50.0)));
     // `width: 100%; max-width: 600px`: the room, at most 600.

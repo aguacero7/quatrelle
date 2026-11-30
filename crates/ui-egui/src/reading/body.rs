@@ -10,10 +10,10 @@ mod rows;
 mod shown_as;
 mod table;
 pub(crate) mod text_selection;
+pub(super) use bars::{hidden_bar, html_bar, unsubscribe_line, unsubscribe_link};
 pub(crate) use shown_as::*;
 use table::*;
 pub(crate) use text_selection::TextSelection;
-pub(super) use bars::{hidden_bar, html_bar, unsubscribe_line, unsubscribe_link};
 
 /// An HTML message, formatted: emphasis, code, links (opened in the browser on click) and
 /// pictures: those inside the message always, those on the web only once allowed. Mail laid out
@@ -325,10 +325,16 @@ impl Body<'_> {
                     continue;
                 }
             }
-            let layout = egui::Layout::left_to_right(Align::BOTTOM).with_main_wrap(true);
-            ui.allocate_ui_with_layout(vec2(width, 0.0), layout, |ui| {
+            // Its pictures sit as the message says, and the words beside them ([`line_align`]).
+            let across = line_align(line);
+            let layout = egui::Layout::left_to_right(across).with_main_wrap(true);
+            let tall = first_row(ui, line, width, self.zoom, &self.faces);
+            ui.allocate_ui_with_layout(vec2(width, tall), layout, |ui| {
                 ui.set_max_width(width);
                 ui.spacing_mut().item_spacing.x = 0.0;
+                if line.iter().any(|sp| sp.image.is_some()) {
+                    ui.style_mut().override_text_valign = Some(across);
+                }
                 for sp in line {
                     self.span(st, ui, sp, width, page);
                 }

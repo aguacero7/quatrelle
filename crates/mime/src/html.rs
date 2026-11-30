@@ -26,7 +26,7 @@ pub(crate) use plain::html_preview;
 pub use plain::{html_links, html_to_plain, html_to_text};
 mod rules;
 mod sizes;
-pub use sizes::ImageSize;
+pub use sizes::{ImageSize, LineAlign, MAX_MARGIN};
 use sizes::{picture_sizes, size_pictures};
 mod teams;
 mod to_markdown;

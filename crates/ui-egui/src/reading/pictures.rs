@@ -39,9 +39,10 @@ pub(super) fn picture(
         }
         Pic::Missing => return (false, None),
     };
-    // Tracking pixels and spacers that set no size: nothing to see.
-    let Some(at) = shown_size(own, size, width) else { return (true, None) };
-    let r = ui.add(egui::Image::new(&tex).fit_to_exact_size(at * zoom).maintain_aspect_ratio(false).sense(Sense::click()));
+    // Tracking pixels and spacers that set no size: nothing to see. Its room beside it comes
+    // out of the width it may take.
+    let Some(at) = shown_size(own, size, beside(size, width)) else { return (true, None) };
+    let r = drawn(ui, &tex, at * zoom, size, zoom);
     if r.secondary_clicked() {
         super::body::text_selection::take_right_click(ui.ctx());
     }
@@ -127,6 +128,85 @@ pub(crate) fn shown_size(own: Vec2, size: Option<mime::ImageSize>, width: f32) -
         w = most;
     }
     (w >= 0.5 && h >= 0.5).then(|| egui::vec2(w, h.min(8000.0)))
+}
+
+/// The width a picture may take in `width`, less the room the message leaves beside it.
+fn beside(size: Option<mime::ImageSize>, width: f32) -> f32 {
+    let [_, right, _, left] = size.map_or([0; 4], |z| z.margin);
+    (width - f32::from(right) - f32::from(left)).max(1.0)
+}
+
+/// A picture drawn `at` big (points, zoomed), as the message draws it (`size`): with the room it
+/// leaves around it (`margin`, `zoom` times) and its corners as round as it says
+/// (`border-radius`, [`corner`]). Its response is the picture's alone, not its room's.
+fn drawn(ui: &mut Ui, tex: &egui::TextureHandle, at: Vec2, size: Option<mime::ImageSize>, zoom: f32) -> egui::Response {
+    let look = size.unwrap_or_default();
+    let image =
+        egui::Image::new(tex).fit_to_exact_size(at).maintain_aspect_ratio(false).corner_radius(corner(look.radius, at, zoom)).sense(Sense::click());
+    if look.margin == [0; 4] {
+        return ui.add(image);
+    }
+    let [top, right, bottom, left] = look.margin.map(|m| f32::from(m) * zoom);
+    let (room, around) = ui.allocate_exact_size(at + vec2(left + right, top + bottom), Sense::hover());
+    let rect = Rect::from_min_size(room.min + vec2(left, top), at);
+    let r = ui.interact(rect, around.id.with("picture"), Sense::click());
+    image.paint_at(ui, rect);
+    r.widget_info(|| egui::WidgetInfo::new(egui::Role::Image));
+    r
+}
+
+/// How round the corners of a picture `at` big are, in points: a share of its smaller side
+/// (half of it, a circle: a forge's avatar), or pixels `zoom` times; never more than half its
+/// smaller side, nor than egui rounds (255).
+fn corner(radius: Option<mime::layout::Width>, at: Vec2, zoom: f32) -> egui::CornerRadius {
+    use mime::layout::Width;
+    let side = at.x.min(at.y).max(0.0);
+    let r = match radius {
+        Some(Width::Percent(p)) => side * f32::from(p.min(50)) / 100.0,
+        Some(Width::Px(px)) => px as f32 * zoom,
+        None => 0.0,
+    };
+    egui::CornerRadius::same(r.clamp(0.0, side / 2.0).min(255.0).round() as u8)
+}
+
+/// How a line holding pictures lines its pieces up across, as a browser does, by the first of
+/// its pictures that says ([`mime::LineAlign`]): at the bottom, a picture on the text's
+/// baseline (the words beside a taller one at its foot); in the middle (`vertical-align:
+/// middle`, a flexbox row's `align-items: center`: a forge's avatar beside its words); or at
+/// the top.
+pub(super) fn line_align(line: &[mime::Span]) -> Align {
+    let said = line.iter().filter(|sp| sp.image.is_some()).filter_map(|sp| sp.image_size).map(|z| z.align).find(|a| *a != mime::LineAlign::Baseline);
+    match said {
+        Some(mime::LineAlign::Middle) => Align::Center,
+        Some(mime::LineAlign::Top) => Align::TOP,
+        _ => Align::BOTTOM,
+    }
+}
+
+/// How tall the first row of a line holding pictures is from its start, as a browser makes a
+/// line as tall as its tallest piece: its first picture's height and room as the message sets
+/// them (both sides set: it's that tall shown or not), `zoom` times, when the words before it fit
+/// beside it in `width` (a label before its badge: its words at the badge's foot, or its middle,
+/// rather than at the top of a row the badge made taller after them); none otherwise, the row
+/// growing as its pieces come.
+pub(super) fn first_row(ui: &Ui, line: &[mime::Span], width: f32, zoom: f32, faces: &std::collections::BTreeSet<String>) -> f32 {
+    use mime::layout::Width;
+    let Some(at) = line.iter().position(|sp| sp.image.is_some()) else { return 0.0 };
+    let Some(z) = line.get(at).and_then(|sp| sp.image_size) else { return 0.0 };
+    let (Some(Width::Px(w)), Some(h)) = (z.width, z.height) else { return 0.0 };
+    let [top, right, bottom, left] = z.margin.map(f32::from);
+    let (w, h) = (w as f32, (h as f32).min(8000.0));
+    // As narrow as its `max-width` makes it, its shape kept.
+    let shrink = z.max_width.map_or(1.0, |m| (m as f32 / w.max(1.0)).min(1.0));
+    let before: f32 = line
+        .iter()
+        .take(at)
+        .map(|sp| ui.fonts_mut(|f| f.layout_no_wrap(sp.text.clone(), span_font_in(sp, faces, zoom), Color32::WHITE).size().x))
+        .sum();
+    if before + (w * shrink + left + right) * zoom > width {
+        return 0.0;
+    }
+    (h * shrink + top + bottom) * zoom
 }
 
 /// The room a picture the message sizes keeps when it isn't shown: its width as set (no wider
@@ -317,8 +397,8 @@ pub(super) fn carried_picture(
     let name = format!("carried-{}-{}-{most}", pic.cid, pic.data.len());
     match shown_picture(st, &name, || decode_sized(&ctx, &name, &pic.data, most)) {
         Pic::Ready(tex, own) => {
-            let at = shown_size(own, size, width)?;
-            Some(ui.add(egui::Image::new(&tex).fit_to_exact_size(at * zoom).maintain_aspect_ratio(false).sense(Sense::click())))
+            let at = shown_size(own, size, beside(size, width))?;
+            Some(drawn(ui, &tex, at * zoom, size, zoom))
         }
         Pic::Loading | Pic::Missing => {
             ui.label(RichText::new(format!("[{}]", pic.name)).color(st.tokens.faint));
@@ -387,7 +467,7 @@ mod tests {
     #[test]
     fn a_picture_not_shown_keeps_the_width_it_sets() {
         use mime::layout::Width;
-        let size = |width, height, max_width| Some(mime::ImageSize { width, height, max_width });
+        let size = |width, height, max_width| Some(mime::ImageSize { width, height, max_width, ..Default::default() });
         // A signature's icon: 13 wide, its height left to the line.
         assert_eq!(kept_room(size(Some(Width::Px(13)), None, None), 640.0), Some((13.0, None)));
         assert_eq!(kept_room(size(Some(Width::Px(24)), Some(24), None), 640.0), Some((24.0, Some(24.0))));
