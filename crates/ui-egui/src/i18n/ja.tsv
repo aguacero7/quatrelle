@@ -77,6 +77,7 @@
 	Flag	フラグ
 	Flag / Unflag (Insert)	フラグの設定 / 解除 (Insert)
 	Flagged	フラグ付き
+	Mentioned	メンション
 	Focused	優先
 	Focused Inbox	優先受信トレイ
 	Focused Inbox: put newsletters and automatic mail in Other	優先受信トレイ: ニュースレターと自動送信メールを「その他」に入れる

@@ -15,6 +15,7 @@ pub(crate) mod dragged;
 mod find;
 mod quote;
 mod sending;
+mod subject;
 mod tables;
 mod tips;
 pub(crate) use across::Across;
@@ -57,32 +58,6 @@ pub(super) fn label_button_menu(ui: &mut Ui, t: &Tokens, label: &str, enabled: b
     crate::widgets::field_button(ui, t, label, enabled, menu)
 }
 
-/// A labelled field, its text box `id`; its spelling is checked when `spell` says how, and the
-/// characters `lit` are lit as selected (what Find found there).
-#[allow(clippy::too_many_arguments)]
-pub(super) fn field(
-    ui: &mut Ui,
-    t: &Tokens,
-    label: &str,
-    value: &mut String,
-    hint: &str,
-    focus: bool,
-    spell: Option<&crate::spellcheck::Check>,
-    id: egui::Id,
-    lit: Option<std::ops::Range<usize>>,
-) {
-    ui.horizontal(|ui| {
-        ui.add_sized(vec2(LABEL_W, ROW_H), egui::Label::new(RichText::new(tl!(label)).color(t.dim)));
-        let r = match spell {
-            Some(check) => underlined_spelling(ui, t, id, value, hint, check, lit),
-            None => underlined(ui, t, egui::TextEdit::singleline(value).id(id).hint_text(tl!(hint))),
-        };
-        if focus {
-            r.request_focus();
-        }
-    });
-}
-
 /// Voting buttons: Outlook's usual sets, in the interface's language, or the sender's own,
 /// separated by semicolons.
 pub(crate) fn voting_menu(ui: &mut Ui, t: &Tokens, c: &mut quatrelle_engine::Compose) {
@@ -102,31 +77,6 @@ pub(crate) fn voting_menu(ui: &mut Ui, t: &Tokens, c: &mut quatrelle_engine::Com
         c.voting.clear();
         ui.close();
     }
-}
-
-/// A one-line field whose misspelt words are underlined in red, as the message's are (the
-/// subject: the words people read first), checked as `check` says (the message's language).
-fn underlined_spelling(
-    ui: &mut Ui,
-    t: &Tokens,
-    id: egui::Id,
-    value: &mut String,
-    hint: &str,
-    check: &crate::spellcheck::Check,
-    lit: Option<std::ops::Range<usize>>,
-) -> egui::Response {
-    let colour = t.danger;
-    let mut layouter = move |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
-        let text = buf.as_str().to_string();
-        let font = egui::TextStyle::Body.resolve(ui.style());
-        let mut job = egui::text::LayoutJob::simple(text.clone(), font, ui.visuals().text_color(), wrap);
-        crate::spellcheck::underline_with(&mut job, &text, colour, check);
-        if let Some(r) = &lit {
-            find::light(&mut job, &text, r, ui.visuals().selection.bg_fill.gamma_multiply(0.45));
-        }
-        ui.fonts_mut(|f| f.layout_job(job))
-    };
-    underlined(ui, t, egui::TextEdit::singleline(value).id(id).hint_text(tl!(hint)).layouter(&mut layouter))
 }
 
 /// To, Cc, Bcc or Replies to: the contacts field over the message's own text (`name` is the
@@ -480,9 +430,9 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                 }
                 ui.horizontal(|ui| {
                     ui.add_space(76.0);
+                    // `@` and a letter open the To field's people, as in the text.
                     let lit = st.compose_find.subject_lit(ui.ctx(), c.id);
-                    let id = find::subject_id(c.id);
-                    ui.vertical(|ui| field(ui, &t, "Subject", &mut c.subject, "Add a subject", false, Some(&subject_check), id, lit));
+                    ui.vertical(|ui| subject::row(ui, s, &t, c, &subject_check, lit));
                 });
                 // With an OpenPGP key: whether everyone in it can receive it encrypted, and who can't.
                 if let Some(r) = reach.as_ref().filter(|r| has_pgp && r.recipients > 0) {
@@ -600,8 +550,19 @@ pub(super) fn compose(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut
                     log::info!("paste while a message is written, its text without the keyboard: left to what has it");
                 }
                 egui::ScrollArea::vertical().auto_shrink(false).id_salt("compose-body").show(ui, |ui| {
-                    // Replies start above the quoted text.
-                    rich_edit::body(ui, &t, &mut ed, c, focus_body.then_some(0), acts);
+                    // Replies start above the quoted text. The `@…` in the text opens the same
+                    // list of people the To field offers.
+                    let mention_account = c.account.clone();
+                    let mention_window = c.id;
+                    let mut suggest_mentions = |typed: &str| {
+                        s.people_suggest(
+                            quatrelle_engine::FieldId { window: mention_window, name: "to" },
+                            Some(&mention_account),
+                            &quatrelle_engine::model::addr::Accepts::RECIPIENTS,
+                            typed,
+                        )
+                    };
+                    rich_edit::body(ui, &t, &mut ed, c, focus_body.then_some(0), acts, Some(&mut suggest_mentions));
                     if ui.memory(|m| m.has_focus(body_id)) {
                         st.quote_focus = None;
                     }

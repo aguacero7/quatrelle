@@ -24,6 +24,7 @@ pub(super) fn row_spoken(s: &Session, m: &Summary, marks: &quatrelle_engine::Sen
         (unread, "Unread"),
         (m.flags.flagged, "Flagged"),
         (m.flags.follow_up_complete(), "Completed"),
+        (m.mentioned, "Mentioned"),
     ] {
         if on {
             spoken.push(tl!(word).to_string());

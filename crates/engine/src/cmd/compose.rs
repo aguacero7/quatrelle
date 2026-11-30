@@ -58,6 +58,27 @@ pub(super) fn commands() -> Vec<CommandSpec> {
                 r#"{"from": number (byte offset), "to": number, "text": string, "field"?: "body" (default) | "subject" (the subject: byte offsets into it)}"#,
             )
             .when(has_compose),
+        CommandSpec::new("compose.mention", "Mention someone in the text", "Message", |s, v| {
+            let email = p::req_str(v, "email")?.trim().to_string();
+            let name = p::req_str(v, "name")?.trim().to_string();
+            let c = s.compose.as_mut().ok_or_else(|| CmdError::Disabled("no message is being written".into()))?;
+            if c.sending {
+                return Err(CmdError::Disabled("the message is being sent".into()));
+            }
+            let subject = match p::str(v, "field") {
+                None | Some("body") => false,
+                Some("subject") => true,
+                Some(_) => return Err(CmdError::Params("`field` is \"body\" or \"subject\"".into())),
+            };
+            let n = if subject { c.subject.chars().count() } else { c.body.chars().count() };
+            let at = p::u64(v, "at").map_or(n, |a| usize::try_from(a).unwrap_or(n).min(n));
+            let end = if subject { c.insert_subject_mention(&email, &name, at)? } else { c.insert_mention(&email, &name, at)? };
+            Ok(json!({ "at": end, "to": c.to }))
+        })
+        .params(
+            r#"{"email": string, "name": string, "at"?: number (the cursor, just after the `@…` typed; default the end of the text), "field"?: "body" (default) | "subject"} (the `@…` becomes `@name`, in the text as a mailto link, in the subject as plain text, and the person goes in To unless already in To or Cc; answers {"at": where the cursor goes, "to": the To field})"#,
+        )
+        .when(has_compose),
         CommandSpec::new("spelling.add", "Add a word to the dictionary", "Message", |s, v| {
             let word = p::req_str(v, "word")?.trim().to_lowercase();
             if word.is_empty() || word.chars().count() > 64 {

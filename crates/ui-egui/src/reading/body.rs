@@ -6,6 +6,7 @@
 use super::*;
 
 mod bars;
+mod mentions;
 mod rows;
 mod shown_as;
 mod table;
@@ -237,6 +238,9 @@ impl Body<'_> {
     pub(super) fn lines(&mut self, st: &mut UiState, ui: &mut Ui, lines: &[Vec<mime::Span>], width: f32, page: [u8; 3], align: Align) {
         let t = st.tokens;
         for line in lines {
+            // A mention of the reader lit, as Outlook lights it.
+            let lit = self.with_my_mentions(&t, line);
+            let line = lit.as_deref().unwrap_or(line);
             if line.is_empty() {
                 text_selection::blank(st);
                 ui.add_space(9.0 * self.zoom);

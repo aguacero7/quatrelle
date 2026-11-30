@@ -3,7 +3,8 @@
 // Copyright (c) 2026 Didier Gaudin
 //! An HTML body (or Windows' clipboard HTML): converted to text (a MailTip's short piece too), to formatted lines and to
 //! columns, and searched for its pictures and links; quoted under a reply as it came (its columns
-//! as blocks of text, cleaned and its pictures renamed, its layout written out again); plus the
+//! as blocks of text, cleaned and its pictures renamed, its layout written out again); read for
+//! a mention of the reader, and its text written out with its mentions as they go; plus the
 //! plain-text markup Quatrelle writes itself.
 #![no_main]
 
@@ -49,6 +50,11 @@ fuzz_target!(|input: &[u8]| {
     let (text, styles) = mime::pasted_html(&page);
     let _ = rich::to_text(&text, &styles);
     let _ = rich::to_html(&text, &styles);
+    // Read for a mention of the reader (outside what it quotes), and written out with its
+    // mentions as Outlook writes them.
+    let own = ["riley@studio.example".to_string(), words.first().cloned().unwrap_or_default()];
+    let _ = rich::mention::mentions_own(&page, &own);
+    let _ = rich::to_html_mentioning(&text, &styles, None, &mut rich::mention::MentionIds::new([1, 2]));
     // The same input taken as Quatrelle's own plain-text markup.
     let _ = rich::from_markup(&page);
     let _ = markup::to_text(&page);

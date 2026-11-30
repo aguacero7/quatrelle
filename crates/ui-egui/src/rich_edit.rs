@@ -27,6 +27,7 @@ use crate::{Action, Dialog};
 mod emoji;
 mod layout;
 mod links;
+mod mentions;
 mod menu;
 mod paste;
 mod pictures;
@@ -38,6 +39,7 @@ pub(crate) use emoji::{Picker, picker};
 use layout::*;
 pub(crate) use links::link_dialog;
 use links::*;
+pub(crate) use mentions::Mentions;
 use menu::*;
 #[cfg(test)]
 pub(crate) use paste::or_as_pasted;
@@ -152,6 +154,8 @@ pub(crate) struct Editor {
     pub(crate) drawn: Option<Drawn>,
     /// What it keeps of pastes ([`paste::Pastes`]).
     pub(crate) pastes: Pastes,
+    /// The mention (`@…`) list in the text, while open.
+    pub(crate) mentions: Mentions,
 }
 
 /// A text box's text as drawn: laid out, where, and the box's own place.
@@ -198,6 +202,7 @@ impl Editor {
             in_quote: false,
             drawn: None,
             pastes: Pastes::default(),
+            mentions: Mentions::default(),
         }
     }
 
@@ -578,7 +583,17 @@ fn keys(ui: &mut Ui, ed: &mut Editor, c: &mut Compose, acts: &mut Vec<Action>) {
 }
 
 /// The message text: the text box, then bullets and numbers, rules and pictures drawn over it.
-pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, start_at: Option<usize>, acts: &mut Vec<Action>) {
+/// `suggest_mentions` (the message's own body alone) asks for the people the `@…` typed fits,
+/// as the To field does; `None` where no list is offered (a block of the original under a reply).
+pub(crate) fn body(
+    ui: &mut Ui,
+    t: &Tokens,
+    ed: &mut Editor,
+    c: &mut Compose,
+    start_at: Option<usize>,
+    acts: &mut Vec<Action>,
+    suggest_mentions: Option<&mut dyn FnMut(&str) -> Vec<quatrelle_engine::Suggestion>>,
+) {
     let id = body_id(c);
     c.styles.fit(&c.body);
     // Back from the ribbon: the cursor (or selection) where it was, typing in the text again.
@@ -603,6 +618,9 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         keys(ui, ed, c, acts);
         pasted(ui, ed, c, id);
     }
+    // The mention (`@…`) list open takes the arrows, Enter and Escape before the text box sees
+    // them — also on the frame Escape lands, when egui has already let the focus go.
+    mentions::keys(ui, ed, c);
     // A middle click on the text pastes the X11/Wayland selection there, keyboard or not.
     if !c.plain {
         middle_click_markdown(ui, ed, c, id);
@@ -662,16 +680,20 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         (true, true) => tl!("Write your signature, or paste it…"),
         (true, false) => tl!("Write your message…"),
     };
-    let out = egui::TextEdit::multiline(&mut c.body)
+    let edit = egui::TextEdit::multiline(&mut c.body)
         .id(id)
         .frame(egui::Frame::NONE)
         .hint_text(hint)
         .lock_focus(true)
         .desired_width(f32::INFINITY)
         .min_size(vec2(ui.available_width(), height))
-        .desired_rows(if ed.in_quote { 1 } else { 4 })
-        .layouter(&mut layouter)
-        .show(ui);
+        .desired_rows(if ed.in_quote { 1 } else { 4 });
+    // While an `@…` is at the cursor, its list may be open: Escape then acts on the list (it
+    // closes it), not on egui's focus, as a completion list does.
+    let popup = ed.mentions.open.as_ref().is_some_and(|o| !o.dismissed) || rich::mention::at_token(&before, ed.sel.end).is_some();
+    let mut filter = edit.get_event_filter();
+    filter.escape = popup;
+    let out = edit.event_filter(filter).layouter(&mut layouter).show(ui);
     ed.drawn = Some(Drawn { galley: out.galley.clone(), pos: out.galley_pos, rect: out.response.rect });
     let mut cursor = out.cursor_range.map(|r| {
         let r = r.as_sorted_char_range();
@@ -716,6 +738,10 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
         set_selection(ui.ctx(), id, at..at);
         ed.sel = at..at;
     }
+    // The `@…` ending at the cursor opens the mention list (the To field's people), unless the
+    // text box lost the keyboard.
+    let focused = ui.memory(|m| m.has_focus(id));
+    mentions::update(ed, c, focused, suggest_mentions);
     if !c.plain {
         decorate(ui, t, ed, c, &out.galley, out.galley_pos);
         pictures::interact(ui, t, ed, c, out.galley.job.wrap.max_width);
@@ -743,6 +769,11 @@ pub(crate) fn body(ui: &mut Ui, t: &Tokens, ed: &mut Editor, c: &mut Compose, st
     let at_pointer =
         out.response.interact_pointer_pos().or_else(|| out.response.hover_pos()).map(|p| out.galley.cursor_from_pos(p - out.galley_pos).index.0);
     text_menu(&out.response, ed, c, acts, at_pointer);
+    // The mention list under the cursor, over everything.
+    let drawn = ed.drawn.as_ref().map(|d| (d.galley.clone(), d.pos));
+    if let Some((galley, pos)) = drawn {
+        mentions::show(ui, t, ed, c, &galley, pos);
+    }
 }
 
 /// The rectangles a selection covers, one per row (galley coordinates).

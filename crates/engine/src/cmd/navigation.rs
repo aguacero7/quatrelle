@@ -124,7 +124,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             .key("Shift+PageUp")
             .params(PAGE),
         CommandSpec::new("list.filter", "Filter", "Message list", filter)
-            .params(r#"{"value": "all"|"unread"|"flagged"|"attachments"|"categorized"|"important"|"toMe"}"#),
+            .params(r#"{"value": "all"|"unread"|"flagged"|"mentioned"|"attachments"|"categorized"|"important"|"toMe"}"#),
         CommandSpec::new("list.messages", "List messages", "Message list", list_messages).params(r#"{"limit"?: number}"#),
         CommandSpec::new("message.read", "Read message", "Reading pane", read_message).params(r#"{"key"?: string}"#),
         // A new-mail notification clicked (issue #273): the message where it is.

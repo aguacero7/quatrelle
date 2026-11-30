@@ -6,5 +6,6 @@
 use super::*;
 
 mod fonts;
+mod mentions;
 mod sending;
 mod tables;

@@ -4,6 +4,7 @@
 //! A message being written: its text and look, its attachments, and its signature's place in it.
 
 use super::*;
+use mime::rich::mention::MentionIds;
 
 /// A message being written.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -146,9 +147,16 @@ impl Compose {
     /// The text, HTML and pictures to send: formatted when the text uses formatting or has
     /// pictures (and the message isn't set to plain text), else plain text alone. A signature
     /// written in HTML goes as it was written where it stands, and as text in the text; the
-    /// original of a reply kept as it came goes after it ([`super::Quote`]).
+    /// original of a reply kept as it came goes after it ([`super::Quote`]). Its mentions get
+    /// ids from a fixed seed: what goes out takes them from the session's randomness
+    /// ([`Compose::bodies_with`]).
     pub fn bodies(&self) -> (String, Option<String>, Vec<mime::InlinePicture>) {
-        self.with_quote(self.own_bodies(""))
+        self.bodies_with(&mut MentionIds::new([self.id, 0]))
+    }
+
+    /// [`Compose::bodies`], the ids of its mentions drawn from `ids`.
+    pub fn bodies_with(&self, ids: &mut MentionIds) -> (String, Option<String>, Vec<mime::InlinePicture>) {
+        self.with_quote(self.own_bodies("", ids))
     }
 
     /// The message's size as it goes, near enough to compare with the largest a recipient
@@ -170,8 +178,9 @@ impl Compose {
 
     /// [`Compose::bodies`] of the text alone, without the original kept after it. With pasted
     /// tables, `signature_raw` (the account's signature HTML, empty when it has none) goes where
-    /// the signature's text stands, around them.
-    pub(super) fn own_bodies(&self, signature_raw: &str) -> (String, Option<String>, Vec<mime::InlinePicture>) {
+    /// the signature's text stands, around them. Its mentions go as Outlook writes them, their
+    /// ids from `ids`.
+    pub(super) fn own_bodies(&self, signature_raw: &str, ids: &mut MentionIds) -> (String, Option<String>, Vec<mime::InlinePicture>) {
         let mut styles = self.styles.clone();
         styles.fit(&self.body);
         let mut used = mime::rich::pictures(&self.body, &styles);
@@ -189,7 +198,7 @@ impl Compose {
         if self.plain || (places.is_empty() && styles.is_plain() && pictures.is_empty() && !signed && self.size.is_none()) {
             (text, None, Vec::new())
         } else if places.is_empty() {
-            let mut html = mime::rich::to_html_in(&self.body, &styles, self.size);
+            let mut html = mime::rich::to_html_mentioning(&self.body, &styles, self.size, ids);
             if signed {
                 // Marked, so a draft opened again has it back as it was written.
                 html = html.replace(mime::rich::SIGNATURE, &format!("<div class=\"{}\">{}</div>", mime::SIGNATURE_CLASS, self.signature_html));
@@ -226,10 +235,10 @@ impl Compose {
             let n = body.chars().count();
             let mut out = String::new();
             let mut used: Vec<String> = Vec::new();
-            let write = |range: std::ops::Range<usize>, out: &mut String, used: &mut Vec<String>| {
+            let write = |range: std::ops::Range<usize>, out: &mut String, used: &mut Vec<String>, ids: &mut MentionIds| {
                 let (part, part_styles) = mime::rich::slice(&body, &st, range);
                 if !part.trim().is_empty() {
-                    out.push_str(&mime::rich::to_html_in(&part, &part_styles, self.size));
+                    out.push_str(&mime::rich::to_html_mentioning(&part, &part_styles, self.size, ids));
                     used.extend(mime::rich::pictures(&part, &part_styles));
                 }
             };
@@ -238,11 +247,11 @@ impl Compose {
                 let Some(t) = self.tables.get(i) else { continue };
                 // A table's lines are its own: the line breaks either side of it aren't empty lines.
                 let gap = usize::from(range.start > at);
-                write(at..range.start.saturating_sub(gap), &mut out, &mut used);
+                write(at..range.start.saturating_sub(gap), &mut out, &mut used, ids);
                 out.push_str(&format!("<div class=\"{}\">{}</div>", mime::TABLE_CLASS, t.code));
                 at = (range.end + usize::from(range.end < n)).min(n);
             }
-            write(at..n, &mut out, &mut used);
+            write(at..n, &mut out, &mut used, ids);
             if let Some((mark, raw)) = &raw_sig {
                 // Where the signature's text stood: its HTML as the account wrote it.
                 out = out.replacen(mark.as_str(), &format!("<div>{raw}</div>"), 1);
@@ -285,6 +294,65 @@ impl Compose {
         Ok(())
     }
 
+    /// Replace the `@…` being typed at `at` (in characters) with `@name`, a `mailto:` link to
+    /// `email`, and add the person to To when they are in neither To nor Cc (taking the mention
+    /// back out later doesn't take them out of To). Returns where the cursor goes: just after
+    /// the mention.
+    pub fn insert_mention(&mut self, email: &str, name: &str, at: usize) -> Result<usize, CmdError> {
+        let (email, name) = mention_checked(email, name)?;
+        let n = self.body.chars().count();
+        let at = at.min(n);
+        let Some((start, _typed)) = mime::rich::mention::at_token(&self.body, at) else {
+            return Err(CmdError::Params("no `@…` is being typed there".into()));
+        };
+        let mention = format!("@{name}");
+        let byte = |i: usize| self.body.char_indices().nth(i).map_or(self.body.len(), |(b, _)| b);
+        let (a, b) = (byte(start), byte(at));
+        let old = self.body.clone();
+        let base = self.styles.style(start);
+        self.body.replace_range(a..b, &mention);
+        let m = mention.chars().count();
+        self.styles.edit_at(&old, &self.body, &base, Some(start + m));
+        self.styles.restyle(&self.body, start..start + m, |s| mime::rich::Style { link: Some(mime::rich::mention::mailto(email)), ..s.clone() });
+        self.add_mentioned(name, email);
+        Ok(start + m)
+    }
+
+    /// [`Compose::insert_mention`] in the subject, as Outlook does: the `@…` being typed at
+    /// `at` (in characters) becomes `@name` there, plain text (a subject has no links), and the
+    /// person goes in To unless already in To or Cc. Returns where the cursor goes.
+    pub fn insert_subject_mention(&mut self, email: &str, name: &str, at: usize) -> Result<usize, CmdError> {
+        let (email, name) = mention_checked(email, name)?;
+        let at = at.min(self.subject.chars().count());
+        let Some((start, _typed)) = mime::rich::mention::at_token(&self.subject, at) else {
+            return Err(CmdError::Params("no `@…` is being typed there".into()));
+        };
+        let byte = |i: usize| self.subject.char_indices().nth(i).map_or(self.subject.len(), |(b, _)| b);
+        let (a, b) = (byte(start), byte(at));
+        let mention = format!("@{name}");
+        self.subject.replace_range(a..b, &mention);
+        self.add_mentioned(name, email);
+        Ok(start + mention.chars().count())
+    }
+
+    /// The person mentioned goes in To, unless they already are a recipient (To or Cc).
+    fn add_mentioned(&mut self, name: &str, email: &str) {
+        let to = quatrelle_model::addr::parse_valid(&self.to);
+        let cc = quatrelle_model::addr::parse_valid(&self.cc);
+        let there = to.iter().chain(cc.iter()).any(|r| r.email.trim().eq_ignore_ascii_case(email));
+        if !there {
+            let entry = quatrelle_model::addr::Addressee::new(name, email, quatrelle_model::AddresseeKind::Unknown).text();
+            let t = self.to.trim_end();
+            self.to = if t.is_empty() {
+                entry
+            } else if t.ends_with([';', ',']) {
+                format!("{t} {entry}")
+            } else {
+                format!("{t}; {entry}")
+            };
+        }
+    }
+
     /// Replace a stretch of the subject (byte offsets): a misspelt word changed for a suggestion.
     pub fn replace_subject(&mut self, from: usize, to: usize, with: &str) -> Result<(), CmdError> {
         if from > to || to > self.subject.len() || !self.subject.is_char_boundary(from) || !self.subject.is_char_boundary(to) {
@@ -304,6 +372,22 @@ pub fn signature_text(html: &str) -> String {
     lines.join("\n").trim().to_string()
 }
 
+/// The address and name of a mention, trimmed, once they are an address and a name on one line.
+fn mention_checked<'a>(email: &'a str, name: &'a str) -> Result<(&'a str, &'a str), CmdError> {
+    let (email, name) = (email.trim(), name.trim());
+    if email.is_empty()
+        || email.chars().count() > 320
+        || !email.contains('@')
+        || email.chars().any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '"' | ',' | ';'))
+    {
+        return Err(CmdError::Params("`email` is an email address".into()));
+    }
+    if name.is_empty() || name.chars().count() > 128 || name.contains(['\n', '\r']) {
+        return Err(CmdError::Params("`name` is the person's name".into()));
+    }
+    Ok((email, name))
+}
+
 /// A signature as it goes into a message: after the `-- ` line (RFC 3676's delimiter) when the
 /// writer wants one (`dashes`), as it is otherwise, which is how Outlook adds it.
 pub fn signature_block(sig: &str, dashes: bool) -> String {
@@ -316,7 +400,7 @@ const MARK: char = '\u{E001}';
 
 /// The message as HTML with its signature's HTML where the signature's text stands (`None`
 /// when that text was taken out or changed: the message is sent as written then).
-pub(super) fn with_html_signature(c: &Compose, raw: &str) -> Option<String> {
+pub(super) fn with_html_signature(c: &Compose, raw: &str, ids: &mut MentionIds) -> Option<String> {
     if c.signature.is_empty() || c.body.contains(MARK) {
         return None;
     }
@@ -327,7 +411,7 @@ pub(super) fn with_html_signature(c: &Compose, raw: &str) -> Option<String> {
     styles.fit(&text);
     let mark = MARK.to_string();
     mime::rich::splice(&mut text, &mut styles, start..start + n, &mark, &mime::rich::Styles::plain(&mark));
-    let html = mime::rich::to_html(&text, &styles);
+    let html = mime::rich::to_html_mentioning(&text, &styles, None, ids);
     html.contains(MARK).then(|| html.replace(MARK, &format!("<div>{raw}</div>")))
 }
 
