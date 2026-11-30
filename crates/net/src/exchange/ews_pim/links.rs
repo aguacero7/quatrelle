@@ -103,15 +103,16 @@ const PROPS: [(&str, &str); 13] = [
     ("0x6854", "Binary"),
 ];
 
-/// The calendars Outlook keeps in groups of its Calendar pane (a colleague's, a room's), each
-/// with the group's name. The account's own calendars kept in a group come too, with no address
-/// (`own`).
+/// [`calendar_links_knowing`] with no calendar opened by address.
+#[cfg(test)]
 pub(crate) fn calendar_links(c: &Client) -> Result<Shortcuts> {
     calendar_links_knowing(c, &[])
 }
 
-/// [`calendar_links`], someone whose X.500 name the directory doesn't resolve (a server may not)
-/// found among `known` — the calendars opened here by their address — by the name the server's
+/// The calendars Outlook keeps in groups of its Calendar pane (a colleague's, a room's), each
+/// with the group's name. The account's own calendars kept in a group come too, with no address
+/// (`own`). Someone whose X.500 name the directory doesn't resolve (a server may not) is found
+/// among `known` — the calendars opened here by their address — by the name the server's
 /// Autodiscover gives each.
 pub(crate) fn calendar_links_knowing(c: &Client, known: &[String]) -> Result<Shortcuts> {
     let Some(views) = common_views(c)? else {

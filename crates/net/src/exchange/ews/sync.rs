@@ -11,6 +11,7 @@ mod searching;
 pub use crate::exchange::missed::{Missed, PublicMissed};
 use catch_up::{catch_up_once, kinds_after_read, take_found};
 pub use listing::list_folders;
+#[cfg(test)]
 pub(super) use searching::aqs_of;
 pub use searching::{find_on_server, search};
 
