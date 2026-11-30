@@ -27,6 +27,8 @@ pub(crate) struct WatchState {
     /// The accounts whose automatic replies Quatrelle has just changed: the server's answer
     /// moves the baseline (the user's own change is no finding).
     own_vacation: HashSet<String>,
+    /// Counts the times a document or a journal was taken to be changed ([`Session::watch_revision`]).
+    revision: u64,
 }
 
 /// How many trusted domains one account may list.
@@ -35,6 +37,7 @@ const MAX_TRUSTED_DOMAINS: usize = 50;
 impl Session {
     /// The account's rule-watch document, read from `rulewatch.json` the first time.
     pub(crate) fn watch_doc(&mut self, account: &str) -> &mut rw::WatchDoc {
+        self.watch.revision = self.watch.revision.wrapping_add(1);
         if !self.watch.docs.contains_key(account) {
             let doc = match self.store.as_ref().map(|s| s.load_account_doc::<rw::WatchDoc>(account, rw::WATCH_DOC)) {
                 Some(Ok(doc)) => doc,
@@ -51,6 +54,7 @@ impl Session {
 
     /// The account's audit journal, read from `rulewatch-journal.json` the first time.
     pub(crate) fn watch_journal(&mut self, account: &str) -> &mut rw::Journal {
+        self.watch.revision = self.watch.revision.wrapping_add(1);
         if !self.watch.journals.contains_key(account) {
             let journal = match self.store.as_ref().map(|s| s.load_account_doc::<rw::Journal>(account, rw::WATCH_JOURNAL)) {
                 Some(Ok(j)) => j,
@@ -408,6 +412,12 @@ impl Session {
             "signalFindings": doc.signal_findings,
             "experimentalAssociatedRules": doc.experimental_associated_rules,
         }))
+    }
+
+    /// Changes as the watch's documents or journals, or the fraud watch's, may have: the interface
+    /// works out its report again only then ([`Session::security_snapshot`]).
+    pub fn watch_revision(&self) -> u64 {
+        self.watch.revision.wrapping_add(self.fraud_revision())
     }
 
     /// The watch's state for the interface, read-only: nothing is queued, nothing is written.

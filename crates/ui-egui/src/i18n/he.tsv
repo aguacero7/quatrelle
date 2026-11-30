@@ -1759,6 +1759,13 @@ month	May	מאי
 	hidden folders	התיקיות הנסתרות
 	hidden rule items	פריטי כלל נסתרים
 	{severity} — {what} changed on this account	{severity} — {what} השתנה בחשבון זה
+	{severity} — {what} on this account	{severity} — {what} בחשבון זה
+	{severity} — {what}	{severity} — {what}
+	Critical	קריטי
+	Warning	אזהרה
+	Information	מידע
+	another signal	אות אחר
+	Something else the watch found	משהו אחר שהמעקב מצא
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — הכלל «{name}» נראה כמו של תוקף
 	{who} asks for a change of bank details (account ending {last4})	{who} מבקש שינוי בפרטי בנק (חשבון מסתיים ב־{last4})
 	{who} sent a new bank account number (ending {last4})	{who} שלח מספר חשבון חדש (מסתיים ב־{last4})
@@ -1789,8 +1796,6 @@ month	May	מאי
 	Hidden rule items (experimental)	פריטי כלל נסתרים (נסיוני)
 	{signal}: {state}	{signal}: {state}
 	No finding	אין ממצאים
-	{severity} — rule “{name}”	{severity} — כלל «{name}»
-	{severity} — {kind}	{severity} — {kind}
 	Journal	יומן
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	מעקב אחר כללי השרת והאותות

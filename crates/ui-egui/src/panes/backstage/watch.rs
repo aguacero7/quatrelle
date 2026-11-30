@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! File › Info › Security › Mailbox watch: the audit page — the watch's state per signal, the
-//! findings not accepted yet, and the journal. Buttons: « Audit now » queues a fresh read, « This
-//! is me » accepts what was last read as the baseline.
+//! findings not accepted yet, and the journal, in the interface's words (the banner's lines,
+//! `reading::watch`). Buttons: « Audit now » queues a fresh read, « This is me » accepts what was
+//! last read as the baseline.
 
 use super::*;
+use crate::reading::watch::{finding_line, fraud_line, severity_label, signal_words};
 
 /// The watch state's label.
 fn state_label(state: &str) -> &'static str {
@@ -31,7 +33,7 @@ fn signal_label(signal: &str) -> &'static str {
 /// The card. `a`: the account the page is for.
 pub(super) fn watch_card(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState, acts: &mut Vec<Action>) {
     let id = a.config.id.clone();
-    let snap = s.security_snapshot(&id);
+    let snap = crate::reading::watch::snapshot(ui.ctx(), s, &id);
     let about = tl!(
         "The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web."
     );
@@ -92,34 +94,35 @@ pub(super) fn watch_card(s: &Session, t: &Tokens, ui: &mut Ui, a: &AccountState,
                 );
             }
         }
-        let mut findings: Vec<&serde_json::Value> = snap["findings"].as_array().into_iter().flatten().collect();
-        findings.extend(snap["signalFindings"].as_array().into_iter().flatten());
-        findings.extend(snap["fraud"]["findings"].as_array().into_iter().flatten());
-        if findings.is_empty() {
+        let mut lines: Vec<String> = snap["findings"].as_array().into_iter().flatten().map(finding_line).collect();
+        lines.extend(snap["signalFindings"].as_array().into_iter().flatten().map(finding_line));
+        lines.extend(
+            snap["fraud"]["findings"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|f| tf!("{severity} — {what}", severity = severity_label(f["severity"].as_str().unwrap_or("")), what = fraud_line(f))),
+        );
+        if lines.is_empty() {
             setting_row(ui, t, false, name(t, tl!("No finding")), None, |_| {});
         } else {
-            for f in findings.iter().take(10) {
-                let line = if let Some(name) = f["ruleName"].as_str().filter(|n| !n.is_empty()) {
-                    tf!("{severity} — rule “{name}”", severity = f["severity"].as_str().unwrap_or("?"), name = name)
-                } else {
-                    tf!(
-                        "{severity} — {kind}",
-                        severity = f["severity"].as_str().unwrap_or("?"),
-                        kind = f["kind"].as_str().or(f["signal"].as_str()).unwrap_or("?")
-                    )
-                };
-                setting_row(ui, t, false, name(t, &line), None, |_| {});
+            for line in lines.iter().take(10) {
+                setting_row(ui, t, false, name(t, line), None, |_| {});
             }
         }
         let journal = snap["journal"]["entries"].as_array().cloned().unwrap_or_default();
         if !journal.is_empty() {
             setting_row(ui, t, false, name(t, tl!("Journal")), None, |_| {});
             for e in journal.iter().rev().take(15) {
-                let what = e["ruleName"].as_str().unwrap_or("");
+                // A signal's entry is named by its code: said in words.
+                let what = match e["signal"].as_str() {
+                    Some(signal) => signal_words(signal),
+                    None => e["ruleName"].as_str().unwrap_or(""),
+                };
                 let at = crate::i18n::date(&quatrelle_engine::model::dates::day_label(
                     e["at"].as_i64().unwrap_or(0).saturating_add(i64::from(s.clock.offset)).div_euclid(86_400),
                 ));
-                let line = tf!("{at} — {severity} {what}", at = at, severity = e["severity"].as_str().unwrap_or("?"), what = what);
+                let line = tf!("{at} — {severity} {what}", at = at, severity = severity_label(e["severity"].as_str().unwrap_or("")), what = what);
                 ui.label(RichText::new(line).color(t.dim).small());
             }
         }

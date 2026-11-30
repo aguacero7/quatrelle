@@ -53,3 +53,22 @@ fn the_watch_banner_shows_the_finding_and_its_buttons_until_accepted() {
     let said = spoken(&ctx, &mut a, SIZE);
     assert!(!said.iter().any(|s| s.contains("signs of compromise")), "accepted: no banner: {said:?}");
 }
+
+/// The banner's report is worked out again only when the watch changes, not at every frame of the
+/// reading pane (it copied the journal and the vanished messages each time).
+#[test]
+fn the_watch_report_is_kept_till_the_watch_changes() {
+    let (mut a, dir) = app("watch-snapshot");
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let first = crate::reading::watch::snapshot(&ctx, &a.session, "sample");
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    let kept = crate::reading::watch::snapshot(&ctx, &a.session, "sample");
+    assert!(std::sync::Arc::ptr_eq(&first, &kept), "the same report, kept");
+    // A message read by the fraud watch: the report is worked out again.
+    deliver_iban(&mut a, 9910, &format!("Pay on {IBAN_1}"));
+    let after = crate::reading::watch::snapshot(&ctx, &a.session, "sample");
+    assert!(!std::sync::Arc::ptr_eq(&first, &after), "changed: worked out again");
+    let _ = std::fs::remove_dir_all(dir);
+}

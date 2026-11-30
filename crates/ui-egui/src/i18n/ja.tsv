@@ -1760,6 +1760,13 @@ month	May	5月
 	hidden folders	非表示のフォルダ
 	hidden rule items	非表示のルール アイテム
 	{severity} — {what} changed on this account	{severity} — このアカウントで {what} が変更されました
+	{severity} — {what} on this account	{severity} — このアカウントの {what}
+	{severity} — {what}	{severity} — {what}
+	Critical	重大
+	Warning	警告
+	Information	情報
+	another signal	別のシグナル
+	Something else the watch found	監視が見つけたその他のもの
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — ルール「{name}」は侵入者のもののようです
 	{who} asks for a change of bank details (account ending {last4})	{who} が銀行口座の変更を求めています（口座番号の末尾 {last4}）
 	{who} sent a new bank account number (ending {last4})	{who} が新しい銀行口座番号を送ってきました（末尾 {last4}）
@@ -1790,8 +1797,6 @@ month	May	5月
 	Hidden rule items (experimental)	非表示のルール アイテム（実験的）
 	{signal}: {state}	{signal}: {state}
 	No finding	検出なし
-	{severity} — rule “{name}”	{severity} — ルール「{name}」
-	{severity} — {kind}	{severity} — {kind}
 	Journal	ジャーナル
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	サーバーのルールとその他のシグナルを監視する

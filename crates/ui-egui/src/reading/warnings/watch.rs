@@ -3,36 +3,73 @@
 //! The mailbox-watch banner at the top of the reading pane: when the account's server rules,
 //! the other signals, or the fraud watch have an unaccepted finding, it says so here, with the
 //! buttons that answer it — « This is me » accepts the rules as they are, « Disable »/« Delete »
-//! act on one rule, « Confirm by phone » opens the advice for a bank-details change. Keyboard:
-//! every button is a normal button.
+//! act on one rule, « Confirm by phone » opens the advice for a
+//! bank-details change. Keyboard: every button is a normal button. The banner and the audit page
+//! (File › Info) say the watch's words in the interface's language, never its codes.
+
+use std::sync::Arc;
 
 use super::*;
 
 /// How many findings the banner lists before pointing at the audit page.
 const MAX_SHOWN: usize = 3;
 
-/// One line for a finding of the rules or the signals.
-fn finding_line(t: &Tokens, f: &serde_json::Value) -> String {
-    let severity = f["severity"].as_str().unwrap_or("");
+/// The watch's report for `account` ([`Session::security_snapshot`]: its findings, its journal,
+/// the messages that vanished), worked out again only when the watch changes
+/// ([`Session::watch_revision`]), not at every frame of the reading pane or the audit page.
+pub(crate) fn snapshot(ctx: &egui::Context, s: &Session, account: &str) -> Arc<serde_json::Value> {
+    let id = egui::Id::unique(("watch-snapshot", account));
+    let revision = s.watch_revision();
+    if let Some((r, kept)) = ctx.data(|d| d.get_temp::<(u64, Arc<serde_json::Value>)>(id))
+        && r == revision
+    {
+        return kept;
+    }
+    let made = Arc::new(s.security_snapshot(account));
+    ctx.data_mut(|d| d.insert_temp(id, (revision, made.clone())));
+    made
+}
+
+/// How much a finding weighs, in the interface's words.
+pub(crate) fn severity_label(severity: &str) -> &'static str {
+    match severity {
+        "critical" => tl!("Critical"),
+        "warning" => tl!("Warning"),
+        _ => tl!("Information"),
+    }
+}
+
+/// What a signal of the watch is, in a line about it.
+pub(crate) fn signal_words(signal: &str) -> &'static str {
+    match signal {
+        "oof" => tl!("automatic replies"),
+        "delegates" => tl!("delegates"),
+        "permissions" => tl!("the Inbox's permissions"),
+        "folders" => tl!("hidden folders"),
+        "associatedRules" => tl!("hidden rule items"),
+        _ => tl!("another signal"),
+    }
+}
+
+/// One line for a finding of the rules or the signals: one already there at the first audit
+/// (nothing accepted yet) is said to be there, not to have changed.
+pub(crate) fn finding_line(f: &serde_json::Value) -> String {
+    let severity = severity_label(f["severity"].as_str().unwrap_or(""));
     if let Some(signal) = f["signal"].as_str() {
-        let what = match signal {
-            "oof" => tl!("automatic replies"),
-            "delegates" => tl!("delegates"),
-            "permissions" => tl!("the Inbox's permissions"),
-            "folders" => tl!("hidden folders"),
-            "associatedRules" => tl!("hidden rule items"),
-            other => other,
-        };
-        tf!("{severity} — {what} changed on this account", severity = severity, what = what)
+        let what = signal_words(signal);
+        if f["change"].as_str() == Some("existing") {
+            tf!("{severity} — {what} on this account", severity = severity, what = what)
+        } else {
+            tf!("{severity} — {what} changed on this account", severity = severity, what = what)
+        }
     } else {
         let name = f["ruleName"].as_str().unwrap_or("");
-        let _ = t;
         tf!("{severity} — the rule “{name}” looks like an intruder's", severity = severity, name = name)
     }
 }
 
 /// One line for a fraud finding.
-fn fraud_line(f: &serde_json::Value) -> String {
+pub(crate) fn fraud_line(f: &serde_json::Value) -> String {
     match f["kind"].as_str().unwrap_or("") {
         "newBankDetails" => {
             let who = f["who"].as_str().unwrap_or("");
@@ -52,13 +89,13 @@ fn fraud_line(f: &serde_json::Value) -> String {
             count = f["count"].as_u64().unwrap_or(0),
             folder = f["folder"].as_str().unwrap_or("")
         ),
-        _ => f["kind"].as_str().unwrap_or("").to_string(),
+        _ => tl!("Something else the watch found").to_string(),
     }
 }
 
 /// The banner, when the account has an unaccepted finding. `account`: the one the pane shows.
 pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, acts: &mut Vec<Action>) {
-    let snap = s.security_snapshot(account);
+    let snap = snapshot(ui.ctx(), s, account);
     // Information (what an ordinary mailbox has) is for the audit page, not the banner.
     let worth = |f: &&serde_json::Value| f["severity"].as_str().is_some_and(|v| v != "info");
     let mut findings: Vec<&serde_json::Value> = snap["findings"].as_array().into_iter().flatten().filter(worth).collect();
@@ -80,7 +117,7 @@ pub(crate) fn watch_banner(s: &Session, t: &Tokens, ui: &mut Ui, account: &str, 
                         .color(t.text),
                 );
                 for f in findings.iter().take(MAX_SHOWN) {
-                    ui.add(egui::Label::new(RichText::new(finding_line(t, f)).color(t.text).small()));
+                    ui.add(egui::Label::new(RichText::new(finding_line(f)).color(t.text).small()));
                 }
                 for f in fraud.iter().take(MAX_SHOWN) {
                     ui.add(egui::Label::new(RichText::new(fraud_line(f)).color(t.text).small()));

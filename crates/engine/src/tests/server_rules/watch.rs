@@ -313,3 +313,19 @@ fn the_rules_journal_says_a_finding_once() {
     server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test")], None);
     assert_eq!(entries(&mut s), 2);
 }
+
+/// The watch's revision moves when what it says may have (an audit, an acceptance), and only
+/// then: the interface works its report out again by it.
+#[test]
+fn the_watch_revision_moves_with_what_it_says() {
+    let (mut s, account) = session_with_account("rulewatch-revision");
+    let r0 = s.watch_revision();
+    assert_eq!(s.watch_revision(), r0, "reading it changes nothing");
+    let _ = s.security_snapshot(&account);
+    assert_eq!(s.watch_revision(), r0, "nor the report");
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "x@evil.test")], None);
+    let r1 = s.watch_revision();
+    assert_ne!(r1, r0, "an audit");
+    s.run("security.rules.accept", &json!({"account": account})).unwrap();
+    assert_ne!(s.watch_revision(), r1, "an acceptance");
+}

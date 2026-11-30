@@ -1759,6 +1759,13 @@ month	May	mei
 	hidden folders	de verborgen mappen
 	hidden rule items	de verborgen regelitems
 	{severity} — {what} changed on this account	{severity} — {what} is gewijzigd in dit account
+	{severity} — {what} on this account	{severity} — {what} in dit account
+	{severity} — {what}	{severity} — {what}
+	Critical	Kritiek
+	Warning	Waarschuwing
+	Information	Informatie
+	another signal	een ander signaal
+	Something else the watch found	Iets anders dat de bewaking vond
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — de regel “{name}” lijkt van een indringer
 	{who} asks for a change of bank details (account ending {last4})	{who} vraagt om een wijziging van bankgegevens (rekening eindigend op {last4})
 	{who} sent a new bank account number (ending {last4})	{who} stuurde een nieuw rekeningnummer (eindigend op {last4})
@@ -1789,8 +1796,6 @@ month	May	mei
 	Hidden rule items (experimental)	Verborgen regelitems (experimenteel)
 	{signal}: {state}	{signal}: {state}
 	No finding	Geen bevinding
-	{severity} — rule “{name}”	{severity} — regel “{name}”
-	{severity} — {kind}	{severity} — {kind}
 	Journal	Logboek
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	De serverregels en de andere signalen bewaken

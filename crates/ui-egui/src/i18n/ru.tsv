@@ -1762,6 +1762,13 @@ month	May	Май
 	hidden folders	скрытые папки
 	hidden rule items	скрытые элементы правил
 	{severity} — {what} changed on this account	{severity} — {what} изменилось в этом аккаунте
+	{severity} — {what} on this account	{severity} — {what} в этом аккаунте
+	{severity} — {what}	{severity} — {what}
+	Critical	Критично
+	Warning	Предупреждение
+	Information	Сведения
+	another signal	другой признак
+	Something else the watch found	Что-то ещё, найденное наблюдением
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — правило «{name}» похоже на злоумышленника
 	{who} asks for a change of bank details (account ending {last4})	{who} просит изменить банковские реквизиты (счёт оканчивается на {last4})
 	{who} sent a new bank account number (ending {last4})	{who} прислал новый номер счёта (оканчивается на {last4})
@@ -1792,8 +1799,6 @@ month	May	Май
 	Hidden rule items (experimental)	Скрытые элементы правил (экспериментально)
 	{signal}: {state}	{signal}: {state}
 	No finding	Ничего не найдено
-	{severity} — rule “{name}”	{severity} — правило «{name}»
-	{severity} — {kind}	{severity} — {kind}
 	Journal	Журнал
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	Следить за правилами сервера и другими сигналами

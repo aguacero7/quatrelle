@@ -1763,6 +1763,13 @@ month	May	maio
 	hidden folders	as pastas ocultas
 	hidden rule items	os itens de regra ocultos
 	{severity} — {what} changed on this account	{severity} — {what} mudou nesta conta
+	{severity} — {what} on this account	{severity} — {what} nesta conta
+	{severity} — {what}	{severity} — {what}
+	Critical	Crítico
+	Warning	Aviso
+	Information	Informação
+	another signal	outro sinal
+	Something else the watch found	Outra coisa que a vigilância encontrou
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — a regra “{name}” parece de um invasor
 	{who} asks for a change of bank details (account ending {last4})	{who} pede alteração de dados bancários (conta terminada em {last4})
 	{who} sent a new bank account number (ending {last4})	{who} enviou um novo número de conta (terminado em {last4})
@@ -1793,8 +1800,6 @@ month	May	maio
 	Hidden rule items (experimental)	Itens de regra ocultos (experimental)
 	{signal}: {state}	{signal}: {state}
 	No finding	Nenhum achado
-	{severity} — rule “{name}”	{severity} — regra “{name}”
-	{severity} — {kind}	{severity} — {kind}
 	Journal	Registro
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	Vigiar as regras do servidor e os outros sinais

@@ -62,7 +62,7 @@ pub(crate) use pictures::color_image;
 use pictures::*;
 pub(crate) use pictures::{Got, Pictures, Want, decode_pixels, decode_round, png_of};
 pub(crate) use videos::Videos;
-pub(crate) use warnings::{external_tag, scam_banner, scam_headline, sender_warning, watch_banner};
+pub(crate) use warnings::{external_tag, scam_banner, scam_headline, sender_warning, watch, watch_banner};
 
 /// HTML written by hand (a signature) as a message shows it: its layout, text and links, its
 /// pictures from `pictures` (by `cid:`), those on the web only as their place (nothing is

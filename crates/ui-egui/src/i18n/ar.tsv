@@ -1759,6 +1759,13 @@ month	May	مايو
 	hidden folders	المجلدات المخفية
 	hidden rule items	عناصر القاعدة المخفية
 	{severity} — {what} changed on this account	{severity} — تغيّر {what} في هذا الحساب
+	{severity} — {what} on this account	{severity} — {what} في هذا الحساب
+	{severity} — {what}	{severity} — {what}
+	Critical	حرج
+	Warning	تحذير
+	Information	معلومة
+	another signal	إشارة أخرى
+	Something else the watch found	شيء آخر وجدته المراقبة
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — القاعدة «{name}» تشبه قاعدة متطفل
 	{who} asks for a change of bank details (account ending {last4})	{who} يطلب تغيير البيانات البنكية (حساب ينتهي بـ {last4})
 	{who} sent a new bank account number (ending {last4})	{who} أرسل رقم حساب جديداً (ينتهي بـ {last4})
@@ -1789,8 +1796,6 @@ month	May	مايو
 	Hidden rule items (experimental)	عناصر القاعدة المخفية (تجريبي)
 	{signal}: {state}	{signal}: {state}
 	No finding	لا توجد نتائج
-	{severity} — rule “{name}”	{severity} — القاعدة «{name}»
-	{severity} — {kind}	{severity} — {kind}
 	Journal	السجل
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	مراقبة قواعد الخادم والإشارات الأخرى

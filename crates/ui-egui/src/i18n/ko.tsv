@@ -1762,6 +1762,13 @@ month	May	5월
 	hidden folders	숨겨진 폴더
 	hidden rule items	숨겨진 규칙 항목
 	{severity} — {what} changed on this account	{severity} — 이 계정에서 {what}이(가) 변경되었습니다
+	{severity} — {what} on this account	{severity} — 이 계정의 {what}
+	{severity} — {what}	{severity} — {what}
+	Critical	심각
+	Warning	경고
+	Information	정보
+	another signal	다른 신호
+	Something else the watch found	감시가 찾은 다른 항목
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — 규칙 “{name}”이 침입자의 것 같습니다
 	{who} asks for a change of bank details (account ending {last4})	{who}이(가) 은행 계좌 변경을 요청합니다(계좌 끝자리 {last4})
 	{who} sent a new bank account number (ending {last4})	{who}이(가) 새 계좌 번호를 보냈습니다(끝자리 {last4})
@@ -1792,8 +1799,6 @@ month	May	5월
 	Hidden rule items (experimental)	숨겨진 규칙 항목 (실험적)
 	{signal}: {state}	{signal}: {state}
 	No finding	발견된 것 없음
-	{severity} — rule “{name}”	{severity} — 규칙 “{name}”
-	{severity} — {kind}	{severity} — {kind}
 	Journal	저널
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	서버 규칙 및 기타 신호 감시

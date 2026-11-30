@@ -1760,6 +1760,13 @@ month	May	5月
 	hidden folders	隐藏的文件夹
 	hidden rule items	隐藏的规则项
 	{severity} — {what} changed on this account	{severity} — 此账户上的 {what} 已更改
+	{severity} — {what} on this account	{severity} — 此账户上的 {what}
+	{severity} — {what}	{severity} — {what}
+	Critical	严重
+	Warning	警告
+	Information	信息
+	another signal	另一项信号
+	Something else the watch found	监视发现的其他情况
 	{severity} — the rule “{name}” looks like an intruder's	{severity} — 规则“{name}”看起来像入侵者所为
 	{who} asks for a change of bank details (account ending {last4})	{who} 要求更改银行信息（账户末尾 {last4}）
 	{who} sent a new bank account number (ending {last4})	{who} 发来了新的银行账号（末尾 {last4}）
@@ -1790,8 +1797,6 @@ month	May	5月
 	Hidden rule items (experimental)	隐藏的规则项（实验性）
 	{signal}: {state}	{signal}: {state}
 	No finding	未发现异常
-	{severity} — rule “{name}”	{severity} — 规则“{name}”
-	{severity} — {kind}	{severity} — {kind}
 	Journal	日志
 	{at} — {severity} {what}	{at} — {severity} {what}
 	Watch the server's rules and the other signals	监控服务器规则和其他信号

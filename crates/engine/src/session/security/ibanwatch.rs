@@ -30,6 +30,8 @@ pub(crate) struct FraudState {
     /// The recent messages of each Sent Items seen arriving, by number: when they were sent. A
     /// message vanishing from there counts toward a burst only when it is recent.
     recent_sent: HashMap<(String, String), HashMap<u32, i64>>,
+    /// Counts the times a document was taken to be changed ([`Session::watch_revision`]).
+    revision: u64,
 }
 
 /// How many local removals are remembered per account and folder.
@@ -43,6 +45,7 @@ impl Session {
     /// The account's fraud-watch document, read from `fraudwatch.json` the first time. A document
     /// of another schema, or without a salt, starts over: the hashes are versioned with it.
     pub(crate) fn fraud_doc(&mut self, account: &str) -> &mut iban::FraudDoc {
+        self.fraud.revision = self.fraud.revision.wrapping_add(1);
         if !self.fraud.docs.contains_key(account) {
             let doc = match self.store.as_ref().map(|s| s.load_account_doc::<iban::FraudDoc>(account, FRAUD_DOC)) {
                 Some(Ok(doc)) if doc.schema == iban::SCHEMA && doc.salt != 0 => doc,
@@ -302,6 +305,11 @@ impl Session {
             o.insert("fraud".to_string(), self.fraud_snapshot(account));
         }
         v
+    }
+
+    /// How many times a fraud document was taken to be changed ([`Session::watch_revision`]).
+    pub(crate) fn fraud_revision(&self) -> u64 {
+        self.fraud.revision
     }
 
     /// The fraud watch's part of the security report (read-only; the UI's banner and audit page
