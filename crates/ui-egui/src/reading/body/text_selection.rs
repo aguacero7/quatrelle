@@ -54,6 +54,8 @@ const MAX_SEAM: f32 = 3.0;
 const MAX_BREAKS: u8 = 2;
 /// Texts whose selections are kept (the reading pane's, and those of messages in their own windows).
 const KEPT: usize = 8;
+/// The longest selection kept as a line of text, for the find bar to open on.
+const LINE_MAX: usize = 255;
 
 /// One end of a selection: a run (by the part of a long text it's in, and its place there) and
 /// a letter in it.
@@ -141,8 +143,9 @@ pub(crate) struct Doc {
     /// Where the text was last frame (a press there starts a selection), and the pointer.
     rect: Option<Rect>,
     pointer: Option<Pos2>,
-    /// It's in a message's own window.
+    /// It's in a message's own window; the window (viewport) it's drawn in.
     window: bool,
+    viewport: egui::ViewportId,
     /// The pass it was last drawn in.
     pass: u64,
     part: u32,
@@ -152,6 +155,9 @@ pub(crate) struct Doc {
     runs: Vec<Run>,
     /// What's under the runs, between and beside them.
     under: Option<Response>,
+    /// What's selected, when it's one line of text not too long ([`LINE_MAX`]): worked out as
+    /// the runs are drawn (they're let go after), for the find bar.
+    line: Option<String>,
 }
 
 /// The selections of the texts shown, and the one being drawn.
@@ -178,6 +184,16 @@ impl TextSelection {
         let at = |i: usize| CCursor { index: CharIndex(i), prefer_next_row: false };
         doc.anchor = Some(Mark { part: 0, run, at: at(start) });
         doc.head = Some(Mark { part: 0, run, at: at(end) });
+    }
+}
+
+impl TextSelection {
+    /// What's selected in the message's text shown in `viewport` (the main window, or a
+    /// message's own): the find bar opens on it.
+    pub(crate) fn selected_in(&self, viewport: egui::ViewportId) -> Option<String> {
+        let docs = self.docs.values().chain(self.cur.as_ref().map(|(_, d)| d));
+        let d = docs.filter(|d| d.viewport == viewport && d.selection().is_some()).max_by_key(|d| (d.active, d.pass))?;
+        d.line.clone()
     }
 }
 
@@ -208,6 +224,28 @@ impl Doc {
         let end = if k == hi.run_key() { hi.at.index.0.min(len) } else { len };
         let start = if k == lo.run_key() { lo.at.index.0.min(end) } else { 0 };
         Some(start..end)
+    }
+
+    /// What's selected when it's one line of at most `cap` characters, as the runs are now.
+    fn line_selected(&self, cap: usize) -> Option<String> {
+        let mut out = String::new();
+        let mut first = true;
+        for (i, r) in self.runs.iter().enumerate() {
+            let Some(range) = self.range_of(i) else { continue };
+            if !first && r.breaks > 0 {
+                return None;
+            }
+            first = false;
+            let piece = slice_char_range(r.galley.text(), CharIndex(range.start)..CharIndex(range.end));
+            if piece.contains('\n') {
+                return None;
+            }
+            out.push_str(piece);
+            if out.chars().count() > cap {
+                return None;
+            }
+        }
+        (!out.is_empty()).then_some(out)
     }
 
     /// What's selected, in reading order; `whole` when all of it is (a long text, not all laid out).
@@ -286,6 +324,7 @@ pub(crate) fn begin(st: &mut UiState, ui: &mut Ui, id: egui::Id, window: bool) {
         d.active = window;
     }
     d.window = window;
+    d.viewport = ui.ctx().viewport_id();
     d.runs.clear();
     (d.part, d.n, d.breaks) = (0, 0, 0);
     d.top = ui.cursor().top();
@@ -534,6 +573,7 @@ pub(crate) fn finish(st: &mut UiState, ui: &mut Ui, whole: Option<&str>, s: &Ses
     if ts.docs.len() >= KEPT {
         ts.docs.retain(|_, v| v.active);
     }
+    d.line = if d.selection().is_some() { d.line_selected(LINE_MAX) } else { None };
     d.runs.clear();
     ts.docs.insert(id, d);
 }

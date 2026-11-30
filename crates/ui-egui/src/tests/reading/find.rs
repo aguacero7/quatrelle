@@ -345,3 +345,42 @@ fn a_word_in_a_centred_paragraph_with_a_link_is_found_and_lit() {
     assert_eq!(lit(&shown, now).iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(), ["Wombat"]);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// Opened with a line of the message's text selected, the bar looks for it, its words selected
+/// to be typed over; several lines selected aren't taken; with nothing selected it keeps what it
+/// looked for last, selected too.
+#[test]
+fn the_bar_opens_on_what_is_selected() {
+    let (mut a, dir) = app("find-selected");
+    let ctx = egui::Context::default();
+    frame(&ctx, &mut a, vec![]);
+    let k = put_text(&mut a, 9903, 20, "Launch", "The launch is on Friday.\r\nBring the posters.\r\n");
+    open(&mut a, &ctx, &k);
+    let field = crate::reading::find_field_id(false, None);
+    a.ui.text_selection.select_chars(0, 4, 10);
+    frame(&ctx, &mut a, vec![]);
+    frames(&ctx, &mut a, slash());
+    assert!(a.ui.find.pane.open && field_focused(&ctx));
+    assert_eq!(a.ui.find.pane.query, "launch", "what's selected");
+    assert_eq!(crate::rich_edit::caret(&ctx, field), Some((0, 6)), "its words selected");
+    frames(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)]);
+    // Two lines selected: not taken, what it looked for last kept (selected).
+    let shown = frames(&ctx, &mut a, vec![]);
+    let at = shown.iter().rev().find_map(|s| match s {
+        egui::Shape::Text(t) if t.galley.text().starts_with("The launch") => Some(t.pos + egui::vec2(20.0, 8.0)),
+        _ => None,
+    });
+    click_at(&ctx, &mut a, at.expect("the message's text"), 1, egui::vec2(1280.0, 800.0));
+    frames(&ctx, &mut a, vec![key(Key::A, Modifiers::COMMAND)]);
+    assert!(a.ui.text_selection.all(), "the whole text selected");
+    frames(&ctx, &mut a, slash());
+    assert_eq!(a.ui.find.pane.query, "launch", "several lines aren't looked for");
+    assert_eq!(crate::rich_edit::caret(&ctx, field), Some((0, 6)));
+    frames(&ctx, &mut a, vec![key(Key::Escape, Modifiers::NONE)]);
+    // Nothing selected: what it looked for last.
+    click_at(&ctx, &mut a, at.expect("the message's text"), 1, egui::vec2(1280.0, 800.0));
+    frames(&ctx, &mut a, slash());
+    assert_eq!(a.ui.find.pane.query, "launch");
+    assert_eq!(crate::rich_edit::caret(&ctx, field), Some((0, 6)));
+    let _ = std::fs::remove_dir_all(dir);
+}

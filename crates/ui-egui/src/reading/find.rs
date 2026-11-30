@@ -7,7 +7,9 @@
 //! quotes included, not its header nor its attachments' names. Every find is lit, the current
 //! one more, and brought into view (a long message's part laid out for it). Enter and F3 go to
 //! the next, with Shift to the one before; Escape closes it. Another message opened keeps it
-//! open, its words looked for in that one.
+//! open, its words looked for in that one. Opened with a line of the message's text selected,
+//! it looks for that; else for what it looked for last; either way its words are selected, to
+//! be typed over.
 //!
 //! The bar is the window's own (what's typed, which find is the current one): what a message
 //! shows is laid out here, not in the engine, so it has no engine command. `--cmd ui.find`
@@ -32,6 +34,8 @@ pub(crate) const MOST: usize = 10_000;
 const FOLLOW: u8 = 6;
 /// The bar's height.
 const BAR_H: f32 = 40.0;
+/// The longest text looked for, in characters.
+const QUERY_MAX: usize = 200;
 
 /// The find bars: the reading pane's, and those of messages in windows of their own.
 #[derive(Default)]
@@ -324,9 +328,16 @@ pub(super) fn bar(
     let t = st.tokens;
     let frame_nr = ui.ctx().cumulative_frame_nr();
     let field = field_id(in_window, Some(key));
+    // Opening, it takes what's selected in the message when that's a line of text.
+    let selected = if st.find.bar(in_window, key).focus { st.text_selection.selected_in(ui.ctx().viewport_id()) } else { None };
     let bar = st.find.bar(in_window, key);
     if !bar.open {
         return (None, None);
+    }
+    if bar.focus
+        && let Some(words) = selected.filter(|w| !w.contains('\n') && !w.trim().is_empty() && w.chars().count() <= QUERY_MAX)
+    {
+        bar.query = words;
     }
     bar.drawn = Some(frame_nr);
     let panel = egui::Panel::bottom(egui::Id::unique(("find-bar", in_window.then(|| key.to_id()))))
@@ -361,7 +372,7 @@ pub(super) fn bar(
                         .hint_text(tl!("Find in message"))
                         .frame(egui::Frame::NONE)
                         .desired_width(220.0)
-                        .char_limit(200)
+                        .char_limit(QUERY_MAX)
                         .text_color(t.text);
                     let resp = ui.add(te);
                     if std::mem::take(&mut bar.focus) {
