@@ -66,6 +66,7 @@ pub(crate) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
         // language model in Options (the command's own `when`).
         if widgets::big_button(ui, Icon::Language, "Translate", &t, enabled("assistant.translate"))
             .on_hover_text(tl!("Ask the language model set in Options to translate this message"))
+            .on_disabled_hover_text(tl!("Ask the language model set in Options to translate this message"))
             .clicked()
         {
             acts.push(Action::Run("assistant.translate", json!({})));

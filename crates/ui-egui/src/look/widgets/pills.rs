@@ -37,7 +37,7 @@ pub fn menu_pill(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: bool
     let ink = if enabled { t.text } else { t.dim };
     let galley = ui.painter().layout_no_wrap(label.to_string(), theme::regular(13.0), ink);
     let size = vec2(menu_pill_width(ui, label, compact), 28.0);
-    let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = allocate_pressable(ui, size, enabled);
     named(ui, &resp, label, enabled, None);
     let fill = if enabled && resp.hovered() { t.hover } else { t.surface };
     ui.painter().rect(rect, 6.0, fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);

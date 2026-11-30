@@ -100,7 +100,8 @@ pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
         // The rules that are on, over the mail already in this folder: one, or all of them.
         let rules_on = s.rules.iter().any(|r| r.enabled);
         let r = widgets::big_button(ui, Icon::MailRules, "Run rules", &t, rules_on && changeable.is_some())
-            .on_hover_text(tl!("Run the rules that are on over the mail already in this folder"));
+            .on_hover_text(tl!("Run the rules that are on over the mail already in this folder"))
+            .on_disabled_hover_text(tl!("Run the rules that are on over the mail already in this folder"));
         if let Some(f) = changeable {
             egui::Popup::menu(&r).show(|ui| {
                 for (i, rule) in s.rules.iter().enumerate().filter(|(_, r)| r.enabled) {
@@ -134,7 +135,7 @@ pub(super) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
         let blocked = account.as_deref().and_then(|a| crate::dialogs::recover_blocked(s, a));
         let r = widgets::big_button(ui, Icon::Undo, "Recover deleted items", &t, account.is_some() && blocked.is_none());
         let r = match blocked {
-            Some(why) => r.on_hover_text(why),
+            Some(why) => r.on_disabled_hover_text(why),
             None => r,
         };
         if r.clicked()

@@ -176,7 +176,7 @@ pub(super) fn group_item(ui: &mut Ui, large: f32, compact: f32, arrow: bool) -> 
 pub(super) fn small(ui: &mut Ui, icon: Icon, galley: std::sync::Arc<egui::Galley>, t: &Tokens, kind: Big, rect: egui::Rect) -> Response {
     let enabled = kind != Big::Off;
     let id = ui.scope_id().with(("ribbon-small", rect.min.x as i32, rect.min.y as i32));
-    let resp = ui.interact(rect, id, if enabled { Sense::click() } else { Sense::hover() });
+    let resp = super::pressable(ui, rect, id, enabled);
     named(ui, &resp, galley.text(), enabled, (kind == Big::On).then_some(true));
     let pressed = enabled && resp.is_pointer_button_down_on();
     if kind == Big::On {
@@ -196,7 +196,8 @@ pub(super) fn small(ui: &mut Ui, icon: Icon, galley: std::sync::Arc<egui::Galley
 }
 
 /// A ribbon button as Outlook's: a large icon with its name under it (on two lines when long),
-/// greyed out when it can't be used.
+/// greyed out when it can't be used (the reason given with `on_disabled_hover_text` then shows
+/// as the pointer rests on it, [`super::pressable`]).
 pub fn big_button(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, enabled: bool) -> Response {
     big(ui, icon, label, t, if enabled { Big::Plain } else { Big::Off })
 }
@@ -235,7 +236,7 @@ pub(super) fn big(ui: &mut Ui, icon: Icon, label: &str, t: &Tokens, kind: Big) -
     if let Some(rect) = group_item(ui, w, line.size().x + 30.0, false) {
         return small(ui, icon, line, t, kind, rect);
     }
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, RIBBON_BUTTON_H), if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = super::allocate_pressable(ui, vec2(w, RIBBON_BUTTON_H), enabled);
     named(ui, &resp, label, enabled, (kind == Big::On).then_some(true));
     let pressed = enabled && resp.is_pointer_button_down_on();
     if kind == Big::On {

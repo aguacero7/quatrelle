@@ -111,7 +111,7 @@ pub(super) fn teams_button(ui: &mut Ui, t: &Tokens, f: &mut EventForm, s: &Sessi
     let adds = !busy && state == TeamsButton::Add;
     let r = widgets::big_button(ui, Icon::Video, "Teams Meeting", t, adds);
     let r = match why {
-        Some(w) => r.on_hover_text(w),
+        Some(w) => r.on_disabled_hover_text(w),
         None => r,
     };
     if r.clicked() {

@@ -57,7 +57,7 @@ fn arrangement_and_scale(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut
             widgets::small_toggle(ui, Icon::Restore, "Overlay", &t, overlaid)
                 .on_hover_text(tl!("The calendars shown together; off, each in a column of its own"))
         } else {
-            widgets::small_button(ui, Icon::Restore, "Overlay", &t, false).on_hover_text(tl!("Show two calendars or more first"))
+            widgets::small_button(ui, Icon::Restore, "Overlay", &t, false).on_disabled_hover_text(tl!("Show two calendars or more first"))
         };
         if several && r.clicked() {
             acts.push(Action::Run("calendar.sideBySide", json!({"on": overlaid})));
@@ -77,7 +77,7 @@ fn color(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Action>) {
     let shown = s.shown_calendars();
     let r = widgets::big_button(ui, Icon::Color, "Color", t, !shown.is_empty());
     let r = if shown.is_empty() {
-        r.on_hover_text(tl!("Show a calendar first"))
+        r.on_disabled_hover_text(tl!("Show a calendar first"))
     } else {
         r.on_hover_text(tl!("The colour of a calendar shown, on this computer"))
     };

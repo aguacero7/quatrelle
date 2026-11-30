@@ -98,6 +98,22 @@ fn hover_fill(ui: &Ui, resp: &Response, rect: egui::Rect, t: &Tokens, enabled: b
     }
 }
 
+/// A drawn button's response at `rect`: clicked when `enabled`; else greyed out, which egui must
+/// know of for the reason a caller gives (`on_disabled_hover_text`) to show as the pointer rests
+/// on it. A button sensing only the pointer in a `Ui` that is on is on to egui: the reason why
+/// it was greyed out never showed. The caller paints it greyed (egui doesn't fade it).
+pub(crate) fn pressable(ui: &Ui, rect: egui::Rect, id: egui::Id, enabled: bool) -> Response {
+    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    ui.interact_opt(rect, id, sense, egui::InteractOptions { enabled, ..Default::default() })
+}
+
+/// Room for a drawn button of `size` where the layout puts it, and its response ([`pressable`]).
+pub(crate) fn allocate_pressable(ui: &mut Ui, size: egui::Vec2, enabled: bool) -> (egui::Rect, Response) {
+    let (id, rect) = ui.allocate_space(size);
+    let resp = pressable(ui, rect, id, enabled);
+    (ui.layout().align_size_within_rect(size, rect), resp)
+}
+
 /// What a drawn button is to a screen reader: a button (or a toggle, `on` given) named `label`
 /// (translated), as egui's own buttons say; without it, AccessKit reads an unnamed button.
 pub(crate) fn named(ui: &Ui, resp: &Response, label: &str, enabled: bool, on: Option<bool>) {

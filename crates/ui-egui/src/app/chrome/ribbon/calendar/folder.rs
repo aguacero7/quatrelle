@@ -15,14 +15,14 @@ pub(crate) fn folder(s: &Session, st: &UiState, ui: &mut Ui, groups: &mut widget
     let makes: Vec<&str> = accounts.iter().filter(|a| s.calendar_change(&a.config.id, None).is_ok()).map(|a| a.config.id.as_str()).collect();
     let r = widgets::big_button(ui, Icon::CalendarAdd, "New calendar", &t, !makes.is_empty());
     let r = match accounts.first().and_then(|a| s.calendar_change(&a.config.id, None).err()) {
-        Some(why) if makes.is_empty() => r.on_hover_text(crate::calendar::refusal_text(why)),
+        Some(why) if makes.is_empty() => r.on_disabled_hover_text(crate::calendar::refusal_text(why)),
         _ => r,
     };
     in_account(s, &r, &makes, acts, Dialog::new_calendar);
     let grouped: Vec<&str> = accounts.iter().filter(|a| s.calendar_groups_change(&a.config.id).is_ok()).map(|a| a.config.id.as_str()).collect();
     let r = widgets::big_button(ui, Icon::CalendarAdd, "New calendar group", &t, !grouped.is_empty());
     let r = match accounts.first().and_then(|a| s.calendar_groups_change(&a.config.id).err()) {
-        Some(why) if grouped.is_empty() => r.on_hover_text(crate::calendar::group_refusal_text(why)),
+        Some(why) if grouped.is_empty() => r.on_disabled_hover_text(crate::calendar::group_refusal_text(why)),
         _ => r,
     };
     in_account(s, &r, &grouped, acts, Dialog::new_calendar_group);
@@ -62,7 +62,7 @@ fn calendar_menu(
 ) {
     let r = widgets::big_button(ui, icon, label, t, !calendars.is_empty());
     let r = match why {
-        Some(why) if calendars.is_empty() => r.on_hover_text(why),
+        Some(why) if calendars.is_empty() => r.on_disabled_hover_text(why),
         _ => r,
     };
     egui::Popup::menu(&r).show(|ui| {
@@ -112,7 +112,7 @@ fn move_button(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<Actio
         } else {
             s.accounts.iter().find_map(|a| s.calendar_group_move(&a.config.id).err()).map_or(none, crate::calendar::group_refusal_text)
         };
-        r.on_hover_text(why)
+        r.on_disabled_hover_text(why)
     } else {
         r.on_hover_text(tl!("Into another of the server's calendar groups"))
     };

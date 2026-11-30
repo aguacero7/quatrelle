@@ -142,7 +142,7 @@ fn calendar_groups(s: &Session, t: &theme::Tokens, ui: &mut Ui, acts: &mut Vec<A
     let grouped: Vec<&quatrelle_engine::AccountState> = s.accounts.iter().filter(|a| s.calendar_groups_change(&a.config.id).is_ok()).collect();
     let r = widgets::big_button(ui, Icon::Folder, "Calendar groups", t, !grouped.is_empty());
     let r = match s.accounts.first().and_then(|a| s.calendar_groups_change(&a.config.id).err()) {
-        Some(why) if grouped.is_empty() => r.on_hover_text(crate::calendar::group_refusal_text(why)),
+        Some(why) if grouped.is_empty() => r.on_disabled_hover_text(crate::calendar::group_refusal_text(why)),
         _ => r,
     };
     let entries = |ui: &mut Ui, account: &str, acts: &mut Vec<Action>| {

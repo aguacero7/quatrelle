@@ -213,7 +213,7 @@ fn webex_button(ui: &mut Ui, t: &Tokens, f: &mut EventForm, s: &Session, busy: b
     let teams = f.has_teams_meeting();
     let schedules = !busy && f.webex_id.is_none() && !teams && f.can_invite && f.webex_allowed;
     let r = widgets::big_button(ui, Icon::Video, "Webex Meeting", t, schedules);
-    let r = if teams { r.on_hover_text(teams_holds_it()) } else { r };
+    let r = if teams { r.on_disabled_hover_text(teams_holds_it()) } else { r };
     if r.clicked() {
         super::webex::new_meeting(f, &s.prefs, acts);
     }

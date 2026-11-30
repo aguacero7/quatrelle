@@ -182,7 +182,7 @@ pub(super) fn window(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<
     // The reminders due, closed away: shown again (with none due, there's no window to show).
     let due = !st.reminders.due.is_empty();
     let r = widgets::big_button(ui, Icon::Reminder, "Reminders window", &t, due);
-    let r = if due { r } else { r.on_hover_text(tl!("No reminder is due")) };
+    let r = if due { r } else { r.on_disabled_hover_text(tl!("No reminder is due")) };
     if r.clicked() {
         st.reminders.closed.clear();
     }
