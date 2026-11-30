@@ -210,8 +210,11 @@ pub(crate) fn search(ui: &mut Ui, id: egui::Id, f: &mut AddressSearch, t: &Token
                     };
                     let name_w = 244.0;
                     let cut_name = cell(ui, &name, 6.0, name_w, t.text);
-                    let cut_email = cell(ui, &a.email, 256.0, (rect.width() - 262.0).max(40.0), t.dim);
-                    if cut_name || cut_email { r.on_hover_text(format!("{name} <{}>", a.email)) } else { r }
+                    // A contact group has no address: its reference stands where one would.
+                    let group = quatrelle_engine::model::addr::parse_group_ref(&a.email).is_some();
+                    let email = if group { tl!("Contact group") } else { a.email.as_str() };
+                    let cut_email = cell(ui, email, 256.0, (rect.width() - 262.0).max(40.0), t.dim);
+                    if cut_name || cut_email { r.on_hover_text(format!("{name} <{email}>")) } else { r }
                 });
                 if r.inner.clicked() {
                     f.selected = Some(i);
@@ -238,7 +241,11 @@ pub(super) fn address_book(ui: &mut Ui, f: &mut AddressSearch, s: &Session, t: &
     let chosen = search(ui, egui::Id::unique("address-book"), f, t, acts);
     ui.add_space(10.0);
     let picked = f.picked().cloned();
-    let contact = picked.as_ref().and_then(|a| s.person_by_email(&a.email)).map(|p| p.card.uid);
+    // A contact group is found by its reference (it has no address).
+    let contact = picked.as_ref().and_then(|a| match quatrelle_engine::model::addr::parse_group_ref(&a.email) {
+        Some(id) => s.kept_groups(None).into_iter().find(|g| g.who.item_id == id).map(|g| g.uid),
+        None => s.person_by_email(&a.email).map(|p| p.card.uid),
+    });
     let mut stays = true;
     button_row(ui, |ui| {
         if ui.button(tl!("Close")).clicked() {

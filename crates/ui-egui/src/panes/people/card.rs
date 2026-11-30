@@ -27,6 +27,8 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
     };
     let c = &p.card;
     let name = c.display();
+    // A contact group kept on an Exchange server: its members, and written to as itself.
+    let group = s.kept_group(&c.uid);
     egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         egui::Frame::new().inner_margin(Margin { left: 28, right: 28, top: 24, bottom: 24 }).show(ui, |ui| {
             ui.horizontal(|ui| {
@@ -62,6 +64,12 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                         {
                             acts.extend(write_to(&name, &e.value));
                         }
+                        // A contact group is written to as itself: its members when it goes.
+                        if let Some(g) = &group
+                            && widgets::pill_button(ui, Icon::NewMail, "Email", &t).clicked()
+                        {
+                            acts.extend(write_to(&name, &quatrelle_engine::model::addr::group_ref(&g.who.item_id)));
+                        }
                         if let Some(e) = c.emails.first() {
                             let on = s.is_favorite_person(&e.value);
                             let label = if on { "Remove from Favorites" } else { "Add to Favorites" };
@@ -78,7 +86,7 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                             let refused = s.card_change_refused(&c.uid);
                             let r = ui.add_enabled_ui(refused.is_none(), |ui| widgets::pill_button(ui, Icon::Drafts, "Edit", &t)).inner;
                             let r = match refused {
-                                Some(why) => r.on_disabled_hover_text(tl!(why)),
+                                Some(why) => r.on_disabled_hover_text(crate::i18n::sentence(tl!(why))),
                                 None => r,
                             };
                             if r.clicked() {
@@ -92,6 +100,9 @@ pub fn show(s: &Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) 
                 });
             });
             marks(s, ui, &t, c);
+            if let Some(g) = &group {
+                members(s, ui, &t, g, acts);
+            }
             ui.add_space(18.0);
             let field = |ui: &mut Ui, t: &Tokens, icon: Icon, value: &str, kind: &str| {
                 ui.horizontal(|ui| {
@@ -217,6 +228,50 @@ fn marks(s: &Session, ui: &mut Ui, t: &Tokens, c: &quatrelle_engine::model::vcar
 /// What a card's Email button does: a new message to the person, in Mail. The name is written
 /// as a recipient's is (one with a comma quoted, as an Outlook "Last, First" name has): pasted
 /// in bare, the comma parted it into two recipients, the first not an address.
+/// A contact group's members, as its server gives them: asked once (as a message's field asks
+/// to send to it), each by name and address.
+fn members(s: &Session, ui: &mut Ui, t: &Tokens, g: &quatrelle_engine::KeptGroup, acts: &mut Vec<Action>) {
+    ui.add_space(14.0);
+    let x = match s.expansion_now(&g.account, &g.who) {
+        Some(quatrelle_engine::Fetched::Ready(x)) => x,
+        Some(quatrelle_engine::Fetched::Failed(e)) => {
+            ui.label(RichText::new(tf!("This list couldn't be expanded: {error}", error = e)).color(t.dim));
+            return;
+        }
+        asked => {
+            if asked.is_none() {
+                acts.push(Action::Run(
+                    "people.expand",
+                    json!({"account": g.account, "itemId": g.who.item_id, "name": g.who.name, "kind": g.who.kind.code()}),
+                ));
+            }
+            ui.add(egui::Spinner::new().size(14.0).color(t.faint));
+            return;
+        }
+    };
+    if x.members.is_empty() {
+        ui.label(RichText::new(tl!("This list has no members")).color(t.dim));
+        return;
+    }
+    ui.label(RichText::new(tf!("Members: {n}", n = crate::widgets::count_text(x.total as u64))).font(theme::bold(15.0)).color(t.text));
+    ui.add_space(4.0);
+    for m in &x.members {
+        ui.horizontal_wrapped(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+            icons::paint(ui.painter(), r, Icon::Person, t.accent);
+            let shown = if m.name.trim().is_empty() { m.address.as_str() } else { m.name.as_str() };
+            ui.label(RichText::new(shown).color(t.text));
+            if !m.address.is_empty() && shown != m.address {
+                ui.label(RichText::new(&m.address).color(t.faint).small());
+            }
+        });
+    }
+    let more = x.total.saturating_sub(x.members.len());
+    if more > 0 {
+        ui.label(RichText::new(tf!("and {n} more", n = crate::widgets::count_text(more as u64))).color(t.dim).small());
+    }
+}
+
 pub(crate) fn write_to(name: &str, email: &str) -> [Action; 3] {
     let to = quatrelle_engine::model::EmailAddress::new(name, email).to_string();
     [Action::Run("mail.new", json!({})), Action::Run("compose.update", json!({ "to": to })), Action::Run("view.module", json!({"name": "mail"}))]

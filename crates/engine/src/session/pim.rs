@@ -48,7 +48,7 @@ pub use find::{EVENT_HITS_MAX, EventHit, EventWhen};
 pub use notes::NoteRef;
 pub(crate) use opened::FromFile;
 pub use opened::{MAX_FILE_CARDS, MAX_FILE_EVENTS};
-pub use people::{BookRefusal, BookServer, FlagChange, MAX_CONTACT_FLAGS, Person};
+pub use people::{BookRefusal, BookServer, FlagChange, KeptGroup, MAX_CONTACT_FLAGS, Person};
 pub use reminders::DueReminder;
 pub(crate) use tasks::DiskScan;
 pub use tasks::{DAILY_TASKS_MAX, FlaggedMail, TaskChange, TaskList, TaskListRefusal, TaskListServer, TaskRef, TodoRef, due_by_day};

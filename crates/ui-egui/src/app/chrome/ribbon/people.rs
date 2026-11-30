@@ -81,7 +81,7 @@ pub(super) fn home(s: &Session, st: &mut UiState, ui: &mut Ui, groups: &mut widg
         let editable = changeable.filter(|_| refused.is_none());
         let r = widgets::big_button(ui, Icon::Edit, "Edit", &t, editable.is_some());
         let r = match refused {
-            Some(why) => r.on_disabled_hover_text(tl!(why)),
+            Some(why) => r.on_disabled_hover_text(crate::i18n::sentence(tl!(why))),
             None => r,
         };
         if r.clicked()
@@ -206,7 +206,7 @@ fn tags(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_e
     let uid = picked.map(|p| p.card.uid.clone());
     let refused = uid.as_deref().and_then(|u| s.card_change_refused(u));
     let said = |r: egui::Response| match refused {
-        Some(why) => r.on_disabled_hover_text(tl!(why)),
+        Some(why) => r.on_disabled_hover_text(crate::i18n::sentence(tl!(why))),
         None => r,
     };
     let r = said(widgets::big_button(ui, Icon::Tag, "Categorize", t, picked.is_some() && refused.is_none()));
@@ -284,7 +284,7 @@ fn tags(s: &Session, t: &theme::Tokens, ui: &mut Ui, picked: Option<&quatrelle_e
     let refused = uid.as_deref().and_then(|u| s.contact_private_refused(u));
     let r = ui.add_enabled_ui(picked.is_some() && refused.is_none(), |ui| widgets::big_toggle(ui, Icon::Lock, "Private", t, private)).inner;
     let r = match refused {
-        Some(why) => r.on_disabled_hover_text(tl!(why)),
+        Some(why) => r.on_disabled_hover_text(crate::i18n::sentence(tl!(why))),
         None => r.on_hover_text(tl!("Not shown to those you share the address book with")),
     };
     if r.clicked()

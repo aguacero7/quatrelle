@@ -151,3 +151,51 @@ fn a_card_without_a_business_number_shows_no_phone_line() {
     assert!(text_at(&shapes, "+1 555 0008").is_none(), "nor the fax one");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A contact group kept on an Exchange server: its card lists its members, asked of the server
+/// once (as a message going to it asks for them), and its Email writes to the group itself, which
+/// the message expands into them as it goes.
+#[test]
+fn a_contact_groups_card_lists_its_members_and_writes_to_it() {
+    use quatrelle_engine::model::pim::{BookInfo, StoredCard};
+    use quatrelle_engine::model::vcard::Card;
+    use quatrelle_engine::model::{Addressee, AddresseeKind};
+    let (mut a, dir) = app("group-card");
+    let ctx = egui::Context::default();
+    a.session.accounts[0].config.ews = Some("https://mail.contoso.example/EWS/Exchange.asmx".into());
+    let account = a.session.accounts[0].config.id.clone();
+    let p = a.session.pim_mut(&account);
+    p.books.push(BookInfo { id: "ews:contacts".into(), name: "Contacts".into(), ..Default::default() });
+    let team = Card { uid: "G1".into(), name: "Team".into(), extra: vec!["KIND:group".into()], ..Default::default() };
+    p.cards.push(StoredCard { book: "ews:contacts".into(), href: "contact:G1".into(), etag: "k".into(), card: team, dirty: false });
+    a.run("view.module", json!({"name": "people"}));
+    a.session.prefs.people_view = crate::people::PeopleView::People;
+    a.ui.person = Some("G1".into());
+    frame(&ctx, &mut a, vec![]);
+    frame(&ctx, &mut a, vec![]);
+    let who = Addressee { item_id: "G1".into(), ..Addressee::new("Team", "", AddresseeKind::ContactGroup) };
+    assert!(matches!(a.session.expansion_now(&account, &who), Some(quatrelle_engine::Fetched::Loading)), "its members asked");
+    let members = vec![
+        Addressee::new("Ann Lee", "ann@contoso.example", AddresseeKind::Person),
+        Addressee::new("Bo Chen", "bo@contoso.example", AddresseeKind::Person),
+    ];
+    a.session.apply(MailEvent::ListExpanded {
+        account: account.clone(),
+        address: String::new(),
+        item_id: Some("G1".into()),
+        members,
+        more: false,
+        total: 2,
+        error: None,
+    });
+    assert!(settled_text_at(&ctx, &mut a, "Members: 2", egui::vec2(1280.0, 800.0)).is_some(), "its members, counted");
+    assert!(
+        settled_text_at(&ctx, &mut a, "Ann Lee", egui::vec2(1280.0, 800.0)).is_some()
+            && settled_text_at(&ctx, &mut a, "bo@contoso.example", egui::vec2(1280.0, 800.0)).is_some()
+    );
+    let email = settled_text_at(&ctx, &mut a, "Email", egui::vec2(1280.0, 800.0)).expect("its Email");
+    click_at(&ctx, &mut a, email, 1, egui::vec2(1280.0, 800.0));
+    let to = a.session.compose.as_ref().map(|c| c.to.clone()).unwrap_or_default();
+    assert!(to.starts_with("Team <group:G1>"), "written to as itself: {to}");
+    let _ = std::fs::remove_dir_all(dir);
+}

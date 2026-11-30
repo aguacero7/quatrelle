@@ -3047,7 +3047,6 @@ presence	Offline	오프라인
 	A double click on free time prepares a meeting with that person	빈 시간을 두 번 클릭하면 그 사람과의 모임을 준비합니다
 	Show a calendar, or open a calendar group, to see its day here	일정을 표시하거나 일정 그룹을 열면 여기에서 그날을 볼 수 있습니다
 	Each calendar shown a row, the day across	표시된 일정마다 한 행, 하루는 가로로
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	연락처 그룹은 Outlook에서 변경합니다. Quatrelle은 구성원을 읽지 않습니다
 	only the account's own folders are copied, not another mailbox's	계정 자체의 폴더만 복사되며 다른 사서함의 폴더는 복사되지 않습니다
 	this server has no subfolders	이 서버에는 하위 폴더가 없습니다
 	there is already a folder of that name there	그곳에 같은 이름의 폴더가 이미 있습니다
@@ -3060,3 +3059,4 @@ presence	Offline	오프라인
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	마지막 묶음이 복사되었는지 알 수 없습니다. 그동안 폴더나 복사본이 바뀌었습니다. 복사본을 삭제하고 폴더를 다시 복사하세요
 	the folders couldn't be listed to see whether the copy was made	복사본이 만들어졌는지 확인하려고 폴더 목록을 읽지 못했습니다
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	읽은 뒤에 서버의 권한이 바뀌어 아무것도 쓰지 않았습니다. 다시 확인한 다음 확정하세요
+	a contact group's members are changed in Outlook	연락처 그룹의 구성원은 Outlook에서 변경합니다

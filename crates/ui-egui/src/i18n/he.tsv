@@ -3044,7 +3044,6 @@ presence	Offline	לא מחובר
 	A double click on free time prepares a meeting with that person	לחיצה כפולה על זמן פנוי מכינה פגישה עם אותו אדם
 	Show a calendar, or open a calendar group, to see its day here	הציגו לוח שנה, או פתחו קבוצת לוחות שנה, כדי לראות כאן את היום שלו
 	Each calendar shown a row, the day across	שורה לכל לוח שנה מוצג, היום לרוחב
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	קבוצת אנשי קשר משנים ב-Outlook: Quatrelle לא קורא את חבריה
 	only the account's own folders are copied, not another mailbox's	מועתקות רק התיקיות של החשבון עצמו, לא של תיבת דואר אחרת
 	this server has no subfolders	אין בשרת הזה תיקיות משנה
 	there is already a folder of that name there	כבר יש שם תיקייה בשם הזה
@@ -3057,3 +3056,4 @@ presence	Offline	לא מחובר
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	אי אפשר לדעת אם המנה האחרונה הועתקה: התיקייה או ההעתק שלה השתנו בינתיים; מחקו את ההעתק והעתיקו את התיקייה מחדש
 	the folders couldn't be listed to see whether the copy was made	לא ניתן היה לרשום את התיקיות כדי לראות אם ההעתק נוצר
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	ההרשאות בשרת השתנו מאז שנקראו, ולכן לא נכתב דבר: עברו עליהן שוב ואז אשרו
+	a contact group's members are changed in Outlook	את חברי קבוצת אנשי הקשר משנים ב-Outlook

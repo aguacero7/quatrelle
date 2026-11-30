@@ -458,6 +458,16 @@ pub fn fmt(template: &str, args: &[(&str, &str)]) -> String {
     quatrelle_engine::fill(template, &values)
 }
 
+/// A reason said on its own (a tooltip) as a sentence starts: its first letter a capital (the
+/// engine's reasons begin in lower case, to follow « … : » in an error).
+pub fn sentence(s: &str) -> String {
+    let mut c = s.chars();
+    match c.next() {
+        Some(first) => first.to_uppercase().chain(c).collect(),
+        None => String::new(),
+    }
+}
+
 /// A date or time from `dates` with its English day and month names translated.
 pub fn date(s: &str) -> String {
     const NAMES: [&str; 26] = [

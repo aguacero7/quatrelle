@@ -10,8 +10,9 @@ use quatrelle_engine::model::vcard::Card;
 use super::*;
 use crate::RibbonTab;
 
-/// Why an Exchange contact group isn't changed here (the engine's words, as the ribbon says them).
-const GROUP: &str = "a contact group is changed in Outlook: Quatrelle doesn't read its members";
+/// Why an Exchange contact group isn't changed here (the engine's words, as the ribbon says them:
+/// a sentence, its first letter a capital).
+const GROUP: &str = "A contact group's members are changed in Outlook";
 /// Why Cancel all is greyed with nothing going on.
 const NOTHING: &str = "Nothing going on can be stopped";
 

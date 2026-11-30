@@ -164,6 +164,12 @@ impl Session {
                 .filter(|p| book.is_none_or(|(a, b)| p.account == a && p.book == b))
                 .flat_map(|p| p.card.emails.iter().map(|e| EmailAddress::new(p.card.display(), e.value.clone())).collect::<Vec<_>>())
                 .collect();
+            // The contact groups, which have no address of their own.
+            let groups = self.groups_listed(book, query);
+            if !groups.is_empty() {
+                v.extend(groups);
+                v.sort_by_cached_key(|a| a.name.to_lowercase());
+            }
             v.truncate(MAX);
             return v;
         }
@@ -179,8 +185,10 @@ impl Session {
             .filter(|a| has(&a.name) || has(&a.email))
             .filter(|a| !v.iter().any(|x| x.email.eq_ignore_ascii_case(&a.email)))
             .collect();
-        if !mine.is_empty() {
+        let groups = self.groups_listed(None, query);
+        if !mine.is_empty() || !groups.is_empty() {
             v.extend(mine);
+            v.extend(groups);
             let shown = |a: &EmailAddress| if a.name.is_empty() { a.email.to_lowercase() } else { a.name.to_lowercase() };
             v.sort_by_cached_key(shown);
         }

@@ -185,15 +185,21 @@ impl Session {
         out
     }
 
-    /// [`Session::local_names`], each with what it is (`account`: whose rooms).
+    /// [`Session::local_names`], each with what it is (`account`: whose rooms and contact groups).
+    /// The account's own contact groups by their name too: its server may not resolve them.
     fn local_people(&mut self, account: Option<&str>, token: &str) -> Vec<Addressee> {
-        self.local_names(token)
+        let mut out: Vec<Addressee> = self
+            .local_names(token)
             .into_iter()
             .map(|a| {
                 let kind = self.kind_lower(account, &a.email.trim().to_ascii_lowercase());
                 Addressee::new(a.name, a.email, kind)
             })
-            .collect()
+            .collect();
+        if let Some(a) = account {
+            out.extend(self.groups_named(a, token));
+        }
+        out
     }
 
     /// An address typed, with what it is and, when it has no name of its own, the one the room

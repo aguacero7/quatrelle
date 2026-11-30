@@ -178,7 +178,8 @@ fn the_banners_buttons_all_show_however_narrow_the_pane() {
         inside(tl!("Confirm by phone"), 1);
         inside(tl!("Forward"), 1);
         // Each rule's buttons under its own line.
-        let line = |name: &str| rects(&shapes, &tf!("{severity} — the rule “{name}” looks like an intruder's", severity = tl!("Critical"), name = name));
+        let line =
+            |name: &str| rects(&shapes, &tf!("{severity} — the rule “{name}” looks like an intruder's", severity = tl!("Critical"), name = name));
         let (first, second) = (line("Essai transfert dehors"), line("Essai factures"));
         let deletes = rects(&shapes, tl!("Delete the rule"));
         assert!(first.len() == 1 && second.len() == 1, "{lang} {width}: the rules' lines: {first:?} {second:?}");
@@ -216,7 +217,14 @@ fn the_banner_offers_the_phone_for_bank_details_only_and_says_what_it_leaves_out
             actions: vec![RuleAction::Forward(vec!["x@evil.test".into()]), RuleAction::Delete],
         })
         .collect();
-    a.session.apply(MailEvent::ServerRules { account: "sample".into(), ids: Vec::new(), others: Vec::new(), cleared: Vec::new(), error: None, watch: rules });
+    a.session.apply(MailEvent::ServerRules {
+        account: "sample".into(),
+        ids: Vec::new(),
+        others: Vec::new(),
+        cleared: Vec::new(),
+        error: None,
+        watch: rules,
+    });
     assert!(settled_text_at(&ctx, &mut a, "and 1 more", SIZE).is_some(), "the rest is said");
     let _ = std::fs::remove_dir_all(dir);
 }

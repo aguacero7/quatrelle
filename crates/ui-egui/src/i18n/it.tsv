@@ -3047,7 +3047,6 @@ presence	Offline	Offline
 	A double click on free time prepares a meeting with that person	Un doppio clic su un momento libero prepara una riunione con quella persona
 	Show a calendar, or open a calendar group, to see its day here	Visualizza un calendario, o apri un gruppo di calendari, per vederne qui la giornata
 	Each calendar shown a row, the day across	Una riga per ogni calendario visualizzato, la giornata in orizzontale
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	un gruppo di contatti si modifica in Outlook: Quatrelle non ne legge i membri
 	only the account's own folders are copied, not another mailbox's	si copiano solo le cartelle dell'account stesso, non quelle di un'altra casella
 	this server has no subfolders	questo server non ha sottocartelle
 	there is already a folder of that name there	lì c'è già una cartella con quel nome
@@ -3060,3 +3059,4 @@ presence	Offline	Offline
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	non si può sapere se l'ultimo blocco sia stato copiato: la cartella o la sua copia è cambiata nel frattempo; elimina la copia e copia di nuovo la cartella
 	the folders couldn't be listed to see whether the copy was made	non è stato possibile elencare le cartelle per vedere se la copia è stata fatta
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	le autorizzazioni sono cambiate sul server da quando sono state lette, quindi non è stato scritto nulla: ricontrollale, poi conferma
+	a contact group's members are changed in Outlook	i membri di un gruppo di contatti si modificano in Outlook

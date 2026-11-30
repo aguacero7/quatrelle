@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Didier Gaudin
 //! The session: suggestions for a contacts field, from what is already on this computer (the
-//! address book, the directory's answers kept, the room lists and the shared mailboxes opened).
+//! address book and its contact groups, the directory's answers kept, the room lists and the
+//! shared mailboxes opened).
 //! The server is never asked while a name is typed.
 //!
 //! A suggestion pass looks at every entry of the book, the index and the rooms once, so it runs
@@ -151,6 +152,8 @@ enum From<'a> {
     Book(&'a quatrelle_model::contacts::Contact),
     Index(&'a Addressee),
     Room(&'a String),
+    /// A contact group kept in the account's own address book.
+    Group(&'a Addressee),
 }
 
 /// A suggestion kept, and what orders it among the others.
@@ -277,9 +280,23 @@ impl Session {
                 }
             }
         }
+        // The account's own contact groups (its server may not resolve them), by their name.
+        let kept = match account {
+            Some(a) if Accepts::taken_by(kinds, AddresseeKind::ContactGroup) => self.kept_groups(Some(a)),
+            _ => Vec::new(),
+        };
+        let keys: Vec<String> = kept.iter().map(|g| quatrelle_model::addr::group_ref(&g.who.item_id)).collect();
+        let groups: Vec<Candidate> = kept
+            .iter()
+            .zip(&keys)
+            .filter_map(|(g, key)| {
+                let folded = fold_word(&g.who.name);
+                starts_with(&folded, "", q).then(|| Candidate { fit: fit(&folded, "", q), score: 0.0, key, from: From::Group(&g.who) })
+            })
+            .collect();
         let mut seen: HashSet<String> = HashSet::new();
         let mut hits: Vec<Hit> = Vec::new();
-        for candidates in [book, index, rooms] {
+        for candidates in [book, index, rooms, groups] {
             hits.extend(self.best_of(candidates, account, kinds, &mut seen));
         }
         if Accepts::taken_by(kinds, AddresseeKind::SharedMailbox) {
@@ -333,6 +350,7 @@ impl Session {
                     (Addressee { kind, ..a.clone() }, Source::Directory)
                 }
                 From::Room(name) => (Addressee::new(name.as_str(), c.key, AddresseeKind::Room), Source::RoomList),
+                From::Group(g) => (g.clone(), Source::Contacts),
             };
             if Accepts::taken_by(kinds, who.kind) {
                 seen.insert(c.key.to_string());

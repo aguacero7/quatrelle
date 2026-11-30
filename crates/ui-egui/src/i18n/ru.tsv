@@ -3049,7 +3049,6 @@ presence	Offline	Не в сети
 	A double click on free time prepares a meeting with that person	Двойной щелчок по свободному времени готовит собрание с этим человеком
 	Show a calendar, or open a calendar group, to see its day here	Покажите календарь или откройте группу календарей, чтобы увидеть здесь его день
 	Each calendar shown a row, the day across	Строка на каждый показанный календарь, день по горизонтали
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	группу контактов изменяют в Outlook: Quatrelle не читает её участников
 	only the account's own folders are copied, not another mailbox's	копируются только собственные папки учётной записи, а не папки другого почтового ящика
 	this server has no subfolders	на этом сервере нет вложенных папок
 	there is already a folder of that name there	там уже есть папка с таким именем
@@ -3062,3 +3061,4 @@ presence	Offline	Не в сети
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	нельзя понять, скопирована ли последняя партия: папка или её копия за это время изменились; удалите копию и скопируйте папку заново
 	the folders couldn't be listed to see whether the copy was made	не удалось получить список папок, чтобы узнать, сделана ли копия
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	разрешения на сервере изменились с момента чтения, поэтому ничего не записано: просмотрите их ещё раз и подтвердите
+	a contact group's members are changed in Outlook	участников группы контактов изменяют в Outlook

@@ -187,3 +187,34 @@ fn check_names_offers_a_contact_group_the_directory_gives() {
     assert_eq!(gal_list, [EmailAddress::new("Anne Dupont", "anne.dupont@contoso.example")], "the Global Address List lists no group");
     done(s);
 }
+
+/// A contact group kept in the account's own Exchange Contacts goes in a field by its name, as one
+/// of the user's contacts does, whether the server's directory would resolve it or not
+/// (grommunio's finds no group): it's written by its item id, offered among the suggestions and in the address book, and its members are asked of
+/// the server by that id, as a message going to it asks for them.
+#[test]
+fn a_contact_group_kept_here_goes_in_a_field_when_the_server_doesnt_resolve_it() {
+    use quatrelle_model::addr::Accepts;
+    use quatrelle_model::pim::{BookInfo, StoredCard};
+    use quatrelle_model::vcard::Card;
+    let (mut s, gal) = with_exchange("kept-group");
+    let p = s.pim_mut(&gal);
+    p.books.push(BookInfo { id: "ews:contacts".into(), name: "Contacts".into(), ..Default::default() });
+    let group = Card { uid: "G1AAA=".into(), name: "Groupe deux membres".into(), extra: vec!["KIND:group".into()], ..Default::default() };
+    p.cards.push(StoredCard { book: "ews:contacts".into(), href: "contact:G1AAA=".into(), etag: "k".into(), card: group, dirty: false });
+    s.run("mail.new", &json!({})).unwrap();
+    s.run("compose.update", &json!({"to": "Groupe deux"})).unwrap();
+    s.run("compose.checkNames", &json!({})).unwrap();
+    // Known here, as one of the user's contacts is: not asked of the directory.
+    assert!(asked(&mut s).is_empty());
+    assert_eq!(s.compose.as_ref().unwrap().to, "Groupe deux membres <group:G1AAA=>; ", "the group kept here, by its item id");
+    let offered = s.people_suggest(FieldId { window: 77, name: "to" }, Some(&gal), &Accepts::RECIPIENTS, "group");
+    assert!(offered.iter().any(|x| x.who.kind == AddresseeKind::ContactGroup && x.who.item_id == "G1AAA="), "suggested: {offered:?}");
+    let book = s.address_book_now("all", "deux");
+    assert!(book.contains(&EmailAddress::new("Groupe deux membres", "group:G1AAA=")), "in the address book: {book:?}");
+    assert_eq!(s.kept_group("G1AAA=").map(|g| (g.account, g.who.item_id)), Some((gal.clone(), "G1AAA=".to_string())));
+    let out = s.run("people.expand", &json!({"account": gal, "itemId": "G1AAA=", "kind": "contactGroup"})).unwrap();
+    assert_eq!(out["state"], "loading");
+    assert!(s.take_jobs().iter().any(|j| matches!(j, Job::ExpandList { item_id: Some(id), .. } if id == "G1AAA=")), "its members asked by its id");
+    done(s);
+}

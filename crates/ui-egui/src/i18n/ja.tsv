@@ -3045,7 +3045,6 @@ presence	Offline	オフライン
 	A double click on free time prepares a meeting with that person	空き時間をダブルクリックすると、その人との会議を準備します
 	Show a calendar, or open a calendar group, to see its day here	予定表を表示するか予定表グループを開くと、ここにその日が表示されます
 	Each calendar shown a row, the day across	表示中の予定表ごとに 1 行、1 日を横方向に
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	連絡先グループは Outlook で変更します。Quatrelle はメンバーを読み込みません
 	only the account's own folders are copied, not another mailbox's	コピーできるのはアカウント自身のフォルダーだけで、ほかのメールボックスのフォルダーはコピーできません
 	this server has no subfolders	このサーバーにはサブフォルダーがありません
 	there is already a folder of that name there	そこには同じ名前のフォルダーがすでにあります
@@ -3058,3 +3057,4 @@ presence	Offline	オフライン
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	最後の一括コピーが済んだかどうか判断できません。その間にフォルダーかコピーが変わりました。コピーを削除して、もう一度フォルダーをコピーしてください
 	the folders couldn't be listed to see whether the copy was made	コピーが作成されたか確認するためのフォルダー一覧を取得できませんでした
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	読み込んだ後にサーバー上のアクセス許可が変わったため、何も書き込みませんでした。もう一度確認してから確定してください
+	a contact group's members are changed in Outlook	連絡先グループのメンバーは Outlook で変更します

@@ -3045,7 +3045,6 @@ presence	Offline	Offline
 	A double click on free time prepares a meeting with that person	Dubbelklikken op vrije tijd bereidt een vergadering met die persoon voor
 	Show a calendar, or open a calendar group, to see its day here	Geef een agenda weer, of open een agendagroep, om de dag ervan hier te zien
 	Each calendar shown a row, the day across	Eén rij per weergegeven agenda, de dag in de breedte
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	een contactgroep wijzigt u in Outlook: Quatrelle leest de leden niet
 	only the account's own folders are copied, not another mailbox's	alleen de eigen mappen van het account worden gekopieerd, niet die van een ander postvak
 	this server has no subfolders	deze server heeft geen submappen
 	there is already a folder of that name there	daar staat al een map met die naam
@@ -3058,3 +3057,4 @@ presence	Offline	Offline
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	of de laatste reeks is gekopieerd, valt niet te zeggen: de map of de kopie is intussen veranderd; verwijder de kopie en kopieer de map opnieuw
 	the folders couldn't be listed to see whether the copy was made	de mappen konden niet worden opgehaald om te zien of de kopie is gemaakt
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	de machtigingen zijn op de server veranderd sinds ze zijn gelezen, dus er is niets geschreven: bekijk ze opnieuw en bevestig dan
+	a contact group's members are changed in Outlook	de leden van een contactgroep wijzigt u in Outlook

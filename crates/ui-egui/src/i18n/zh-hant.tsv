@@ -3051,7 +3051,6 @@ presence	Offline	離線
 	A double click on free time prepares a meeting with that person	按兩下空閒時間可準備與此人的會議
 	Show a calendar, or open a calendar group, to see its day here	顯示一個行事曆或開啟一個行事曆群組，即可在此查看其一天
 	Each calendar shown a row, the day across	每個已顯示的行事曆一列，一天橫向排列
-	a contact group is changed in Outlook: Quatrelle doesn't read its members	連絡人群組請在 Outlook 中變更：Quatrelle 不讀取其成員
 	only the account's own folders are copied, not another mailbox's	只複製該帳戶自己的資料夾，不複製其他信箱的資料夾
 	this server has no subfolders	此伺服器沒有子資料夾
 	there is already a folder of that name there	那裡已有同名資料夾
@@ -3064,3 +3063,4 @@ presence	Offline	離線
 	whether the last batch was copied can't be told: the folder or its copy changed meanwhile; delete the copy and copy the folder again	無法判斷最後一批是否已複製：資料夾或其副本在此期間有變動；請刪除副本後重新複製資料夾
 	the folders couldn't be listed to see whether the copy was made	無法列出資料夾以確認副本是否已建立
 	the permissions changed on the server since they were read, so nothing was written: look at them again, then confirm	讀取後伺服器上的權限已變更，因此未寫入任何內容：請重新檢視後再確認
+	a contact group's members are changed in Outlook	連絡人群組的成員請在 Outlook 中變更

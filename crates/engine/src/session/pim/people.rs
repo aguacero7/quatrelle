@@ -8,10 +8,12 @@ use quatrelle_model::pim::HeldKind;
 use super::*;
 
 mod books;
+mod groups;
 mod marks;
 mod moving;
 
 pub use books::{BookRefusal, BookServer};
+pub use groups::KeptGroup;
 pub use marks::{FlagChange, MAX_CONTACT_FLAGS};
 
 /// A person in an address book.
@@ -221,14 +223,14 @@ impl Session {
     }
 
     /// Why a contact can't be changed here (`None`: it can): one in an address book shared with
-    /// the user, or an Exchange contact group (Quatrelle reads its name, not its members).
+    /// the user, or an Exchange contact group (its members are read, not written).
     pub fn card_change_refused(&self, uid: &str) -> Option<&'static str> {
         let p = self.find_person(uid)?;
         if self.person_read_only(uid) {
             return Some("this contact is in a shared address book that can't be changed here");
         }
         (p.card.is_group() && self.book_server(&p.account) == Some(BookServer::Exchange) && !quatrelle_model::pim::is_local_book(&p.book))
-            .then_some("a contact group is changed in Outlook: Quatrelle doesn't read its members")
+            .then_some("a contact group's members are changed in Outlook")
     }
 
     /// Change a contact. One its server has keeps, until it's sent, how the server last had it
