@@ -469,10 +469,12 @@ fn sizes_and_counts_are_written_as_the_language_writes_them() {
 #[test]
 fn the_errors_translated_whole_are_what_the_network_says() {
     // Checked out on Windows, the lines end in CR LF.
-    let ews = include_str!("../../../net/src/exchange/ews.rs").replace("\r\n", "\n");
+    let ews = [include_str!("../../../net/src/exchange/ews.rs"), include_str!("../../../net/src/exchange/ews/requests/refusals.rs")]
+        .concat()
+        .replace("\r\n", "\n");
     let joined: String = ews.split("\\\n").enumerate().map(|(i, part)| if i == 0 { part } else { part.trim_start() }).collect();
     for e in KNOWN_ERRORS {
-        assert!(joined.contains(&format!("\"{e}\"")), "not in ews.rs any more: {e}");
+        assert!(joined.contains(&format!("\"{e}\"")), "not in ews.rs or its refusals any more: {e}");
     }
     let archive = include_str!("../../../engine/src/session/mailboxes/archive.rs").replace("\r\n", "\n");
     let changes = include_str!("../../../net/src/exchange/ews/changes.rs").replace("\r\n", "\n");
