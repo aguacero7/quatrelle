@@ -50,6 +50,8 @@ pub struct TeamsSample {
 
 impl TeamsSample {
     /// The Teams requests it was sent other than reads (`GET`), whatever their answer.
+    // Asked by other crates' tests only (the CLI's), which build this with `fakes`.
+    #[cfg_attr(not(feature = "fakes"), allow(dead_code))]
     pub fn writes_asked(&self) -> u32 {
         let data = self.data.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         data.teams.as_ref().map_or(0, |t| t.methods.iter().filter(|(m, _)| *m != "GET").map(|(_, n)| *n).sum())
