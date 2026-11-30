@@ -6,6 +6,7 @@
 use super::*;
 use quatrelle_model::{ListIcon, MessageKind};
 
+mod mentions;
 mod previews;
 pub use previews::{PreviewWork, PreviewsRead};
 
@@ -37,6 +38,8 @@ pub enum ListFilter {
     All,
     Unread,
     Flagged,
+    /// Mentioning the account's own address (`@…`).
+    Mentioned,
     Attachments,
     /// Carrying a category.
     Categorized,
@@ -48,12 +51,13 @@ pub enum ListFilter {
 
 impl ListFilter {
     /// The filters shown as tabs above the list.
-    pub const ALL: [ListFilter; 4] = [ListFilter::All, ListFilter::Unread, ListFilter::Flagged, ListFilter::Attachments];
+    pub const ALL: [ListFilter; 5] = [ListFilter::All, ListFilter::Unread, ListFilter::Flagged, ListFilter::Mentioned, ListFilter::Attachments];
     /// Every filter (the Home tab's Filter menu).
-    pub const EVERY: [ListFilter; 7] = [
+    pub const EVERY: [ListFilter; 8] = [
         ListFilter::All,
         ListFilter::Unread,
         ListFilter::Flagged,
+        ListFilter::Mentioned,
         ListFilter::Attachments,
         ListFilter::Categorized,
         ListFilter::Important,
@@ -65,6 +69,7 @@ impl ListFilter {
             ListFilter::All => "All",
             ListFilter::Unread => "Unread",
             ListFilter::Flagged => "Flagged",
+            ListFilter::Mentioned => "Mentioned",
             ListFilter::Attachments => "Has files",
             ListFilter::Categorized => "Categorized",
             ListFilter::Important => "Important",
@@ -77,6 +82,7 @@ impl ListFilter {
             ListFilter::All => "all",
             ListFilter::Unread => "unread",
             ListFilter::Flagged => "flagged",
+            ListFilter::Mentioned => "mentioned",
             ListFilter::Attachments => "attachments",
             ListFilter::Categorized => "categorized",
             ListFilter::Important => "important",

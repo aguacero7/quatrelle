@@ -13,6 +13,7 @@ use crate::model::{EmailAddress, MessageKey, MessageKind, Summary};
 use crate::session::{Arrange, arrange_list};
 
 mod arranging;
+mod mentions;
 mod patch;
 
 /// A session over nothing, its list `list` indexed as `refresh_list` indexes it.
