@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
+// Copyright (c) 2026 Didier Gaudin
+//! Commands: saving what's read — an attachment, all of them, a preview of one, the message (its
+//! source, its headers, a PDF of it) and several messages at once. A file saved from mail is
+//! marked as from the internet, and one that runs code is never saved to be opened.
+
+use quatrelle_model::MessageKey;
+
+use super::*;
+
+impl Session {
+    /// The open message's attachment `index`, as bytes.
+    pub fn attachment_bytes(&self, index: usize) -> Result<Vec<u8>, CmdError> {
+        self.whole_here()?;
+        let r = self.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
+        // A signed or encrypted message's attachments are the ones inside it.
+        let raw = self.readable_raw(&r.key).ok_or_else(|| CmdError::Failed(crate::NOT_DOWNLOADED.into()))?;
+        quatrelle_mime::attachment_data(&raw, index).ok_or_else(|| CmdError::Params(format!("no attachment {index}")))
+    }
+
+    /// The open message's source (`.eml`).
+    pub fn message_source(&self) -> Result<Vec<u8>, CmdError> {
+        self.whole_here()?;
+        let r = self.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
+        self.source_of(&r.key).ok_or_else(|| CmdError::Failed(crate::NOT_DOWNLOADED.into()))
+    }
+
+    /// A message's source, when it's on this computer (an Outbox one's as it will go, one not
+    /// kept here as it came while it's open).
+    pub fn source_of(&self, key: &MessageKey) -> Option<Vec<u8>> {
+        if key.folder == crate::session::OUTBOX {
+            self.outbox_entry(key).and_then(|(a, i)| self.store.as_ref().and_then(|st| st.outbox_raw(&a, i.id)))
+        } else {
+            self.kept_or_held(key)
+        }
+    }
+
+    /// The file a message is saved as: its subject (`message` without one), safe to write.
+    pub fn message_file(&self, key: &MessageKey, ext: &str) -> String {
+        let subject = self.summary(key).map(|m| m.subject.trim().to_string()).unwrap_or_default();
+        let stem: String = sanitize_filename(if subject.is_empty() { "message" } else { &subject }).chars().take(80).collect();
+        format!("{stem}.{ext}")
+    }
+
+    /// The open message as a PDF: subject, header, text and the names of its attachments.
+    pub fn message_pdf(&self) -> Result<Vec<u8>, CmdError> {
+        self.whole_here()?;
+        let r = self.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
+        let m = r.parsed.as_ref().ok_or_else(|| CmdError::Disabled(crate::STILL_DOWNLOADING.into()))?;
+        let mut header = vec![("From".to_string(), m.from.to_string())];
+        if !m.to.is_empty() {
+            header.push(("To".into(), quatrelle_model::addr::format_list(&m.to)));
+        }
+        if !m.cc.is_empty() {
+            header.push(("Cc".into(), quatrelle_model::addr::format_list(&m.cc)));
+        }
+        if m.date > 0 {
+            header.push(("Date".into(), quatrelle_model::dates::full_time(m.date, &self.clock)));
+        }
+        let files: Vec<String> = m.attachments.iter().filter(|a| !a.inline).map(|a| a.name.clone()).collect();
+        if !files.is_empty() {
+            header.push(("Attachments".into(), files.join(", ")));
+        }
+        let doc = quatrelle_print::Doc { title: m.subject.clone(), header, body: m.text.clone() };
+        let fonts = self.print_fonts.as_ref().map(|(r, b)| quatrelle_print::Fonts { regular: r, bold: b.as_deref() });
+        quatrelle_print::pdf(&doc, fonts).map_err(CmdError::Failed)
+    }
+}
+
+pub(crate) fn save_attachment(s: &mut Session, v: &Value) -> CmdResult {
+    let index = p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` is required".into()))?;
+    let path = p::req_str(v, "path")?;
+    if p::bool(v, "open").unwrap_or(false) {
+        refuse_runnable(path)?;
+    }
+    let data = s.attachment_bytes(index)?;
+    std::fs::write(path, &data).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    mark_from_internet(std::path::Path::new(path));
+    Ok(json!({"saved": path, "bytes": data.len()}))
+}
+
+/// A file saved at `path` to be opened by another app: refused when it could run a program (a
+/// program, script or shortcut opened from a message would run: never handed on).
+pub(crate) fn refuse_runnable(path: &str) -> Result<(), CmdError> {
+    let name = std::path::Path::new(path).file_name().unwrap_or_default().to_string_lossy().into_owned();
+    if quatrelle_mime::runs_code(&name) {
+        return Err(CmdError::Disabled(format!("{name} could run a program, so it isn't opened from here; save it and check it first")));
+    }
+    Ok(())
+}
+
+/// Windows' mark that a file came from the internet (its `Zone.Identifier` stream, zone 3), as
+/// browsers and mail programs add: SmartScreen checks a program before it runs, and Office opens
+/// the file in Protected View. Best effort; nothing elsewhere.
+pub(crate) fn mark_from_internet(path: &std::path::Path) {
+    if cfg!(windows) {
+        let mut stream = path.as_os_str().to_owned();
+        stream.push(":Zone.Identifier");
+        let _ = std::fs::write(
+            stream,
+            "[ZoneTransfer]
+ZoneId=3
+",
+        );
+    }
+}
+
+/// Save every attachment (not the pictures inside the text) into a folder; names that are
+/// taken get a number.
+pub(crate) fn save_all_attachments(s: &mut Session, v: &Value) -> CmdResult {
+    let dir = std::path::PathBuf::from(p::req_str(v, "dir")?);
+    if !dir.is_dir() {
+        return Err(CmdError::Params(format!("{} is not a folder", dir.display())));
+    }
+    s.whole_here()?;
+    let r = s.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
+    let parsed = r.parsed.as_ref().ok_or_else(|| CmdError::Disabled(crate::STILL_DOWNLOADING.into()))?;
+    let raw = s.readable_raw(&r.key).ok_or_else(|| CmdError::Failed(crate::NOT_DOWNLOADED.into()))?;
+    // Only some of them, when asked (the ones selected).
+    let only: Option<Vec<u64>> = v.get("indices").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).take(10_000).collect());
+    let mut saved = Vec::new();
+    for a in parsed.attachments.iter().filter(|a| !a.inline && only.as_ref().is_none_or(|o| o.contains(&(a.index as u64)))) {
+        let Some(data) = quatrelle_mime::attachment_data(&raw, a.index) else { continue };
+        saved.push(save_beside(&dir, &a.name, &data)?);
+    }
+    Ok(json!({"saved": saved}))
+}
+
+/// Highest number a saved file's name is given when the name is taken (`name (999).txt`).
+const NUMBERED_MAX: u32 = 999;
+
+/// `data` saved in `dir` as `name` (made safe), or with a number when that's taken; refused when
+/// every number is taken too, so that no file there is written over.
+fn save_beside(dir: &std::path::Path, name: &str, data: &[u8]) -> Result<String, CmdError> {
+    let name = sanitize_filename(name);
+    let (stem, ext) = name.rsplit_once('.').map_or((name.clone(), String::new()), |(s, e)| (s.to_string(), format!(".{e}")));
+    let path = std::iter::once(dir.join(&name))
+        .chain((2..=NUMBERED_MAX).map(|n| dir.join(format!("{stem} ({n}){ext}"))))
+        .find(|p| !p.exists())
+        .ok_or_else(|| CmdError::Failed(format!("{}: {name} and every numbered copy up to ({NUMBERED_MAX}) are there already", dir.display())))?;
+    std::fs::write(&path, data).map_err(|e| CmdError::Failed(format!("{}: {e}", path.display())))?;
+    mark_from_internet(&path);
+    Ok(path.to_string_lossy().to_string())
+}
+
+/// An attachment as text, for previewing (`message` kind: an attached email, parsed).
+pub(crate) fn preview_attachment(s: &mut Session, v: &Value) -> CmdResult {
+    let index = p::u64(v, "index").and_then(|i| usize::try_from(i).ok()).ok_or_else(|| CmdError::Params("`index` is required".into()))?;
+    s.whole_here()?;
+    let r = s.reading.as_ref().ok_or_else(|| CmdError::Disabled("open a message first".into()))?;
+    let parsed = r.parsed.as_ref().ok_or_else(|| CmdError::Disabled(crate::STILL_DOWNLOADING.into()))?;
+    let a = parsed.attachments.iter().find(|a| a.index == index).ok_or_else(|| CmdError::Params(format!("no attachment {index}")))?;
+    let kind = quatrelle_mime::text_preview_kind(&a.mime, &a.name).ok_or_else(|| CmdError::Failed(format!("{} can't be shown as text", a.name)))?;
+    let raw = s.readable_raw(&r.key).ok_or_else(|| CmdError::Failed(crate::NOT_DOWNLOADED.into()))?;
+    let unreadable = || CmdError::Failed("the attachment can't be read".into());
+    if kind == "message" {
+        let data = quatrelle_mime::attachment_data(&raw, index).ok_or_else(unreadable)?;
+        let m = quatrelle_mime::parse(&data).ok_or_else(|| CmdError::Failed("the attached message can't be read".into()))?;
+        let name = a.name.clone();
+        let warning = s.sender_warning(&m.from);
+        return Ok(json!({
+            "kind": "message", "name": name, "subject": m.subject, "from": m.from.to_string(), "to": quatrelle_model::addr::format_list(&m.to),
+            "date": m.date, "text": m.text, "warning": warning,
+        }));
+    }
+    // Read in the charset the file names (its saved bytes are as they came); at most 512 KB, cut
+    // on a character boundary.
+    const MAX: usize = 512 << 10;
+    let mut text = quatrelle_mime::attachment_text(&raw, index).ok_or_else(unreadable)?;
+    let truncated = text.len() > MAX;
+    if truncated {
+        let cut = (0..=MAX).rev().find(|i| text.is_char_boundary(*i)).unwrap_or(0);
+        text.truncate(cut);
+    }
+    Ok(json!({"kind": "text", "name": a.name, "text": text, "truncated": truncated}))
+}
+
+/// The open message's source, as an `.eml` file.
+pub(crate) fn save_message(s: &mut Session, v: &Value) -> CmdResult {
+    let path = p::req_str(v, "path")?;
+    let raw = s.message_source()?;
+    std::fs::write(path, &raw).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    Ok(json!({"saved": path, "bytes": raw.len()}))
+}
+
+/// The open message's Internet headers, as its source carries them: who really sent it, the
+/// servers it passed through, what they checked (Outlook shows them in a message's Properties).
+pub(crate) fn message_headers(s: &mut Session, _: &Value) -> CmdResult {
+    let raw = s.message_source()?;
+    // Up to the blank line that ends them (a source without one is all header).
+    let end = raw.windows(4).position(|w| w == b"\r\n\r\n").or_else(|| raw.windows(2).position(|w| w == b"\n\n")).unwrap_or(raw.len());
+    // At most 256 KB (a header that long is a broken message, not one to read).
+    const MAX: usize = 256 << 10;
+    let head = raw.get(..end.min(MAX)).unwrap_or(&raw);
+    let text = String::from_utf8_lossy(head).replace("\r\n", "\n");
+    Ok(json!({"kind": "headers", "text": text, "truncated": end > MAX}))
+}
+
+/// The messages selected, as `.eml` files, as Outlook's Save As from the list: one to `path`, or
+/// each in `dir` under its subject (a name taken already gets a number). Those not on this
+/// computer are counted, not saved.
+pub(crate) fn save_messages(s: &mut Session, v: &Value) -> CmdResult {
+    let keys: Vec<MessageKey> = match v.get("keys").and_then(Value::as_array) {
+        Some(list) => list.iter().filter_map(|k| k.as_str().and_then(MessageKey::from_id)).collect(),
+        None => s.selection.clone(),
+    };
+    if keys.is_empty() {
+        return Err(CmdError::Disabled("select messages first".into()));
+    }
+    let write = |path: &std::path::Path, raw: &[u8]| std::fs::write(path, raw).map_err(|e| CmdError::Failed(format!("{}: {e}", path.display())));
+    if let Some(path) = p::str(v, "path") {
+        let [key] = keys.as_slice() else { return Err(CmdError::Params("`path` is for one message; `dir` for several".into())) };
+        let raw = s.source_of(key).ok_or_else(|| CmdError::Failed(crate::NOT_DOWNLOADED.into()))?;
+        write(std::path::Path::new(path), &raw)?;
+        return Ok(json!({"saved": [path], "missing": 0}));
+    }
+    let dir = std::path::PathBuf::from(p::req_str(v, "dir")?);
+    let (mut saved, mut missing) = (Vec::new(), 0usize);
+    for key in &keys {
+        let Some(raw) = s.source_of(key) else {
+            missing += 1;
+            continue;
+        };
+        let name = s.message_file(key, "eml");
+        let stem = name.trim_end_matches(".eml").to_string();
+        let path = (1..1000)
+            .map(|n| dir.join(if n == 1 { name.clone() } else { format!("{stem} ({n}).eml") }))
+            .find(|p| !p.exists())
+            .unwrap_or_else(|| dir.join(&name));
+        write(&path, &raw)?;
+        saved.push(path.to_string_lossy().to_string());
+    }
+    Ok(json!({"saved": saved, "missing": missing}))
+}
+
+/// The open message as a PDF.
+pub(crate) fn export_pdf(s: &mut Session, v: &Value) -> CmdResult {
+    let path = p::req_str(v, "path")?;
+    let bytes = s.message_pdf()?;
+    std::fs::write(path, &bytes).map_err(|e| CmdError::Failed(format!("{path}: {e}")))?;
+    Ok(json!({"saved": path, "bytes": bytes.len()}))
+}
