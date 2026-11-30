@@ -13,7 +13,7 @@ use super::*;
 impl Session {
     /// The account's own addresses, lowercased: its email, its login when that is an address,
     /// the address its OAuth provider signed in as, and the ones mail was sent from through it.
-    pub(crate) fn own_addresses_of(&self, account: &str) -> Vec<String> {
+    pub fn own_addresses_of(&self, account: &str) -> Vec<String> {
         let Some(a) = self.account(account) else { return Vec::new() };
         let c = &a.config;
         let mut v: Vec<String> = Vec::new();
@@ -35,9 +35,10 @@ impl Session {
     }
 
     /// A message's source came ([`Event::Body`]): when its HTML mentions the account's own
-    /// address, the message is marked so in its folder's list, once (the mark is kept with the
-    /// folder on disk), and the list's entry takes it. A message whose folder's list isn't in
-    /// memory is marked when that list is read with its source already there.
+    /// address outside what it quotes ([`mime::rich::mention::mentions_own`]), the message is
+    /// marked so in its folder's list, once (the mark is kept with the folder on disk), and the
+    /// list's entry takes it. Only when its folder's list is in memory: a source that came
+    /// before, or while it wasn't, isn't read again for it.
     pub(crate) fn mentioned_arrived(&mut self, key: &MessageKey, raw: &[u8]) {
         let own = self.own_addresses_of(&key.account);
         if own.is_empty() {

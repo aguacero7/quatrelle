@@ -645,6 +645,11 @@ impl Session {
         }
     }
 
+    /// The ids of the mentions of a message going out, drawn from the session's randomness.
+    pub(crate) fn mention_ids(&mut self) -> mime::rich::mention::MentionIds {
+        mime::rich::mention::MentionIds::new([self.random(), self.random()])
+    }
+
     pub(crate) fn random(&mut self) -> u64 {
         // xorshift64*: unique Message-IDs, not cryptography.
         let mut x = self.seed.max(1);

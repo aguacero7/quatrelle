@@ -248,7 +248,7 @@ impl Session {
         // in the message being written. Expanding it at every save would make saving wait on the
         // server; a draft reopened from Drafts has its addresses, and the group is typed again.
         let lenient = addr::parse_valid;
-        let (body, html, inline) = c.bodies();
+        let (body, html, inline) = c.bodies_with(&mut self.mention_ids());
         let d = mime::Draft {
             reply_to: lenient(&c.reply_to),
             to: lenient(&c.to),
