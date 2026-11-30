@@ -406,35 +406,43 @@ const KIND_SOURCE_MAX: usize = 8 << 20;
 /// What a list row's source on this computer gave: its preview, and what kind of message it is.
 #[derive(Clone, Debug)]
 pub(super) enum Preview {
-    /// The preview (empty when the row came with one) and the kind of message.
+    /// The preview (empty when the row came with one to keep) and the kind of message.
     Read { text: String, kind: MessageKind },
     /// No source on this computer when looked (at that time).
     Missing(i64),
 }
 
+/// Whether a row's list entry has a preview to show as it is: one, and none of its letters
+/// replaced (« � »: worked out before text said to be UTF-8 that isn't was read as Windows-1252,
+/// « test éàç ����� », or given so by a server), which is worked out again from its source.
+fn preview_kept(m: &Summary) -> bool {
+    !m.preview.is_empty() && !m.preview.contains('\u{FFFD}')
+}
+
 impl Session {
     /// A message's preview in the list: its list entry's, or the one worked out from its source
-    /// when it came without one ([`Session::fill_previews`]).
+    /// when it came without one, or with letters replaced ([`Session::fill_previews`]; the
+    /// entry's own until then, or while its source isn't here).
     pub fn preview_of<'a>(&'a self, m: &'a Summary) -> &'a str {
-        if !m.preview.is_empty() {
+        if preview_kept(m) {
             return &m.preview;
         }
         match self.previews.get(&m.key) {
             Some(Preview::Read { text, .. }) => text,
-            _ => "",
+            _ => &m.preview,
         }
     }
 
     /// Whether a row's preview is still to be worked out from its source.
     pub fn preview_wanted(&self, m: &Summary) -> bool {
-        m.preview.is_empty() && self.source_wanted(m)
+        !preview_kept(m) && self.source_wanted(m)
     }
 
     /// Whether a row's source is still to be read, for its preview or for its kind (a message
     /// kept as it came, with nothing said of what it is): never the Outbox's, nor a row read
     /// already; one whose source wasn't here is looked at again after a minute.
     pub fn source_wanted(&self, m: &Summary) -> bool {
-        (m.preview.is_empty() || m.kind.is_unknown())
+        (!preview_kept(m) || m.kind.is_unknown())
             && m.key.folder != OUTBOX
             && !self.previews_pending.contains(&m.key)
             && match self.previews.get(&m.key) {

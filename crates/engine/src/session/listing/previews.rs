@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 the ArtCraft Team and the MailCraft contributors
 // Copyright (c) 2026 Didier Gaudin
-//! The previews and kinds of list rows that came without them, read from their sources: a stranger's
-//! message parsed in full, so off the window's thread. [`Session::take_preview_work`] hands the
+//! The previews and kinds of list rows that came without them (or with a preview of replaced
+//! letters, « � »), read from their sources: a stranger's message parsed in full, so off the
+//! window's thread. [`Session::take_preview_work`] hands the
 //! work out, [`PreviewWork::run`] does it on any thread, [`Session::finish_previews`] takes its
 //! result in.
 
@@ -18,7 +19,8 @@ const ITEMS_MAX: usize = 200;
 /// Sources to read for the rows' previews and kinds. Runs on any thread.
 pub struct PreviewWork {
     store: Store,
-    /// Each row's key, whether its list entry has a preview already, and the kind it says.
+    /// Each row's key, whether its list entry has a preview to keep ([`preview_kept`]), and the
+    /// kind it says.
     items: Vec<(MessageKey, bool, MessageKind)>,
     now: i64,
 }
@@ -90,7 +92,7 @@ impl Session {
                 continue;
             }
             let (has_preview, said) = match self.list.iter().find(|m| m.key.uid == key.uid && m.key == *key) {
-                Some(m) => (!m.preview.is_empty(), m.kind),
+                Some(m) => (preview_kept(m), m.kind),
                 None => (false, MessageKind::Unknown),
             };
             items.push((key.clone(), has_preview, said));

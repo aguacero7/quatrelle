@@ -12,6 +12,7 @@ mod archive;
 mod copying;
 mod not_kept;
 mod online_archive;
+mod previews;
 mod work;
 
 #[test]
