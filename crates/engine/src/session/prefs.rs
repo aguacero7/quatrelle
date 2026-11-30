@@ -23,6 +23,16 @@ pub const MEETINGS_PROFILE: &str = "Quatrelle";
 /// Whether `dir` can be a browser profile's folder: one name inside the browser's own folder
 /// (1 to 255 bytes, no slash or backslash, no control character, not `.` or `..`, no space at
 /// either end), never a way out of it.
+/// Serde default for the watch switches: on unless the settings say otherwise.
+pub fn default_true() -> bool {
+    true
+}
+
+/// Serde skip for the watch switches: only « off » is saved.
+pub fn is_true(b: &bool) -> bool {
+    *b
+}
+
 pub fn is_profile_dir(dir: &str) -> bool {
     (1..=255).contains(&dir.len()) && dir != "." && dir != ".." && dir.trim() == dir && !dir.chars().any(|c| c == '/' || c == '\\' || c.is_control())
 }
@@ -382,6 +392,15 @@ pub struct Prefs {
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub scam_accounts: BTreeSet<String>,
     pub scam_daily_cap: u32,
+    /// The mailbox watch (File › Info › Security): the account's server rules and the other
+    /// signals are read and audited for signs of a compromised mailbox. On by default; saved
+    /// only when turned off.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub watch_server_rules: bool,
+    /// The fraud watch (File › Info › Security): bank account numbers in mail and messages
+    /// vanishing on their own are watched on this computer. On by default.
+    #[serde(default = "default_true", skip_serializing_if = "is_true")]
+    pub watch_fraud: bool,
     /// File › Options › Teams. Read from the settings as saved; at first (none saved), off with
     /// the ids of a local build. Always saved: ids the user erased stay erased.
     pub teams: quatrelle_model::pim::teams::TeamsSettings,
@@ -479,6 +498,8 @@ impl Default for Prefs {
             scam_check: false,
             scam_accounts: BTreeSet::new(),
             scam_daily_cap: crate::session::DEFAULT_CAP,
+            watch_server_rules: true,
+            watch_fraud: true,
             teams: super::pim::default_teams_settings(),
             unread_items: BTreeMap::new(),
             quick_steps: Vec::new(),

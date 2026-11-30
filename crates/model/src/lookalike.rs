@@ -14,6 +14,7 @@
 //! of it only compares text: nothing is looked up.
 
 mod external;
+pub mod iban;
 mod people;
 pub mod scam;
 mod signature;

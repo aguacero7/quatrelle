@@ -530,6 +530,21 @@ impl Pool {
             Job::GetVacation { account } | Job::SetVacation { account, .. } if !self.workers.contains_key(&account) => {
                 self.sink.emit(Event::Vacation { account, vacation: None, error: Some("the account is offline".into()) });
             }
+            Job::AuditSignals { account, .. } if !self.workers.contains_key(&account) => {
+                fn off<T>() -> quatrelle_model::organize::rulewatch::signals::Maybe<T> {
+                    quatrelle_model::organize::rulewatch::signals::Maybe::err("the account is offline")
+                }
+                self.sink.emit(Event::SignalsFetched {
+                    account,
+                    signals: quatrelle_model::organize::rulewatch::signals::Signals {
+                        oof: off(),
+                        delegates: off(),
+                        permissions: off(),
+                        hidden_folders: off(),
+                        associated_rules: off(),
+                    },
+                });
+            }
             Job::ServerFolderSizes { account } if !self.workers.contains_key(&account) => {
                 let error = Some("the account is offline".to_string());
                 self.sink.emit(Event::FolderSizes { account, server: true, folders: Vec::new(), quota: None, error });

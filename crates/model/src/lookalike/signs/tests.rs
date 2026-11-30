@@ -57,3 +57,16 @@ fn failed_authentication_is_read() {
     assert_eq!(auth_failures(folded), vec![Sign::AuthFailed("dkim")]);
     assert!(auth_failures(&"é".repeat(9000)).is_empty());
 }
+
+#[test]
+fn a_reply_to_other_than_the_sender_is_a_sign() {
+    use super::reply_to_differs;
+    assert!(matches!(
+        reply_to_differs("billing@supplier.example", "pay@evil.example"),
+        Some(Sign::ReplyToDiffers { from, reply_to }) if from == "billing@supplier.example" && reply_to == "pay@evil.example"
+    ));
+    // Same address, different case: nothing. Empty: nothing.
+    assert!(reply_to_differs("a@b.example", "A@b.example").is_none());
+    assert!(reply_to_differs("a@b.example", "").is_none());
+    assert!(reply_to_differs("", "x@y.example").is_none());
+}

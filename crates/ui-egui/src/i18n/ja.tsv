@@ -365,7 +365,6 @@
 	Account information	アカウント情報
 	Account settings	アカウント設定
 	By {author} · MIT OR Apache-2.0	作成者: {author} · MIT OR Apache-2.0
-	Automatic replies	自動応答
 	Back	戻る
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	メールの標準規格をもとにオープンに開発: 他のメール アプリのコード、アイコン、素材は使っていません。
 	Change this account's name, servers and sign-in, or its signature.	このアカウントの名前、サーバー、サインイン、署名を変更します。
@@ -1743,6 +1742,62 @@ month	May	5月
 	Back from snooze: {subject}	再通知の時刻になりました: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	このアカウントのルールは侵入者のものと思われます — メールを外部に転送するか削除します: {rule}
 	A rule on this account looks suspicious: {rule}	このアカウントのルールは不審に見えます: {rule}
+	Automatic replies on this account now go to every outside sender	このアカウントの自動返信は今後、すべての外部送信者に送られます
+	The automatic replies on this account changed	このアカウントの自動返信が変更されました
+	A delegate was added on this account: {who}	このアカウントに代理人が追加されました: {who}
+	This account's Inbox grants access to {who} ({level})	このアカウントの受信トレイは {who} にアクセスを許可しています ({level})
+	A hidden folder was found on this account: {name}	このアカウントで非表示のフォルダが見つかりました: {name}
+	A hidden rule item was found in this account's Inbox: {id}	このアカウントの受信トレイで非表示のルール アイテムが見つかりました: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	{who} からのメッセージが銀行口座の変更を求めています（新しい口座番号の末尾は {last4}）— お支払いの前に、すでにご存じの番号へお電話でご確認ください
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	{who} からのメッセージに新しい銀行口座番号があります（末尾は {last4}）— お支払いの前にお電話でご確認ください
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	このメッセージには、あなたが一度も送信したことのない銀行口座番号があります（末尾は {last4}）— お支払いの前にお電話でご確認ください
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} 件のメッセージがあなたの削除なしに {folder} から消えました — メールボックスが侵害されている可能性があります
+	Automatic replies	自動応答
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	過去1時間で {count} 件のメッセージが {folder} から消えました — メールボックスが侵害されている可能性があります
+	automatic replies	自動返信
+	delegates	代理人
+	the Inbox's permissions	受信トレイのアクセス許可
+	hidden folders	非表示のフォルダ
+	hidden rule items	非表示のルール アイテム
+	{severity} — {what} changed on this account	{severity} — このアカウントで {what} が変更されました
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — ルール「{name}」は侵入者のもののようです
+	{who} asks for a change of bank details (account ending {last4})	{who} が銀行口座の変更を求めています（口座番号の末尾 {last4}）
+	{who} sent a new bank account number (ending {last4})	{who} が新しい銀行口座番号を送ってきました（末尾 {last4}）
+	a bank account number you never sent (ending {last4})	あなたが送ったことのない銀行口座番号（末尾 {last4}）
+	{count} message(s) vanished from {folder}	{count} 件のメッセージが {folder} から消えました
+	{count} messages vanished from {folder} in the last hour	過去1時間で {count} 件が {folder} から消えました
+	This account shows signs of compromise	このアカウントに侵害の兆候があります
+	Something changed on this account	このアカウントで何かが変更されました
+	This is me	私本人です
+	Accept the rules and signals as they are now	ルールとシグナルを現在のまま承認する
+	Disable the rule	ルールを無効にする
+	Delete the rule	ルールを削除する
+	Confirm by phone	電話で確認する
+	Before paying a new bank account number, call the sender at a number you already know.	新しい口座番号へ支払う前に、すでにご存じの番号へ送信者にお電話ください。
+	Mailbox watch	メールボックスの監視
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	アカウントのサーバールールとその他のいくつかのシグナルは、侵害されたメールボックスの兆候を監視しています — ウェブから作成された、メールを外部に転送して削除するルールなどです。
+	Rules watch: {state}	ルール監視: {state}
+	Audit now	今すぐ監査
+	Read the rules and the other signals again from the server	サーバーからルールとその他のシグナルを再度読み込む
+	Accept the rules and signals as they were last read	最後に読み込んだルールとシグナルをそのまま承認する
+	complete	完全
+	partial — something couldn't be read	部分的 — 一部を読み取れませんでした
+	unavailable	利用不可
+	not run yet	まだ実行されていません
+	Delegates	代理人
+	Inbox permissions	受信トレイの権限
+	Hidden folders	非表示のフォルダ
+	Hidden rule items (experimental)	非表示のルール アイテム（実験的）
+	{signal}: {state}	{signal}: {state}
+	No finding	検出なし
+	{severity} — rule “{name}”	{severity} — ルール「{name}」
+	{severity} — {kind}	{severity} — {kind}
+	Journal	ジャーナル
+	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	サーバーのルールとその他のシグナルを監視する
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	侵害されたメールボックスの兆候を定期的に読み込んで監査します。デフォルトでオン。オフでも明示的な監査は機能します。
+	Watch bank account numbers and vanished messages	銀行口座番号と消えるメッセージを監視する
+	Bank account numbers in mail and messages that vanish on their own; on by default.	メール内の銀行口座番号と自然に消えるメッセージ。デフォルトでオン。
 	Clean Up moved 1 message to Deleted Items	クリーンアップで 1 件のメッセージを削除済みアイテムに移動しました
 	Clean Up moved {n} messages to Deleted Items	クリーンアップで {n} 件のメッセージを削除済みアイテムに移動しました
 	Downloading {total} messages…	{total} 件のメッセージをダウンロードしています…

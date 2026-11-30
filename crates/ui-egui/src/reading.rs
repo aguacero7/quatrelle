@@ -62,7 +62,7 @@ pub(crate) use pictures::color_image;
 use pictures::*;
 pub(crate) use pictures::{Got, Pictures, Want, decode_pixels, decode_round, png_of};
 pub(crate) use videos::Videos;
-pub(crate) use warnings::{external_tag, scam_banner, scam_headline, sender_warning};
+pub(crate) use warnings::{external_tag, scam_banner, scam_headline, sender_warning, watch_banner};
 
 /// HTML written by hand (a signature) as a message shows it: its layout, text and links, its
 /// pictures from `pictures` (by `cid:`), those on the web only as their place (nothing is
@@ -143,11 +143,22 @@ use people::*;
 use sender::*;
 
 pub fn show(s: &mut Session, st: &mut UiState, ui: &mut Ui, acts: &mut Vec<Action>) {
+    let t = st.tokens;
+    // The mailbox-watch banner, at the top of the pane, for the account shown (the open
+    // message's, or the selected one's, or the first account's).
+    let account = s
+        .reading
+        .as_ref()
+        .map(|r| r.key.account.clone())
+        .or_else(|| s.selection.first().map(|k| k.account.clone()))
+        .or_else(|| s.accounts.first().map(|a| a.config.id.clone()));
+    if let Some(account) = account {
+        watch_banner(s, &t, ui, &account, acts);
+    }
     if s.compose.as_ref().is_some_and(|c| crate::compose_inline(c, ui.ctx())) {
         compose(s, st, ui, acts, false);
         return;
     }
-    let t = st.tokens;
     if s.reading.is_none() {
         // Several selected: how many, as Outlook's pane says (issue #26).
         let n = s.selection.len();

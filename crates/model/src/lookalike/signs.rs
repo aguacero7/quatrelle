@@ -17,6 +17,20 @@ pub enum Sign {
     RiskyAttachment(String),
     /// The receiving server's `Authentication-Results` says `spf`, `dkim` or `dmarc` failed.
     AuthFailed(&'static str),
+    /// The message's `Reply-To` (`reply_to`) is not the address it came from (`from`): answers
+    /// go where the sender of the message says, which an attacker uses.
+    ReplyToDiffers { from: String, reply_to: String },
+}
+
+/// The `ReplyToDiffers` sign for a message, when its `Reply-To` names another address than its
+/// `From` (and neither is empty).
+pub fn reply_to_differs(from: &str, reply_to: &str) -> Option<Sign> {
+    let from = from.trim();
+    let reply_to = reply_to.trim();
+    if from.is_empty() || reply_to.is_empty() || from.eq_ignore_ascii_case(reply_to) {
+        return None;
+    }
+    Some(Sign::ReplyToDiffers { from: from.to_string(), reply_to: reply_to.to_string() })
 }
 
 /// The most misleading links kept.

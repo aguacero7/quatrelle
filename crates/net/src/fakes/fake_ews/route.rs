@@ -10,6 +10,7 @@ pub(super) mod folders;
 mod mailtips;
 mod rules;
 mod schema;
+mod watch;
 mod wlinks;
 
 pub(super) use schema::in_schema_order;
@@ -43,6 +44,9 @@ impl Data {
         }
         if op.name == "FindFolder" && super::server::take_one(&mut self.find_folder_fails) {
             return ("FindFolderResponse".into(), vec![err("ErrorAccessDenied")]);
+        }
+        if let Some(done) = self.watch_route(op) {
+            return (format!("{}Response", op.name), done);
         }
         if let Some(done) = self.folder_route(op).or_else(|| self.rules_route(op)) {
             return (format!("{}Response", op.name), done);

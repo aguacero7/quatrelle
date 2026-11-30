@@ -475,6 +475,9 @@ pub enum Job {
         #[allow(clippy::type_complexity)]
         categories: Vec<(String, String)>,
     },
+    /// Read the watch's other signals (auto-replies, delegates, Inbox permissions, hidden
+    /// folders, and the Inbox's associated rule items when the account's document says so).
+    AuditSignals { account: String, associated_rules: bool },
     /// Turn one of the server's own rules on or off (one Quatrelle didn't make: its id is
     /// enough, everything else stays as the server keeps it).
     SetServerRuleEnabled {
@@ -712,6 +715,7 @@ impl Job {
             | Job::SetServerRules { account, .. }
             | Job::GetServerRules { account, .. }
             | Job::AuditRules { account, .. }
+            | Job::AuditSignals { account, .. }
             | Job::SetServerRuleEnabled { account, .. }
             | Job::SetServerRule { account, .. }
             | Job::DeleteServerRule { account, .. }

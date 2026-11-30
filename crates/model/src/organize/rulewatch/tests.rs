@@ -239,6 +239,7 @@ fn the_documents_round_trip() {
         trusted_domains: vec!["corp.example".into()],
         notified: vec!["k".into()],
         findings: audit(&own(), None, &[rule("2", "Y", vec![], vec![Action::Delete])]),
+        ..Default::default()
     };
     let json = serde_json::to_string(&doc).unwrap();
     assert_eq!(serde_json::from_str::<WatchDoc>(&json).unwrap(), doc);
@@ -252,6 +253,8 @@ fn the_documents_round_trip() {
             severity: Severity::Critical,
             reasons: vec![Reason::Deletes],
             coverage: Coverage::Complete,
+            signal: None,
+            signal_reason: None,
         }],
     };
     let json = serde_json::to_string(&journal).unwrap();

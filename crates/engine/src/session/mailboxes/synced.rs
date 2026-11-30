@@ -40,6 +40,9 @@ impl Session {
             })
             .collect();
         let removed: HashSet<u32> = removed.into_iter().collect();
+        // Removals the user didn't make on this computer are vanishings: counted by the fraud watch.
+        let is_sent = self.folder(account, folder).is_some_and(|f| f.role == FolderRole::Sent);
+        self.iban_vanished(account, folder, is_sent, &removed);
         let k = (account.to_string(), folder.to_string());
         let held = match self.cache.get_mut(&k) {
             // Not in memory: read with the change when it's wanted.

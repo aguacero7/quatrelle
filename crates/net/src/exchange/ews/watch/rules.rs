@@ -11,7 +11,7 @@ fn rule_id(r: &El) -> String {
 }
 
 /// A rule as the server keeps it, in Quatrelle's terms when every part of it can be said there.
-pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
+pub(crate) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
     use quatrelle_model::organize::{Condition, ForeignRule, HeaderField, Rule, RuleAction, RulePart, RuleSummary};
     let id = rule_id(r);
     let name = r.text_of("DisplayName").unwrap_or("").trim().to_string();
@@ -156,8 +156,18 @@ pub(super) fn server_rule(r: &El) -> quatrelle_model::organize::ForeignRule {
 pub(super) fn watch_rule(r: &El) -> quatrelle_model::organize::rulewatch::Rule {
     use quatrelle_model::organize::rulewatch::{Action, Condition, Rule};
     let strings = |el: &El| -> Vec<String> { el.children("String").map(|s| s.text.trim().to_string()).filter(|s| !s.is_empty()).collect() };
+    // An address as the servers write it: `EmailAddress` inside `Address`, with whatever
+    // attributes come along (`RoutingType` on grommunio) ignored; some servers put the address
+    // as the `Address` element's own text.
     let addresses = |el: &El| -> Vec<String> {
-        el.children("Address").filter_map(|a| a.text_of("EmailAddress").map(|e| e.trim().to_string())).filter(|e| e.contains('@')).collect()
+        el.children("Address")
+            .filter_map(|a| {
+                a.text_of("EmailAddress").map(|e| e.trim().to_string()).filter(|e| e.contains('@')).or_else(|| {
+                    let t = a.text.trim().to_string();
+                    if t.contains('@') { Some(t) } else { None }
+                })
+            })
+            .collect()
     };
     let mut conditions = Vec::new();
     if let Some(c) = r.child("Conditions") {
@@ -165,7 +175,11 @@ pub(super) fn watch_rule(r: &El) -> quatrelle_model::organize::rulewatch::Rule {
             match k.name.as_str() {
                 "ContainsSubjectStrings" => conditions.push(Condition::SubjectContains(strings(k))),
                 "ContainsBodyStrings" => conditions.push(Condition::BodyContains(strings(k))),
-                "ContainsSenderStrings" | "FromAddresses" => conditions.push(Condition::FromContains(addresses(k))),
+                // EWS keeps `ContainsSenderStrings` as a list of strings (grommunio writes them
+                // upper-case; the audit's keyword match ignores case); `FromAddresses` is the
+                // list of addresses.
+                "ContainsSenderStrings" => conditions.push(Condition::FromContains(strings(k))),
+                "FromAddresses" => conditions.push(Condition::FromContains(addresses(k))),
                 other => conditions.push(Condition::Other(other.to_string())),
             }
         }
@@ -180,8 +194,18 @@ pub(super) fn watch_rule(r: &El) -> quatrelle_model::organize::rulewatch::Rule {
                 "PermanentDelete" if k.text.trim() == "true" => actions.push(Action::PermanentDelete),
                 "MarkAsRead" if k.text.trim() == "true" => actions.push(Action::MarkRead),
                 "MoveToFolder" => {
-                    // The folder by the id the server knows it by; the worker turns it into a path.
-                    let id = k.child("FolderId").and_then(|f| f.attr("Id")).unwrap_or("").to_string();
+                    // The folder by the id the server knows it by (its `ChangeKey` comes along on
+                    // some servers and is ignored; some put the id as the element's text); the
+                    // worker turns it into a path.
+                    let id = k
+                        .child("FolderId")
+                        .and_then(|f| {
+                            f.attr("Id").map(str::to_string).or_else(|| {
+                                let t = f.text.trim();
+                                if t.is_empty() { None } else { Some(t.to_string()) }
+                            })
+                        })
+                        .unwrap_or_default();
                     if id.is_empty() {
                         actions.push(Action::Other("MoveToFolder".into()));
                     } else {
@@ -228,7 +252,7 @@ fn rule_strings(element: &str, values: &[String]) -> String {
 /// else with the whole update: `<t:Delete/>` (an empty boolean) or a sender test after a subject
 /// test was enough for every rule sent from here to be turned down. The same test twice (two
 /// "from" tests) becomes one list, which Exchange matches when any of it does.
-pub(super) fn inbox_rule_xml(r: &Rule, folder: Option<&str>, priority: usize, id: Option<&str>) -> String {
+pub(crate) fn inbox_rule_xml(r: &Rule, folder: Option<&str>, priority: usize, id: Option<&str>) -> String {
     let mut x = String::from("<t:Rule>");
     if let Some(id) = id {
         x.push_str(&format!("<t:RuleId Id=\"{0}\">{0}</t:RuleId>", esc(id)));
@@ -341,7 +365,7 @@ impl Client {
     }
 
     /// The element a rule is kept as, found by its id.
-    pub(super) fn rule_element(&self, id: &str) -> Result<Option<El>> {
+    pub(crate) fn rule_element(&self, id: &str) -> Result<Option<El>> {
         let doc = self.call("<m:GetInboxRules/>")?;
         let m = operation(&doc, "GetInboxRulesResponse")?;
         check_message(m)?;
@@ -356,13 +380,13 @@ impl Client {
     }
 
     /// An `UpdateInboxRules` of these operations, removing Outlook's copy when asked to.
-    pub(super) fn update_request(&self, operations: &str) -> String {
+    pub(crate) fn update_request(&self, operations: &str) -> String {
         let remove = if self.replace_outlook_rules.get() { "<m:RemoveOutlookRuleBlob>true</m:RemoveOutlookRuleBlob>" } else { "" };
         format!("<m:UpdateInboxRules>{remove}<m:Operations>{operations}</m:Operations></m:UpdateInboxRules>")
     }
 
     /// One `UpdateInboxRules`, its answer checked.
-    pub(super) fn update_rules(&self, operations: &str) -> Result<()> {
+    pub(crate) fn update_rules(&self, operations: &str) -> Result<()> {
         let doc = self.call(&self.update_request(operations))?;
         let messages = messages(&doc);
         if messages.is_empty() {

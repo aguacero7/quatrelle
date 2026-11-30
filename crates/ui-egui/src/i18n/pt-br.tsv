@@ -366,7 +366,6 @@
 	Account information	Informações da conta
 	Account settings	Configurações da conta
 	By {author} · MIT OR Apache-2.0	Por {author} · MIT OR Apache-2.0
-	Automatic replies	Respostas automáticas
 	Back	Voltar
 	Built in the open from the email standards: no code, icons or assets from other mail apps.	Criado abertamente a partir dos padrões de email: sem código, ícones ou recursos de outros aplicativos de email.
 	Change this account's name, servers and sign-in, or its signature.	Altere o nome, os servidores e a entrada desta conta, ou a assinatura.
@@ -1746,6 +1745,62 @@ month	May	maio
 	Back from snooze: {subject}	Fim do adiamento: {subject}
 	A rule on this account looks like an intruder's — it forwards mail outside or deletes it: {rule}	Uma regra desta conta parece de um invasor — ela encaminha o e-mail para fora ou o apaga: {rule}
 	A rule on this account looks suspicious: {rule}	Uma regra desta conta parece suspeita: {rule}
+	Automatic replies on this account now go to every outside sender	As respostas automáticas desta conta agora vão para todos os remetentes externos
+	The automatic replies on this account changed	As respostas automáticas desta conta foram alteradas
+	A delegate was added on this account: {who}	Um delegado foi adicionado a esta conta: {who}
+	This account's Inbox grants access to {who} ({level})	A caixa de entrada desta conta concede acesso a {who} ({level})
+	A hidden folder was found on this account: {name}	Uma pasta oculta foi encontrada nesta conta: {name}
+	A hidden rule item was found in this account's Inbox: {id}	Um item de regra oculto foi encontrado na caixa de entrada desta conta: {id}
+	A message from {who} asks for a change of bank details (new account ending {last4}) — confirm by phone, at a number you already know, before paying	Uma mensagem de {who} pede alteração dos dados bancários (nova conta terminada em {last4}) — confirme por telefone, com um número que você já conhece, antes de pagar
+	A message from {who} carries a new bank account number (ending {last4}) — confirm by phone before paying	Uma mensagem de {who} traz um novo número de conta bancária (terminado em {last4}) — confirme por telefone antes de pagar
+	This message carries a bank account number you've never sent before (ending {last4}) — confirm by phone before paying	Esta mensagem traz um número de conta que você nunca enviou (terminado em {last4}) — confirme por telefone antes de pagar
+	{count} message(s) disappeared from {folder} without you deleting them — the mailbox may be compromised	{count} mensagem(ns) desapareceram de {folder} sem que você as apagasse — a caixa de correio pode estar comprometida
+	Automatic replies	Respostas automáticas
+	{count} messages disappeared from {folder} in the last hour — the mailbox may be compromised	{count} mensagens desapareceram de {folder} na última hora — a caixa de correio pode estar comprometida
+	automatic replies	as respostas automáticas
+	delegates	os delegados
+	the Inbox's permissions	as permissões da caixa de entrada
+	hidden folders	as pastas ocultas
+	hidden rule items	os itens de regra ocultos
+	{severity} — {what} changed on this account	{severity} — {what} mudou nesta conta
+	{severity} — the rule “{name}” looks like an intruder's	{severity} — a regra “{name}” parece de um invasor
+	{who} asks for a change of bank details (account ending {last4})	{who} pede alteração de dados bancários (conta terminada em {last4})
+	{who} sent a new bank account number (ending {last4})	{who} enviou um novo número de conta (terminado em {last4})
+	a bank account number you never sent (ending {last4})	um número de conta que você nunca enviou (terminado em {last4})
+	{count} message(s) vanished from {folder}	{count} mensagem(ns) desapareceram de {folder}
+	{count} messages vanished from {folder} in the last hour	{count} mensagens desapareceram de {folder} na última hora
+	This account shows signs of compromise	Esta conta mostra sinais de ter sido comprometida
+	Something changed on this account	Algo mudou nesta conta
+	This is me	Sou eu
+	Accept the rules and signals as they are now	Aceitar as regras e os sinais como estão agora
+	Disable the rule	Desativar a regra
+	Delete the rule	Excluir a regra
+	Confirm by phone	Confirmar por telefone
+	Before paying a new bank account number, call the sender at a number you already know.	Antes de pagar para uma nova conta, ligue para o remetente em um número que você já conheça.
+	Mailbox watch	Vigilância da caixa de correio
+	The account's server rules and a few other signals are watched for signs of a compromised mailbox — a rule that forwards your mail outside and deletes it, made over the web.	As regras do servidor da conta e alguns outros sinais são vigiados por sinais de uma caixa comprometida — uma regra que encaminha seu e-mail para fora e o apaga, criada pela web.
+	Rules watch: {state}	Vigilância de regras: {state}
+	Audit now	Auditar agora
+	Read the rules and the other signals again from the server	Ler novamente as regras e os outros sinais do servidor
+	Accept the rules and signals as they were last read	Aceitar as regras e os sinais como foram lidos pela última vez
+	complete	completa
+	partial — something couldn't be read	parcial — algo não pôde ser lido
+	unavailable	indisponível
+	not run yet	ainda não executado
+	Delegates	Delegados
+	Inbox permissions	Permissões da caixa de entrada
+	Hidden folders	Pastas ocultas
+	Hidden rule items (experimental)	Itens de regra ocultos (experimental)
+	{signal}: {state}	{signal}: {state}
+	No finding	Nenhum achado
+	{severity} — rule “{name}”	{severity} — regra “{name}”
+	{severity} — {kind}	{severity} — {kind}
+	Journal	Registro
+	{at} — {severity} {what}	{at} — {severity} {what}
+	Watch the server's rules and the other signals	Vigiar as regras do servidor e os outros sinais
+	Read and audited periodically for signs of a compromised mailbox; on by default. An explicit audit still works when off.	Lidas e auditadas periodicamente por sinais de uma caixa de correio comprometida; ativado por padrão. Uma auditoria explícita ainda funciona mesmo desativado.
+	Watch bank account numbers and vanished messages	Vigiar números de conta bancária e mensagens que desaparecem
+	Bank account numbers in mail and messages that vanish on their own; on by default.	Números de conta nos e-mails e mensagens que desaparecem sozinhas; ativado por padrão.
 	Clean Up moved 1 message to Deleted Items	Limpar moveu 1 mensagem para Itens excluídos
 	Clean Up moved {n} messages to Deleted Items	Limpar moveu {n} mensagens para Itens excluídos
 	Downloading {total} messages…	Baixando {total} mensagens…

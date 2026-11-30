@@ -431,6 +431,10 @@ impl Session {
         if self.warning_now(&parsed).is_some() {
             found.push(Sign::SenderWarning);
         }
+        let reply_to = parsed.reply_to.first().map(|r| r.email.trim().to_string()).filter(|r| !r.is_empty() && !r.eq_ignore_ascii_case(&email));
+        if let Some(r) = reply_to.as_deref().and_then(|r| quatrelle_model::lookalike::signs::reply_to_differs(&email, r)) {
+            found.push(r);
+        }
         let html = quatrelle_mime::html_body(&raw).unwrap_or_default();
         let pairs = quatrelle_mime::html_link_pairs(&html);
         let names: Vec<String> = parsed.attachments.iter().filter(|a| !a.inline).map(|a| a.name.clone()).collect();
@@ -440,7 +444,6 @@ impl Session {
         if known && found.is_empty() {
             return false;
         }
-        let reply_to = parsed.reply_to.first().map(|r| r.email.trim().to_string()).filter(|r| !r.is_empty() && !r.eq_ignore_ascii_case(&email));
         let mut targets: Vec<String> = quatrelle_mime::html_links(&html);
         targets.extend(pairs.iter().map(|(_, t)| t.clone()));
         let lang = self.answer_language();
