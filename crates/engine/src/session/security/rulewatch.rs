@@ -125,6 +125,7 @@ impl Session {
             Some(a) => rw::own_domains(&a.config.email, &a.config.username, &trusted),
             None => trusted,
         };
+        let mut before: HashSet<String> = HashSet::new();
         let (findings, coverage) = match &error {
             Some(e) => {
                 // Unavailable — never « no rules », and the baseline is left alone.
@@ -136,6 +137,8 @@ impl Session {
             }
             None => {
                 let doc = self.watch_doc(account);
+                // What the last audit found already: journaled then, not again at every read.
+                before = doc.findings.iter().map(rw::Finding::key).collect();
                 doc.last_rules = watch.clone();
                 doc.last_audit = now;
                 doc.last_error = None;
@@ -150,7 +153,7 @@ impl Session {
                 (findings, cov)
             }
         };
-        for f in &findings {
+        for f in findings.iter().filter(|f| !before.contains(&f.key())) {
             let journal = self.watch_journal(account);
             journal.entries.push(rw::JournalEntry {
                 at: now,
@@ -250,6 +253,9 @@ impl Session {
             if !fresh {
                 continue;
             }
+            // Journaled once; said only when it changed since what was accepted, or opens the
+            // Inbox to all: a delegate already there at the first audit isn't "added".
+            let said = f.change != rw::Change::Existing || f.severity == rw::Severity::Critical;
             let journal = self.watch_journal(account);
             journal.entries.push(rw::JournalEntry {
                 at: now,
@@ -265,6 +271,9 @@ impl Session {
             if journal.entries.len() > rw::MAX_JOURNAL_ENTRIES {
                 let drop = journal.entries.len() - rw::MAX_JOURNAL_ENTRIES;
                 journal.entries.drain(..drop);
+            }
+            if !said {
+                continue;
             }
             match f.signal {
                 SignalKind::Oof => match f.reason {

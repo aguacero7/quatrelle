@@ -211,10 +211,11 @@ fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
     assert!(sf.iter().any(|f| f["signal"] == "oof" && f["severity"] == "info"));
     let n_findings = sf.iter().filter(|f| f["severity"] != "info").count();
     assert_eq!(n_findings, 1, "the delegate: {sf:?}");
-    assert_eq!(watch_notices(&s), n_findings, "one notice per finding worth one");
-    // Again: findings stay (baseline didn't move), notices don't repeat.
+    // Already there: on the banner and the audit page, not in a notice (it wasn't "added").
+    assert_eq!(watch_notices(&s), 0, "nothing changed: nothing said");
+    // Again: findings stay (baseline didn't move), still nothing said.
     s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals });
-    assert_eq!(watch_notices(&s), n_findings);
+    assert_eq!(watch_notices(&s), 0);
     // Accept clears both.
     s.run("security.rules.accept", &json!({"account": account})).unwrap();
     let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
@@ -232,7 +233,7 @@ fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
     s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals: more });
     let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
     assert!(report["signalFindings"].as_array().unwrap().iter().any(|f| f["signal"] == "delegates" && f["severity"] == "critical"));
-    assert_eq!(watch_notices(&s), n_findings + 1);
+    assert_eq!(watch_notices(&s), 1, "the delegate added is said");
     // The tick queues the signals read too.
     s.apply(quatrelle_model::Event::Status { account: account.clone(), status: SyncStatus::Online { at: NOW } });
     s.tick();
@@ -241,8 +242,8 @@ fn the_signals_are_audited_per_signal_and_accepted_with_the_rules() {
 
 /// What a mailbox ordinarily has is no « critical » alarm: automatic replies on for a leave (to
 /// everyone outside, Exchange's default), an assistant delegated for years, folders the server
-/// hides itself. At the first audit the delegate is said once, as a warning; the auto-reply and
-/// the hidden folder only on the audit page.
+/// hides itself. At the first audit the delegate is a warning on the banner (no notice: nothing
+/// was added); the auto-reply and the hidden folder only on the audit page.
 #[test]
 fn an_ordinary_mailbox_raises_no_critical_alarm() {
     use quatrelle_model::organize::rulewatch::signals::{Maybe, OofSignal, Signals};
@@ -259,11 +260,12 @@ fn an_ordinary_mailbox_raises_no_critical_alarm() {
     let sf = report["signalFindings"].as_array().unwrap().clone();
     assert!(sf.iter().all(|f| f["severity"] != "critical"), "nothing critical: {sf:?}");
     assert!(sf.iter().any(|f| f["signal"] == "delegates" && f["severity"] == "warning"), "{sf:?}");
-    assert_eq!(watch_notices(&s), 1, "the delegate, once: {:?}", s.notices.iter().map(|n| n.template).collect::<Vec<_>>());
+    assert_eq!(watch_notices(&s), 0, "the delegate already there isn't said: {:?}", s.notices.iter().map(|n| n.template).collect::<Vec<_>>());
     // Ten minutes later, the same: nothing more said, nothing more journaled.
     let journal = s.run("security.rules.journal", &json!({"account": account})).unwrap()["entries"].as_array().unwrap().len();
+    assert_eq!(journal, 1, "the delegate journaled once");
     s.apply(quatrelle_model::Event::SignalsFetched { account: account.clone(), signals });
-    assert_eq!(watch_notices(&s), 1);
+    assert_eq!(watch_notices(&s), 0);
     let again = s.run("security.rules.journal", &json!({"account": account})).unwrap()["entries"].as_array().unwrap().len();
     assert_eq!(again, journal, "the journal says a finding once, not at every read");
     // Accepted; the leave ends and the next one is set here: the server's answer is the baseline.
@@ -289,5 +291,25 @@ fn an_ordinary_mailbox_raises_no_critical_alarm() {
     let report = s.run("security.rules.audit", &json!({"account": account})).unwrap();
     let sf = report["signalFindings"].as_array().unwrap().clone();
     assert!(sf.len() == 1 && sf[0]["signal"] == "oof" && sf[0]["severity"] == "warning", "{sf:?}");
-    assert_eq!(watch_notices(&s), 2, "the delegate, then the auto-reply changed elsewhere");
+    assert_eq!(watch_notices(&s), 1, "the auto-reply changed elsewhere");
+}
+
+/// The rules' journal says a finding once, when it's first found or changes, not at every read
+/// till « This is me » (500 lines lost their history in a few days).
+#[test]
+fn the_rules_journal_says_a_finding_once() {
+    let (mut s, account) = session_with_account("rulewatch-journal-once");
+    let entries = |s: &mut Session| s.run("security.rules.journal", &json!({"account": account})).unwrap()["entries"].as_array().unwrap().len();
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "x@evil.test")], None);
+    assert_eq!(entries(&mut s), 1);
+    for _ in 0..3 {
+        server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "x@evil.test")], None);
+    }
+    assert_eq!(entries(&mut s), 1, "the same rule read again isn't journaled again");
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test")], None);
+    assert_eq!(entries(&mut s), 2, "changed: journaled");
+    // A read that fails says nothing of the rules, and the next one doesn't say them again.
+    server_rules(&mut s, &account, Vec::new(), Some("ErrorServerBusy".into()));
+    server_rules(&mut s, &account, vec![forward_rule("R1", "Cleanup", "y@evil.test")], None);
+    assert_eq!(entries(&mut s), 2);
 }
