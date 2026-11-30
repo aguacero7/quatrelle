@@ -6,6 +6,7 @@
 
 use super::*;
 
+mod pictures;
 mod scam;
 mod senders;
 
