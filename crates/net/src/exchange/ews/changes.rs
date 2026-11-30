@@ -385,6 +385,7 @@ pub fn apply_remote(c: &Client, st: &State, op: &Op) -> Result<()> {
             let (old_parent, _) = split_path(st, from)?;
             let (parent, name) = split_path(st, to)?;
             if parent != old_parent {
+                not_into_itself(c, &id, parent.as_deref())?;
                 let m = c.call_one(&format!(
                     "<m:MoveFolder><m:ToFolderId>{}</m:ToFolderId><m:FolderIds><t:FolderId Id=\"{}\"/></m:FolderIds></m:MoveFolder>",
                     folder_ref(parent.as_deref()),
@@ -481,12 +482,70 @@ fn split_path(st: &State, path: &str) -> Result<(Option<String>, String)> {
 pub fn copy_folder(c: &Client, st: &State, from: &str, to: &str) -> Result<()> {
     let id = st.mailbox(from)?.to_string();
     let (parent, _) = split_path(st, to)?;
+    not_into_itself(c, &id, parent.as_deref())?;
     c.call_one(&format!(
         "<m:CopyFolder><m:ToFolderId>{}</m:ToFolderId><m:FolderIds><t:FolderId Id=\"{}\"/></m:FolderIds></m:CopyFolder>",
         folder_ref(parent.as_deref()),
         esc(&id)
     ))
     .map(drop)
+}
+
+/// The most folders a destination's parents are followed through (a mailbox's tree is a few deep).
+const MAX_DEPTH: usize = 64;
+
+/// Refuse to put the folder `id` into `into` (its new parent's id; `None`: the top of the mail
+/// folders) when that is the folder itself or a folder inside it — before anything is asked
+/// that would change the server. The destination's parents are read on the server (`GetFolder`'s
+/// `ParentFolderId`), whatever this computer's list says: another client may have moved a folder
+/// since it was read. Exchange refuses such a copy itself; a server seen not to (grommunio, whose
+/// store then fell over for every account) is never asked it.
+fn not_into_itself(c: &Client, id: &str, into: Option<&str>) -> Result<()> {
+    let refused = || NetError::No("a folder can't go into itself or into a folder inside it".into());
+    // The folder as the server names it now too (an id it gives may differ from the one kept).
+    let mut own = vec![id.to_string()];
+    if let Ok((now, _)) = folder_and_parent(c, &format!("<t:FolderId Id=\"{}\"/>", esc(id))) {
+        own.push(now);
+    }
+    let mut at = folder_ref(into);
+    let mut seen: Vec<String> = Vec::new();
+    for depth in 0..MAX_DEPTH {
+        let (this, parent) = match folder_and_parent(c, &at) {
+            Ok(found) => found,
+            // The destination itself must be read; past it, a folder the server won't show is
+            // above the mail folders (the mailbox's own root).
+            Err(e) if depth == 0 || matches!(e, NetError::Later(_)) => return Err(e),
+            Err(_) => return Ok(()),
+        };
+        if own.contains(&this) {
+            log::info!("ews: a folder asked to go into itself or a folder inside it, as the server has them now: refused");
+            return Err(refused());
+        }
+        if seen.contains(&this) {
+            return Ok(());
+        }
+        seen.push(this.clone());
+        match parent.filter(|p| !p.is_empty() && *p != this) {
+            Some(p) => at = format!("<t:FolderId Id=\"{}\"/>", esc(&p)),
+            None => return Ok(()),
+        }
+    }
+    Err(NetError::No("the destination's folders go too deep to be checked: nothing was copied or moved".into()))
+}
+
+/// A folder's id and its parent's (`folder`, a folder id element), as the server says them now.
+fn folder_and_parent(c: &Client, folder: &str) -> Result<(String, Option<String>)> {
+    let m = c.call_one(&format!(
+        "<m:GetFolder><m:FolderShape><t:BaseShape>IdOnly</t:BaseShape><t:AdditionalProperties>\
+         <t:FieldURI FieldURI=\"folder:ParentFolderId\"/></t:AdditionalProperties></m:FolderShape><m:FolderIds>{folder}</m:FolderIds></m:GetFolder>"
+    ))?;
+    let f = m.find("Folders").and_then(|f| f.kids.first()).ok_or_else(|| NetError::Protocol("the server didn't give the folder".into()))?;
+    let id = f
+        .child("FolderId")
+        .and_then(|i| i.attr("Id"))
+        .filter(|i| !i.is_empty())
+        .ok_or_else(|| NetError::Protocol("a folder without an id".into()))?;
+    Ok((id.to_string(), f.child("ParentFolderId").and_then(|p| p.attr("Id")).map(str::to_string)))
 }
 
 /// Store a draft in a folder.

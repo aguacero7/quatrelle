@@ -215,6 +215,10 @@ impl Data {
             "MoveFolder" => {
                 let to = op.child("ToFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_else(|| "ROOT".into());
                 for id in ids(op.child("FolderIds")) {
+                    if self.within(&to, &id) {
+                        out.push(self.into_itself());
+                        continue;
+                    }
                     if let Some(f) = self.folders.iter_mut().find(|f| f.id == id) {
                         f.parent = to.clone();
                     }
@@ -226,6 +230,10 @@ impl Data {
             "CopyFolder" => {
                 let to = op.child("ToFolderId").and_then(|t| t.kids.first()).and_then(|f| self.folder_id(f)).unwrap_or_else(|| "ROOT".into());
                 for id in ids(op.child("FolderIds")) {
+                    if self.within(&to, &id) {
+                        out.push(self.into_itself());
+                        continue;
+                    }
                     match self.folders.iter().find(|f| f.id == id).map(|f| f.name.clone()) {
                         None => out.push(err("ErrorFolderNotFound")),
                         Some(name) if self.folders.iter().any(|f| f.parent == to && f.name.eq_ignore_ascii_case(&name)) => {
@@ -269,6 +277,33 @@ impl Data {
 impl Data {
     /// A folder copied under `to` with every folder in it and their items (Copy Folder): the
     /// copy's id. A thousand folders at most (a copy into itself would go on).
+    /// Whether the folder `id` is `top` or inside it, by the parents the server has now.
+    fn within(&self, id: &str, top: &str) -> bool {
+        let mut at = id.to_string();
+        for _ in 0..64 {
+            if at == top {
+                return true;
+            }
+            match self.folders.iter().find(|f| f.id == at) {
+                Some(f) if !f.parent.is_empty() => at = f.parent.clone(),
+                _ => return false,
+            }
+        }
+        false
+    }
+
+    /// The answer to a folder copied or moved into itself or a folder inside it: refused, as
+    /// Exchange does; grommunio took it, and its store fell over (nothing done here but noted).
+    fn into_itself(&mut self) -> String {
+        if self.grommunio.copies_into_itself {
+            self.grommunio.fell_over = true;
+            return "<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode></m:R>".into();
+        }
+        "<m:R ResponseClass=\"Error\"><m:MessageText>The move or copy operation failed.</m:MessageText>\
+         <m:ResponseCode>ErrorMoveCopyFailed</m:ResponseCode></m:R>"
+            .into()
+    }
+
     fn copy_tree(&mut self, id: &str, to: &str) -> String {
         let mut todo = vec![(id.to_string(), to.to_string())];
         let mut top = String::new();

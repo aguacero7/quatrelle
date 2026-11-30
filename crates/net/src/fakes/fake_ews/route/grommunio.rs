@@ -27,6 +27,10 @@ pub struct Grommunio {
     /// An answer of notifications (`GetStreamingEvents`) sends nothing, not even its status, until
     /// it ends: then all it has to tell at once (as seen behind grommunio's proxy).
     pub holds_streams: bool,
+    /// A folder copied or moved into itself or a folder inside it is taken, not refused (and the
+    /// store falls over: `fell_over` says it happened).
+    pub copies_into_itself: bool,
+    pub fell_over: bool,
 }
 
 impl Grommunio {
@@ -39,6 +43,7 @@ impl Grommunio {
             refuses_expand_by_id: true,
             no_reminders: true,
             holds_streams: true,
+            copies_into_itself: true,
             ..Default::default()
         }
     }
