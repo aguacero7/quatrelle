@@ -164,3 +164,23 @@ fn an_empty_paragraph_ending_a_cell_keeps_its_line() {
     let rows = cells(&spacer);
     assert!(rows.iter().flatten().all(|c| c.iter().all(|l| !l.is_empty())), "a spacer takes no room: {rows:?}");
 }
+
+/// A flexbox row that wraps is a row of boxes when one of them is a box (a card), wrapping as a
+/// browser does ([`Table::wrap`]); of pictures, words and links alone, it's a line of text, which
+/// wraps as such (a forge's avatar beside its words); one that doesn't wrap is a row as before.
+#[test]
+fn a_flexbox_row_that_wraps_is_a_row_of_boxes_that_wraps() {
+    let cards = html_layout(
+        r#"<div style="display:flex; flex-wrap:wrap"><div style="width:220px">One</div><div style="width:220px">Two</div><div>Three</div></div>"#,
+    );
+    let Some(Block::Table(t)) = cards.first() else { panic!("{cards:?}") };
+    assert!(t.wrap, "{t:?}");
+    assert_eq!(t.rows.iter().map(Vec::len).collect::<Vec<_>>(), [3], "one row, wrapped as it's drawn");
+    assert_eq!(t.rows[0][0].width, Some(Width::Px(220)));
+    let words = html_layout(
+        r#"<div style="display:flex; flex-wrap:wrap; align-items:center"><img src="https://avatars.forge.example/u/1" width="20" height="20"><strong>sam-k</strong><a href="https://forge.example/i/7">(app#7)</a></div>"#,
+    );
+    assert!(words.is_empty(), "a line of text: {words:?}");
+    let row = html_layout(r#"<div style="display:flex"><div style="width:30%">Left</div><div>Right</div></div>"#);
+    assert!(matches!(row.first(), Some(Block::Table(t)) if !t.wrap && t.rows[0].len() == 2), "{row:?}");
+}

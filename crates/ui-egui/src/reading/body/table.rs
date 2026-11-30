@@ -114,7 +114,11 @@ impl Body<'_> {
                     ui.spacing_mut().item_spacing = vec2(spacing, spacing);
                     let inner = (tw - 2.0 * f32::from(edge)).max(1.0);
                     for row in &table.rows {
-                        self.row(st, ui, row, columns, figures, inner, page, room, depth);
+                        if table.wrap {
+                            self.wrapped(st, ui, row, inner, page, room, depth);
+                        } else {
+                            self.row(st, ui, row, columns, figures, inner, page, room, depth);
+                        }
                     }
                     slot
                 });
@@ -322,6 +326,59 @@ impl Body<'_> {
                     d.finish(ui, bottom, page, &t);
                 }
             });
+        }
+    }
+}
+
+impl Body<'_> {
+    /// A row of boxes that wraps (a flexbox row with `flex-wrap: wrap`): each box as wide as it
+    /// sets, or as its words unwrapped with its padding (the row's width for one holding more than
+    /// words), at most the row's; as many on a line as fit, the rest on the next lines, as a
+    /// browser lays them out. Each line is a row of its own, its boxes at their widths.
+    #[allow(clippy::too_many_arguments)]
+    fn wrapped(&mut self, st: &mut UiState, ui: &mut Ui, row: &[mime::layout::Cell], width: f32, page: [u8; 3], room: Room, depth: usize) {
+        use mime::layout::Width;
+        if row.is_empty() {
+            return;
+        }
+        let width = width.max(1.0);
+        let wanted: Vec<f32> = row
+            .iter()
+            .map(|c| {
+                let pad = padding_of(c).sum().x;
+                let w = match c.width {
+                    Some(Width::Px(px)) => px as f32 * self.zoom,
+                    Some(Width::Percent(pc)) => width * f32::from(pc) / 100.0,
+                    None => c
+                        .fit
+                        .map(|f| f as f32 * self.zoom + pad)
+                        .or_else(|| natural_width(ui, &c.blocks, self.zoom).map(|n| n + pad + 1.0))
+                        .unwrap_or(width),
+                };
+                w.clamp(1.0, width)
+            })
+            .collect();
+        // The lines: as many boxes as fit on each, one at least.
+        let mut lines: Vec<std::ops::Range<usize>> = Vec::new();
+        let (mut start, mut used) = (0usize, 0.0f32);
+        for (i, w) in wanted.iter().enumerate() {
+            let more = if i > start { used + room.spacing + w } else { *w };
+            if i > start && more > width + 0.5 {
+                lines.push(start..i);
+                start = i;
+                used = *w;
+            } else {
+                used = more;
+            }
+        }
+        lines.push(start..row.len());
+        let zoom = self.zoom.max(0.01);
+        for line in lines {
+            let (Some(cells), Some(widths)) = (row.get(line.clone()), wanted.get(line)) else { continue };
+            // Each box at its width, as a table of figures' columns are (a width one sets moves no other).
+            let columns: Vec<Option<Width>> = widths.iter().map(|w| Some(Width::Px((w / zoom).floor() as u32))).collect();
+            let across = widths.iter().sum::<f32>() + room.spacing * cells.len().saturating_sub(1) as f32;
+            self.row(st, ui, cells, &columns, true, across.min(width), page, room, depth);
         }
     }
 }

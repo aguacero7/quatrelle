@@ -457,3 +457,42 @@ fn a_centred_paragraph_that_wraps_is_centred_row_by_row() {
     }
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// A flexbox row that wraps (`flex-wrap: wrap`) lays its boxes side by side and goes on to the
+/// next line when the next box doesn't fit, as a browser does: six cards 220 wide make lines of
+/// a few each, under the words before and above those after (they went one under the other).
+#[test]
+fn a_flexbox_row_that_wraps_puts_its_boxes_side_by_side() {
+    let cards: String = (1..=6).map(|n| format!("<div style=\"width:220px;background:#e8f0fe;padding:4px 8px\">Card {n}</div>")).collect();
+    let html = format!("<p>This week:</p><div style=\"display:flex;flex-wrap:wrap\">{cards}</div><p>See you soon.</p>");
+    let (mut a, dir) = app_with_html("flex-wrap", "Cards", &html);
+    let ctx = egui::Context::default();
+    let size = egui::vec2(1600.0, 1000.0);
+    frame_sized(&ctx, &mut a, vec![], size);
+    let k = a.session.list.iter().find(|m| m.subject == "Cards").map(|m| m.key.clone()).unwrap();
+    a.run("list.open", json!({"key": k.to_id()}));
+    let mut shapes = Vec::new();
+    for _ in 0..6 {
+        shapes = frame_shapes(&ctx, &mut a, vec![], size);
+    }
+    let at: Vec<egui::Pos2> = (1..=6).map(|n| text_at(&shapes, &format!("Card {n}")).unwrap_or_else(|| panic!("card {n} drawn"))).collect();
+    let mut lines: Vec<f32> = Vec::new();
+    for p in &at {
+        if !lines.iter().any(|y| (y - p.y).abs() < 2.0) {
+            lines.push(p.y);
+        }
+    }
+    assert!(lines.len() >= 2 && lines.len() < 6, "side by side, on more than one line: {at:?}");
+    for pair in at.windows(2) {
+        let [one, next] = pair else { continue };
+        if (one.y - next.y).abs() < 2.0 {
+            assert!(next.x - one.x > 215.0, "each as wide as it says, beside the one before: {at:?}");
+        } else {
+            assert!(next.y > one.y && (next.x - at[0].x).abs() < 2.0, "the next line under, from the left: {at:?}");
+        }
+    }
+    let before = text_at(&shapes, "This week:").expect("the words before");
+    let after = text_at(&shapes, "See you soon.").expect("the words after");
+    assert!(before.y < at[0].y && after.y > at[5].y, "between the words before and after");
+    let _ = std::fs::remove_dir_all(dir);
+}

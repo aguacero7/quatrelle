@@ -411,6 +411,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                     borders: n.borders(table_border),
                     radius: n.radius(),
                     spacing: Some(n.cell_spacing()),
+                    wrap: false,
                 }));
             }
             // A box with others placed over it: its content, and theirs on top.
@@ -520,6 +521,7 @@ fn blocks_of(kids: &[Kid], ctx: &mut Ctx, depth: usize) -> Vec<Block> {
                         borders: n.borders(None),
                         radius: n.radius(),
                         spacing: None,
+                        wrap: n.wraps(),
                     }));
                 }
             }

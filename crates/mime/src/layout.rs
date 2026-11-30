@@ -110,6 +110,11 @@ pub struct Table {
     /// `None` for a box laid out with CSS, which has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spacing: Option<u8>,
+    /// Its one row of boxes wraps (a flexbox row with `flex-wrap: wrap`): each
+    /// box as wide as it sets or as its content, as many on a line as fit and the rest on the
+    /// next lines, as a browser lays them out (they went one under the other).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wrap: bool,
 }
 
 fn is_zero(v: &u8) -> bool {
@@ -373,8 +378,10 @@ impl Node {
         let display = self.style("display").unwrap_or_default();
         if display == "flex" || display == "inline-flex" {
             let dir = self.style("flex-direction").unwrap_or_default();
-            let wraps = self.style("flex-wrap").is_some_and(|w| w.starts_with("wrap"));
-            return (!dir.starts_with("column") && !wraps).then(|| vec![kids]);
+            // A row that wraps is a row of boxes when one of them is a box (a card, a paragraph);
+            // of pictures, words and links alone, it's a line of text, which wraps as such.
+            let boxes = !self.wraps() || kids.iter().any(|k| block_tag(&k.tag) || k.beside());
+            return (!dir.starts_with("column") && boxes).then(|| vec![kids]);
         }
         if display == "grid" || display == "inline-grid" {
             let template = self.style("grid-template-columns").unwrap_or_default();
@@ -387,6 +394,13 @@ impl Node {
             return (tracks > 1).then(|| kids.chunks(tracks).map(<[&Node]>::to_vec).collect());
         }
         kids.iter().all(|k| k.beside()).then(|| vec![kids])
+    }
+
+    /// A flexbox row whose boxes go on to more lines when they don't fit (`flex-wrap: wrap`).
+    fn wraps(&self) -> bool {
+        matches!(self.style("display").as_deref(), Some("flex" | "inline-flex"))
+            && self.style("flex-wrap").is_some_and(|w| w.starts_with("wrap"))
+            && !self.style("flex-direction").unwrap_or_default().starts_with("column")
     }
 
     /// Rows (through table sections), each its row element and cells.
