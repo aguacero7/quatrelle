@@ -460,7 +460,8 @@ mod tests {
     /// Found in review: tables left open one in another (a cell, a box, a link, again and
     /// again) took seconds to read at 64 KB, and over ten minutes at a megabyte, in the text
     /// converter and the layout. Read flat, they take no time, their words and links kept; mail
-    /// that nests as mail does is read as before.
+    /// that nests as mail does is read as before. Two seconds on a laptop's debug build, five
+    /// on a busy CI machine: the bound is there for minutes, not for seconds.
     #[test]
     fn tables_left_open_by_the_thousand_are_read_flat_and_quick() {
         let unit = r#"<table><tr><td><div><a href="https://x.example/a">link</a>"#;
@@ -468,7 +469,7 @@ mod tests {
         assert!(too_deep(&html));
         let started = std::time::Instant::now();
         let p = crate::parse(format!("Content-Type: text/html\r\n\r\n{html}").as_bytes());
-        assert!(started.elapsed() < std::time::Duration::from_secs(5), "{:?}", started.elapsed());
+        assert!(started.elapsed() < std::time::Duration::from_secs(15), "{:?}", started.elapsed());
         let p = p.unwrap();
         assert!(p.text.contains("link") && p.text.contains("https://x.example/a"), "{:?}", &p.text[..p.text.len().min(200)]);
         assert!(p.rich.iter().flatten().any(|s| s.link.as_deref() == Some("https://x.example/a")));
