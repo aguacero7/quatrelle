@@ -147,9 +147,11 @@ impl<S: Timeouts> Timed<S> {
         }
     }
 
-    /// The deadline's error in place of a wait that ran into it.
-    fn judged(&self, e: io::Error) -> io::Error {
-        if nothing_yet(&e) && left_until(self.until).is_none() { past_deadline() } else { e }
+    /// The deadline's error in place of a wait that ran into it. A wait given all the time left
+    /// (less than [`IO_TIMEOUT`]) that ran out is the deadline's even when the clock still says a
+    /// few milliseconds are left: a system timer can end it a tick early (Windows' is 15.6 ms).
+    fn judged(&self, e: io::Error, wait: Duration) -> io::Error {
+        if nothing_yet(&e) && (wait < IO_TIMEOUT || left_until(self.until).is_none()) { past_deadline() } else { e }
     }
 }
 
@@ -157,7 +159,7 @@ impl<S: Read + Timeouts> Read for Timed<S> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let wait = self.left()?;
         self.inner.set_read_timeout(Some(wait))?;
-        self.inner.read(buf).map_err(|e| self.judged(e))
+        self.inner.read(buf).map_err(|e| self.judged(e, wait))
     }
 }
 
@@ -165,12 +167,12 @@ impl<S: Write + Timeouts> Write for Timed<S> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         let wait = self.left()?;
         self.inner.set_write_timeout(Some(wait))?;
-        self.inner.write(buf).map_err(|e| self.judged(e))
+        self.inner.write(buf).map_err(|e| self.judged(e, wait))
     }
     fn flush(&mut self) -> io::Result<()> {
         let wait = self.left()?;
         self.inner.set_write_timeout(Some(wait))?;
-        self.inner.flush().map_err(|e| self.judged(e))
+        self.inner.flush().map_err(|e| self.judged(e, wait))
     }
 }
 
@@ -367,7 +369,14 @@ pub fn tls_within(sock: TcpStream, host: &str, until: Instant) -> Result<Stream>
     let mut s = StreamOwned::new(client(host)?, Timed::new(sock, until));
     while s.conn.is_handshaking() {
         if let Err(e) = s.conn.complete_io(&mut s.sock) {
-            return Err(if left_until(until).is_none() { past_deadline().into() } else { NetError::Tls(e.to_string()) });
+            // The socket's own `TimedOut` (the deadline's, or a stall) is the network's, not TLS's.
+            return Err(if left_until(until).is_none() {
+                past_deadline().into()
+            } else if e.kind() == io::ErrorKind::TimedOut {
+                e.into()
+            } else {
+                NetError::Tls(e.to_string())
+            });
         }
     }
     Ok(Stream::TlsWithin(Box::new(s)))
@@ -468,5 +477,46 @@ mod attempt_order_tests {
         // Resolver led with A: unchanged lead.
         assert_eq!(attempt_order(vec![x1, y1, y2], false), vec![x1, y1, y2]);
         assert_eq!(attempt_order(vec![], true), Vec::<SocketAddr>::new());
+    }
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+
+    /// A socket whose read timeout always runs out at once: a system timer that lets a wait end
+    /// before the time it was given, as Windows' does on its 15.6 ms tick.
+    struct EarlyTimer;
+
+    impl Read for EarlyTimer {
+        fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+            Err(io::ErrorKind::WouldBlock.into())
+        }
+    }
+
+    impl Timeouts for EarlyTimer {
+        fn set_read_timeout(&mut self, _t: Option<Duration>) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// A read given all the time left before the deadline that runs out is the deadline's, even
+    /// when the clock still says a few milliseconds are left: Windows failed the handshake test
+    /// with a TLS error, the read's own `TimedOut`, in place of the deadline's.
+    #[test]
+    fn a_wait_cut_short_by_the_timer_is_still_the_deadline() {
+        let mut s = Timed::new(EarlyTimer, Instant::now() + Duration::from_secs(30));
+        let e = s.read(&mut [0u8; 8]).unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::TimedOut, "{e}");
+        assert_eq!(e.to_string(), PAST_DEADLINE);
+    }
+
+    /// A deadline further off than [`IO_TIMEOUT`]: a read that waits that long for nothing is a
+    /// stalled connection, said as the system says it, not the deadline.
+    #[test]
+    fn a_wait_shorter_than_the_deadline_is_the_connections_own() {
+        let mut s = Timed::new(EarlyTimer, Instant::now() + IO_TIMEOUT * 10);
+        let e = s.read(&mut [0u8; 8]).unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::WouldBlock, "{e}");
     }
 }
