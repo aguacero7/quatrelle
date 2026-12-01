@@ -29,7 +29,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/reading.png" alt="Quatrelle with the sample mailbox: the folder pane on the left with Favorites and the account's folders and unread counts, the ribbon with Reply, Quick steps, Flag, Categorize, Pin and Snooze, the Inbox grouped by day, and the reading pane showing a flagged message with its follow-up, the Reply, Reply all and Forward buttons beside the sender, and a picture attachment" width="100%">
+  <img src="docs/images/reading.png" alt="Quatrelle with the sample mailbox: the folder pane on the left with Favorites and the account's folders and unread counts, the ribbon's Home tab with New mail, Delete, Ignore, Clean up, Archive, Move to, Rules, Reply, Meeting, Quick steps, Flag, Categorize, Pin, Snooze and the address book, the Inbox with its All, Unread, Flagged, Mentioned and Has files tabs, grouped by day, and the reading pane showing a flagged message with its follow-up, the Reply, Reply all and Forward buttons beside the sender, and a picture attachment" width="100%">
 </p>
 
 <table>
@@ -38,8 +38,16 @@
 <td width="50%"><img src="docs/images/compose.png" alt="Writing a reply in the reading pane: the Message, Insert, Options, Format Text and Review tabs, the font and paragraph buttons, Pop out and Discard, the From, To and Subject fields filled in, the signature and the original message below" width="100%"><p align="center"><sub><b>Write</b> in place: replies quote the original under your signature, with attachments, Cc/Bcc and drafts.</sub></p></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/calendar.png" alt="The calendar's work week: the date navigator on the left, the ribbon with Day, Work week, Week and Month, and the week's appointments in their calendars' colours, several side by side on Thursday" width="100%"><p align="center"><sub><b>Calendar</b>: day, week and month views, invitations, meetings with the Scheduling Assistant, Outlook's calendar groups; Exchange, CalDAV or this computer.</sub></p></td>
+<td width="50%"><img src="docs/images/calendar.png" alt="The calendar's work week: the date navigator on the left, the ribbon with Today, Next 7 days, Day, Work week, Week, Month and Schedule view, and the week's appointments in their calendars' colours, several side by side on Thursday" width="100%"><p align="center"><sub><b>Calendar</b>: day, week and month views, invitations, meetings with the Scheduling Assistant, Outlook's calendar groups; Exchange, CalDAV or this computer.</sub></p></td>
 <td width="50%"><img src="docs/images/table.png" alt="The classic layout: the message list as a table with From, Subject, Received, Size and Categories columns, the reading pane at the bottom, and the To-Do bar's month and coming appointments on the right" width="100%"><p align="center"><sub><b>Classic layout</b>: the list as a table, the reading pane at the bottom or off, the To-Do bar beside it.</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/people.png" alt="People as business cards: the ribbon with New contact, Meeting, the People, Cards and List views, Forward contact, Share contacts and Categorize, and five contacts' cards with their job, company and address" width="100%"><p align="center"><sub><b>People</b>: address books on Exchange, CardDAV or this computer, as cards, a list, or people with their card.</sub></p></td>
+<td width="50%"><img src="docs/images/tasks.png" alt="The To-Do List: tasks and flagged messages together, grouped as Overdue, Today, This week, Next week and No date, with the ribbon's New task, Mark complete, Remove from list, Follow up and Simple list" width="100%"><p align="center"><sub><b>Tasks</b>: the To-Do List, flagged mail beside your tasks, by due day.</sub></p></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/schedule.png" alt="The calendar's Schedule view: a row for each calendar across the day, each appointment in its calendar's colour, and the free/busy legend below" width="100%"><p align="center"><sub><b>Schedule view</b>: everyone's day side by side, with their free/busy times.</sub></p></td>
+<td width="50%"><img src="docs/images/security.png" alt="File, Info: the account's settings, its S/MIME certificate, and the Mailbox watch with its two switches, one for the server's rules and other signals, one for bank account numbers and vanished messages" width="100%"><p align="center"><sub><b>Mailbox watch</b>: forwarding rules, new delegates, changed bank details: the signs of a hijacked mailbox, said once.</sub></p></td>
 </tr>
 </table>
 
