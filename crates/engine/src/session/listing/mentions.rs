@@ -37,8 +37,9 @@ impl Session {
     /// A message's source came ([`Event::Body`]): when its HTML mentions the account's own
     /// address outside what it quotes ([`mime::rich::mention::mentions_own`]), the message is
     /// marked so in its folder's list, once (the mark is kept with the folder on disk), and the
-    /// list's entry takes it. Only when its folder's list is in memory: a source that came
-    /// before, or while it wasn't, isn't read again for it.
+    /// list's entry takes it. A folder whose list isn't in memory (let go to keep the cache
+    /// small, or never read) is read from the disk for it: its source is read only once, so a
+    /// mark not made now never would be. Mail whose source came before isn't read again.
     pub(crate) fn mentioned_arrived(&mut self, key: &MessageKey, raw: &[u8]) {
         let own = self.own_addresses_of(&key.account);
         if own.is_empty() {
@@ -49,6 +50,9 @@ impl Session {
             return;
         }
         let store = self.store.clone();
+        if let Err(e) = self.load_cached(&key.account, &key.folder) {
+            log::warn!("a mention's folder couldn't be read: {e}");
+        }
         let k = (key.account.clone(), key.folder.clone());
         let Some(st) = self.cache.get_mut(&k).filter(|st| st.validity == key.validity) else { return };
         let Some(slot) = st.messages.iter_mut().find(|m| m.key.uid == key.uid) else { return };

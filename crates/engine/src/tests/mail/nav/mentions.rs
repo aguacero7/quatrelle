@@ -107,3 +107,30 @@ fn only_a_mention_of_mine_outside_the_quote_marks_a_message() {
     assert!(!marked(&s, &quoted), "a mention in the quoted text is the quoted message's");
     done(s);
 }
+
+/// The source came while its folder's list wasn't in memory (let go to keep the cache small, as
+/// a big mailbox's are while another folder is on screen, or never read, as with
+/// `quatrelle-cli source`): the folder is read from the disk for it, and the mark kept there.
+/// Before, the mark was lost for good, the source being read once.
+#[test]
+fn a_mention_whose_folder_isnt_open_is_still_marked() {
+    let store = Store::memory();
+    sample::seed_if_empty(&store, NOW).unwrap();
+    let mut fs = store.load_folder("sample", "Archive").unwrap();
+    let key = MessageKey { account: "sample".into(), folder: "Archive".into(), validity: fs.validity, uid: 9021 };
+    store.write_body(&key, OUTLOOK.as_bytes()).unwrap();
+    fs.messages.insert(0, mime::summary_from_full(OUTLOOK.as_bytes(), key.clone(), Default::default(), OUTLOOK.len() as u32, NOW));
+    store.save_folder("sample", "Archive", &fs).unwrap();
+    let mut s = Session::open(Some(store.clone()), quatrelle_model::dates::Clock::new(NOW, 0));
+    s.run("folder.open", &json!({"account": "sample", "folder": "INBOX"})).unwrap();
+    // Every list but the one on screen let go.
+    s.set_cache_limit(0);
+    s.apply(Event::Body { key: key.clone(), raw: OUTLOOK.as_bytes().to_vec() });
+    let st = store.load_folder("sample", "Archive").unwrap();
+    assert!(st.messages.iter().find(|m| m.key.uid == 9021).is_some_and(|m| m.mentioned), "kept on disk");
+    s.run("folder.open", &json!({"account": "sample", "folder": "Archive"})).unwrap();
+    s.run("list.filter", &json!({"value": "mentioned"})).unwrap();
+    let subjects: Vec<&str> = s.list.iter().map(|m| m.subject.as_str()).collect();
+    assert_eq!(subjects, ["Revue"], "{subjects:?}");
+    done(s);
+}
