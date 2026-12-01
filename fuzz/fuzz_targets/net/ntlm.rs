@@ -43,11 +43,14 @@ fuzz_target!(|data: &[u8]| {
     let Ok(challenge) = quatrelle_net::ntlm::challenge(data) else { return };
     // What a server may put in a challenge, within the cap the reader promises.
     assert!(challenge.target_info.len() <= 4096, "{} bytes of target information", challenge.target_info.len());
-    // The answer to it, for an account of both shapes: a domain and a bare address.
+    // The answer to it, for an account of both shapes: a domain and a bare address; with the TLS
+    // channel's binding and without (the challenge's own pairs read again to put it in).
     for (user, password, now) in
         [("CORP\\riley", "pw", 0u64), ("zoe@contoso.example", "", u64::MAX), ("", "a longer password than most", 11_644_473_600 * 10_000_000)]
     {
-        let m = quatrelle_net::ntlm::authenticate(&challenge, user, password, now, [7; 8]);
-        check_authenticate(&m);
+        for binding in [None, Some(&[9u8; 16])] {
+            let m = quatrelle_net::ntlm::authenticate(&challenge, user, password, now, [7; 8], binding);
+            check_authenticate(&m);
+        }
     }
 });
