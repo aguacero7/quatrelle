@@ -49,6 +49,13 @@ impl Session {
         if !mime::rich::mention::mentions_own(&html, &own) {
             return;
         }
+        self.mark_mentioned(key);
+    }
+
+    /// A message that mentions the account ([`Session::mentioned_arrived`], or read with what
+    /// the cache got: [`Session::read_arrivals_here`]) marked so in its folder's list, once, and
+    /// kept on disk; the list's entry takes it.
+    pub(crate) fn mark_mentioned(&mut self, key: &MessageKey) {
         let store = self.store.clone();
         if let Err(e) = self.load_cached(&key.account, &key.folder) {
             log::warn!("a mention's folder couldn't be read: {e}");

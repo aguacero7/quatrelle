@@ -4,7 +4,9 @@
 //! a sync downloading new mail ahead (Exchange's Cached Exchange Mode, IMAP, JMAP, Graph), a
 //! message opened and downloaded, POP. Most of them tell the window only that a folder changed:
 //! the cache notes every source written ([`Store::take_arrivals`]), and the watch takes them
-//! from there, each message once.
+//! from there, each message once. The same reading looks for a mention of the account's own
+//! address ([`quatrelle_mime::rich::mention::mentions_own`]), fraud watch on or off: a message
+//! that mentions you is marked so in its folder ([`Session::mark_mentioned`]).
 //!
 //! Reading a stranger's message (parsing it, its HTML made text) is done on the window's
 //! watching lane where it has one ([`Session::take_fraud_work`]), here otherwise (the command
@@ -45,6 +47,10 @@ pub(crate) struct Arrival {
     key: MessageKey,
     came: Option<i64>,
     raw: Option<Arc<[u8]>>,
+    /// Read for bank account numbers: the fraud watch is on.
+    fraud: bool,
+    /// The account's own addresses, when it is looked at for a mention of them.
+    own: Option<Arc<[String]>>,
 }
 
 /// A message read that carries bank account numbers: its print, when it came to the server, its
@@ -62,7 +68,16 @@ pub(crate) struct Scanned {
 #[derive(Default)]
 pub(crate) struct Shared {
     done: Vec<Scanned>,
+    mentioned: Vec<MessageKey>,
     out: bool,
+}
+
+/// What a piece of reading found: the messages with bank account numbers in them, and those
+/// that mention the account.
+#[derive(Default)]
+struct Found {
+    scanned: Vec<Scanned>,
+    mentioned: Vec<MessageKey>,
 }
 
 /// The reading of the mail that comes into the cache.
@@ -94,16 +109,18 @@ impl FraudWork {
         let (store, items, now) = (self.store, self.items, self.now);
         let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || read_all(store.as_ref(), items, now))).unwrap_or_default();
         let mut shared = lock(&self.shared);
-        shared.done.extend(read);
+        shared.done.extend(read.scanned);
+        shared.mentioned.extend(read.mentioned);
         shared.out = false;
     }
 }
 
-/// The messages read: those with a bank account number in them.
-fn read_all(store: Option<&Store>, items: Vec<Arrival>, now: i64) -> Vec<Scanned> {
+/// The messages read: those with a bank account number in them, and those that mention the
+/// account.
+fn read_all(store: Option<&Store>, items: Vec<Arrival>, now: i64) -> Found {
     // The folders' pages read for when their messages came (a few per piece of work).
     let mut pages: HashMap<(String, String), HashMap<u32, i64>> = HashMap::new();
-    let mut out = Vec::new();
+    let mut out = Found::default();
     for a in items {
         let came = a.came.or_else(|| store.and_then(|s| came_of(s, &a.key, &mut pages))).filter(|t| *t > 0).unwrap_or(now);
         if came < now.saturating_sub(FRESH_SECS) {
@@ -113,12 +130,23 @@ fn read_all(store: Option<&Store>, items: Vec<Arrival>, now: i64) -> Vec<Scanned
         if raw.len() > SOURCE_MAX {
             continue;
         }
+        if let Some(own) = &a.own {
+            let html = std::panic::AssertUnwindSafe(|| {
+                quatrelle_mime::html_body(&raw).is_some_and(|h| quatrelle_mime::rich::mention::mentions_own(&h, own))
+            });
+            if std::panic::catch_unwind(html).unwrap_or(false) {
+                out.mentioned.push(a.key.clone());
+            }
+        }
+        if !a.fraud {
+            continue;
+        }
         let found = std::panic::catch_unwind(|| numbers_in(&raw)).unwrap_or_else(|_| {
             log::warn!("fraud watch: a message couldn't be read (the parser failed)");
             None
         });
         if let Some((from, ibans, asked)) = found {
-            out.push(Scanned { print: iban::print(&raw), key: a.key, came, from, ibans, asked });
+            out.scanned.push(Scanned { print: iban::print(&raw), key: a.key, came, from, ibans, asked });
         }
     }
     out
@@ -201,20 +229,28 @@ impl Session {
         waiting.push_back(a);
     }
 
-    /// The sources the cache got since this last looked: those the watch reads wait to be read.
+    /// The sources the cache got since this last looked: those the watch reads wait to be read,
+    /// for bank account numbers when the fraud watch is on, for a mention of the account always.
     fn collect_arrivals(&mut self) {
         let Some(store) = self.store.as_ref() else { return };
         let (keys, dropped) = store.take_arrivals();
         if dropped > 0 {
             log::info!("fraud watch: {dropped} message(s) came into the cache faster than they could be read: not read");
         }
-        if keys.is_empty() || !self.prefs.watch_fraud {
+        if keys.is_empty() {
             return;
         }
+        let fraud = self.prefs.watch_fraud;
+        let mut owns: HashMap<String, Arc<[String]>> = HashMap::new();
         for key in keys {
-            if self.fraud_reads(&key) {
+            if !self.fraud_reads(&key) {
+                continue;
+            }
+            let own = owns.entry(key.account.clone()).or_insert_with(|| Arc::from(self.own_addresses_of(&key.account))).clone();
+            let own = (!own.is_empty()).then_some(own);
+            if fraud || own.is_some() {
                 let came = self.came_here(&key);
-                self.wait_to_read(Arrival { key, came, raw: None });
+                self.wait_to_read(Arrival { key, came, raw: None, fraud, own });
             }
         }
     }
@@ -226,7 +262,8 @@ impl Session {
             return;
         }
         let came = self.came_here(key);
-        self.wait_to_read(Arrival { key: key.clone(), came, raw: Some(Arc::from(raw)) });
+        // A mention in it is looked at as it comes to the window ([`Session::mentioned_arrived`]).
+        self.wait_to_read(Arrival { key: key.clone(), came, raw: Some(Arc::from(raw)), fraud: true, own: None });
     }
 
     /// The work for the watching lane, when messages wait to be read and none is out: the window
@@ -261,7 +298,10 @@ impl Session {
         }
         let items: Vec<Arrival> = self.fraud.reading.waiting.drain(..).collect();
         let read = read_all(self.store.as_ref(), items, self.clock.now);
-        self.fraud.reading.read.extend(read);
+        for key in read.mentioned {
+            self.mark_mentioned(&key);
+        }
+        self.fraud.reading.read.extend(read.scanned);
         self.weigh_read(true);
     }
 
@@ -269,10 +309,14 @@ impl Session {
     /// messages came to the server; a message read before (its print kept) isn't weighed again.
     fn weigh_read(&mut self, all_in: bool) {
         let now = self.clock.now;
-        let (done, out) = {
+        let (done, mentioned, out) = {
             let mut shared = lock(&self.fraud.reading.shared);
-            (std::mem::take(&mut shared.done), shared.out)
+            (std::mem::take(&mut shared.done), std::mem::take(&mut shared.mentioned), shared.out)
         };
+        // A mention is marked at once: nothing to weigh it with.
+        for key in mentioned {
+            self.mark_mentioned(&key);
+        }
         let r = &mut self.fraud.reading;
         if r.read.is_empty() {
             r.since = now;

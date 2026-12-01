@@ -134,3 +134,61 @@ fn a_mention_whose_folder_isnt_open_is_still_marked() {
     assert_eq!(subjects, ["Revue"], "{subjects:?}");
     done(s);
 }
+
+/// An account of the probe's own (riley@studio.example, the address the mentions name) and the
+/// cache with two messages a sync downloaded ahead into its Inbox: written straight into the
+/// cache, as Exchange's Cached Exchange Mode, IMAP, JMAP and Graph keep mail, never coming to
+/// the window as a source. The first mentions the account, as Outlook writes it.
+fn kept_ahead(name: &str) -> (Session, Store, String) {
+    let mut s = Session::open(Some(temp(name)), quatrelle_model::dates::Clock::new(NOW, 0));
+    let account = s
+        .run("account.add", &json!({"email": "riley@studio.example", "password": "pw", "ews": "https://mail.studio.example/EWS/Exchange.asmx"}))
+        .unwrap()["account"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    s.take_jobs();
+    let store = s.store.clone().unwrap();
+    let mut messages = Vec::new();
+    for (uid, raw) in [(1, OUTLOOK), (2, PLAIN)] {
+        let key = MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid };
+        store.write_body(&key, raw.as_bytes()).unwrap();
+        messages.push(mime::summary_from_full(raw.as_bytes(), key, Default::default(), raw.len() as u32, NOW));
+    }
+    store.save_folder(&account, "INBOX", &quatrelle_store::FolderState { validity: 1, uid_next: 3, messages, ..Default::default() }).unwrap();
+    (s, store, account)
+}
+
+fn marked_on_disk(store: &Store, account: &str) -> Vec<u32> {
+    let st = store.load_folder(account, "INBOX").unwrap();
+    st.messages.iter().filter(|m| m.mentioned).map(|m| m.key.uid).collect()
+}
+
+/// Mail a sync downloads ahead is most of the mail: a mention in it is marked all the same,
+/// read as the fraud watch reads what the cache gets, and with the fraud watch off as well.
+/// Before, only a source that came to the window (a message opened) was looked at: on the lab's
+/// grommunio server, a mention downloaded ahead never showed its @.
+#[test]
+fn a_mention_a_sync_downloads_ahead_is_marked() {
+    let (mut s, store, account) = kept_ahead("mention-ahead");
+    s.run("security.watch.fraud", &json!({"on": false})).unwrap();
+    s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
+    assert_eq!(marked_on_disk(&store, &account), [1], "the mention marked, kept on disk; the plain one not");
+    let key = MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
+    assert!(s.summary(&key).is_some_and(|m| m.mentioned), "and in the list in memory");
+    done(s);
+}
+
+/// Where the window has a lane for the reading, the mention is read there (nothing parsed on the
+/// window's thread) and marked at the next look.
+#[test]
+fn a_mention_downloaded_ahead_is_read_on_the_windows_lane() {
+    let (mut s, store, account) = kept_ahead("mention-ahead-lane");
+    s.defer_fraud_reading(true);
+    s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
+    assert!(marked_on_disk(&store, &account).is_empty(), "nothing read on the window's thread");
+    let work = s.take_fraud_work().expect("work for the lane");
+    work.run();
+    assert!(s.take_fraud_work().is_none(), "nothing left to read");
+    assert_eq!(marked_on_disk(&store, &account), [1]);
+}
