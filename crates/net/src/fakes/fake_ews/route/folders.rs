@@ -293,10 +293,11 @@ impl Data {
     }
 
     /// The answer to a folder copied or moved into itself or a folder inside it: refused, as
-    /// Exchange does; grommunio took it, and its store fell over (nothing done here but noted).
+    /// Exchange does; a server that leaves the check to its clients takes it (nothing done here
+    /// but noted).
     fn copied_into_itself(&mut self) -> String {
-        if self.grommunio.copies_into_itself {
-            self.grommunio.fell_over = true;
+        if self.takes_into_itself {
+            self.took_into_itself = true;
             return "<m:R ResponseClass=\"Success\"><m:ResponseCode>NoError</m:ResponseCode></m:R>".into();
         }
         "<m:R ResponseClass=\"Error\"><m:MessageText>The move or copy operation failed.</m:MessageText>\

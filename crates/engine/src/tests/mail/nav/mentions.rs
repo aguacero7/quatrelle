@@ -166,7 +166,7 @@ fn marked_on_disk(store: &Store, account: &str) -> Vec<u32> {
 
 /// Mail a sync downloads ahead is most of the mail: a mention in it is marked all the same,
 /// read as the fraud watch reads what the cache gets, and with the fraud watch off as well.
-/// Before, only a source that came to the window (a message opened) was looked at: on the lab's
+/// Before, only a source that came to the window (a message opened) was looked at: on a
 /// grommunio server, a mention downloaded ahead never showed its @.
 #[test]
 fn a_mention_a_sync_downloads_ahead_is_marked() {

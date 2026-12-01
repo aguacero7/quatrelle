@@ -27,10 +27,6 @@ pub struct Grommunio {
     /// An answer of notifications (`GetStreamingEvents`) sends nothing, not even its status, until
     /// it ends: then all it has to tell at once (as seen behind grommunio's proxy).
     pub holds_streams: bool,
-    /// A folder copied or moved into itself or a folder inside it is taken, not refused (and the
-    /// store falls over: `fell_over` says it happened).
-    pub copies_into_itself: bool,
-    pub fell_over: bool,
     /// `ResolveNames` doesn't resolve an X.500 name (as Autodiscover gives one).
     pub ignores_x500: bool,
     /// `ResolveNames` finds someone only by their whole address (not by the start of a name or
@@ -53,7 +49,6 @@ impl Grommunio {
             refuses_expand_by_id: true,
             no_reminders: true,
             holds_streams: true,
-            copies_into_itself: true,
             ignores_x500: true,
             resolves_whole_addresses_only: true,
             unknown_find_people: true,

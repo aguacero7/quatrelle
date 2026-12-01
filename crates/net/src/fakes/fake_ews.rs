@@ -352,6 +352,11 @@ pub struct Data {
     pub acl: route::permissions::Acl,
     /// Where it answers as a grommunio server does rather than as Exchange (`route/grommunio.rs`).
     pub grommunio: Grommunio,
+    /// A folder copied or moved into itself or a folder inside it is taken, not refused as
+    /// Exchange refuses it: a server that leaves the check to its clients.
+    pub takes_into_itself: bool,
+    /// Such a copy or move was asked of it.
+    pub took_into_itself: bool,
     next: u32,
 }
 
@@ -500,6 +505,8 @@ impl Default for Data {
             zones: Default::default(),
             acl: Default::default(),
             grommunio: Default::default(),
+            takes_into_itself: false,
+            took_into_itself: false,
             next: 0,
         };
         d.folders.push(Fo {

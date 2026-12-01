@@ -498,8 +498,8 @@ const MAX_DEPTH: usize = 64;
 /// folders) when that is the folder itself or a folder inside it — before anything is asked
 /// that would change the server. The destination's parents are read on the server (`GetFolder`'s
 /// `ParentFolderId`), whatever this computer's list says: another client may have moved a folder
-/// since it was read. Exchange refuses such a copy itself; a server seen not to (grommunio, whose
-/// store then fell over for every account) is never asked it.
+/// since it was read. Exchange refuses such a copy itself; a server that leaves the check to its
+/// clients is never asked it.
 fn not_into_itself(c: &Client, id: &str, into: Option<&str>) -> Result<()> {
     let refused = || NetError::No("a folder can't go into itself or into a folder inside it".into());
     // The folder as the server names it now too (an id it gives may differ from the one kept).
