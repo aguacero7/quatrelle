@@ -27,9 +27,13 @@ impl Session {
             self.mail_stamp = self.mail_stamp.wrapping_add(1);
         }
         // A folder's list changed on disk: its disk-read list for the To-Do List is stale.
-        if let Event::FolderChanged { account, folder } | Event::FolderSynced { account, folder, .. } = &e {
-            self.disk_folder_changed(account, folder);
-        }
+        let written = match &e {
+            Event::FolderChanged { account, folder } | Event::FolderSynced { account, folder, .. } => {
+                self.disk_folder_changed(account, folder);
+                Some((account.clone(), folder.clone()))
+            }
+            _ => None,
+        };
         match e {
             e @ (Event::Identity { .. }
             | Event::Protected { .. }
@@ -539,6 +543,10 @@ impl Session {
                     None => self.notice_with("{who}: {error}", &[("who", &account), ("error", &message)], true),
                 }
             }
+        }
+        // The network side wrote a folder's list: the mentions marked in it here stand.
+        if let Some((account, folder)) = written {
+            self.mentions_written_over(&account, &folder);
         }
         // What came into the cache meanwhile, read by the fraud watch (here when the window has
         // no lane for it).

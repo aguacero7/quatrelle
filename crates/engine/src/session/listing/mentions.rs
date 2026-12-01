@@ -10,6 +10,10 @@ use std::sync::Arc;
 
 use super::*;
 
+/// Mentions marked here kept in mind, at most: the network side may write a folder's list from
+/// its own copy, read before the mark was made (a sync downloading new mail as it lists it).
+const MENTIONS_KEPT: usize = 256;
+
 impl Session {
     /// The account's own addresses, lowercased: its email, its login when that is an address,
     /// the address its OAuth provider signed in as, and the ones mail was sent from through it.
@@ -34,6 +38,15 @@ impl Session {
         v
     }
 
+    /// The network side wrote a folder's list (a sync, a download): the mentions marked in it
+    /// here are marked again where its copy, read before them, wrote over them.
+    pub(crate) fn mentions_written_over(&mut self, account: &str, folder: &str) {
+        let keys: Vec<MessageKey> = self.mentions_kept.iter().filter(|k| k.account == account && k.folder == folder).cloned().collect();
+        for key in keys {
+            self.mark_mentioned(&key);
+        }
+    }
+
     /// A message's source came ([`Event::Body`]): when its HTML mentions the account's own
     /// address outside what it quotes ([`mime::rich::mention::mentions_own`]), the message is
     /// marked so in its folder's list, once (the mark is kept with the folder on disk), and the
@@ -56,6 +69,12 @@ impl Session {
     /// the cache got: [`Session::read_arrivals_here`]) marked so in its folder's list, once, and
     /// kept on disk; the list's entry takes it.
     pub(crate) fn mark_mentioned(&mut self, key: &MessageKey) {
+        if !self.mentions_kept.contains(key) {
+            if self.mentions_kept.len() >= MENTIONS_KEPT {
+                self.mentions_kept.remove(0);
+            }
+            self.mentions_kept.push(key.clone());
+        }
         let store = self.store.clone();
         if let Err(e) = self.load_cached(&key.account, &key.folder) {
             log::warn!("a mention's folder couldn't be read: {e}");

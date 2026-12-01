@@ -81,6 +81,7 @@ impl Session {
             cache: HashMap::new(),
             cache_order: Vec::new(),
             echoes: mailboxes::Echoes::default(),
+            mentions_kept: Vec::new(),
             reported_counts: HashMap::new(),
             counts_stale: HashSet::new(),
             previews: HashMap::new(),

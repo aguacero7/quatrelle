@@ -328,6 +328,9 @@ pub struct Session {
     pub(crate) cache_order: Vec<(String, String)>,
     /// Flag and category changes sent for a server account's mail, their echo still to come (`mailboxes/echo.rs`).
     pub(crate) echoes: mailboxes::Echoes,
+    /// The messages marked here as mentioning the account, the last few: made again when the
+    /// network side writes their folder's list over the mark (`listing/mentions.rs`).
+    pub(crate) mentions_kept: Vec<MessageKey>,
     /// Each folder's counts (unread, total) as the pool last reported them: a report with the
     /// same is no news, and what was counted here since (mail read, moved) stands.
     pub(crate) reported_counts: HashMap<(String, String), (u32, u32)>,

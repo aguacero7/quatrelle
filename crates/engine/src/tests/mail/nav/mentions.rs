@@ -192,3 +192,22 @@ fn a_mention_downloaded_ahead_is_read_on_the_windows_lane() {
     assert!(s.take_fraud_work().is_none(), "nothing left to read");
     assert_eq!(marked_on_disk(&store, &account), [1]);
 }
+
+/// The network side writes a folder's list from its own copy, read before the mark was made (a
+/// sync that downloads new mail as it lists it, then saves its list): the mark was lost, on disk
+/// and in memory. It is made again when the network side tells of the folder.
+#[test]
+fn a_mention_a_sync_writes_over_is_marked_again() {
+    let (mut s, store, account) = kept_ahead("mention-written-over");
+    let before = store.load_folder(&account, "INBOX").unwrap();
+    s.apply(Event::FolderChanged { account: account.clone(), folder: "INBOX".into() });
+    assert_eq!(marked_on_disk(&store, &account), [1]);
+    // The sync's copy, without the mark, written over it; then the sync tells of it.
+    store.save_folder(&account, "INBOX", &before).unwrap();
+    let change = quatrelle_model::ListChange { validity: 1, upserts: before.messages.clone(), removed: vec![], count: 0, print: 0 };
+    s.apply(Event::FolderSynced { account: account.clone(), folder: "INBOX".into(), change: Box::new(change) });
+    assert_eq!(marked_on_disk(&store, &account), [1], "marked again on disk");
+    let key = MessageKey { account: account.clone(), folder: "INBOX".into(), validity: 1, uid: 1 };
+    assert!(s.summary(&key).is_some_and(|m| m.mentioned), "and in memory");
+    done(s);
+}
